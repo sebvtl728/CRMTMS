@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Support\Str;
 
 return [
 
@@ -127,9 +126,10 @@ return [
     |
     */
 
+    // Fixed « tms », never derived from APP_NAME (renaming the product must not sign everyone out).
     'cookie' => env(
         'SESSION_COOKIE',
-        Str::slug(env('APP_NAME', 'laravel'), '_').'_session'
+        'tms_session'
     ),
 
     /*

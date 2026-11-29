@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Support\Str;
 
 return [
 
@@ -103,6 +102,7 @@ return [
     |
     */
 
-    'prefix' => env('CACHE_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_cache_'),
+    // Fixed « tms », never derived from APP_NAME: renaming the product must not move the cache of an installed server.
+    'prefix' => env('CACHE_PREFIX', 'tms_cache_'),
 
 ];

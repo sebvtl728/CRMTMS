@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Support\Str;
 
 return [
 
@@ -167,7 +166,8 @@ return [
 
         'options' => [
             'cluster' => env('REDIS_CLUSTER', 'redis'),
-            'prefix' => env('REDIS_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_database_'),
+            // Fixed « tms », never derived from APP_NAME: the queues of an installed server live under this prefix.
+            'prefix' => env('REDIS_PREFIX', 'tms_database_'),
             'persistent' => env('REDIS_PERSISTENT', false),
         ],
 
