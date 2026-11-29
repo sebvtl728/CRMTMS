@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Core\Access\Role;
+use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Sessions\Attendance\Signing\AttendanceSignature;
 use App\Modules\Sessions\Attendance\Signing\SignSlot;
@@ -57,6 +58,8 @@ it('lets a trainee sign on the public page, which shows the first name and initi
     $session = plSession();
     $seance = plSeance(plModule($session), '2026-09-10');
     $lea = atEnrol($session, 'Durand');
+    // The factory names the organisme at random (« Durand SARL » possible): the page shows it.
+    app(TenantContext::class)->current()->forceFill(['name' => 'Organisme de test'])->save();
     [$slotId, $url] = hOpen($seance->id);
     auth()->logout();
     $token = hToken($url);
