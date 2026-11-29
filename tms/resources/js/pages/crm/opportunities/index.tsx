@@ -79,55 +79,58 @@ export default function OpportunitiesIndex({ opportunities, totals, filters, opt
                 </p>
 
                 {opportunities.data.length === 0 ? (
-                    <div className="text-muted-foreground rounded-xl border p-8 text-center text-sm">
+                    <div className="text-muted-foreground bg-muted rounded-lg p-8 text-center text-sm">
                         {filtered ? 'Aucune opportunité ne correspond à ces filtres.' : 'Aucune opportunité pour le moment.'}
                     </div>
                 ) : (
                     <>
-                        <div className="hidden overflow-x-auto rounded-xl border md:block">
+                        <div className="hidden overflow-x-auto rounded-lg border md:block">
                             <table className="w-full text-sm">
-                                <thead className="bg-muted/50 text-left">
+                                <thead className="text-muted-foreground text-left">
                                     <tr>
-                                        <th className="px-3 py-2 font-medium">Objet</th>
-                                        <th className="px-3 py-2 font-medium">Compte</th>
-                                        <th className="px-3 py-2 font-medium">Étape</th>
-                                        <th className="px-3 py-2 font-medium">DAS</th>
+                                        <th className="px-3 py-2.5 font-semibold">Objet</th>
+                                        <th className="px-3 py-2.5 font-semibold">Compte</th>
+                                        <th className="px-3 py-2.5 font-semibold">Étape</th>
+                                        <th className="px-3 py-2.5 font-semibold">DAS</th>
                                         {sortHeader('amount', 'Montant', 'text-right')}
                                         {sortHeader('weighted_amount', 'Pondéré', 'text-right')}
                                         {sortHeader('expected_close_on', 'Clôture prévue')}
-                                        <th className="px-3 py-2 font-medium">Prochaine action</th>
-                                        <th className="px-3 py-2 font-medium">Responsable</th>
+                                        <th className="px-3 py-2.5 font-semibold">Prochaine action</th>
+                                        <th className="px-3 py-2.5 font-semibold">Responsable</th>
                                         {sortHeader('created_at', 'Créée le')}
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {opportunities.data.map((o) => (
-                                        <tr key={o.id} className="hover:bg-muted/30 border-t">
-                                            <td className="px-3 py-2">
-                                                <Link href={route('crm.opportunities.show', o.id)} className="font-medium hover:underline">
+                                        <tr key={o.id} className="hover:bg-muted/60 border-t">
+                                            <td className="px-3 py-2.5">
+                                                <Link
+                                                    href={route('crm.opportunities.show', o.id)}
+                                                    className="text-primary font-semibold hover:underline"
+                                                >
                                                     {o.title}
                                                 </Link>
                                                 {o.priority && <div className="text-muted-foreground text-xs">{o.priority}</div>}
                                             </td>
-                                            <td className="px-3 py-2">
+                                            <td className="px-3 py-2.5">
                                                 {o.account.name ?? '-'}
                                                 <div className="text-muted-foreground text-xs">
                                                     {o.target === 'individual' ? 'Particulier' : 'Entreprise'}
                                                 </div>
                                             </td>
-                                            <td className="px-3 py-2">
+                                            <td className="px-3 py-2.5">
                                                 <StageBadge stage={o.stage} />{' '}
                                                 <span className="text-muted-foreground text-xs">{o.probability} %</span>
                                             </td>
-                                            <td className="px-3 py-2">{o.das ?? '-'}</td>
-                                            <td className="px-3 py-2 text-right whitespace-nowrap">{formatAmount(o.amount)}</td>
-                                            <td className="px-3 py-2 text-right whitespace-nowrap">{formatAmount(o.weighted_amount)}</td>
-                                            <td className="px-3 py-2 whitespace-nowrap">{formatDay(o.expected_close_on)}</td>
-                                            <td className="max-w-56 px-3 py-2">
+                                            <td className="px-3 py-2.5">{o.das ?? '-'}</td>
+                                            <td className="px-3 py-2.5 text-right whitespace-nowrap">{formatAmount(o.amount)}</td>
+                                            <td className="px-3 py-2.5 text-right whitespace-nowrap">{formatAmount(o.weighted_amount)}</td>
+                                            <td className="px-3 py-2.5 whitespace-nowrap">{formatDay(o.expected_close_on)}</td>
+                                            <td className="max-w-56 px-3 py-2.5">
                                                 <NextAction action={o.next_action} />
                                             </td>
-                                            <td className="px-3 py-2">{o.responsible ?? '-'}</td>
-                                            <td className="px-3 py-2 whitespace-nowrap">{formatDate(o.created_at)}</td>
+                                            <td className="px-3 py-2.5">{o.responsible ?? '-'}</td>
+                                            <td className="px-3 py-2.5 whitespace-nowrap">{formatDate(o.created_at)}</td>
                                         </tr>
                                     ))}
                                 </tbody>

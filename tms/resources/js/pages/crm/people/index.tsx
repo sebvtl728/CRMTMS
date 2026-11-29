@@ -164,7 +164,7 @@ export default function PeopleIndex({ people, filters, options, can, savedFilter
                     onSelectedChange={setSelected}
                 />
 
-                <section aria-label="Filtres" className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-4">
+                <section aria-label="Filtres" className="bg-muted grid gap-3 rounded-lg p-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="grid gap-1 sm:col-span-2 lg:col-span-4">
                         <Label htmlFor="q" className="text-xs">
                             Recherche (nom, e-mail, téléphone)
@@ -208,7 +208,7 @@ export default function PeopleIndex({ people, filters, options, can, savedFilter
                 </section>
 
                 {people.data.length === 0 ? (
-                    <div className="text-muted-foreground rounded-xl border p-8 text-center text-sm">
+                    <div className="text-muted-foreground bg-muted rounded-lg p-8 text-center text-sm">
                         {filtered ? 'Aucune personne ne correspond à ces filtres.' : 'Aucune personne pour le moment.'}
                         {!filtered && can.create && (
                             <div className="mt-3">
