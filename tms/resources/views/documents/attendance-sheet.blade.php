@@ -85,6 +85,6 @@
     @if ($afternoon)<div class="trainer-box"><strong>Formateur : après-midi</strong><br><span class="muted small">Nom et signature</span></div>@endif
 </div>
 
-<p class="note muted">Chaque stagiaire signe dans la case de chaque demi-journée suivie. Scannez la feuille signée et déposez-la dans le TMS.</p>
+<p class="note muted">Chaque stagiaire signe dans la case de chaque demi-journée suivie. Scannez la feuille signée et déposez-la dans Octopus-ERP.</p>
 </body>
 </html>

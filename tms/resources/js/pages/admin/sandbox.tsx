@@ -26,7 +26,7 @@ export default function Sandbox() {
             <div className="flex flex-col gap-6 p-4">
                 <Heading
                     title="Bac à sable"
-                    description="Ce TMS est un bac à sable local (démonstration et essais). Cette page n'existe jamais sur un serveur."
+                    description="Cette instance d'Octopus-ERP est un bac à sable local (démonstration et essais). Cette page n'existe jamais sur un serveur."
                 />
 
                 <form onSubmit={submit} className="flex max-w-xl flex-col gap-5">

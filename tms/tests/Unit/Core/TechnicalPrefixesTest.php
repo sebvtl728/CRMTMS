@@ -1,12 +1,14 @@
 <?php
 
 /**
- * Renaming the product (APP_NAME, « Octopus-ERP ») must never move the queues,
- * Horizon, the cache or the session cookie of an installed server: without an
- * explicit override, these prefixes stay « tms », whatever the displayed name.
+ * Loads a config file with the given environment (null = unset), then
+ * restores the environment.
+ *
+ * @param  array<string, string|null>  $vars
+ * @return array<string, mixed>
  */
-it('keeps the technical prefixes on « tms », independent of APP_NAME', function (string $file, string $expected) {
-    $vars = ['APP_NAME' => 'Octopus-ERP', 'REDIS_PREFIX' => null, 'CACHE_PREFIX' => null, 'HORIZON_PREFIX' => null, 'SESSION_COOKIE' => null];
+function configWithEnv(string $file, array $vars): array
+{
     $saved = [];
     foreach ($vars as $name => $value) {
         $saved[$name] = [getenv($name), $_ENV[$name] ?? null, $_SERVER[$name] ?? null];
@@ -18,12 +20,7 @@ it('keeps the technical prefixes on « tms », independent of APP_NAME', functio
     }
 
     try {
-        $config = require config_path($file.'.php');
-        $value = match ($file) {
-            'database' => $config['redis']['options']['prefix'],
-            'cache', 'horizon' => $config['prefix'],
-            'session' => $config['cookie'],
-        };
+        return require config_path($file.'.php');
     } finally {
         foreach ($saved as $name => [$env, $envArray, $server]) {
             putenv($env === false ? $name : $name.'='.$env);
@@ -36,11 +33,24 @@ it('keeps the technical prefixes on « tms », independent of APP_NAME', functio
             }
         }
     }
+}
 
-    expect($value)->toBe($expected);
+it('names the application « Octopus-ERP » by default', function () {
+    expect(configWithEnv('app', ['APP_NAME' => null])['name'])->toBe('Octopus-ERP');
+});
+
+/**
+ * Renaming the product (APP_NAME) must never move the queues, Horizon, the
+ * cache or the session cookie of an installed server: without an explicit
+ * override, these prefixes stay « tms », whatever the displayed name.
+ */
+it('keeps the technical prefixes on « tms », independent of APP_NAME', function (string $file, string $key, string $expected) {
+    $config = configWithEnv($file, ['APP_NAME' => 'Octopus-ERP', 'REDIS_PREFIX' => null, 'CACHE_PREFIX' => null, 'HORIZON_PREFIX' => null, 'SESSION_COOKIE' => null]);
+
+    expect(data_get($config, $key))->toBe($expected);
 })->with([
-    'redis' => ['database', 'tms_database_'],
-    'cache' => ['cache', 'tms_cache_'],
-    'horizon' => ['horizon', 'tms_horizon:'],
-    'session cookie' => ['session', 'tms_session'],
+    'redis' => ['database', 'redis.options.prefix', 'tms_database_'],
+    'cache' => ['cache', 'prefix', 'tms_cache_'],
+    'horizon' => ['horizon', 'prefix', 'tms_horizon:'],
+    'session cookie' => ['session', 'cookie', 'tms_session'],
 ]);

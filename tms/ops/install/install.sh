@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TMS installer for Debian 12 / Ubuntu 24.04 (root). Also run inside the LXC
+# Octopus-ERP installer for Debian 12 / Ubuntu 24.04 (root). Also run inside the LXC
 # container created by proxmox.sh.
 #
 #   TMS_DOMAIN=tms.example.org TMS_ADMIN_EMAIL=admin@example.org TMS_TENANT_NAME="CAP FORMATION" \
@@ -433,7 +433,7 @@ install_backup_timer() {
     mkdir -p "$TMS_SYSTEMD_DIR"
     cat >"$TMS_SYSTEMD_DIR/tms-backup.service" <<UNIT
 [Unit]
-Description=Sauvegarde TMS (restic)
+Description=Sauvegarde Octopus-ERP (restic)
 Wants=network-online.target
 After=network-online.target docker.service
 Requires=docker.service
@@ -446,7 +446,7 @@ IOSchedulingClass=idle
 UNIT
     cat >"$TMS_SYSTEMD_DIR/tms-backup.timer" <<UNIT
 [Unit]
-Description=Sauvegarde quotidienne TMS (02:30)
+Description=Sauvegarde quotidienne Octopus-ERP (02:30)
 
 [Timer]
 OnCalendar=*-*-* 02:30:00
@@ -467,7 +467,7 @@ print_summary() {
     cat <<EOF
 
 ======================================================================
- TMS $TMS_VERSION installé
+ Octopus-ERP $TMS_VERSION installé
 ======================================================================
  Adresse        : https://$TMS_DOMAIN
 EOF

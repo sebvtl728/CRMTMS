@@ -62,7 +62,7 @@ final class InvoiceValidator
 
     public const DUE_CHANGED = 'Le montant dû a changé : recalculez le brouillon avant de le valider.';
 
-    public const NOT_INVOICEABLE = 'Ce destinataire ne peut plus être facturé (financement supprimé, ne payant plus directement l\'organisme ou facturé hors du TMS) : supprimez ce brouillon.';
+    public const NOT_INVOICEABLE = 'Ce destinataire ne peut plus être facturé (financement supprimé, ne payant plus directement l\'organisme ou facturé hors d\'Octopus-ERP) : supprimez ce brouillon.';
 
     public const TRASHED = 'Ce dossier est à la corbeille : restaurez-le avant de valider une facture.';
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared helpers for the TMS operations scripts (backup, restore, installer, updater).
+# Shared helpers for the Octopus-ERP operations scripts (backup, restore, installer, updater).
 # Meant to be sourced. Logs go to stderr so that stdout stays machine-readable.
 set -euo pipefail
 
@@ -575,7 +575,7 @@ enable_backup_requests() {
     # Called in an « || » list (errexit off): every step checks its own result.
     cat >"$TMS_SYSTEMD_DIR/tms-backup-request.service" <<UNIT || return 1
 [Unit]
-Description=Sauvegarde TMS demandée depuis l'application (restic)
+Description=Sauvegarde Octopus-ERP demandée depuis l'application (restic)
 After=docker.service
 Requires=docker.service
 
@@ -590,7 +590,7 @@ IOSchedulingClass=idle
 UNIT
     cat >"$TMS_SYSTEMD_DIR/tms-backup-request.path" <<UNIT || return 1
 [Unit]
-Description=Demandes de sauvegarde TMS (bouton « Sauvegarder maintenant »)
+Description=Demandes de sauvegarde Octopus-ERP (bouton « Sauvegarder maintenant »)
 
 [Path]
 PathExists=${mountpoint}/ops/backup-request.json

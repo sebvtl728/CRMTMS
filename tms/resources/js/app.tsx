@@ -22,7 +22,7 @@ if (cspNonce !== '') {
     };
 }
 
-const appName = import.meta.env.VITE_APP_NAME || 'TMS';
+const appName = import.meta.env.VITE_APP_NAME || 'Octopus-ERP';
 
 // Tab title: the organisme's name (default company) once signed in, else the application's.
 let siteName = appName;

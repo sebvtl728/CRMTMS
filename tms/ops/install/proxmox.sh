@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TMS on Proxmox VE: creates an unprivileged Debian 12 LXC container (nesting,
+# Octopus-ERP on Proxmox VE: creates an unprivileged Debian 12 LXC container (nesting,
 # keyctl: needed by Docker) and runs install.sh inside it.
 #
 #   bash -c "$(curl -fsSL <release>/proxmox.sh)"                       # questions (whiptail)
@@ -100,7 +100,7 @@ cmd_update() {
     local snap
     snap="pre-update-$(date '+%Y%m%d-%H%M%S')"
     log_info "Instantané $snap du conteneur $ctid…"
-    if pct snapshot "$ctid" "$snap" --description "Avant mise à jour TMS" >&2; then
+    if pct snapshot "$ctid" "$snap" --description "Avant mise à jour Octopus-ERP" >&2; then
         prune_snapshots "$ctid"
     else
         log_error "Attention : instantané impossible (le stockage du conteneur ne gère peut-être pas les instantanés). La mise à jour continue, protégée par la sauvegarde restic qu'elle réalise."
@@ -126,7 +126,7 @@ cmd_update() {
 # ask <VAR> <question>: whiptail input box prefilled with the current value.
 ask() {
     local var="$1" question="$2" answer
-    answer="$(whiptail --title "Installation TMS" --inputbox "$question" 10 72 "${!var:-}" 3>&1 1>&2 2>&3)" \
+    answer="$(whiptail --title "Installation Octopus-ERP" --inputbox "$question" 10 72 "${!var:-}" 3>&1 1>&2 2>&3)" \
         || die "Installation annulée."
     printf -v "$var" '%s' "$answer"
 }
@@ -138,7 +138,7 @@ ask_storage() {
         items+=("$name" "")
     done < <(pvesm status -content rootdir 2>/dev/null | awk 'NR > 1 && $3 == "active" { print $1 }')
     [[ ${#items[@]} -gt 0 ]] || die "Aucun stockage actif pour les conteneurs (pvesm status -content rootdir)."
-    CT_STORAGE="$(whiptail --title "Installation TMS" --menu "Stockage du disque du conteneur" 15 60 6 "${items[@]}" 3>&1 1>&2 2>&3)" \
+    CT_STORAGE="$(whiptail --title "Installation Octopus-ERP" --menu "Stockage du disque du conteneur" 15 60 6 "${items[@]}" 3>&1 1>&2 2>&3)" \
         || die "Installation annulée."
 }
 

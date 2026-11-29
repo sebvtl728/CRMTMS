@@ -25,7 +25,7 @@ alternance, sous-traitance…). Les boutons filtrent par statut ou n'affichent q
 ## 3. Une fiche indicateur
 
 - **Texte officiel** de l'indicateur.
-- **Mesures automatiques** : calculées par le TMS à chaque affichage, sans saisie :
+- **Mesures automatiques** : calculées par Octopus-ERP à chaque affichage, sans saisie :
   - 1 et 5 : fiches formation actives complètes (objectifs, public, prérequis, méthodes, évaluation, accessibilité) ;
   - 8 : candidatures des 12 derniers mois avec test de positionnement reçu (désistements exclus) ;
   - 12 : taux d'abandon des inscriptions des sessions commencées depuis 12 mois (liste d'attente et annulations exclues) ;

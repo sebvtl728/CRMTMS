@@ -98,7 +98,7 @@ it('serves the meetings and calls of its owner as an RFC 5545 calendar', functio
 
     expect($ics)->toStartWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n")
         ->and($ics)->toEndWith("END:VCALENDAR\r\n")
-        ->and(unfoldedLines($ics))->toContain('BEGIN:VTIMEZONE', 'TZID:Europe/Paris', 'BEGIN:DAYLIGHT', 'BEGIN:STANDARD', 'METHOD:PUBLISH')
+        ->and(unfoldedLines($ics))->toContain('BEGIN:VTIMEZONE', 'TZID:Europe/Paris', 'BEGIN:DAYLIGHT', 'BEGIN:STANDARD', 'METHOD:PUBLISH', 'PRODID:-//Octopus-ERP//Agenda commercial//FR', 'X-WR-CALNAME:Mon agenda Octopus-ERP')
         ->and($ics)->not->toContain('confidentiel')
         ->and($ics)->not->toContain('Sujet du rendez-vous');
 

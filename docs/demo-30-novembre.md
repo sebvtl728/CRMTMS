@@ -1,4 +1,4 @@
-# Démonstration du TMS — 30 novembre 2026
+# Démonstration d'Octopus-ERP — 30 novembre 2026
 
 Fil rouge : **une entreprise cliente demande une formation pour trois salariés**. On suit l'affaire du premier contact
 à l'encaissement, puis on montre le parcours d'une personne qui postule et la qualité (Qualiopi). Durée visée :

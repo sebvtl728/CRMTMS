@@ -1,6 +1,6 @@
-# TMS sur mesure — guide pour Claude
+# Octopus-ERP — guide pour Claude
 
-TMS (Training Management System) multi-organismes pour organismes de formation, inspiré de Formdev. Premier client : CAP FORMATION (SCOP). Produit destiné à être vendu à d'autres organismes.
+Octopus-ERP (anciennement « TMS sur mesure ») : TMS (Training Management System) multi-organismes pour organismes de formation, inspiré de Formdev. Premier client : CAP FORMATION (SCOP). Produit destiné à être vendu à d'autres organismes.
 
 ## Documents de référence
 
@@ -11,6 +11,8 @@ TMS (Training Management System) multi-organismes pour organismes de formation, 
 ## Stack
 
 Laravel 12 (PHP 8.4) + Inertia + React 19 / TypeScript + Tailwind/shadcn ; PostgreSQL 17 ; Redis + Horizon ; Gotenberg (PDF) ; Caddy ; Docker Compose. Tests : Pest, Playwright, bats. Application dans `tms/`, CI à la racine (`.github/workflows/`).
+
+Nom affiché : **Octopus-ERP** (`APP_NAME`). Les identifiants techniques gardent `tms` (dossier `tms/`, `/opt/tms`, unités `tms-*`, rôles et bases PostgreSQL, commandes `tms:`, `config('tms.*')`, préfixes Redis/Horizon/cache/cookie de session figés dans `config/`) : ne jamais les renommer, un serveur installé en dépend.
 
 Code métier par module : `tms/app/Modules/<Module>/` (`Core/…`, `Connectors/…`, puis `Crm`, `Sessions`, `Finance`, `Qualite`…). Un module ne lit pas les tables d'un autre : services publics ou évènements.
 
