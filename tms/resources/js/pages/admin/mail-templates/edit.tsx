@@ -86,7 +86,7 @@ export default function MailTemplateEdit({ template: t }: { template: TemplateDa
     const sendTest = () => router.post(route('admin.mail-templates.test', t.key), data, { preserveScroll: true, preserveState: true });
 
     const reset = () => {
-        if (!window.confirm('Rétablir le modèle par défaut ? Votre texte sera remplacé par celui du TMS.')) return;
+        if (!window.confirm('Rétablir le modèle par défaut ? Votre texte sera remplacé par celui d’Octopus-ERP.')) return;
         router.delete(route('admin.mail-templates.destroy', t.key), {
             preserveScroll: true,
             // The form shows the default text again (the page props changed, not the form's state).

@@ -20,7 +20,7 @@ export default function MailTemplatesIndex({ templates }: { templates: TemplateR
             <Head title="Modèles d'e-mails" />
 
             <div className="flex flex-col gap-4 p-4">
-                <Heading title="Modèles d'e-mails" description="Les textes des e-mails envoyés par le TMS au nom de votre organisme" />
+                <Heading title="Modèles d'e-mails" description="Les textes des e-mails envoyés par Octopus-ERP au nom de votre organisme" />
 
                 <ul className="grid gap-3">
                     {templates.map((t) => (

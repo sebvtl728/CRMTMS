@@ -134,7 +134,7 @@ function Detail({ row }: { row: DueRow }) {
                     {row.split.map((s, i) => (
                         <li key={i}>
                             {s.role === 'contractor' ? 'Contractant' : 'Financeur'} {s.label} : {formatCents(s.training_cents)}
-                            {s.external && ' (facturé hors du TMS)'}
+                            {s.external && ' (facturé hors d’Octopus-ERP)'}
                         </li>
                     ))}
                 </ul>

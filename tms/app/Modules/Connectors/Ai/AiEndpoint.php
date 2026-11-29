@@ -57,13 +57,13 @@ final class AiEndpoint
             return self::LOCAL_NOT_ALLOWED;
         }
         if (self::isStackName($host)) {
-            return 'Cet hôte fait partie du TMS lui-même : le serveur d\'IA doit être une autre machine.';
+            return 'Cet hôte fait partie d\'Octopus-ERP lui-même : le serveur d\'IA doit être une autre machine.';
         }
         $stack = array_filter(array_map(self::canonical(...), self::stackAddresses()));
         foreach ([$host, ...$ips] as $address) {
             $bytes = self::canonical($address);
             if ($bytes !== null && in_array($bytes, $stack, true)) {
-                return 'Cette adresse est celle d\'un service du TMS : le serveur d\'IA doit être une autre machine.';
+                return 'Cette adresse est celle d\'un service d\'Octopus-ERP : le serveur d\'IA doit être une autre machine.';
             }
         }
         $reason = HostPolicy::localNetworkViolation($ips, privateOnly: $scheme === 'http');

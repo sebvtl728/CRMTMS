@@ -302,7 +302,7 @@ export default function DossierShow({
                             <>
                                 {DATED.filter((d) => can.steps[d.step]).map((d) => (
                                     <Button key={d.step} type="button" size="sm" variant="outline" onClick={() => setDated(d)}>
-                                        {d.label} hors du TMS…
+                                        {d.label} hors d'Octopus-ERP…
                                     </Button>
                                 ))}
                                 {can.steps.running && (

@@ -22,7 +22,7 @@ class SandboxReset extends Command
     public function handle(Sandbox $sandbox): int
     {
         if (! Sandbox::enabled()) {
-            $this->error('Réinitialisation refusée : ce TMS n\'est pas un bac à sable (TMS_SANDBOX=true et APP_ENV=local requis).');
+            $this->error('Réinitialisation refusée : cette instance d\'Octopus-ERP n\'est pas un bac à sable (TMS_SANDBOX=true et APP_ENV=local requis).');
 
             return self::FAILURE;
         }

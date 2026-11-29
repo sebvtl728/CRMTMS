@@ -104,8 +104,8 @@ export function DossierSteps({ data, corrections }: { data: DossierStepsData; co
                         Corriger une étape à la main
                     </summary>
                     <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
-                        Seulement si le document a été envoyé ou signé en dehors du TMS (papier, autre outil). Sinon ne cliquez pas : l'étape se
-                        mettra à jour toute seule, et une étape marquée à la main ne se défait pas.
+                        Seulement si le document a été envoyé ou signé en dehors d'Octopus-ERP (papier, autre outil). Sinon ne cliquez pas : l'étape
+                        se mettra à jour toute seule, et une étape marquée à la main ne se défait pas.
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">{corrections}</div>
                 </details>

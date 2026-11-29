@@ -1,16 +1,16 @@
 # Guide utilisateur : factures, règlements et relances (0.9, 0.9.1)
 
-Le TMS **émet les factures officielles** de l'organisme, directement depuis le dossier de formation, **au réel des heures faites**. Ce guide s'adresse aux gestionnaires et à la direction. Les réglages (droits, sociétés, numérotation) sont dans `admin.md` (§ 3, § 10, § 18) ; les heures réalisées, dans `sessions.md`.
+Octopus-ERP **émet les factures officielles** de l'organisme, directement depuis le dossier de formation, **au réel des heures faites**. Ce guide s'adresse aux gestionnaires et à la direction. Les réglages (droits, sociétés, numérotation) sont dans `admin.md` (§ 3, § 10, § 18) ; les heures réalisées, dans `sessions.md`.
 
 Règlements, factures soldées et relances : depuis la 0.9.1 (§ 12 à § 14). Pas encore : reçus d'encaissement, remises en banque, rapprochement bancaire, paiement en ligne, export comptable et facture électronique (0.9.2).
 
 ## 1. Qui est facturé
 
-Pour chaque dossier, le TMS prépare une facture **par destinataire** :
+Pour chaque dossier, Octopus-ERP prépare une facture **par destinataire** :
 
 - **Le contractant du dossier** (l'entreprise, ou le particulier) : il reçoit la facture de tout ce qui n'est pas payé directement par un financeur.
 - **Un financeur qui paie directement l'organisme** (OPCO, France Travail, Région…) : il reçoit **sa propre facture pour sa part**. Pour cela, son financement doit être **Accordé**, cocher **« Paie directement l'organisme »** (page du dossier, section Financements) et porter un **numéro de prise en charge** (numéro d'accord). Un financement seulement demandé ne réduit pas la facture du contractant ; s'il est accordé plus tard, la page « À facturer » propose la facture du financeur et l'avoir correspondant au contractant (§ 4).
-- **Un financeur facturé hors du TMS** (par exemple le CPF, réglé par la plateforme EDOF) : son type de financement est marqué « Facturé hors du TMS » (Administration › Référentiels › Types de financeur). Sa part est retirée de la facture du contractant, aucune facture n'est émise pour elle dans le TMS, et la facture du contractant porte la mention « Part réglée par <financeur> ». Le type « CPF » est marqué ainsi d'origine (à la mise à jour 0.9, le type nommé exactement « CPF » de chaque organisme l'est aussi) ; décochez la case si votre organisme facture lui-même le CPF.
+- **Un financeur facturé hors d'Octopus-ERP** (par exemple le CPF, réglé par la plateforme EDOF) : son type de financement est marqué « Facturé hors d'Octopus-ERP » (Administration › Référentiels › Types de financeur). Sa part est retirée de la facture du contractant, aucune facture n'est émise pour elle dans Octopus-ERP, et la facture du contractant porte la mention « Part réglée par <financeur> ». Le type « CPF » est marqué ainsi d'origine (à la mise à jour 0.9, le type nommé exactement « CPF » de chaque organisme l'est aussi) ; décochez la case si votre organisme facture lui-même le CPF.
 
 Le financeur ne peut pas être le contractant lui-même : « Paie directement » est alors refusé. Un financement refusé ne compte jamais.
 
@@ -97,7 +97,7 @@ Le PDF reprend la charte des devis. Mentions : société émettrice (identité, 
 
 ## 9. L'envoi par e-mail et le renvoi
 
-Sur la page d'une facture validée (droit « Préparer les factures ») : **Envoyer**. L'adresse est préremplie avec l'e-mail du destinataire figé, modifiable ; l'objet et le message viennent du modèle d'e-mail « Facture » (Administration › Modèles d'e-mails). L'e-mail part en **texte simple** avec le **PDF archivé** en pièce jointe, sur la messagerie de l'organisme. La facture passe à « Envoyée ». En cas d'échec, un bandeau donne la raison ; **Renvoyer** (ou « Envoyer à une autre adresse ») refait un envoi. L'historique de chaque envoi est conservé. Avant l'envoi, le TMS vérifie que le PDF archivé n'a pas été altéré ; sinon rien ne part.
+Sur la page d'une facture validée (droit « Préparer les factures ») : **Envoyer**. L'adresse est préremplie avec l'e-mail du destinataire figé, modifiable ; l'objet et le message viennent du modèle d'e-mail « Facture » (Administration › Modèles d'e-mails). L'e-mail part en **texte simple** avec le **PDF archivé** en pièce jointe, sur la messagerie de l'organisme. La facture passe à « Envoyée ». En cas d'échec, un bandeau donne la raison ; **Renvoyer** (ou « Envoyer à une autre adresse ») refait un envoi. L'historique de chaque envoi est conservé. Avant l'envoi, Octopus-ERP vérifie que le PDF archivé n'a pas été altéré ; sinon rien ne part.
 
 ## 10. Liste, export et intégrité
 
@@ -110,9 +110,9 @@ Avant la première facture réelle :
 
 - le **régime de TVA** de chaque société (exonération de la formation professionnelle continue — art. 261, 4-4° a du CGI, art. L. 213-93 du CIBS dès 2027 —, ou assujettie) ;
 - le **traitement du dédit** (ligne distincte, hors champ de la TVA, facturée au seul contractant) et des **absences non justifiées** facturées ;
-- le **CPF facturé hors du TMS** (réglé par EDOF, coché d'origine sur le type « CPF ») : sa part n'apparaît que comme mention sur la facture du contractant ;
-- les mentions de pied de facture et l'absence de n° de TVA et d'e-mail de facturation dédié dans les fiches du CRM (le TMS utilise l'e-mail de la fiche) ;
-- la **conservation 10 ans** des pièces (le TMS n'efface jamais une facture validée, l'anonymisation RGPD d'une personne non plus ; voir `admin.md` § 11) ;
+- le **CPF facturé hors d'Octopus-ERP** (réglé par EDOF, coché d'origine sur le type « CPF ») : sa part n'apparaît que comme mention sur la facture du contractant ;
+- les mentions de pied de facture et l'absence de n° de TVA et d'e-mail de facturation dédié dans les fiches du CRM (Octopus-ERP utilise l'e-mail de la fiche) ;
+- la **conservation 10 ans** des pièces (Octopus-ERP n'efface jamais une facture validée, l'anonymisation RGPD d'une personne non plus ; voir `admin.md` § 11) ;
 - les **règles du particulier** (délai de rétractation de 14 jours, acompte de 30 % au plus, § 15) et le texte des **relances** (mention des pénalités et de l'indemnité de 40 € pour les seuls professionnels, § 14).
 
 ## 12. Les règlements (0.9.1)
@@ -131,7 +131,7 @@ Le **reste dû** d'une facture = TTC − avoirs validés qui la corrigent − r�
 - **Non réglée** (rien de réglé), **Partiellement réglée**, ou **Soldée** (reste dû nul ; un avoir qui l'annule entièrement la solde aussi) ;
 - **En retard** quand elle n'est pas soldée et que son échéance est passée (jour de Paris).
 
-Un règlement suivi d'un avoir peut laisser un **trop-perçu** (affiché, jamais remboursé par le TMS : faites le remboursement hors du TMS).
+Un règlement suivi d'un avoir peut laisser un **trop-perçu** (affiché, jamais remboursé par Octopus-ERP : faites le remboursement hors d'Octopus-ERP).
 
 Où le voir : la liste **Finance › Factures** (colonne Reste dû, état de paiement, filtre **Paiement** : « Non soldées », « En retard »), la page de la facture (bloc **Règlements**), le bloc **Facturation** du dossier (réglé, reste à encaisser) et l'**export CSV** (colonnes Réglé, Reste dû, État de paiement).
 
@@ -171,7 +171,7 @@ Formevol.
 - **Tout le reste est commun** aux autres factures : numérotation, validation (PDF archivé, journal chaîné, contenu
   figé), envoi, règlements, relances et avoirs. « Recalculer » n'existe pas (rien n'est calculé).
 - **Pas de double facturation** : sur les dossiers des stagiaires du marché, déclarez le financement de l'acheteur avec
-  un type de financement **« facturé hors TMS »** (Administration › Référentiels › Types de financement) : sa part ne
+  un type de financement **« facturé hors d'Octopus-ERP »** (Administration › Référentiels › Types de financement) : sa part ne
   sort plus dans « À facturer » et se facture par la facture libre.
 - **À reverser** (menu Finance, droit « Gérer les règlements ») : seules les lignes qui **désignent un co-traitant**
   y figurent. Par facture et co-traitant : le **dû** (TTC de ses lignes, moins ses lignes reprises par un avoir validé),

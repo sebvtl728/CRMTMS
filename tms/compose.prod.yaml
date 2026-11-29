@@ -8,7 +8,7 @@ name: tms
 x-app-image: &app-image ${TMS_IMAGE:-ghcr.io/${TMS_IMAGE_OWNER:-OWNER}/tms}:${TMS_VERSION:?TMS_VERSION is required}${TMS_IMAGE_DIGEST:+@${TMS_IMAGE_DIGEST}}
 
 x-app-env: &app-env
-  APP_NAME: ${APP_NAME:-TMS}
+  APP_NAME: ${APP_NAME:-Octopus-ERP}
   APP_ENV: production
   APP_DEBUG: "false"
   APP_KEY: ${APP_KEY:?APP_KEY is required}
@@ -50,7 +50,7 @@ x-app-env: &app-env
   MAIL_PASSWORD: ${MAIL_PASSWORD:-}
   MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-tls}
   MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-no-reply@localhost}
-  MAIL_FROM_NAME: ${APP_NAME:-TMS}
+  MAIL_FROM_NAME: ${APP_NAME:-Octopus-ERP}
 
 x-app: &app
   image: *app-image

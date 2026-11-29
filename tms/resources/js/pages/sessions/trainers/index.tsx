@@ -74,14 +74,14 @@ function AddTrainerDialog({ statusOptions, userOptions, onClose }: { statusOptio
                     <DialogHeader>
                         <DialogTitle>Ajouter un formateur</DialogTitle>
                         <DialogDescription>
-                            Choisissez un utilisateur du TMS, ou saisissez un formateur qui n'a pas encore de compte : une invitation avec son e-mail
-                            le liera ensuite automatiquement.
+                            Choisissez un utilisateur d'Octopus-ERP, ou saisissez un formateur qui n'a pas encore de compte : une invitation avec son
+                            e-mail le liera ensuite automatiquement.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="flex flex-wrap gap-4 text-sm" role="radiogroup" aria-label="Formateur">
                         <label className="flex items-center gap-2">
                             <input type="radio" name="trainer_mode" checked={mode === 'user'} onChange={() => setMode('user')} />
-                            Utilisateur du TMS
+                            Utilisateur d'Octopus-ERP
                         </label>
                         <label className="flex items-center gap-2">
                             <input type="radio" name="trainer_mode" checked={mode === 'person'} onChange={() => setMode('person')} />

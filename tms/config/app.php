@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'TMS'),
+    'name' => env('APP_NAME', 'Octopus-ERP'),
 
     'version' => env('APP_VERSION', 'dev'),
 
