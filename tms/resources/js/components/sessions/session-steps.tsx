@@ -157,8 +157,8 @@ export function StepNav({ steps, current, onChange }: { steps: string[]; current
     };
 
     return (
-        <nav aria-label="Étapes de la session" className="-mx-4 overflow-x-auto border-b px-4">
-            <ol className="flex min-w-max gap-1">
+        <nav aria-label="Étapes de la session" className="overflow-x-auto">
+            <ol className="bg-muted flex w-max gap-1 rounded-full p-1">
                 {steps.map((s, i) => {
                     const active = s === current;
 
@@ -168,11 +168,11 @@ export function StepNav({ steps, current, onChange }: { steps: string[]; current
                                 href={`?etape=${s}`}
                                 aria-current={active ? 'step' : undefined}
                                 onClick={(e) => open(e, s)}
-                                className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-2 text-sm whitespace-nowrap ${active ? 'border-primary font-medium' : 'text-muted-foreground hover:text-foreground border-transparent'}`}
+                                className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm whitespace-nowrap transition-colors ${active ? 'bg-background text-foreground ring-border font-semibold ring-1' : 'text-muted-foreground hover:text-foreground'}`}
                             >
                                 <span
                                     aria-hidden="true"
-                                    className={`flex h-5 w-5 items-center justify-center rounded-full text-xs ${active ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}
+                                    className={`flex h-5 w-5 items-center justify-center rounded-full text-xs ${active ? 'bg-primary text-primary-foreground' : 'bg-background'}`}
                                 >
                                     {i + 1}
                                 </span>

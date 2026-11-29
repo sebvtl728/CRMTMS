@@ -5,6 +5,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.29] - 2026-11-29
+
+### Modifié
+
+- **Nouveau thème visuel** (`DESIGN.md`) : un seul bleu d'action, texte encre, fonds blanc et parchemin, police système (SF Pro), texte courant à 17 px, boutons en pilule, cartes arrondies sans ombre ; mode sombre adapté et couleurs d'état foncées pour rester lisibles (contraste AA).
+
 ## [0.15.28] - 2026-11-27
 
 ### Ajouté

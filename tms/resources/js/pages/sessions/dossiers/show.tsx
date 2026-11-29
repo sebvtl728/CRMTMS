@@ -1,5 +1,4 @@
 import { DossierBlockPanel, type DossierBlock } from '@/components/dossier-blocks';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { DossierSteps, type DossierStepsData } from '@/components/sessions/dossier-steps';
 import { EnrolDialog, type EnrolSessionOption } from '@/components/sessions/enrolment-dialog';
@@ -223,7 +222,7 @@ export default function DossierShow({
     const field = (label: string, value: ReactNode) => (
         <div className="grid gap-0.5">
             <dt className="text-muted-foreground text-xs">{label}</dt>
-            <dd className="text-sm">{value}</dd>
+            <dd>{value}</dd>
         </div>
     );
 
@@ -231,7 +230,7 @@ export default function DossierShow({
         const text = `${label}${trashed ? ' (supprimée)' : ''}`;
 
         return canOpen ? (
-            <Link href={ficheRoute(type, id)} className="hover:underline">
+            <Link href={ficheRoute(type, id)} className="text-primary hover:underline">
                 {text}
             </Link>
         ) : (
@@ -243,10 +242,13 @@ export default function DossierShow({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Dossier ${dossier.number}`} />
 
-            <div className="flex flex-col gap-6 p-4">
+            <div className="flex flex-col gap-8 p-4 md:p-8">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="grid gap-2">
-                        <Heading title={`Dossier ${dossier.number}`} description={dossier.account.label} />
+                    <div className="grid gap-3">
+                        <header className="space-y-1">
+                            <h1 className="text-3xl font-semibold">Dossier {dossier.number}</h1>
+                            {dossier.account.label && <p className="text-muted-foreground">{dossier.account.label}</p>}
+                        </header>
                         <div className="flex flex-wrap gap-2">
                             <Badge variant={dossierStatusVariant(dossier.status)}>{dossier.status_label}</Badge>
                             {dossier.trashed && <Badge variant="destructive">Dans la corbeille</Badge>}
@@ -318,7 +320,7 @@ export default function DossierShow({
                     }
                 />
 
-                <section aria-label="Informations" className="rounded-xl border p-4">
+                <section aria-label="Informations" className="bg-muted rounded-lg p-6">
                     <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {field(
                             dossier.account.type === 'organisation' ? 'Contractant (entreprise)' : 'Contractant (particulier)',
@@ -346,49 +348,49 @@ export default function DossierShow({
                 </section>
 
                 <section aria-label="Lignes" className="grid gap-3">
-                    <h2 className="text-sm font-semibold">Lignes</h2>
-                    <div className="overflow-x-auto rounded-xl border">
+                    <h2 className="text-xl font-semibold">Lignes</h2>
+                    <div className="overflow-x-auto rounded-lg border">
                         <table className="w-full text-sm">
-                            <thead className="bg-muted/50 text-left">
+                            <thead className="text-muted-foreground text-left">
                                 <tr>
-                                    <th className="px-3 py-2 font-medium">Libellé</th>
-                                    <th className="px-3 py-2 font-medium">Type</th>
-                                    <th className="px-3 py-2 text-right font-medium">Quantité</th>
-                                    <th className="px-3 py-2 text-right font-medium">Prix unitaire HT</th>
-                                    <th className="px-3 py-2 text-right font-medium">Remise</th>
-                                    <th className="px-3 py-2 text-right font-medium">Total HT</th>
+                                    <th className="px-3 py-2.5 font-semibold">Libellé</th>
+                                    <th className="px-3 py-2.5 font-semibold">Type</th>
+                                    <th className="px-3 py-2.5 text-right font-semibold">Quantité</th>
+                                    <th className="px-3 py-2.5 text-right font-semibold">Prix unitaire HT</th>
+                                    <th className="px-3 py-2.5 text-right font-semibold">Remise</th>
+                                    <th className="px-3 py-2.5 text-right font-semibold">Total HT</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {dossier.lines.map((l) => (
                                     <tr key={l.id} className="border-t">
-                                        <td className="px-3 py-2">
+                                        <td className="px-3 py-2.5">
                                             {l.label}
                                             {l.training && l.training.title !== l.label && (
                                                 <div className="text-muted-foreground text-xs">{l.training.title}</div>
                                             )}
                                         </td>
-                                        <td className="px-3 py-2">
+                                        <td className="px-3 py-2.5">
                                             {l.kind_label}
                                             {l.pricing_mode_label && <div className="text-muted-foreground text-xs">{l.pricing_mode_label}</div>}
                                         </td>
-                                        <td className="px-3 py-2 text-right whitespace-nowrap">
+                                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
                                             {l.quantity} {l.unit}
                                         </td>
-                                        <td className="px-3 py-2 text-right whitespace-nowrap">{l.unit_price}</td>
-                                        <td className="px-3 py-2 text-right whitespace-nowrap">
+                                        <td className="px-3 py-2.5 text-right whitespace-nowrap">{l.unit_price}</td>
+                                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
                                             {l.discount_percent === '0,00' ? '-' : `${l.discount_percent} %`}
                                         </td>
-                                        <td className="px-3 py-2 text-right whitespace-nowrap">{l.total_ht}</td>
+                                        <td className="px-3 py-2.5 text-right whitespace-nowrap">{l.total_ht}</td>
                                     </tr>
                                 ))}
                             </tbody>
                             <tfoot>
                                 <tr className="border-t font-semibold">
-                                    <td className="px-3 py-2" colSpan={5}>
+                                    <td className="px-3 py-2.5" colSpan={5}>
                                         Prix du dossier HT
                                     </td>
-                                    <td className="px-3 py-2 text-right whitespace-nowrap">{dossier.price}</td>
+                                    <td className="px-3 py-2.5 text-right whitespace-nowrap">{dossier.price}</td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -399,7 +401,7 @@ export default function DossierShow({
 
                 <section aria-label="Inscriptions" className="grid gap-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-sm font-semibold">Inscriptions</h2>
+                        <h2 className="text-xl font-semibold">Inscriptions</h2>
                         {enrol && trainingLines.length > 0 && (
                             <Button type="button" size="sm" onClick={() => setEnrolling(true)}>
                                 <UserPlus className="h-4 w-4" />
@@ -408,13 +410,13 @@ export default function DossierShow({
                         )}
                     </div>
                     {trainingLines.length === 0 ? (
-                        <div className="text-muted-foreground rounded-xl border p-6 text-center text-sm">
+                        <div className="text-muted-foreground bg-muted rounded-lg p-6 text-center text-sm">
                             Ce dossier n'a pas de ligne de formation.
                         </div>
                     ) : (
                         trainingLines.map((l) => (
                             <div key={l.id} className="grid gap-2">
-                                <h3 className="text-muted-foreground text-xs font-medium">{l.label}</h3>
+                                <h3 className="text-muted-foreground text-sm font-semibold">{l.label}</h3>
                                 <EnrolmentList
                                     rows={enrolments.filter((e) => e.line?.id === l.id)}
                                     context="dossier"
@@ -432,7 +434,7 @@ export default function DossierShow({
                         aria-label={b.title}
                         className="grid scroll-mt-4 gap-3"
                     >
-                        <h2 className="text-sm font-semibold">{b.title}</h2>
+                        <h2 className="text-xl font-semibold">{b.title}</h2>
                         <DossierBlockPanel block={b} />
                     </section>
                 ))}
