@@ -33,3 +33,4 @@ yarn-error.log
 
 # Signed-in administrator session saved by the e2e tests
 /tests/e2e/.auth
+/phpunit.shard.xml
