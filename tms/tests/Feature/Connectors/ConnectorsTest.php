@@ -16,23 +16,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
+require_once __DIR__.'/Support/smtp.php';
+
 beforeEach(fn () => SmtpHostPolicy::resolveUsing(fn (string $host): array => ['203.0.113.10']));
 afterEach(fn () => SmtpHostPolicy::resolveUsing(null));
-
-/**
- * @param  array<string, mixed>  $overrides
- */
-function smtpConfig(array $overrides = []): ConnectorConfig
-{
-    tenant();
-
-    return ConnectorConfig::create(array_merge([
-        'connector_key' => 'smtp',
-        'enabled' => true,
-        'settings' => ['host' => 'smtp.example.test', 'port' => 587, 'encryption' => 'tls', 'from_address' => 'no-reply@cap.test', 'from_name' => 'CAP'],
-        'secrets' => ['username' => 'cap-user', 'password' => 's3cret'],
-    ], $overrides));
-}
 
 /** @return array<string, mixed> */
 function smtpForm(array $overrides = []): array

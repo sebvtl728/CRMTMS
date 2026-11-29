@@ -28,6 +28,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
+require_once __DIR__.'/Support/lot2a.php';
+
 beforeEach(function () {
     inTenant();
     CrmServiceProvider::registerReferenceUsage();

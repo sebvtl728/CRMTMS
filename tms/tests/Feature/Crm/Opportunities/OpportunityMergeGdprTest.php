@@ -13,6 +13,8 @@ use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
 use Illuminate\Support\Facades\DB;
 
+require_once __DIR__.'/../Support/gdpr.php';
+
 beforeEach(function () {
     fakeImportDisk();
     CrmServiceProvider::registerReferenceUsage();

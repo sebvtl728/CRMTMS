@@ -13,6 +13,8 @@ use App\Modules\Crm\Organisations\Organisation;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Event;
 
+require_once __DIR__.'/../Support/gdpr.php';
+
 // « Motif » (purpose) and « Suite à donner » (next_steps) of an action:
 // typed in the quick entry, « Modifier », « Fait » and the meeting report,
 // shown in À faire, the planning and the histories.
