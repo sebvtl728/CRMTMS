@@ -7,7 +7,7 @@ Le module **Admissions** suit le recrutement des candidats, de leur identificati
 Une **candidature** relie une personne du CRM à une formation visée. Elle avance par étapes :
 
 1. **Identifié** — la candidature est ouverte ;
-2. **Test envoyé** — le test de positionnement est parti (par **Envoyer le test**, ou hors du TMS) ;
+2. **Test envoyé** — le test de positionnement est parti (par **Envoyer le test**, ou hors d'Octopus-ERP) ;
 3. **Test reçu** — le candidat l'a renvoyé ;
 4. **Entretien** — le **test est obligatoire** : on ne passe à Entretien (ni à Admis) qu'une fois sa date de réception enregistrée (à la main, ou par la copie / les réponses du candidat) ;
 5. **Admis** — ou **Non retenu** (motif obligatoire, référentiel « Motifs de non-admission ») ou **Désisté**.
@@ -33,7 +33,7 @@ Une personne peut avoir plusieurs candidatures (autre formation, autre année) :
 - **Informations complémentaires** : les champs personnalisés de votre organisme (`admin.md` § 19), affichés dès l'ouverture de la candidature, quelle que soit l'étape. Un champ « requis pour l'admission » vide empêche de passer à **Admis**.
 - **Historique** : ouverture et changements d'étape.
 
-Le CERFA, le calcul NPEC et les échanges avec les OPCO ne sont pas gérés par le TMS.
+Le CERFA, le calcul NPEC et les échanges avec les OPCO ne sont pas gérés par Octopus-ERP.
 
 ## 3 bis. Tests en ligne
 
@@ -82,7 +82,7 @@ Seul ce stagiaire apparaît : jamais les autres inscrits de la session.
 
 ## 4 bis. Livret d'apprentissage
 
-Dès qu'un contrat d'alternance est saisi, la carte **Alternance** propose **Livret d'apprentissage (PDF)**, avec le droit « Consulter les candidatures ». Le livret sort **déjà rempli** avec ce que le TMS sait :
+Dès qu'un contrat d'alternance est saisi, la carte **Alternance** propose **Livret d'apprentissage (PDF)**, avec le droit « Consulter les candidatures ». Le livret sort **déjà rempli** avec ce qu'Octopus-ERP sait :
 
 1. **Couverture** : entreprise, apprenti, période du contrat, titre visé, mot de la direction.
 2. **Partenaires** : apprenti, représentant légal, employeur (activité = secteur de la fiche), maître d'apprentissage (= tuteur du contrat), OPCO, centre de formation (société par défaut).
@@ -120,7 +120,7 @@ Menu **Formation › Livrets d'apprentissage** (droit « Suivre le livret d'appr
 - **contrat** : type et dates ;
 - **formation et CFA** : société par défaut (SIRET, n° de déclaration d'activité, adresse), titre visé, **code RNCP**, heures en centre (sinon durée totale), dates de la session.
 
-Ce que le TMS ne connaît pas (NIR, nationalité, effectif, salaire, durée hebdomadaire, UAI…) est marqué **« à compléter »**. La fiche est générée à chaque clic, jamais stockée.
+Ce qu'Octopus-ERP ne connaît pas (NIR, nationalité, effectif, salaire, durée hebdomadaire, UAI…) est marqué **« à compléter »**. La fiche est générée à chaque clic, jamais stockée.
 
 ## 5. Liste « Candidats »
 

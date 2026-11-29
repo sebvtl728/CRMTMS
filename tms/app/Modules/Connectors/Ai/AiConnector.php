@@ -113,7 +113,7 @@ class AiConnector implements Connector, HasFormFields, HasFormLabels, OrganismeW
                 // Refused on a shared platform (multi mode): the box is not offered.
                 'hidden' => ! AiEndpoint::localAllowed(),
                 'default' => false,
-                'warning' => 'À cocher seulement pour une IA installée sur le réseau local de l\'organisme (adresse privée d\'une autre machine que le TMS). Le TMS pourra alors joindre cette adresse et ce port précis, en http si besoin : vérifiez qu\'il s\'agit bien de votre serveur d\'IA. Les contenus envoyés à l\'IA (programmes de formation) y transitent.',
+                'warning' => 'À cocher seulement pour une IA installée sur le réseau local de l\'organisme (adresse privée d\'une autre machine qu\'Octopus-ERP). Octopus-ERP pourra alors joindre cette adresse et ce port précis, en http si besoin : vérifiez qu\'il s\'agit bien de votre serveur d\'IA. Les contenus envoyés à l\'IA (programmes de formation) y transitent.',
                 'visible_when' => $openAi,
             ],
             'api_key' => [

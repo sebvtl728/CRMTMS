@@ -74,7 +74,7 @@ export_archive_check "$FILE" || rc=$?
 case "$rc" in
     0) ;;
     1) die "Fichier d'export illisible ou incomplet (archive tar invalide ou tronquée) : $FILE" ;;
-    *) die "Ce fichier n'est pas un export TMS (contenu inattendu) : $FILE" ;;
+    *) die "Ce fichier n'est pas un export Octopus-ERP (contenu inattendu) : $FILE" ;;
 esac
 tmp_base="${TMS_BACKUP_TMPDIR:-$(env_get TMS_BACKUP_TMPDIR)}"
 WORK="$(umask 077 && mktemp -d "${tmp_base:-/var/tmp}/tms-import.XXXXXX")"

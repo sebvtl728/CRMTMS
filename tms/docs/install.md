@@ -115,7 +115,7 @@ encore exécutés par la CI GitHub (ils demandent la pile Docker complète) : su
 
 ## Bac à sable local (démonstration)
 
-Le TMS lancé sur un poste de développement peut servir de **bac à sable** et de démonstration pour d'autres organismes.
+Octopus-ERP lancé sur un poste de développement peut servir de **bac à sable** et de démonstration pour d'autres organismes.
 
 - **Activer** : dans le `.env` local, `APP_ENV=local` et `TMS_SANDBOX=true`, puis `docker compose exec app php artisan optimize:clear`.
   Les deux sont requis : un serveur tourne en `APP_ENV=production`, et l'installateur comme `update.sh` n'écrivent jamais
@@ -222,12 +222,12 @@ pas approuvée (certificat racine : `docker compose -f /opt/tms/compose.prod.yam
 #### Derrière Nginx Proxy Manager ou un autre proxy qui termine le TLS
 
 Cas rencontré sur le terrain : le serveur n'est pas joignable directement depuis Internet, un proxy existant
-(Nginx Proxy Manager, Traefik, HAProxy…) reçoit le trafic et le relaie au TMS.
+(Nginx Proxy Manager, Traefik, HAProxy…) reçoit le trafic et le relaie à Octopus-ERP.
 
-1. Sur le serveur du TMS, mettre `TMS_TLS=internal` dans `/opt/tms/.env`, puis recréer Caddy pour qu'il relise la
+1. Sur le serveur d'Octopus-ERP, mettre `TMS_TLS=internal` dans `/opt/tms/.env`, puis recréer Caddy pour qu'il relise la
    variable : `docker compose --project-directory /opt/tms -f /opt/tms/compose.prod.yaml --env-file /opt/tms/.env up -d caddy`. Caddy ne demande plus de certificat
    Let's Encrypt (le proxy s'en charge) et sert le domaine avec son autorité locale.
-2. Dans le proxy, pour le domaine du TMS : schéma **https**, port **443**, adresse IP du serveur TMS, **WebSockets
+2. Dans le proxy, pour le domaine d'Octopus-ERP : schéma **https**, port **443**, adresse IP du serveur Octopus-ERP, **WebSockets
    activés**. Le proxy doit présenter le nom du domaine à Caddy (SNI), sinon Caddy ne sait pas quel certificat
    servir et la connexion échoue ; dans Nginx Proxy Manager, onglet *Advanced* de l'hôte :
    ```nginx
@@ -239,7 +239,7 @@ Cas rencontré sur le terrain : le serveur n'est pas joignable directement depui
    ajouter une réécriture DNS locale du domaine vers l'**adresse IP du proxy sur le réseau local** (par exemple
    *DNS rewrites* d'AdGuard Home, ou l'équivalent de Pi-hole / du routeur).
 
-**Limite actuelle** : le TMS ne fait confiance qu'à Caddy pour `X-Forwarded-For` ; derrière un second proxy, il voit
+**Limite actuelle** : Octopus-ERP ne fait confiance qu'à Caddy pour `X-Forwarded-For` ; derrière un second proxy, il voit
 l'adresse du proxy pour tous les visiteurs. Les limites par adresse IP (connexion, lien d'activation, flux iCal,
 visiteurs non connectés…) sont alors **partagées par tous les utilisateurs**, et le journal d'audit note l'adresse
 du proxy. Un mode « proxy dédié » (adresse du proxy de confiance configurable) est à prévoir ; d'ici là, ne pas
@@ -316,7 +316,7 @@ de passe pour le distant).
 **Exemple 1 : un NAS (Synology, QNAP…) joint en SFTP.** restic se connecte lui-même au NAS en SFTP, avec une clé SSH
 dédiée et l'empreinte du NAS que vous aurez vérifiée : la copie refuse de partir vers une machine dont l'empreinte a
 changé, et ne demande jamais rien. Sur le NAS, activez SFTP et créez un utilisateur `tms-backup` qui n'a accès qu'à un
-dossier `tms-backups`. Sur le serveur TMS, en root :
+dossier `tms-backups`. Sur le serveur Octopus-ERP, en root :
 
 ```bash
 ssh-keygen -t ed25519 -f /root/.ssh/tms_nas -N '' -C 'tms-sauvegardes'      # clé dédiée, sans phrase secrète

@@ -262,7 +262,9 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
                                 {list.has_default_for && item.meta.default_for && (
                                     <Badge variant="outline">Par défaut : {DEFAULT_FOR[item.meta.default_for]}</Badge>
                                 )}
-                                {list.has_external_billing && item.meta.external_billing && <Badge variant="outline">Facturé hors du TMS</Badge>}
+                                {list.has_external_billing && item.meta.external_billing && (
+                                    <Badge variant="outline">Facturé hors d'Octopus-ERP</Badge>
+                                )}
                                 {list.has_opco && item.meta.opco && <Badge variant="outline">OPCO de la convention</Badge>}
                                 {list.has_funding_type && fundingTypeLabel(item.meta.funding_type_id) && (
                                     <Badge variant="outline">Dossier : {fundingTypeLabel(item.meta.funding_type_id)}</Badge>
@@ -531,11 +533,11 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
                                         checked={editor?.externalBilling ?? false}
                                         onChange={(e) => setEditor((s) => s && { ...s, externalBilling: e.target.checked })}
                                     />
-                                    Facturé hors du TMS (ex. CPF)
+                                    Facturé hors d'Octopus-ERP (ex. CPF)
                                 </label>
                                 <p className="text-muted-foreground text-xs">
-                                    La part d'un financement de ce type est retirée de la facture du contractant ; le TMS n'émet aucune facture pour
-                                    elle.
+                                    La part d'un financement de ce type est retirée de la facture du contractant ; Octopus-ERP n'émet aucune facture
+                                    pour elle.
                                 </p>
                                 <InputError message={errors['meta.external_billing']} />
                             </div>

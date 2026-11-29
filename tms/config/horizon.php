@@ -1,7 +1,5 @@
 <?php
 
-use Illuminate\Support\Str;
-
 return [
 
     /*
@@ -67,9 +65,10 @@ return [
     |
     */
 
+    // Fixed « tms », never derived from APP_NAME (renaming the product must not orphan pending jobs).
     'prefix' => env(
         'HORIZON_PREFIX',
-        Str::slug(env('APP_NAME', 'laravel'), '_').'_horizon:'
+        'tms_horizon:'
     ),
 
     /*

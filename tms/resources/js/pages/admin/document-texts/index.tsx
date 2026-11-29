@@ -90,7 +90,7 @@ export default function DocumentTexts({ types, type, companies, company_id, fiel
             <div className="flex max-w-4xl flex-col gap-4 p-4">
                 <Heading
                     title="Modèles de documents"
-                    description="La mise en page est fournie par le TMS ; vous adaptez les textes, pour l’organisme ou pour une société. Un texte vide revient au texte d’origine."
+                    description="La mise en page est fournie par Octopus-ERP ; vous adaptez les textes, pour l’organisme ou pour une société. Un texte vide revient au texte d’origine."
                 />
                 <div className="grid gap-3 sm:grid-cols-2">
                     <OptionSelect id="doc-type" label="Document" value={type} options={types} onChange={(v) => v && go({ type: v })} />

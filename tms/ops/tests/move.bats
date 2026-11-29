@@ -252,7 +252,7 @@ good_export() { tail -n 1 "$BATS_FILE_TMPDIR/export.out"; }
     tar -cf "$BATS_TEST_TMPDIR/other.tar" -C "$damaged" repo autre
     TMS_IMPORT_PASSWORD="$EXPORT_PASSWORD" run "$TMS_ROOT/ops/import.sh" "$BATS_TEST_TMPDIR/other.tar"
     [ "$status" -ne 0 ]
-    [[ "$output" == *"n'est pas un export TMS"* ]] || false
+    [[ "$output" == *"n'est pas un export Octopus-ERP"* ]] || false
     [ "$(b_state)" = "$before" ]
 }
 
