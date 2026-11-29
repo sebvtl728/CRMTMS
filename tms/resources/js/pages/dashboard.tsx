@@ -1,6 +1,5 @@
 import { ActivityStatsCards, type ActivityStats } from '@/components/crm/activity-stats-cards';
 import { OPEN_EVENT } from '@/components/crm/global-search';
-import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
@@ -84,8 +83,8 @@ function SessionsStarting({ sessions }: { sessions: { total: number; rows: Start
     return (
         <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-2">
-                <CardTitle className="text-base">Sessions qui démarrent dans les 7 jours</CardTitle>
-                <Link href={route('sessions.calendar')} className="text-sm underline">
+                <CardTitle className="text-xl">Sessions qui démarrent dans les 7 jours</CardTitle>
+                <Link href={route('sessions.calendar')} className="text-primary text-sm hover:underline">
                     Calendrier
                 </Link>
             </CardHeader>
@@ -96,7 +95,7 @@ function SessionsStarting({ sessions }: { sessions: { total: number; rows: Start
                     <ul className="divide-y">
                         {sessions.rows.map((session) => (
                             <li key={session.id}>
-                                <Link href={session.href} className="hover:bg-muted/50 flex items-start gap-3 rounded-md px-2 py-3">
+                                <Link href={session.href} className="hover:bg-muted flex items-start gap-3 rounded-md px-3 py-3">
                                     <GraduationCap className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
                                     <span className="min-w-0 flex-1">
                                         <span className="block font-medium break-words">{session.training ?? 'Formation introuvable'}</span>
@@ -142,8 +141,8 @@ function NextMeetings({ meetings }: { meetings: Meeting[] }) {
     return (
         <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-2">
-                <CardTitle className="text-base">Prochains rendez-vous</CardTitle>
-                <Link href={route('crm.planning')} className="text-sm underline">
+                <CardTitle className="text-xl">Prochains rendez-vous</CardTitle>
+                <Link href={route('crm.planning')} className="text-primary text-sm hover:underline">
                     Planning
                 </Link>
             </CardHeader>
@@ -154,7 +153,7 @@ function NextMeetings({ meetings }: { meetings: Meeting[] }) {
                     <ul className="divide-y">
                         {meetings.map((meeting) => (
                             <li key={meeting.id}>
-                                <Link href={meetingUrl(meeting)} className="hover:bg-muted/50 flex items-start gap-3 rounded-md px-2 py-3">
+                                <Link href={meetingUrl(meeting)} className="hover:bg-muted flex items-start gap-3 rounded-md px-3 py-3">
                                     <CalendarClock className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
                                     <span className="min-w-0 flex-1">
                                         <span className="block font-medium break-words">
@@ -189,8 +188,11 @@ export default function Dashboard({ recent_views, counters, commercial, sessions
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Accueil" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <Heading title="Accueil" description="Vos raccourcis et les dernières fiches que vous avez consultées." />
+            <div className="flex flex-1 flex-col gap-8 p-4 md:p-8">
+                <header className="space-y-1">
+                    <h1 className="text-3xl font-semibold">Accueil</h1>
+                    <p className="text-muted-foreground">Vos raccourcis et les dernières fiches que vous avez consultées.</p>
+                </header>
 
                 {canViewCrm(auth.permissions) && (
                     <section aria-label="Raccourcis" className="flex flex-wrap gap-2">
@@ -223,23 +225,25 @@ export default function Dashboard({ recent_views, counters, commercial, sessions
                 )}
 
                 {counters !== null && (
-                    <section aria-label="Chiffres" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                    <section aria-label="Chiffres" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         <Link
                             href="/crm/organisations"
-                            className="focus-visible:ring-ring rounded-xl focus-visible:ring-2 focus-visible:outline-none"
+                            className="focus-visible:ring-ring rounded-lg focus-visible:ring-2 focus-visible:outline-none"
                         >
-                            <Card className="hover:bg-muted/50 h-full transition-colors">
+                            <Card className="bg-muted hover:bg-accent h-full border-transparent transition-colors">
                                 <CardHeader>
                                     <CardDescription>Entreprises</CardDescription>
-                                    <CardTitle className="text-3xl">{numberFormat.format(counters.organisations)}</CardTitle>
+                                    <CardTitle className="text-[40px] leading-[1.1] tracking-tight">
+                                        {numberFormat.format(counters.organisations)}
+                                    </CardTitle>
                                 </CardHeader>
                             </Card>
                         </Link>
-                        <Link href="/crm/people" className="focus-visible:ring-ring rounded-xl focus-visible:ring-2 focus-visible:outline-none">
-                            <Card className="hover:bg-muted/50 h-full transition-colors">
+                        <Link href="/crm/people" className="focus-visible:ring-ring rounded-lg focus-visible:ring-2 focus-visible:outline-none">
+                            <Card className="bg-muted hover:bg-accent h-full border-transparent transition-colors">
                                 <CardHeader>
                                     <CardDescription>Personnes</CardDescription>
-                                    <CardTitle className="text-3xl">{numberFormat.format(counters.people)}</CardTitle>
+                                    <CardTitle className="text-[40px] leading-[1.1] tracking-tight">{numberFormat.format(counters.people)}</CardTitle>
                                 </CardHeader>
                             </Card>
                         </Link>
@@ -247,18 +251,22 @@ export default function Dashboard({ recent_views, counters, commercial, sessions
                             <section aria-label="Mes relances">
                                 <Link
                                     href={route('crm.todo')}
-                                    className="focus-visible:ring-ring block h-full rounded-xl focus-visible:ring-2 focus-visible:outline-none"
+                                    className="focus-visible:ring-ring block h-full rounded-lg focus-visible:ring-2 focus-visible:outline-none"
                                 >
-                                    <Card className="hover:bg-muted/50 h-full transition-colors">
+                                    <Card className="bg-muted hover:bg-accent h-full border-transparent transition-colors">
                                         <CardHeader>
                                             <CardDescription>Mes relances</CardDescription>
                                             <CardTitle className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                                                 <span className={commercial.follow_ups.overdue > 0 ? 'text-red-600 dark:text-red-400' : ''}>
-                                                    <span className="text-3xl">{numberFormat.format(commercial.follow_ups.overdue)}</span>{' '}
+                                                    <span className="text-[40px] leading-[1.1] tracking-tight">
+                                                        {numberFormat.format(commercial.follow_ups.overdue)}
+                                                    </span>{' '}
                                                     <span className="text-sm font-normal">en retard</span>
                                                 </span>
                                                 <span>
-                                                    <span className="text-3xl">{numberFormat.format(commercial.follow_ups.today)}</span>{' '}
+                                                    <span className="text-[40px] leading-[1.1] tracking-tight">
+                                                        {numberFormat.format(commercial.follow_ups.today)}
+                                                    </span>{' '}
                                                     <span className="text-sm font-normal">aujourd'hui</span>
                                                 </span>
                                             </CardTitle>
@@ -271,12 +279,14 @@ export default function Dashboard({ recent_views, counters, commercial, sessions
                             <section aria-label="Pipeline pondéré du mois">
                                 <Link
                                     href={`${route('crm.opportunities.index')}?${new URLSearchParams({ close_from: commercial.pipeline.close_from, close_to: commercial.pipeline.close_to })}`}
-                                    className="focus-visible:ring-ring block h-full rounded-xl focus-visible:ring-2 focus-visible:outline-none"
+                                    className="focus-visible:ring-ring block h-full rounded-lg focus-visible:ring-2 focus-visible:outline-none"
                                 >
-                                    <Card className="hover:bg-muted/50 h-full transition-colors">
+                                    <Card className="bg-muted hover:bg-accent h-full border-transparent transition-colors">
                                         <CardHeader>
                                             <CardDescription>Pipeline pondéré · {commercial.pipeline.month}</CardDescription>
-                                            <CardTitle className="text-3xl">{formatAmount(commercial.pipeline.weighted_amount)}</CardTitle>
+                                            <CardTitle className="text-[40px] leading-[1.1] tracking-tight">
+                                                {formatAmount(commercial.pipeline.weighted_amount)}
+                                            </CardTitle>
                                             <CardDescription>
                                                 {numberFormat.format(commercial.pipeline.count)} opportunité{commercial.pipeline.count > 1 ? 's' : ''}{' '}
                                                 en cours, clôture prévue ce mois-ci
@@ -290,12 +300,12 @@ export default function Dashboard({ recent_views, counters, commercial, sessions
                             <section aria-label="Devis du mois">
                                 <Link
                                     href={route('crm.quotes.index')}
-                                    className="focus-visible:ring-ring block h-full rounded-xl focus-visible:ring-2 focus-visible:outline-none"
+                                    className="focus-visible:ring-ring block h-full rounded-lg focus-visible:ring-2 focus-visible:outline-none"
                                 >
-                                    <Card className="hover:bg-muted/50 h-full transition-colors">
+                                    <Card className="bg-muted hover:bg-accent h-full border-transparent transition-colors">
                                         <CardHeader>
                                             <CardDescription>Devis · {commercial.quotes.month}</CardDescription>
-                                            <CardTitle className="text-3xl">
+                                            <CardTitle className="text-[40px] leading-[1.1] tracking-tight">
                                                 {commercial.quotes.rate === null ? '-' : `${percentFormat.format(commercial.quotes.rate)} %`}
                                             </CardTitle>
                                             <CardDescription>
@@ -311,12 +321,14 @@ export default function Dashboard({ recent_views, counters, commercial, sessions
                             <section aria-label="CA signé du mois">
                                 <Link
                                     href={route('crm.revenue.index')}
-                                    className="focus-visible:ring-ring block h-full rounded-xl focus-visible:ring-2 focus-visible:outline-none"
+                                    className="focus-visible:ring-ring block h-full rounded-lg focus-visible:ring-2 focus-visible:outline-none"
                                 >
-                                    <Card className="hover:bg-muted/50 h-full transition-colors">
+                                    <Card className="bg-muted hover:bg-accent h-full border-transparent transition-colors">
                                         <CardHeader>
                                             <CardDescription>CA signé · {commercial.revenue.month}</CardDescription>
-                                            <CardTitle className="text-3xl">{formatCentsWhole(commercial.revenue.total_cents)}</CardTitle>
+                                            <CardTitle className="text-[40px] leading-[1.1] tracking-tight">
+                                                {formatCentsWhole(commercial.revenue.total_cents)}
+                                            </CardTitle>
                                             <CardDescription>
                                                 {commercial.revenue.own
                                                     ? 'Vos devis et opportunités'
@@ -344,7 +356,7 @@ export default function Dashboard({ recent_views, counters, commercial, sessions
                 {counters !== null && (
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Dernières fiches consultées</CardTitle>
+                            <CardTitle className="text-xl">Dernières fiches consultées</CardTitle>
                         </CardHeader>
                         <CardContent>
                             {recent_views.length === 0 ? (
@@ -353,7 +365,7 @@ export default function Dashboard({ recent_views, counters, commercial, sessions
                                 <ul className="divide-y">
                                     {recent_views.map((view) => (
                                         <li key={`${view.type}-${view.id}`}>
-                                            <Link href={view.url} className="hover:bg-muted/50 flex items-center gap-3 rounded-md px-2 py-3">
+                                            <Link href={view.url} className="hover:bg-muted flex items-center gap-3 rounded-md px-3 py-3">
                                                 {view.type === 'organisation' ? (
                                                     <Factory className="text-muted-foreground size-4 shrink-0" aria-hidden />
                                                 ) : (

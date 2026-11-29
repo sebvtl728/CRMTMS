@@ -35,9 +35,9 @@ export function HistoryList({ entries }: { entries: HistoryEntry[] }) {
 
     return (
         <section aria-label="Historique" className="grid gap-3">
-            <h2 className="text-sm font-semibold">Historique</h2>
+            <h2 className="text-xl font-semibold">Historique</h2>
             {entries.length === 0 ? (
-                <div className="text-muted-foreground rounded-xl border p-6 text-center text-sm">Aucun évènement enregistré.</div>
+                <div className="text-muted-foreground bg-muted rounded-lg p-6 text-center text-sm">Aucun évènement enregistré.</div>
             ) : (
                 <ol className="grid gap-2">
                     {shown.map((entry, index) => (

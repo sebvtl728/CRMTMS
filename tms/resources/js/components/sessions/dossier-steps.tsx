@@ -28,7 +28,7 @@ export function DossierSteps({ data, corrections }: { data: DossierStepsData; co
     const reached = (state: string) => rank >= ORDER.indexOf(state);
     const doc = data.particulier ? 'Contrat' : 'Convention';
     const documents = data.hasDocuments ? (
-        <a href="#documents" className="underline">
+        <a href="#documents" className="text-primary hover:underline">
             bloc Documents
         </a>
     ) : (
@@ -75,7 +75,7 @@ export function DossierSteps({ data, corrections }: { data: DossierStepsData; co
     return (
         <section aria-label="Étapes" className="grid gap-3 rounded-xl border p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold">Étapes</h2>
+                <h2 className="text-xl font-semibold">Étapes</h2>
                 <p className="text-muted-foreground text-xs">Toutes les étapes avancent seules : vous n'avez rien à cocher ici.</p>
             </div>
             <ol className="grid gap-2">

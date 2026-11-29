@@ -283,12 +283,12 @@ export function EnrolmentList({
     };
 
     if (rows.length === 0) {
-        return <div className="text-muted-foreground rounded-xl border p-6 text-center text-sm">Aucun stagiaire inscrit.</div>;
+        return <div className="text-muted-foreground bg-muted rounded-lg p-6 text-center text-sm">Aucun stagiaire inscrit.</div>;
     }
 
     return (
         <>
-            <ul className="divide-y rounded-xl border">
+            <ul className="divide-y rounded-lg border">
                 {rows.map((row) => (
                     <li key={row.id} className="grid gap-2 p-3 sm:grid-cols-[1fr_auto] sm:items-center">
                         <div className="grid gap-1">
