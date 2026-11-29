@@ -8,6 +8,22 @@ TMS (Training Management System) multi-organismes pour organismes de formation, 
 - Conception validée : `docs/superpowers/specs/2026-11-11-tms-design.md` — **autorité** en cas de doute.
 - Plans d'implémentation : `docs/superpowers/plans/` (un plan par incrément : 1a socle, 1b fiches/import, 1c pipeline, 1d devis, 1e pilotage). Documentation d'exploitation et utilisateur : `tms/docs/` (`install`, `admin`, `crm`, `sessions`, `connectors`, `data-dictionary`, `release`).
 
+## Interface et design system
+
+Pour toute UI (pages, composants, PDF, e-mails HTML), suivre le design system : @DESIGN.md (couleurs, typographie, espacements, rayons, composants). Tokens Tailwind et composants shadcn existants d'abord ; aucune couleur ni valeur en dur hors des tokens.
+
+## Skills du projet
+
+Dans `.claude/skills/` (chargés par toutes les sessions sur ce dépôt) :
+
+- `tms-release` : publier une PR en version (VERSION, CHANGELOG, fusion si vert, tag, suivi de la release) ;
+- `tms-worktree-tests` : Pest, pint et phpstan sur un worktree par la pile Docker ;
+- `tms-new-table` : liste d'une nouvelle table métier (tenant, RLS, migration, référentiels, audit, dictionnaire) ;
+- `tms-query-budget` : test de requêtes bornées puis lecture en lot (N+1) ;
+- `ponytail` : la plus petite modification complète.
+
+Plugin du projet (`.claude/settings.json`) : `claude-mem` (mémoire entre sessions).
+
 ## Stack
 
 Laravel 12 (PHP 8.4) + Inertia + React 19 / TypeScript + Tailwind/shadcn ; PostgreSQL 17 ; Redis + Horizon ; Gotenberg (PDF) ; Caddy ; Docker Compose. Tests : Pest, Playwright, bats. Application dans `tms/`, CI à la racine (`.github/workflows/`).
