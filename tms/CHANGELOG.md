@@ -5,6 +5,18 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.30] - 2026-11-29
+
+### Modifié
+
+- **Le logiciel s'appelle désormais Octopus-ERP** : titre des pages, nom de l'expéditeur des e-mails et de l'application de double authentification, agenda Outlook/iCal (« Mon agenda Octopus-ERP »), libellés des écrans, PDF, messages d'installation et de sauvegarde, documentation. Les noms techniques ne changent pas (`/opt/tms`, unités `tms-*`, base `tms`, commandes `tms:`) et les files d'attente, le cache et les sessions gardent leur préfixe `tms` : la mise à jour ne perd aucun travail en attente et ne déconnecte personne. Un serveur dont le `.env` fixe `APP_NAME` garde ce nom.
+
+## [0.15.29] - 2026-11-29
+
+### Modifié
+
+- **Nouveau thème visuel** (`DESIGN.md`) : un seul bleu d'action, texte encre, fonds blanc et parchemin, police système (SF Pro), texte courant à 17 px, boutons en pilule, cartes arrondies sans ombre ; mode sombre adapté et couleurs d'état foncées pour rester lisibles (contraste AA).
+
 ## [0.15.28] - 2026-11-27
 
 ### Ajouté

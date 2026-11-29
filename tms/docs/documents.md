@@ -1,6 +1,6 @@
 # Documents de formation
 
-Depuis la 0.10, le TMS produit les documents d'un dossier avec ses données : **convention de formation** (contractant
+Depuis la 0.10, Octopus-ERP produit les documents d'un dossier avec ses données : **convention de formation** (contractant
 entreprise) et **contrat de formation** (particulier) pour le dossier ; **convocation**, **attestation de fin de
 formation** et **certificat de réalisation** pour chaque stagiaire (§ 6). La convention et le contrat se signent en
 ligne (§ 7).
@@ -20,7 +20,7 @@ n'affiche pas ses documents ; leur lien répond « introuvable ».
 Sur la page du dossier, bloc **Documents** :
 
 - **Émettre : convention de formation** pour un contractant entreprise ; **Émettre : contrat de formation** pour un
-  particulier (le TMS propose le bon document) ;
+  particulier (Octopus-ERP propose le bon document) ;
 - le document reprend les données du dossier au moment de l'émission : sessions (dates, durée, lieu), stagiaires,
   lignes et prix du dossier, contractant (et contact du dossier pour une convention), société émettrice (logo,
   signature et cachet, déclaration d'activité, mentions légales) et les **textes** de l'organisme (§ 4) ;
@@ -124,7 +124,7 @@ personnel**, valable **30 jours** :
 Le PDF signé = le document émis avec la **signature dessinée dans l'encadré** du signataire (« Lu et approuvé » ; sous
 le dessin : « Signé électroniquement le … par … »), suivi d'une **page de preuve** : signataire, adresse e-mail vérifiée,
 date et heure de Paris, adresse IP, navigateur, empreinte SHA-256 du document envoyé, signature dessinée et son
-empreinte, référence de la signature. Le texte est exactement celui du document envoyé : à l'émission, le TMS garde la
+empreinte, référence de la signature. Le texte est exactement celui du document envoyé : à l'émission, Octopus-ERP garde la
 page qui a produit le PDF et la reproduit à la signature avec le dessin, sans relire les données du dossier ; le
 document envoyé reste archivé à l'identique. Un document émis avant la 0.10.1 se signe aussi : le dessin figure alors
 sur la page de preuve seulement. C'est une **signature électronique simple**. Le signataire reçoit une copie du PDF signé ; le document passe à **Signé**, le dossier

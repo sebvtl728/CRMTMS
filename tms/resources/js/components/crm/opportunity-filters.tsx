@@ -96,7 +96,7 @@ export function OpportunityFilters({
     }, [search]);
 
     return (
-        <section aria-label="Filtres" className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-4">
+        <section aria-label="Filtres" className="bg-muted grid gap-3 rounded-lg p-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="grid gap-1 sm:col-span-2 lg:col-span-4">
                 <Label htmlFor="q" className="text-xs">
                     Recherche (objet, entreprise, personne)

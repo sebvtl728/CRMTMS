@@ -93,7 +93,7 @@ final class TrainerRows
                 [
                     'id' => $trainer->id,
                     'title' => 'Formateur '.Str::lower($trainer->statusLabel()),
-                    'subtitle' => $trainer->user_id === null ? 'Sans compte TMS' : 'Compte TMS lié',
+                    'subtitle' => $trainer->user_id === null ? 'Sans compte Octopus-ERP' : 'Compte Octopus-ERP lié',
                     'meta' => null,
                     'badge' => $trainer->active ? null : 'Inactif',
                     'href' => route('trainers.show', $trainer->id, false),

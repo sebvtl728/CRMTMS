@@ -94,7 +94,7 @@ final class Sandbox
     public function reset(string $mode, User $by): Tenant
     {
         if (! self::enabled()) {
-            throw new RuntimeException('Réinitialisation refusée : ce TMS n\'est pas un bac à sable.');
+            throw new RuntimeException('Réinitialisation refusée : cette instance d\'Octopus-ERP n\'est pas un bac à sable.');
         }
         $old = app(TenantContext::class)->current();
         $tenant = $mode === self::ALL ? $this->startOver($old, $by) : $this->eraseWork($old);

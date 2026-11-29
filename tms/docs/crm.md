@@ -1,6 +1,6 @@
 # Guide utilisateur : fiches, pipeline, relances, catalogue, devis, import et RGPD
 
-Ce guide s'adresse aux personnes qui utilisent le TMS au quotidien (commerciaux, chargés de relations, assistants, direction, responsables de DAS). Les écrans sont désignés par leur libellé à l'écran. Ce que vous voyez dépend de votre rôle : les boutons auxquels vous n'avez pas droit n'apparaissent pas (voir `admin.md` pour la liste des droits par rôle).
+Ce guide s'adresse aux personnes qui utilisent Octopus-ERP au quotidien (commerciaux, chargés de relations, assistants, direction, responsables de DAS). Les écrans sont désignés par leur libellé à l'écran. Ce que vous voyez dépend de votre rôle : les boutons auxquels vous n'avez pas droit n'apparaissent pas (voir `admin.md` pour la liste des droits par rôle).
 
 Le menu de gauche, section **Commercial**, donne accès, dans cet ordre, à **Pipeline**, **Opportunités**, **Devis**, **À faire** (avec le nombre d'actions en retard ou du jour), **Planning**, **Compte rendu de RDV**, **Catalogue**, **Entreprises**, **Interlocuteurs**, **Candidats** (voir `admissions.md`), **Imports** et **RGPD**. Le mot « entreprise » désigne ici toute organisation cliente ou prospect : entreprise, association, collectivité.
 
@@ -205,8 +205,8 @@ Le destinataire proposé est l'**e-mail professionnel** de l'interlocuteur (ratt
 
 Les boutons **Accepté** et **Refusé** apparaissent sur un devis envoyé ou relancé (pour un devis expiré, faites une nouvelle version).
 
-- **Accepté** (date d'acceptation : aujourd'hui par défaut, jamais dans le futur ni avant la date du devis) : le TMS propose ensuite de **passer l'opportunité en « Gagné »**, à la date d'acceptation, avec la case **Mettre le montant de l'opportunité à jour** (total HT du devis) cochée par défaut. **Ne pas changer** laisse l'opportunité telle quelle.
-- **Refusé** (date et motif facultatif) : le TMS propose de **passer l'opportunité en « Perdu »**, motif de perte obligatoire.
+- **Accepté** (date d'acceptation : aujourd'hui par défaut, jamais dans le futur ni avant la date du devis) : Octopus-ERP propose ensuite de **passer l'opportunité en « Gagné »**, à la date d'acceptation, avec la case **Mettre le montant de l'opportunité à jour** (total HT du devis) cochée par défaut. **Ne pas changer** laisse l'opportunité telle quelle.
+- **Refusé** (date et motif facultatif) : Octopus-ERP propose de **passer l'opportunité en « Perdu »**, motif de perte obligatoire.
 - Rien n'est proposé si l'opportunité est déjà gagnée ou perdue.
 - **Bon pour accord en ligne** (0.10) : sur un devis envoyé (en attente de réponse), **Faire signer en ligne** envoie au client un lien personnel (30 jours) ; il lit le devis, dessine sa signature (elle apparaît dans l'encadré « Bon pour accord ») et la valide avec un code reçu par e-mail (voir `documents.md` § 7). Une fois signé, le devis passe à **Accepté** (date du jour) et le PDF signé, avec sa page de preuve, devient son **exemplaire signé** ; l'opportunité ne change pas d'étape d'elle-même et aucun dossier n'est créé (**Créer le dossier** reste à faire). Un devis refusé, expiré ou remplacé entre-temps rend le lien invalide.
 - **Devis signé** : la fenêtre **Accepté** permet de joindre, si vous l'avez, l'exemplaire signé renvoyé par le client (PDF, JPEG ou PNG, 10 Mo au maximum ; un fichier renommé ou un SVG est refusé). Sur un devis accepté, **Joindre le devis signé** (ou **Remplacer le devis signé**) l'ajoute plus tard ; le nouveau fichier remplace l'ancien. Il s'ouvre depuis la ligne **Devis signé** du devis. L'historique indique « Devis signé ajouté (CF-2026-0001) », sans le nom du fichier. L'anonymisation du particulier ou de l'interlocuteur destinataire supprime l'exemplaire signé ; son export de données indique pour chaque devis s'il y en a un.
@@ -345,7 +345,7 @@ L'import (menu **Imports**) charge des fiches depuis un fichier **Excel (.xlsx)*
 
 ### Étape 1 : Déposer le fichier
 
-**Réimporter un export** : un fichier exporté depuis **Entreprises** ou **Personnes** (bouton **Exporter (.xlsx)**), retouché dans Excel, se réimporte tel quel. Toutes ses colonnes sont reconnues, sauf « Dernier contact », « Création » et « Système source », calculées par le TMS. Les **Rôles** (Types) et les **Formations d'intérêt** sont ajoutés à ceux de la fiche, jamais retirés ; une formation inconnue du catalogue est signalée. La **Base légale** est reprise. L'annulation d'un import ne retire pas ces ajouts sur une fiche qui existait déjà.
+**Réimporter un export** : un fichier exporté depuis **Entreprises** ou **Personnes** (bouton **Exporter (.xlsx)**), retouché dans Excel, se réimporte tel quel. Toutes ses colonnes sont reconnues, sauf « Dernier contact », « Création » et « Système source », calculées par Octopus-ERP. Les **Rôles** (Types) et les **Formations d'intérêt** sont ajoutés à ceux de la fiche, jamais retirés ; une formation inconnue du catalogue est signalée. La **Base légale** est reprise. L'annulation d'un import ne retire pas ces ajouts sur une fiche qui existait déjà.
 
 Une fois le type choisi, **Télécharger le modèle Excel** fournit un classeur prêt à remplir : l'onglet **Données** porte les colonnes attendues (reconnues automatiquement à l'étape suivante) et une **ligne d'exemple fictive** marquée « Exemple — à supprimer » (si vous la laissez, elle est ignorée à l'import, motif « Ligne d'exemple du modèle ignorée ») ; l'onglet **Listes** donne les valeurs actives de vos listes (origines, DAS, secteurs…).
 
@@ -361,7 +361,7 @@ Déposez le fichier (CSV avec séparateur `;`, `,` ou tabulation, en UTF-8 ou en
 
 ### Étape 2 : Associer les colonnes
 
-Pour chaque colonne du fichier, indiquez le champ du TMS correspondant, ou **Ignorer**. L'écran propose les associations et indique sous chaque liste pourquoi (le texte disparaît dès que vous changez la valeur) :
+Pour chaque colonne du fichier, indiquez le champ d'Octopus-ERP correspondant, ou **Ignorer**. L'écran propose les associations et indique sous chaque liste pourquoi (le texte disparaît dès que vous changez la valeur) :
 
 - **Proposé : choix précédent** : l'organisme a déjà associé (ou ignoré) une colonne de même titre pour ce type d'import ; seuls les choix délibérés sont mémorisés à la validation (un champ choisi ou changé, une proposition d'après l'en-tête gardée, une proposition remplacée par **Ignorer**), jamais une proposition d'après le contenu laissée telle quelle ni une colonne laissée sur **Ignorer** sans proposition ; ce choix passe avant tout le reste ;
 - **Proposé d'après l'en-tête** : le titre est celui d'un champ ou un synonyme connu, ou il s'en approche (« Tél portable contact » → Mobile, « CP » → Code postal, « Raison sociale client » → Raison sociale ; les abréviations courantes sont comprises, les petits mots comme « de », « client », « contact » ignorés) ;
@@ -422,7 +422,7 @@ Dans les listes **Entreprises**, **Personnes**, **Opportunités**, **Devis** et 
 
 ## 13. RGPD
 
-Les données de personnes sont des données personnelles. Le TMS aide à respecter la durée de conservation, le droit d'opposition et le droit d'accès.
+Les données de personnes sont des données personnelles. Octopus-ERP aide à respecter la durée de conservation, le droit d'opposition et le droit d'accès.
 
 ### Sur la fiche d'une personne
 
@@ -431,7 +431,7 @@ La section **RGPD** de la fiche affiche :
 - la **Base légale** du traitement (intérêt légitime par défaut ; consentement, contrat ou obligation légale) ;
 - les **Consentements** par canal (e-mail, SMS, téléphone, prospection) : **Enregistrer un consentement** ajoute un choix daté (**Accordé** ou **Refusé ou retiré**) avec sa source. L'historique est conservé : un nouveau choix s'ajoute sans effacer les précédents ;
 - **Opposition à la prospection** : enregistre que la personne ne veut plus être sollicitée ; une mention **Opposé à la prospection** apparaît sur la fiche, dans les listes et la recherche ;
-- **Exporter ses données** : fichier contenant toutes les données que le TMS détient sur la personne, y compris ses opportunités, ses actions, ses devis, les **plaquettes** envoyées (date, plaquettes, état, adresse, objet, message) et ses **formations d'intérêt**, ses **inscriptions** (session, formation, dates, état, motif d'abandon, besoins d'adaptation), les **dossiers** dont elle est contractante ou contact et ses **candidatures** (droit d'accès). L'export étant toujours complet, il est réservé aux personnes qui voient tout l'organisme, y compris les dossiers, les sessions, les candidatures et leurs données sensibles ;
+- **Exporter ses données** : fichier contenant toutes les données qu'Octopus-ERP détient sur la personne, y compris ses opportunités, ses actions, ses devis, les **plaquettes** envoyées (date, plaquettes, état, adresse, objet, message) et ses **formations d'intérêt**, ses **inscriptions** (session, formation, dates, état, motif d'abandon, besoins d'adaptation), les **dossiers** dont elle est contractante ou contact et ses **candidatures** (droit d'accès). L'export étant toujours complet, il est réservé aux personnes qui voient tout l'organisme, y compris les dossiers, les sessions, les candidatures et leurs données sensibles ;
 - **Anonymiser maintenant** : efface définitivement les données personnelles de la fiche (nom, coordonnées, notes, pièces jointes, formations d'intérêt, comptes rendus et lieux des actions, commentaire de perte des opportunités, destinataire et PDF archivé des devis, adresse, objet et message des plaquettes envoyées, besoins d'adaptation et notes de ses inscriptions, notes des financements qui la concernent et de ses dossiers de particulier, données personnelles, sensibles et fichiers de ses candidatures…). Ses inscriptions et ses dossiers restent (dates, états, montants : statistiques, bilan pédagogique et financier). Pour confirmer, tapez le nom de la personne. Seules des données statistiques (statut, DAS, rattachements, montants et étapes des opportunités, types et dates des actions) restent. **Cette opération est irréversible.**
 
 > **Objet des opportunités d'un particulier** : il est **conservé** après l'anonymisation, pour les statistiques. S'il contient le nom de la personne, ce nom reste : ne mettez jamais de nom dans l'objet d'une opportunité.

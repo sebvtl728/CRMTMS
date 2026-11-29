@@ -1,7 +1,10 @@
-# TMS — gestion commerciale et de formation (CAP FORMATION)
+# Octopus-ERP — gestion commerciale et de formation (CAP FORMATION)
 
 Logiciel de gestion pour organismes de formation : fiches entreprises et personnes, pipeline commercial, actions et
 relances, agenda, catalogue de formations, devis. Il s'auto-héberge sur **Proxmox** ou sur un serveur Debian/Ubuntu.
+
+Les noms techniques gardent `tms` (dossier `tms/`, `/opt/tms`, unités `tms-*`, base `tms`, commandes `tms:`) : ils ne changent pas
+d'une version à l'autre.
 
 - Versions publiées : <https://github.com/sebvtl728/CRMTMS/releases>
 - Documentation détaillée : [`tms/docs/install.md`](tms/docs/install.md) (installation, mise à jour, sauvegardes),
@@ -27,7 +30,7 @@ bash -c "$(curl -fsSL https://github.com/sebvtl728/CRMTMS/releases/latest/downlo
 ```
 
 Le script pose ses questions (domaine, e-mail, nom de l'organisme, ressources du conteneur), crée un conteneur
-Debian 12, installe la dernière version et affiche l'adresse du TMS à la fin.
+Debian 12, installe la dernière version et affiche l'adresse d'Octopus-ERP à la fin.
 
 ### Sur un serveur Debian / Ubuntu
 
@@ -64,7 +67,7 @@ première connexion.
 
 Si un proxy (Nginx Proxy Manager, Traefik…) occupe déjà les ports 80 et 443 :
 
-1. **Dans le conteneur TMS**, passer en certificat interne (le proxy fournit le vrai certificat) :
+1. **Dans le conteneur Octopus-ERP**, passer en certificat interne (le proxy fournit le vrai certificat) :
 
    ```bash
    pct enter <CTID>
@@ -92,9 +95,9 @@ Si un proxy (Nginx Proxy Manager, Traefik…) occupe déjà les ports 80 et 443 
      ```
 
 3. **DNS local** (AdGuard, Pi-hole…) : si la box ne sait pas renvoyer vers l'intérieur (cas de la Livebox), ajouter
-   une réécriture DNS `tms.mondomaine.fr` → **adresse locale de Nginx Proxy Manager** (pas celle du conteneur TMS).
+   une réécriture DNS `tms.mondomaine.fr` → **adresse locale de Nginx Proxy Manager** (pas celle du conteneur Octopus-ERP).
 
-Limite actuelle : derrière un proxy, le TMS voit l'adresse du proxy au lieu de celle de chaque visiteur (les limites
+Limite actuelle : derrière un proxy, Octopus-ERP voit l'adresse du proxy au lieu de celle de chaque visiteur (les limites
 anti-abus par adresse IP sont communes à tous).
 
 ---
@@ -173,9 +176,9 @@ curl -fsS https://tms.mondomaine.fr/health                       # santé de l'a
 
 ---
 
-## 6. Lancer le TMS en local (Mac)
+## 6. Lancer Octopus-ERP en local (Mac)
 
-Le TMS local tourne dans Docker, avec le moteur **Colima**. C'est un **bac à sable** : ce qu'on y saisit reste sur le Mac
+En local, Octopus-ERP tourne dans Docker, avec le moteur **Colima**. C'est un **bac à sable** : ce qu'on y saisit reste sur le Mac
 et ne part jamais sur le serveur de production.
 
 ### Démarrer (chaque jour, ou après une mise en veille ou un redémarrage du Mac)
@@ -198,7 +201,7 @@ et ne part jamais sur le serveur de production.
    curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/health
    ```
 
-4. Ouvrir le TMS :
+4. Ouvrir Octopus-ERP :
    - sur le Mac : <http://localhost:8080>
    - depuis un autre poste du réseau local : <http://MacBook-Pro-de-Sebvtl.local:8080>
 

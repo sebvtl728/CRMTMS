@@ -148,7 +148,7 @@ export default function TrainerShow({ trainer, unavailabilities, statusOptions, 
 
                 <section className="flex max-w-xl flex-col gap-3" aria-labelledby="account_title">
                     <h2 id="account_title" className="text-lg font-semibold">
-                        Compte TMS
+                        Compte Octopus-ERP
                     </h2>
                     <p className="text-muted-foreground text-sm">
                         Lié à un compte, le formateur voit son planning et saisit les présences de ses séances (rôle « Formateur »).

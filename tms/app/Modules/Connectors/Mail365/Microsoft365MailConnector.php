@@ -120,7 +120,7 @@ class Microsoft365MailConnector implements Connector, HasFormLabels, OrganismeWi
                 ->from(new Address(GraphMailClient::mailbox($c), (string) ($c->settings['from_name'] ?? '')))
                 ->to($recipient)
                 ->subject('Test de l\'envoi par Microsoft 365')
-                ->text('Ceci est un e-mail de test envoyé depuis votre TMS. Si vous le lisez, l\'envoi par Microsoft 365 fonctionne.'));
+                ->text('Ceci est un e-mail de test envoyé depuis Octopus-ERP. Si vous le lisez, l\'envoi par Microsoft 365 fonctionne.'));
 
             return new ConnectionTestResult(true, "E-mail de test envoyé à {$recipient}.");
         } catch (GraphRetryLater) {

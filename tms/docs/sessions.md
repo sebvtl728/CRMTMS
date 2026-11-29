@@ -1,6 +1,6 @@
 # Guide utilisateur : dossiers, sessions, inscriptions et financements
 
-Ce guide couvre la partie **Formation** du TMS (lot 2a) : les **sessions** de formation, les **dossiers** de formation, l'**inscription** des stagiaires et les **financements**. Il complète `crm.md` (fiches, devis) ; les droits sont décrits dans `admin.md` (§ 10 et § 15).
+Ce guide couvre la partie **Formation** d'Octopus-ERP (lot 2a) : les **sessions** de formation, les **dossiers** de formation, l'**inscription** des stagiaires et les **financements**. Il complète `crm.md` (fiches, devis) ; les droits sont décrits dans `admin.md` (§ 10 et § 15).
 
 Le menu de gauche, section **Formation**, donne accès à **Dossiers** (droit « Consulter les dossiers ») et **Sessions** (droit « Consulter les sessions »). Ce que vous voyez suit le **périmètre** de votre droit : *Ses fiches* (vous en êtes le responsable ou le créateur), *Ses DAS* (le DAS de la formation de la session, le DAS du dossier) ou *Tout l'organisme*. Un dossier ou une session hors de votre périmètre est introuvable, même par son adresse.
 
@@ -140,7 +140,7 @@ La page du dossier porte un bloc **Facturation** (droit « Consulter les facture
   - *Convention envoyée* / *signée* : en envoyant ou en faisant signer la convention depuis le bloc **Documents** (ou par l'automatisme « Convention de formation » pour un dossier créé depuis un devis signé) ;
   - *Convocations envoyées* : quand chaque stagiaire a reçu sa convocation (automatisme des convocations ou « Documents des stagiaires » de la session) ;
   - *En cours* et *Réalisé* : calculés d'après les sessions de ses inscriptions (du premier jour de la première au dernier jour de la dernière) ; *Facturé* : à la validation des factures.
-- **Corriger une étape à la main** (repliée, avec un avertissement) : seulement pour un document envoyé ou signé **hors du TMS** — la date se pose à la main (chacune pas avant la précédente) ; « Forcer En cours / Réalisé » fige l'état, qui n'est alors plus recalculé.
+- **Corriger une étape à la main** (repliée, avec un avertissement) : seulement pour un document envoyé ou signé **hors d'Octopus-ERP** — la date se pose à la main (chacune pas avant la précédente) ; « Forcer En cours / Réalisé » fige l'état, qui n'est alors plus recalculé.
 - **Annuler le dossier** demande un motif, est possible jusqu'à *Réalisé* et annule ses inscriptions encore actives.
 - Un dossier qui a des inscriptions actives ne va pas à la corbeille : annulez-le d'abord.
 
@@ -201,7 +201,7 @@ Section **Financements** de la page du dossier (droit de modifier le dossier) : 
 - **Montant HT** (au format français), **État** : *À demander*, *Demandé*, *Accordé*, *Refusé* ; **N° de prise en charge**, **date d'accord** ;
 - cible facultative : une **ligne** du dossier ou une **inscription** (sa part, pour une ligne au prix par stagiaire).
 
-- **Paie directement l'organisme** (0.9) : case à cocher. Le financeur, **si le financement est Accordé**, reçoit sa propre facture pour sa part (voir `finance.md`) tant qu'il n'est pas accordé, sa part reste sur la facture du contractant. Sans effet quand le financeur est le contractant lui-même (il reçoit déjà la facture du reste à charge : la case est ignorée) ; verrouillé dès la première facture validée du dossier (faites d'abord un avoir). Un type de financeur marqué **Facturé hors du TMS** (CPF…) retire sa part de la facture du contractant sans émettre de facture.
+- **Paie directement l'organisme** (0.9) : case à cocher. Le financeur, **si le financement est Accordé**, reçoit sa propre facture pour sa part (voir `finance.md`) tant qu'il n'est pas accordé, sa part reste sur la facture du contractant. Sans effet quand le financeur est le contractant lui-même (il reçoit déjà la facture du reste à charge : la case est ignorée) ; verrouillé dès la première facture validée du dossier (faites d'abord un avoir). Un type de financeur marqué **Facturé hors d'Octopus-ERP** (CPF…) retire sa part de la facture du contractant sans émettre de facture.
 
 L'alerte compare le prix et les financements **non refusés** : « Reste à financer : 900,00 € » ou « Financements supérieurs au prix : 100,00 € », pour le dossier et pour chaque ligne ou inscription visée. Un financement **refusé** ne compte plus : reportez son montant sur un autre financeur ou laissez-le à financer (aucun report automatique). Le financement d'une inscription annulée reste, signalé « Financement à reporter ». Dessous, **Accordé** et **En attente d'accord** séparent ce qui est financé : un financement « À demander » ou « Demandé » compte dans le financé (il ne reste rien à attribuer) mais attend encore l'accord du financeur.
 
@@ -233,11 +233,11 @@ Un stagiaire est une personne du CRM :
 
 ### Formateurs
 
-Menu **Formation › Formateurs** (droit « Gérer les formateurs »). Un formateur est un utilisateur du TMS ou un formateur sans compte ; une fiche Personne du CRM le porte en interne (lien discret depuis sa page pour qui peut la consulter) :
+Menu **Formation › Formateurs** (droit « Gérer les formateurs »). Un formateur est un utilisateur d'Octopus-ERP ou un formateur sans compte ; une fiche Personne du CRM le porte en interne (lien discret depuis sa page pour qui peut la consulter) :
 
-- **Ajouter un formateur** : choisissez un **utilisateur du TMS** (actifs, ceux qui ont le rôle Formateur en tête), ou saisissez un **formateur sans compte** (nom, prénom, e-mail), puis le statut **Salarié** ou **Indépendant**. Aucune recherche dans le CRM : la fiche Personne qui porte le formateur est reprise seulement si **une seule** personne a cet e-mail **et le même nom** (accents et majuscules ignorés) — un contact client qui partagerait l'adresse sous un autre nom n'est jamais repris ; une personne à la corbeille avec cet e-mail et ce nom est restaurée ; sinon une personne est créée, au statut « Inactif » (pas un prospect), sans créateur ni responsable : elle n'apparaît dans les « Ses fiches » de personne. Un formateur sans compte dont l'e-mail est celui d'un seul utilisateur actif (pas encore formateur) est lié à ce compte aussitôt. Un compte déjà formateur, ou un e-mail déjà porté par un formateur, est refusé ; un formateur supprimé revient si on le déclare de nouveau.
+- **Ajouter un formateur** : choisissez un **utilisateur d'Octopus-ERP** (actifs, ceux qui ont le rôle Formateur en tête), ou saisissez un **formateur sans compte** (nom, prénom, e-mail), puis le statut **Salarié** ou **Indépendant**. Aucune recherche dans le CRM : la fiche Personne qui porte le formateur est reprise seulement si **une seule** personne a cet e-mail **et le même nom** (accents et majuscules ignorés) — un contact client qui partagerait l'adresse sous un autre nom n'est jamais repris ; une personne à la corbeille avec cet e-mail et ce nom est restaurée ; sinon une personne est créée, au statut « Inactif » (pas un prospect), sans créateur ni responsable : elle n'apparaît dans les « Ses fiches » de personne. Un formateur sans compte dont l'e-mail est celui d'un seul utilisateur actif (pas encore formateur) est lié à ce compte aussitôt. Un compte déjà formateur, ou un e-mail déjà porté par un formateur, est refusé ; un formateur supprimé revient si on le déclare de nouveau.
 - **Automatiquement** : un utilisateur dont « Consulter les séances » passe sur « Ses séances » (rôle **Formateur** reçu à l'acceptation de son invitation ou par un changement de rôle, rôle modifié dans « Rôles et droits », ou à défaut à l'ouverture de « Mon planning ») obtient sa fiche formateur, liée à son compte (statut Salarié, modifiable) ; s'il existait déjà un formateur sans compte avec son e-mail (un seul), c'est celui-ci qui est lié.
-- **Page du formateur** : statut, **actif** (seuls les formateurs actifs seront proposés au planning), **compte TMS lié**, **indisponibilités** (du … au …, en heure de Paris, motif facultatif), suppression (impossible s'il a des séances : désactivez-le). La personne reste dans le CRM.
+- **Page du formateur** : statut, **actif** (seuls les formateurs actifs seront proposés au planning), **compte Octopus-ERP lié**, **indisponibilités** (du … au …, en heure de Paris, motif facultatif), suppression (impossible s'il a des séances : désactivez-le). La personne reste dans le CRM.
 - **DAS du formateur** : sur sa page, cochez un ou plusieurs DAS (actifs). Dans le formulaire de séance et l'assistant « Générer les séances », les formateurs du DAS de la session sont proposés d'abord, puis les autres (toujours choisissables), par nom. La liste des formateurs se filtre par DAS. Un formateur sans DAS reste visible de tous ceux qui gèrent les formateurs ; hors de son périmètre, un formateur est introuvable (404).
 - **Fiche Personne** : un bloc « Formateur » (statut, compte, indisponibilités à venir) apparaît pour qui gère les formateurs.
 
@@ -332,7 +332,7 @@ mois restent réservées aux gestionnaires.
 
 ## 12. Convocations et rappels automatiques
 
-Chaque matin, le TMS envoie seul les **convocations** des sessions confirmées qui démarrent dans 7 jours (ou le
+Chaque matin, Octopus-ERP envoie seul les **convocations** des sessions confirmées qui démarrent dans 7 jours (ou le
 lendemain de leur confirmation si elle est tardive) et un **rappel la veille** aux stagiaires et aux formateurs.
 Réglages et règles : Administration › Automatismes (`admin.md`, § 23). Ce qui reste à faire apparaît dans **À
 traiter** (menu).
