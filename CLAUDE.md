@@ -280,3 +280,4 @@ Guide : `tms/docs/admin.md` (§ 23) ; tables : `tms/docs/data-dictionary.md`. Sp
 - Identifiants UUID v7 ; suppression logique sur les fiches métier.
 - Commits en anglais, style conventionnel (`feat:`, `fix:`, `chore:`, `test:`), petits et fréquents.
 - Branche de travail par incrément (ex. `lot1a-socle`) ; ne jamais committer directement sur `main`.
+- Migrations : numéroter toute nouvelle migration **après la dernière existante** (`ls tms/database/migrations | tail -1` ; les fichiers sont datés en 2027), jamais avec la date du jour : sinon elle passerait avant des migrations déjà jouées.

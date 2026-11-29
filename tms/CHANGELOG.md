@@ -5,6 +5,15 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Sécurité
+
+- Un échec d'envoi du courriel RGPD aux gestionnaires n'inscrit plus le texte du serveur d'envoi dans le journal (il peut citer l'adresse du destinataire) : seuls la classe de l'erreur et son code y figurent.
+
+### Interne
+
+- Remplacement de `BigDecimal::stripTrailingZeros()`, obsolète, par `strippedOfTrailingZeros()` (heures des modules, réponses numériques des tests en ligne).
+- Règle de numérotation des nouvelles migrations ajoutée au guide du dépôt.
+
 ## [0.15.28] - 2026-11-27
 
 ### Ajouté

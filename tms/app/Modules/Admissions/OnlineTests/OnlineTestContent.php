@@ -172,7 +172,7 @@ final class OnlineTestContent
             return null;
         }
         try {
-            return (string) BigDecimal::of($text)->stripTrailingZeros();
+            return (string) BigDecimal::of($text)->strippedOfTrailingZeros();
         } catch (MathException) {
             return null;
         }

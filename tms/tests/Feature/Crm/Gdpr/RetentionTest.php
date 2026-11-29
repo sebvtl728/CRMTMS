@@ -13,6 +13,8 @@ use App\Modules\Crm\Import\ImportTarget;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Mail\Mailer;
+use Illuminate\Mail\PendingMail;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -344,4 +346,24 @@ it('links the gdpr managers to the organisme address, not APP_URL', function () 
     // « Voir la liste » (the layout's logo still links to APP_URL).
     Mail::assertSent(GdprPendingMail::class, fn (GdprPendingMail $m) => str_contains($m->render(), 'href="https://cap.example.test'.route('crm.gdpr.index', [], false).'"')
         && ! str_contains($m->render(), 'worker.invalid'.route('crm.gdpr.index', [], false)));
+});
+
+it('never logs the transport message of a failed gdpr mail, which may quote the address', function () {
+    admin(twoFactor: true);
+    agedPerson('Ancien', 5);
+    Log::spy();
+    $pending = Mockery::mock(PendingMail::class);
+    $pending->shouldReceive('send')->andThrow(
+        new RuntimeException('Expected response code "250" but got code "550", with message "550 5.1.1 <fuite@example.test>: Recipient address rejected".', 550),
+    );
+    $mailer = Mockery::mock(Mailer::class);
+    $mailer->shouldReceive('to')->andReturn($pending);
+    Mail::shouldReceive('mailer')->andReturn($mailer);
+
+    AnonymiseExpired::dispatch();
+
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context = []) => $message === 'Courriel RGPD non envoyé'
+        && $context['exception'] === RuntimeException::class
+        && $context['code'] === 550
+        && ! str_contains(json_encode($context), 'fuite@example.test'))->once();
 });
