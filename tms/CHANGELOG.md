@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- **Thème visuel étendu** : fiches entreprise et personne, devis, factures, catalogue et administration suivent le nouveau thème (titres plus grands, panneaux d'informations sur fond parchemin, tableaux et liens harmonisés).
+
 ## [0.15.29] - 2026-11-29
 
 ### Modifié

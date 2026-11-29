@@ -84,7 +84,7 @@ function Item({ label, children }: { label: string; children: React.ReactNode })
     return (
         <div>
             <dt className="text-muted-foreground text-xs">{label}</dt>
-            <dd className="text-sm break-words">{children || '-'}</dd>
+            <dd className="break-words">{children || '-'}</dd>
         </div>
     );
 }
@@ -129,7 +129,7 @@ export default function QuoteShow({
             <div className="flex flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="space-y-1">
-                        <h1 className="text-xl font-semibold tracking-tight">Devis {q.number}</h1>
+                        <h1 className="text-3xl font-semibold">Devis {q.number}</h1>
                         <div className="flex flex-wrap items-center gap-2">
                             <QuoteStatusBadge status={q.status} />
                             {q.das && <Badge variant="outline">{q.das}</Badge>}
@@ -261,8 +261,8 @@ export default function QuoteShow({
                 {/* A new version refused (numbering): the reason, in French. */}
                 <InputError message={errors.company_id ?? errors.lines} />
 
-                <section className="rounded-xl border p-4">
-                    <h2 className="mb-3 text-sm font-semibold">Devis</h2>
+                <section className="bg-muted rounded-lg p-6">
+                    <h2 className="mb-3 text-xl font-semibold">Devis</h2>
                     <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <Item label="Société émettrice">{q.company}</Item>
                         <Item label="Destinataire">
@@ -302,16 +302,16 @@ export default function QuoteShow({
                 </section>
 
                 <section className="rounded-xl border p-4">
-                    <h2 className="mb-3 text-sm font-semibold">Lignes</h2>
+                    <h2 className="mb-3 text-xl font-semibold">Lignes</h2>
                     <div className="hidden overflow-x-auto md:block">
                         <table className="w-full text-sm">
                             <thead className="text-muted-foreground text-left">
                                 <tr>
                                     <th className="py-2 pr-3 font-medium">Libellé</th>
-                                    <th className="px-3 py-2 text-right font-medium">Quantité</th>
-                                    <th className="px-3 py-2 text-right font-medium">Prix unitaire HT</th>
-                                    <th className="px-3 py-2 text-right font-medium">Remise</th>
-                                    {!q.vat_exempt && <th className="px-3 py-2 text-right font-medium">TVA</th>}
+                                    <th className="px-3 py-2.5 text-right font-semibold">Quantité</th>
+                                    <th className="px-3 py-2.5 text-right font-semibold">Prix unitaire HT</th>
+                                    <th className="px-3 py-2.5 text-right font-semibold">Remise</th>
+                                    {!q.vat_exempt && <th className="px-3 py-2.5 text-right font-semibold">TVA</th>}
                                     <th className="py-2 pl-3 text-right font-medium">Total HT</th>
                                 </tr>
                             </thead>
@@ -323,14 +323,14 @@ export default function QuoteShow({
                                             {l.das && <span className="text-muted-foreground"> · {l.das}</span>}
                                             {l.description && <p className="text-muted-foreground whitespace-pre-line">{l.description}</p>}
                                         </td>
-                                        <td className="px-3 py-2 text-right whitespace-nowrap">
+                                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
                                             {decimalInput(l.quantity)} {l.unit_label}
                                         </td>
-                                        <td className="px-3 py-2 text-right whitespace-nowrap">{formatAmount(l.unit_price)}</td>
-                                        <td className="px-3 py-2 text-right whitespace-nowrap">
+                                        <td className="px-3 py-2.5 text-right whitespace-nowrap">{formatAmount(l.unit_price)}</td>
+                                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
                                             {Number(l.discount_percent) > 0 ? `${decimalInput(l.discount_percent)} %` : '-'}
                                         </td>
-                                        {!q.vat_exempt && <td className="px-3 py-2 text-right whitespace-nowrap">{rateLabel(l.vat_rate)}</td>}
+                                        {!q.vat_exempt && <td className="px-3 py-2.5 text-right whitespace-nowrap">{rateLabel(l.vat_rate)}</td>}
                                         <td className="py-2 pl-3 text-right whitespace-nowrap tabular-nums">{formatAmount(l.total_ht)}</td>
                                     </tr>
                                 ))}
