@@ -9,10 +9,10 @@ use Illuminate\Support\Str;
 /**
  * Takes over the centre part of an existing booklet (the apprenticeship
  * booklet of Admissions, spec 2026-11-30 § 6) into the follow-up booklet of
- * a parcours: pages by month, centre marks by skill. Idempotent: a row
- * already in the base is replaced only by a more recently updated one, and a
- * signature is never lost (the other row's signature is kept when the
- * winner has none). Timestamps and authors are kept.
+ * a parcours: pages by month, centre marks by skill. Idempotent. On a page
+ * already in the base, the more recently updated row wins, but nothing is
+ * lost: a week or a visa only the other row holds is kept, and the best
+ * signature (online, paper, none) stays. Timestamps and authors are kept.
  */
 final class CentreImport
 {
@@ -72,21 +72,45 @@ final class CentreImport
         // The trainee's signature: online beats paper beats none, whatever the dates; the newer row on a tie.
         $kept = self::rank($page->trainee_signed_at, $page->trainee_paper);
         $offered = self::rank($values['trainee_signed_at'] ?? null, (bool) ($values['trainee_paper'] ?? false));
-        $takeSignature = $offered > $kept || ($offered === $kept && $newer);
-        $trainee = array_intersect_key($values, array_flip(self::TRAINEE));
+        if ($offered > $kept || ($offered === $kept && $newer)) {
+            $page->forceFill(array_intersect_key($values, array_flip(self::TRAINEE)));
+        }
 
-        if ($newer) {
-            $fill = array_diff_key($values, array_flip([...self::TRAINEE, 'created_by']));
-            $page->forceFill([...$fill, ...($takeSignature ? $trainee : []), 'updated_at' => $incoming]);
-        } elseif ($takeSignature) {
-            $page->forceFill($trainee);
-        } else {
+        // The newer row's text and visa win; what only the other row holds (a week, a visa) is kept.
+        $base = ['entries' => $page->entries, 'observations' => $page->observations, 'visa_by' => $page->visa_by, 'visa_at' => $page->visa_at, 'updated_by' => $page->updated_by];
+        $other = ['entries' => $values['entries'] ?? null, 'observations' => $values['observations'] ?? null, 'visa_by' => $values['visa_by'] ?? null, 'visa_at' => $values['visa_at'] ?? null, 'updated_by' => $values['updated_by'] ?? null];
+        [$winner, $loser] = $newer ? [$other, $base] : [$base, $other];
+        $merged = [
+            'entries' => self::weeks($winner['entries'], $loser['entries']),
+            'observations' => self::weeks($winner['observations'], $loser['observations']),
+            ...($winner['visa_at'] === null ? ['visa_by' => $loser['visa_by'], 'visa_at' => $loser['visa_at']] : ['visa_by' => $winner['visa_by'], 'visa_at' => $winner['visa_at']]),
+            'updated_by' => $winner['updated_by'],
+        ];
+        $page->forceFill($newer ? [...$merged, 'updated_at' => $incoming] : $merged);
+        if (! $page->isDirty()) {
             return false;
         }
         $page->timestamps = false;
         $page->save();
 
         return true;
+    }
+
+    /**
+     * The winner's weeks, a week it leaves empty taken from the loser.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function weeks(mixed $winner, mixed $loser): ?array
+    {
+        $winner = is_array($winner) ? $winner : [];
+        foreach (is_array($loser) ? $loser : [] as $week => $text) {
+            if (($winner[$week] ?? null) === null && $text !== null) {
+                $winner[$week] = $text;
+            }
+        }
+
+        return $winner === [] ? null : $winner;
     }
 
     /**

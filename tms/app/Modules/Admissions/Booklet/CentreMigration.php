@@ -14,11 +14,12 @@ use App\Modules\Sessions\Public\FollowUpBooklets;
  * observations and visa) and centre marks of the grid, by the dossier and
  * the person of the candidature. Idempotent (the most recently updated row
  * wins, nothing duplicated, no signature lost). A candidature without dossier
- * keeps its rows here (read only) and is reported. The trainings of the
+ * keeps its rows here (read only) and is reported; an anonymised one is left
+ * out. The trainings of the
  * booklets taken over get « Livret de suivi », so that their centre part
  * keeps showing.
  */
-final class CentreMigration
+class CentreMigration
 {
     public function __construct(private readonly Trainings $trainings) {}
 
@@ -36,7 +37,8 @@ final class CentreMigration
             ->unique()->values()->all();
 
         foreach (array_chunk($ids, 200) as $chunk) {
-            foreach (Candidature::query()->whereIn('id', $chunk)->orderBy('id')->get() as $candidature) {
+            // An anonymised candidature is left out: its booklet is wiped already (drawings deleted).
+            foreach (Candidature::query()->whereIn('id', $chunk)->whereNull('anonymised_at')->orderBy('id')->get() as $candidature) {
                 $done = $this->candidature($candidature);
                 if ($done === null) {
                     continue;
@@ -48,10 +50,8 @@ final class CentreMigration
                 }
                 $out['pages'] += $done['pages'];
                 $out['marks'] += $done['marks'];
-                if ($candidature->anonymised_at === null) {
-                    $trainingIds = [...$trainingIds, ...array_filter([$candidature->training_id]),
-                        ...FollowUpBooklets::trainingIds($candidature->dossier_id, $candidature->person_id)];
-                }
+                $trainingIds = [...$trainingIds, ...array_filter([$candidature->training_id]),
+                    ...FollowUpBooklets::trainingIds($candidature->dossier_id, $candidature->person_id)];
             }
         }
         $out['ticked'] = $this->trainings->enableFollowUpBooklet(array_values(array_unique($trainingIds)));

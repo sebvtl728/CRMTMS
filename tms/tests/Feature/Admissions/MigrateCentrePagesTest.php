@@ -4,9 +4,12 @@ use App\Modules\Admissions\Booklet\BookletEvaluation;
 use App\Modules\Admissions\Booklet\BookletGrid;
 use App\Modules\Admissions\Booklet\BookletMonth;
 use App\Modules\Admissions\Booklet\BookletMonths;
+use App\Modules\Admissions\Booklet\CentreMigration;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Catalogue\Training;
 use App\Modules\Core\Companies\Company;
+use App\Modules\Core\Tenancy\Tenant;
+use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Public\FollowUpBooklets;
@@ -147,4 +150,59 @@ it('shows no centre page for a training without « Livret de suivi », nor write
     expect(BookletMonths::months($c)[1]['places'])->toBe(['company']);
     $this->actingAs(bookletTrainerUser('Cauret'))->put("/admissions/livret/{$c->id}/mois/2027-01/centre/observations", ['observations' => ['w1' => 'Bien']])
         ->assertSessionHasErrors('month');
+});
+
+it('keeps a week or a visa that only the losing row holds, and takes a newer old mark', function () {
+    $c = bookletApprentice();
+    $trainer = bookletTrainerUser('Cauret');
+    $key = app(BookletGrid::class)->tree($c)['types'][0]['competences'][0]['skills'][0]['key'];
+    // January: the base is newer (no visa, w1), the old row holds w2 and the visa.
+    legacyCentrePage($c, '2027-01-01', ['observations' => ['w2' => 'Ancienne semaine 2'], 'visa_by' => $trainer->id, 'visa_at' => '2027-02-01 09:00:00'], '2027-02-01 09:00:00');
+    FollowUpBooklets::saveCentreObservations($c->dossier_id, $c->person_id, '2027-01', ['w1' => 'Socle'], admin());
+    // February: the old row is newer (w1, no visa), the base holds w3 and the visa.
+    FollowUpBooklets::saveCentreObservations($c->dossier_id, $c->person_id, '2027-02', ['w1' => 'Socle', 'w3' => 'Socle semaine 3'], admin());
+    FollowUpBooklets::centreVisa($c->dossier_id, $c->person_id, '2027-02', $trainer);
+    FollowUpPage::query()->where('month', '2027-02-01')->toBase()->update(['updated_at' => '2027-02-10 09:00:00']);
+    legacyCentrePage($c, '2027-02-01', ['observations' => ['w1' => 'Plus récente']], '2027-02-12 09:00:00');
+    // The mark of the base is older than the old one.
+    FollowUpBooklets::setGrid($c->dossier_id, $c->person_id, $key, 'A', admin());
+    FollowUpEvaluation::query()->toBase()->update(['updated_at' => '2027-02-10 09:00:00']);
+    legacyCentreMark($c, $key, 'NA', '2027-02-12 09:00:00');
+
+    Artisan::call('tms:booklets:migrate');
+    Artisan::call('tms:booklets:migrate');
+    expect(Artisan::output())->toContain('0 page(s) centre et 0 évaluation(s) centre reprises');
+
+    [$january, $february] = FollowUpPage::query()->orderBy('month')->get()->all();
+    expect($january->observations)->toMatchArray(['w1' => 'Socle', 'w2' => 'Ancienne semaine 2'])
+        ->and($january->visa_by)->toBe($trainer->id)
+        ->and($january->visa_at->format('Y-m-d H:i'))->toBe('2027-02-01 09:00')
+        ->and($february->observations)->toMatchArray(['w1' => 'Plus récente', 'w3' => 'Socle semaine 3'])
+        ->and($february->visa_at)->not->toBeNull()
+        ->and(FollowUpEvaluation::query()->sole()->level)->toBe('NA');
+});
+
+it('leaves an anonymised candidature out', function () {
+    $c = bookletApprentice();
+    legacyCentrePage($c, '2027-01-01', ['apprentice_signature_path' => 'tenants/x/booklet_signatures/gone.png', 'apprentice_signed_at' => '2027-02-02 18:00:00'], '2027-02-03 09:00:00');
+    Candidature::query()->whereKey($c->id)->toBase()->update(['anonymised_at' => now()]);
+
+    $this->artisan('tms:booklets:migrate')->assertSuccessful();
+
+    expect(FollowUpPage::query()->count())->toBe(0);
+});
+
+it('reports an organisme that fails and still succeeds, the others taken over', function () {
+    $other = Tenant::factory()->create();
+    $this->mock(CentreMigration::class, fn ($m) => $m->shouldReceive('run')->andReturnUsing(
+        fn () => app(TenantContext::class)->current()->id === $other->id
+            ? throw new RuntimeException('Léa Durand')
+            : ['pages' => 3, 'marks' => 0, 'ticked' => 0, 'without_dossier' => []],
+    ));
+
+    $this->artisan('tms:booklets:migrate')
+        ->expectsOutputToContain('3 page(s) centre')
+        ->expectsOutputToContain("Reprise des livrets en échec pour l'organisme {$other->id} (RuntimeException)")
+        ->doesntExpectOutputToContain('Léa Durand')
+        ->assertExitCode(0);
 });
