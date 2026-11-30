@@ -21,3 +21,7 @@ DB_OWNER_USERNAME=tms_owner DB_OWNER_PASSWORD="$POSTGRES_OWNER_PASSWORD" \
 # never restores a permission an administrator removed). Runs as the runtime
 # role (tms_app, under row level security): no owner credentials here.
 compose run --rm --no-deps -T app php artisan tms:permissions:sync
+
+# Data take-overs after the migrations (idempotent, every organisme): the
+# centre part of the apprenticeship booklets into the follow-up booklets.
+compose run --rm --no-deps -T app php artisan tms:booklets:migrate

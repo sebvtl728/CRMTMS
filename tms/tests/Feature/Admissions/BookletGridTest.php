@@ -4,6 +4,10 @@ use App\Modules\Admissions\Booklet\BookletGrid;
 use App\Modules\Catalogue\Competences;
 use App\Modules\Catalogue\Training;
 use App\Modules\Core\Companies\Company;
+use App\Modules\Sessions\Dossiers\Dossier;
+use App\Modules\Sessions\Enrolments\Enrolments;
+use App\Modules\Sessions\Public\FollowUpBooklets;
+use App\Modules\Sessions\Sessions\SessionWriter;
 
 require_once __DIR__.'/Support/admissions.php';
 require_once __DIR__.'/Support/booklet.php';
@@ -63,4 +67,27 @@ it('hides the marks of skills removed from the training and counts them', functi
 
 it('keys a skill whatever its case and spaces', function () {
     expect(BookletGrid::skillKey('AT  un', 'Cp', 'Peser'))->toBe(BookletGrid::skillKey('at un', 'CP ', ' peser'));
+});
+
+it('reads the grid of the contract training on both screens, even with a later session of another training', function () {
+    $c = bookletApprentice();
+    $other = adTraining('Barman');
+    $other->update(['follow_up_booklet' => true, 'competences' => Competences::parse("AT Servir au bar\nCP Préparer les boissons\n- Doser les cocktails\n")]);
+    $dossier = Dossier::query()->findOrFail($c->dossier_id);
+    $line = $dossier->lines()->firstOrFail()->replicate();
+    $line->forceFill(['training_id' => $other->id, 'label' => 'Barman', 'position' => 1])->save();
+    $later = app(SessionWriter::class)->create([
+        'training_id' => $other->id, 'kind' => 'inter', 'organisation_id' => null,
+        'starts_on' => '2027-06-01', 'ends_on' => '2027-06-30', 'planned_hours' => '', 'location_kind' => 'remote',
+        'location_text' => null, 'capacity' => 10, 'responsible_user_id' => null, 'status' => 'planned', 'notes' => null,
+    ]);
+    app(Enrolments::class)->enrol($dossier, $line, $later, $c->person_id);
+
+    $keys = fn (array $tree) => collect($tree['types'])->flatMap(fn ($at) => collect($at['competences'])->flatMap(fn ($cp) => array_column($cp['skills'], 'key')))->all();
+    $admissions = app(BookletGrid::class)->tree($c);
+    expect($keys(FollowUpBooklets::grid($c->dossier_id, $c->person_id)))->toBe($keys($admissions))->not->toBeEmpty();
+
+    $key = bookletSkill($admissions, 'Peser les produits')['key'];
+    app(BookletGrid::class)->set($c, $key, 'centre', 'A', bookletTrainerUser('Cauret'));
+    expect(bookletSkill(app(BookletGrid::class)->tree($c), 'Peser les produits')['centre'])->toBe('A');
 });

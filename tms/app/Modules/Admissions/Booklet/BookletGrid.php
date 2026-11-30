@@ -2,17 +2,22 @@
 
 namespace App\Modules\Admissions\Booklet;
 
+use App\Exceptions\UserFacingHttpException;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Users\User;
+use App\Modules\Sessions\Public\FollowUpBooklets;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 /**
  * The competence grid of the apprentice's training (Catalogue, three levels,
  * no ids) with the A / ECA / NA marks of the centre and the company side.
  * A skill is keyed by the SHA-256 of its normalised path (activity type |
  * competence | skill): marks on skills later removed from the training are
- * kept, neither shown nor printed, and counted.
+ * kept, neither shown nor printed, and counted. The centre marks are the
+ * follow-up booklet's (FollowUpBooklets, by the dossier and the person);
+ * without dossier, the older centre marks kept here are shown, read only.
  */
 final class BookletGrid
 {
@@ -36,8 +41,15 @@ final class BookletGrid
     {
         $grid = $candidature->training_id === null ? [] : $this->trainings->competences($candidature->training_id);
         $marks = [];
-        foreach (BookletEvaluation::query()->where('candidature_id', $candidature->id)->get(['skill_key', 'side', 'level']) as $e) {
+        $own = BookletEvaluation::query()->where('candidature_id', $candidature->id)
+            ->when($candidature->dossier_id !== null, fn ($q) => $q->where('side', self::COMPANY))->get(['skill_key', 'side', 'level']);
+        foreach ($own as $e) {
             $marks[$e->skill_key][$e->side] = $e->level;
+        }
+        if ($candidature->dossier_id !== null) {
+            foreach (FollowUpBooklets::centreMarks($candidature->dossier_id, $candidature->person_id) as $key => $level) {
+                $marks[$key][self::CENTRE] = $level;
+            }
         }
 
         $seen = [];
@@ -73,6 +85,17 @@ final class BookletGrid
         }
         if (! in_array($key, $this->keys($candidature), true)) {
             throw ValidationException::withMessages(['key' => 'Savoir-faire inconnu.']);
+        }
+        if ($side === self::CENTRE) {
+            if ($by === null) {
+                throw new LogicException('The centre side of the grid is marked by a user.');
+            }
+            if ($candidature->dossier_id === null) {
+                throw new UserFacingHttpException(409, BookletMonths::NO_DOSSIER);
+            }
+            FollowUpBooklets::setGrid($candidature->dossier_id, $candidature->person_id, $key, $level, $by);
+
+            return;
         }
 
         $existing = BookletEvaluation::query()->where('candidature_id', $candidature->id)

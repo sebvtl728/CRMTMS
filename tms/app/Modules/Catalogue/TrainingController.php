@@ -150,6 +150,7 @@ class TrainingController extends Controller
                 'price_company' => $training->price_company,
                 'price_individual' => $training->price_individual,
                 'is_active' => $training->is_active,
+                'follow_up_booklet' => $training->follow_up_booklet,
                 'description' => $training->description,
                 'objectives' => $training->objectives ?? [],
                 'methods' => $training->methods,

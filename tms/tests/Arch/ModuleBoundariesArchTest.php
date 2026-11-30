@@ -233,7 +233,7 @@ it('keeps Sessions, Crm, Catalogue, Core and Connectors free of any reference to
  */
 const SESSIONS_TABLES_LIST = 'training_sessions|session_sequences|dossiers|dossier_lines|dossier_sequences|enrolments|fundings|session_modules|seances'
     .'|attendances|monthly_hours|attendance_closures|attendance_sheet_scans|placement_periods|placement_period_hosts|rooms|closure_periods'
-    .'|trainers|trainer_das|trainer_unavailabilities|session_tasks|session_notes';
+    .'|trainers|trainer_das|trainer_unavailabilities|session_tasks|session_notes|follow_up_pages|follow_up_evaluations';
 
 const SESSIONS_TABLES = '/[\'"`](?:public\.)?(?:'.SESSIONS_TABLES_LIST.')(?:[\'"`.]|\s+as\b)'
     .'|\b(?:exists|unique):(?:public\.)?(?:'.SESSIONS_TABLES_LIST.')\b'

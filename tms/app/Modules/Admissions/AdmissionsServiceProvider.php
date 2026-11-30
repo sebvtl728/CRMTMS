@@ -36,6 +36,7 @@ use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\FicheBlocks;
 use App\Modules\Crm\Public\FicheLinks;
 use App\Modules\Sessions\Public\DossierBlocks;
+use App\Modules\Sessions\Public\FollowUpBooklets;
 use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -98,6 +99,16 @@ class AdmissionsServiceProvider extends ServiceProvider
         DailyAutomations::register('booklet', fn (CarbonImmutable $today): int => app(BookletAutomation::class)->run($today));
         // The documents of a dossier know its alternance contract (convention d'apprentissage / de professionnalisation).
         Paperwork::registerAlternance(fn (string $dossierId): ?array => AlternanceFacts::forDossier($dossierId));
+        Paperwork::registerAlternanceApprentices(fn (array $dossierIds): array => AlternanceFacts::apprentices($dossierIds));
+        FollowUpBooklets::registerDrawingsInUse(fn (array $paths): array => Booklet\BookletAnonymisation::drawingsInUse($paths));
+        Paperwork::registerAlternanceDossiers(fn () => AlternanceFacts::dossierIds());
+        // « Livrets » of Sessions link to the apprenticeship booklet (company part) of a trainee the user follows.
+        FollowUpBooklets::registerApprenticeshipLink(function (string $dossierId, string $personId, User $viewer): ?string {
+            $id = BookletAccess::candidatures(Candidature::query(), $viewer)
+                ->where('dossier_id', $dossierId)->where('person_id', $personId)->orderByDesc('created_at')->value('id');
+
+            return is_string($id) ? route('admissions.booklet.show', $id) : null;
+        });
 
         // A test sent to a candidate stays downloadable from the history once trashed in the library.
         Brochures::registerSentCheck('admissions.positioning', fn (string $versionId): bool => DB::table('positioning_sending_versions')->where('brochure_version_id', $versionId)->exists());

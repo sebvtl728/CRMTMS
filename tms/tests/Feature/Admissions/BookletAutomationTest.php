@@ -7,6 +7,7 @@ use App\Modules\Admissions\Booklet\SendBookletLink;
 use App\Modules\Core\Automation\AutomationSettings;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Crm\People\Person;
+use App\Modules\Sessions\Public\FollowUpBooklets;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -84,7 +85,7 @@ it('sends one reminder when catching up both, and none once signed', function ()
     Person::query()->whereKey($c->person_id)->update(['email' => 'autre@example.test']);
     bookletRun('2027-02-01');
     BookletMonths::page($c, '2027-01', 'company')->forceFill(['apprentice_signed_at' => now()])->save();
-    BookletMonths::page($c, '2027-01', 'centre')->forceFill(['apprentice_signed_at' => now()])->save();
+    FollowUpBooklets::signCentre($c->dossier_id, $c->person_id, '2027-01', ['signed_at' => now(), 'signature_path' => 'x.png', 'signer_name' => 'Léa Durand', 'ip' => '1.2.3.4', 'agent' => 'test', 'link_id' => null]);
     expect(BookletLink::query()->where('candidature_id', $c->id)->where('signer', 'apprentice')->count())->toBe(1);
     bookletRun('2027-02-08');
     expect(BookletLink::query()->where('candidature_id', $c->id)->where('signer', 'apprentice')->count())->toBe(1);

@@ -34,6 +34,7 @@ interface FormProps {
         price_company: string | null;
         price_individual: string | null;
         is_active: boolean;
+        follow_up_booklet: boolean;
         description: string | null;
         objectives: string[];
         methods: string | null;
@@ -95,6 +96,7 @@ type TrainingForm = {
     prerequisites: string;
     price_company: string;
     price_individual: string;
+    follow_up_booklet: boolean;
     funding_mode_ids: string[];
     custom_values: Record<string, string>;
 };
@@ -135,6 +137,7 @@ export default function TrainingFormPage({ training, options, assistant, brochur
         prerequisites: training?.prerequisites ?? '',
         price_company: amountInput(training?.price_company),
         price_individual: amountInput(training?.price_individual),
+        follow_up_booklet: training?.follow_up_booklet ?? false,
         funding_mode_ids: training?.funding_mode_ids ?? [],
         // Every visible field is sent, an empty one clears its value.
         custom_values: Object.fromEntries(custom_fields.map((f) => [f.id, training?.custom_values?.[f.id] ?? ''])),
@@ -709,6 +712,16 @@ export default function TrainingFormPage({ training, options, assistant, brochur
                                 </Label>
                             ))}
                             <InputError message={errors.funding_mode_ids ?? itemError(errors, 'funding_mode_ids')} />
+                        </fieldset>
+
+                        <fieldset className="grid gap-2 rounded-xl border p-4">
+                            <legend className="px-2 text-sm font-semibold">Livret de suivi</legend>
+                            <Label className="flex items-center gap-2 font-normal">
+                                <Checkbox checked={data.follow_up_booklet} onCheckedChange={(v) => setData('follow_up_booklet', v === true)} />
+                                Livret de suivi (centre)
+                            </Label>
+                            <p className="text-muted-foreground text-sm">Ouvre un livret de suivi pour tous les inscrits de cette formation</p>
+                            <InputError message={errors.follow_up_booklet} />
                         </fieldset>
 
                         {editing && (

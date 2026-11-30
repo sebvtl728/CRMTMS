@@ -38,6 +38,9 @@ final class FicheReferences
         ],
     ];
 
+    /** Linked data whose merge needs its own rule (unique keys): BookletMerge. */
+    private const BOOKLET_TABLES = ['follow_up_pages', 'follow_up_evaluations'];
+
     /**
      * Whether a session, a dossier, an enrolment or a funding names the
      * fiche (an import undo then keeps it).
@@ -52,6 +55,14 @@ final class FicheReferences
             });
             if ($query->exists()) {
                 return true;
+            }
+        }
+
+        if ($type === 'person') {
+            foreach (self::BOOKLET_TABLES as $table) {
+                if (DB::table($table)->where('person_id', $id)->exists()) {
+                    return true;
+                }
             }
         }
 
@@ -83,6 +94,10 @@ final class FicheReferences
                 && DB::table('trainers')->whereNull('deleted_at')->where('person_id', $keepId)->exists()) {
                 throw ValidationException::withMessages(['drop' => self::TWO_TRAINERS]);
             }
+        }
+
+        if ($type === 'person') {
+            BookletMerge::merge($keepId, $dropId);
         }
 
         $now = now();

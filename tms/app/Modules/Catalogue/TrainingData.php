@@ -27,6 +27,8 @@ final readonly class TrainingData
         public ?string $rs_code = null,
         /** Hours in the centre (alternance), stored decimal. */
         public ?string $centre_hours = null,
+        /** A follow-up booklet is opened for every enrolled trainee. */
+        public bool $followUpBooklet = false,
     ) {}
 
     public static function fromModel(Training $training): self
@@ -46,6 +48,7 @@ final readonly class TrainingData
             rncp_code: $training->rncp_code,
             rs_code: $training->rs_code,
             centre_hours: $training->centre_hours,
+            followUpBooklet: $training->follow_up_booklet,
         );
     }
 

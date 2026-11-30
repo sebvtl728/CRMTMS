@@ -1,0 +1,151 @@
+import Heading from '@/components/heading';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem } from '@/types';
+import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
+
+interface Row {
+    dossier_id: string;
+    person_id: string;
+    trainee: string;
+    training: string | null;
+    parts: { centre: boolean; company: boolean; placement: boolean };
+    pending: number;
+}
+
+interface Props {
+    rows: Row[];
+    total: number;
+    page: number;
+    last_page: number;
+    q: string;
+    part: string;
+    session: string;
+    parts_options: { value: string; label: string }[];
+    session_options: { value: string; label: string }[];
+}
+
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Livrets', href: '/livrets' }];
+
+const PARTS: { key: keyof Row['parts']; label: string }[] = [
+    { key: 'centre', label: 'Centre' },
+    { key: 'company', label: 'Entreprise' },
+    { key: 'placement', label: 'Stage' },
+];
+
+export default function BookletsIndex({ rows, total, page, last_page, q, part, session, parts_options, session_options }: Props) {
+    const [search, setSearch] = useState(q);
+    const go = (filters: { q?: string; partie?: string; session?: string; page?: number }) => {
+        // A new filter starts back on the first page.
+        const query = Object.fromEntries(Object.entries({ q, partie: part, session, page: undefined, ...filters }).filter(([, v]) => v));
+        router.get(route('sessions.booklets.index'), query, { preserveState: true, replace: true });
+    };
+    const selectClass = 'border-input bg-background h-9 rounded-md border px-3 text-sm';
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title="Livrets" />
+            <div className="flex flex-col gap-6 p-4">
+                <Heading title="Livrets" description="Les stagiaires dont vous suivez le livret : pages du centre, visas et grille de compétences." />
+                <div className="flex flex-wrap items-center gap-2">
+                    <form
+                        className="w-full max-w-sm"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            go({ q: search });
+                        }}
+                    >
+                        <Input
+                            aria-label="Rechercher un stagiaire"
+                            placeholder="Rechercher un stagiaire…"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                        />
+                    </form>
+                    <select
+                        aria-label="Filtrer par session"
+                        className={selectClass}
+                        value={session}
+                        onChange={(e) => go({ session: e.target.value })}
+                    >
+                        <option value="">Toutes les sessions</option>
+                        {session_options.map((o) => (
+                            <option key={o.value} value={o.value}>
+                                {o.label}
+                            </option>
+                        ))}
+                    </select>
+                    <select aria-label="Filtrer par partie" className={selectClass} value={part} onChange={(e) => go({ partie: e.target.value })}>
+                        <option value="">Toutes les parties</option>
+                        {parts_options.map((o) => (
+                            <option key={o.value} value={o.value}>
+                                {o.label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+
+                {rows.length === 0 ? (
+                    <p className="text-muted-foreground text-sm">Aucun livret à suivre.</p>
+                ) : (
+                    <div className="overflow-x-auto rounded-md border">
+                        <table className="w-full text-sm">
+                            <thead className="bg-muted/50 text-left">
+                                <tr>
+                                    <th className="px-3 py-2 font-medium">Stagiaire</th>
+                                    <th className="px-3 py-2 font-medium">Formation</th>
+                                    <th className="px-3 py-2 font-medium">Parties</th>
+                                    <th className="px-3 py-2 font-medium">Pages du centre à viser</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows.map((r) => (
+                                    <tr key={`${r.dossier_id}-${r.person_id}`} className="border-t">
+                                        <td className="px-3 py-2 font-medium">
+                                            <Link href={route('sessions.booklets.show', [r.dossier_id, r.person_id])} className="hover:underline">
+                                                {r.trainee}
+                                            </Link>
+                                        </td>
+                                        <td className="px-3 py-2">{r.training ?? '-'}</td>
+                                        <td className="px-3 py-2">
+                                            <div className="flex flex-wrap gap-1">
+                                                {PARTS.filter((p) => r.parts[p.key]).map((p) => (
+                                                    <Badge key={p.key} variant="secondary">
+                                                        {p.label}
+                                                    </Badge>
+                                                ))}
+                                            </div>
+                                        </td>
+                                        <td className="px-3 py-2">
+                                            {r.pending > 0 ? (
+                                                <Badge variant="destructive">{r.pending}</Badge>
+                                            ) : (
+                                                <span className="text-muted-foreground">Aucune</span>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+                {last_page > 1 && (
+                    <nav className="flex items-center gap-3 text-sm" aria-label="Pagination">
+                        <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => go({ page: page - 1 })}>
+                            Précédent
+                        </Button>
+                        <span className="text-muted-foreground">
+                            Page {page} sur {last_page} - {total} livrets
+                        </span>
+                        <Button variant="outline" size="sm" disabled={page >= last_page} onClick={() => go({ page: page + 1 })}>
+                            Suivant
+                        </Button>
+                    </nav>
+                )}
+            </div>
+        </AppLayout>
+    );
+}

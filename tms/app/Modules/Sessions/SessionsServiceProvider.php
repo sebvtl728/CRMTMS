@@ -34,6 +34,8 @@ use App\Modules\Sessions\Attendance\Signing\SignSlot;
 use App\Modules\Sessions\Automation\DayBeforeMailTemplates;
 use App\Modules\Sessions\Automation\DayBeforeReminders;
 use App\Modules\Sessions\Automation\SigningAutoOpen;
+use App\Modules\Sessions\Booklets\FollowUpEvaluation;
+use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Dashboard\Retention;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Dossiers\DossierFromQuote;
@@ -44,6 +46,7 @@ use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Enrolments\EnrolmentPolicy;
 use App\Modules\Sessions\Enrolments\EnrolmentRows;
 use App\Modules\Sessions\Fundings\Funding;
+use App\Modules\Sessions\Gdpr\BookletAnonymisation;
 use App\Modules\Sessions\Gdpr\EnrolmentAnonymisation;
 use App\Modules\Sessions\Gdpr\FicheReferences;
 use App\Modules\Sessions\Gdpr\PersonSessionsExport;
@@ -123,6 +126,8 @@ class SessionsServiceProvider extends ServiceProvider
             EnrolmentAdjustment::MORPH_ALIAS => EnrolmentAdjustment::class,
             PlacementPeriod::MORPH_ALIAS => PlacementPeriod::class,
             PlacementPeriodHost::MORPH_ALIAS => PlacementPeriodHost::class,
+            FollowUpPage::MORPH_ALIAS => FollowUpPage::class,
+            FollowUpEvaluation::MORPH_ALIAS => FollowUpEvaluation::class,
             Attendance::MORPH_ALIAS => Attendance::class,
             MonthlyHour::MORPH_ALIAS => MonthlyHour::class,
             AttendanceClosure::MORPH_ALIAS => AttendanceClosure::class,
@@ -356,6 +361,7 @@ class SessionsServiceProvider extends ServiceProvider
         FicheLinks::registerLinked('sessions.references', fn (string $type, string $id): bool => FicheReferences::linked($type, $id));
         FicheLinks::registerMerge('sessions.references', fn (string $type, string $keepId, string $dropId) => FicheReferences::merge($type, $keepId, $dropId));
         FicheLinks::registerAnonymisation('sessions.enrolments', fn (array $personIds) => EnrolmentAnonymisation::scrub($personIds));
+        FicheLinks::registerAnonymisation('sessions.booklets', fn (array $personIds) => BookletAnonymisation::scrub($personIds));
         FicheLinks::registerAnonymisation('sessions.trainers', fn (array $personIds) => Trainers::anonymise($personIds));
         FicheLinks::registerRetentionHold('sessions.enrolments', fn (CarbonImmutable $threshold) => RetentionHolds::enrolments($threshold));
         FicheLinks::registerRetentionHold('sessions.dossiers', fn (CarbonImmutable $threshold) => RetentionHolds::dossiers($threshold));

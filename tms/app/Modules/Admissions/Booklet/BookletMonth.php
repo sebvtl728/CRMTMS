@@ -7,6 +7,7 @@ use App\Modules\Core\Tenancy\BelongsToTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use LogicException;
 
 /**
  * One monthly page of the apprenticeship booklet: « company » (observations
@@ -54,6 +55,20 @@ class BookletMonth extends Model
     public const WEEKS = ['w1' => 'Semaine 1', 'w2' => 'Semaine 2', 'w3' => 'Semaine 3', 'w45' => 'Semaine 4-5'];
 
     public const MAX_ENTRY = 2000;
+
+    /**
+     * The centre part lives in the follow-up booklet of Sessions (spec
+     * 2026-11-30 § 6): a centre row is never written here any more (the
+     * older ones stay, read only; the anonymisation updates them in bulk).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (self $m): void {
+            if ($m->place === self::CENTRE) {
+                throw new LogicException('Centre booklet rows are written in the follow-up booklet.');
+            }
+        });
+    }
 
     /** @var list<string> */
     protected $guarded = ['id', 'tenant_id'];
