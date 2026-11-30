@@ -82,14 +82,14 @@ it('never deletes a placement whose booklet page is typed (409), deletes it with
     l2Enrol($dossier, $session, $person);
     $period = PlacementPeriods::save($session, ['starts_on' => '2026-09-21', 'ends_on' => '2026-09-25', 'label' => 'Stage']);
     $page = FollowUpPage::query()->create(['dossier_id' => $dossier->id, 'person_id' => $person->id, 'part' => FollowUpPage::PLACEMENT,
-        'placement_period_id' => $period->id, 'entries' => ['activities' => 'Service en salle']]);
+        'placement_period_id' => $period->id, 'entries' => ['missions' => 'Service en salle']]);
 
     $this->actingAs(plManager())->delete("/sessions/{$session->id}/placements/{$period->id}")
         ->assertStatus(409)->assertSee('Ce stage a un livret commencé : il ne se supprime plus.', false);
     expect(PlacementPeriod::query()->count())->toBe(1);
 
     // A signature on paper only is content too.
-    $page->forceFill(['entries' => ['activities' => null], 'tutor_paper' => true])->save();
+    $page->forceFill(['entries' => ['missions' => null], 'tutor_paper' => true])->save();
     $this->actingAs(plManager())->delete("/sessions/{$session->id}/placements/{$period->id}")->assertStatus(409);
 
     // A mark of the placement grid is content too.

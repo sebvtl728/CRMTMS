@@ -130,7 +130,7 @@ final class FollowUpLinks
     /** The absolute address of the public page of a link. */
     public static function url(string $token): string
     {
-        return TenantUrl::root().'/'.self::PUBLIC_PATH.'/'.$token;
+        return TenantUrl::route('follow-up-booklet.public.show', $token);
     }
 
     /** The tutor of the placement of a page (the trainee's host row), null when none. */
