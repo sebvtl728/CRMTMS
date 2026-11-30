@@ -6,12 +6,17 @@ use App\Modules\Admissions\Booklet\BookletLink;
 use App\Modules\Admissions\Booklet\BookletMonth;
 use App\Modules\Admissions\Booklet\BookletTakeOver;
 use App\Modules\Admissions\Booklet\BookletVisit;
+use App\Modules\Admissions\Candidatures\Candidature;
+use App\Modules\Admissions\Candidatures\CandidatureStatus;
 use App\Modules\Admissions\Crm\CandidatureLinks;
 use App\Modules\Admissions\Gdpr\CandidatureAnonymisation;
 use App\Modules\Admissions\Gdpr\PersonCandidaturesExport;
+use App\Modules\Admissions\Gdpr\PurgeStaleCandidatures;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Core\Tenancy\TenantStorage;
+use App\Modules\Sessions\Booklets\FollowUpLink;
 use App\Modules\Sessions\Booklets\FollowUpPage;
+use App\Modules\Sessions\Booklets\FollowUpVisit;
 use App\Modules\Sessions\Gdpr\BookletMerge;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -137,4 +142,28 @@ it('still anonymises the rows of a candidature without dossier', function () {
     expect(DB::table('booklet_months')->where('id', $id)->value('apprentice_entries'))->toBeNull()
         ->and(DB::table('booklet_months')->where('id', $id)->value('apprentice_signer_name'))->toBeNull()
         ->and(DB::table('booklet_visits')->where('candidature_id', $c->id)->value('points'))->toBeNull();
+});
+
+it('wipes the company part of the parcours taken over when the 2-year purge anonymises a withdrawn candidature', function () {
+    $c = $this->c;
+    $this->artisan('tms:booklets:migrate')->assertSuccessful();
+    $page = FollowUpPage::query()->where('part', FollowUpPage::COMPANY)->where('dossier_id', $c->dossier_id)->sole();
+    $page->forceFill(['legal_signed_at' => now(), 'legal_signer_name' => 'Marc DURAND', 'legal_ip' => '10.0.0.3', 'legal_signature_path' => $this->path])->save();
+    $centre = FollowUpPage::query()->create(['dossier_id' => $c->dossier_id, 'person_id' => $c->person_id, 'part' => FollowUpPage::CENTRE,
+        'month' => '2027-02-01', 'entries' => ['w1' => 'Cours']]);
+    Candidature::query()->whereKey($c->id)->toBase()->update(['status' => CandidatureStatus::Withdrawn->value, 'updated_at' => '2024-01-01 09:00:00']);
+
+    expect(app(PurgeStaleCandidatures::class)->run())->toBe(1);
+
+    $page->refresh();
+    expect($page->entries)->toBeNull()->and($page->observations)->toBeNull()
+        ->and($page->trainee_signer_name)->toBeNull()->and($page->tutor_signer_name)->toBeNull()->and($page->tutor_ip)->toBeNull()
+        ->and($page->legal_signer_name)->toBeNull()->and($page->legal_ip)->toBeNull()->and($page->legal_signature_path)->toBeNull()
+        ->and($page->trainee_signed_at)->not->toBeNull()->and($page->legal_signed_at)->not->toBeNull()
+        ->and(FollowUpLink::query()->whereNotNull('email')->orWhereNotNull('signer_name')->orWhereNull('closed_at')->count())->toBe(0)
+        ->and(FollowUpVisit::withTrashed()->whereNotNull('points')->count())->toBe(0)
+        ->and(FollowUpVisit::withTrashed()->count())->toBe(1)
+        // The centre part is the training's, kept with the dossier.
+        ->and($centre->fresh()->entries)->toBe(['w1' => 'Cours']);
+    Storage::disk(TenantStorage::DISK)->assertMissing($this->path);
 });

@@ -28,7 +28,8 @@ use Illuminate\Validation\ValidationException;
  * leads nowhere any more (former tutor, contract gone) reminds nobody; a
  * sending that cannot leave (no e-mail) gives its claim back and is tried
  * again the next days. Never a dossier in the trash, nor an apprentice in
- * the trash or anonymised.
+ * the trash or anonymised (no monthly link nor reminder of his pages), nor
+ * a reminder to a signer in the trash.
  */
 final class CompanyAutomation
 {
@@ -109,10 +110,17 @@ final class CompanyAutomation
             ->whereIn('follow_up_page_id', FollowUpPage::query()->where('part', FollowUpPage::COMPANY)
                 ->whereIn('dossier_id', Dossier::query()->select('id'))->select('id'))
             ->get();
+        $pages = FollowUpPage::query()->whereKey($open->pluck('follow_up_page_id')->unique()->values()->all())->get()->keyBy('id');
+        // As the monthly link: never through the pages of an apprentice in the trash or anonymised, nor to a signer in the trash.
+        $personIds = array_values(array_unique([...$pages->pluck('person_id')->all(), ...$open->pluck('person_id')->filter()->all()]));
+        $people = $this->fiches->personLabels($personIds);
+        $anonymised = array_flip($this->fiches->anonymisedIds($personIds));
+        $gone = fn (?string $id) => $id !== null && (($people[$id]['trashed'] ?? true) || isset($anonymised[$id]));
         foreach ($open as $link) {
-            $page = FollowUpPage::query()->find($link->follow_up_page_id);
+            $page = $pages->get($link->follow_up_page_id);
             // A former tutor's link, a contract gone, an apprentice anonymised: nobody is reminded through it.
-            if ($page === null || CompanyPages::signedBy($page, $link->signer) || ! FollowUpLinks::usable($link)) {
+            if ($page === null || $gone($page->person_id) || $gone($link->person_id)
+                || CompanyPages::signedBy($page, $link->signer) || ! FollowUpLinks::usable($link)) {
                 continue;
             }
             // Counted from the first link of the part (as the former automation, whose claims are taken over).

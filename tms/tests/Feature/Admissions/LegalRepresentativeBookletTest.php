@@ -195,8 +195,15 @@ it('wipes the legal representative\'s name, drawing and browser with the apprent
     Storage::disk(TenantStorage::DISK)->put($path, 'png');
     lrPage($c)->forceFill(['legal_signed_at' => now(), 'legal_signature_path' => $path, 'legal_signer_name' => 'Marc DURAND', 'legal_ip' => '10.0.0.2', 'legal_agent' => 'Mobile'])->save();
 
+    FollowUpLink::query()->create(['follow_up_page_id' => lrPage($c)->id, 'signer' => FollowUpLink::LEGAL, 'person_id' => $c->person_id,
+        'email' => 'marc.durand@example.test', 'signer_name' => 'Marc DURAND', 'token_hash' => hash('sha256', 'x'), 'expires_at' => now()->addDays(10)]);
+
     $export = PersonSessionsExport::for($c->person_id);
-    expect(json_encode($export))->toContain('Marc DURAND');
+    $legalLink = collect($export['liens_livrets'])->firstWhere('signataire', 'representant_legal');
+    // A third party: his name and the date of his signature, never his address.
+    expect(json_encode($export))->toContain('Marc DURAND')->not->toContain('marc.durand@example.test')
+        ->and($legalLink)->not->toHaveKey('email')
+        ->and($legalLink['nom'])->toBe('Marc DURAND');
 
     app(Anonymiser::class)->anonymise(Person::query()->findOrFail($c->person_id), 'manual');
     $page = lrPage($c)->fresh();

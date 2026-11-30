@@ -17,6 +17,7 @@ use App\Modules\Sessions\Booklets\PageImport;
 use App\Modules\Sessions\Booklets\SendFollowUpLink;
 use App\Modules\Sessions\Booklets\VisitImport;
 use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Gdpr\BookletAnonymisation;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Closure;
@@ -185,6 +186,20 @@ final class FollowUpBooklets
     }
 
     /**
+     * Of these link ids (of the apprenticeship booklet), those already taken
+     * over (same ids).
+     *
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    public static function takenOverLinkIds(array $ids): array
+    {
+        $ids = array_values(array_filter($ids, fn (string $id) => Str::isUuid($id)));
+
+        return $ids === [] ? [] : FollowUpLink::query()->whereKey($ids)->pluck('id')->map(fn ($id) => (string) $id)->all();
+    }
+
+    /**
      * Takes over the automatic sends claimed by the apprenticeship booklet
      * under the company page of their month (see ClaimImport).
      *
@@ -209,6 +224,22 @@ final class FollowUpBooklets
         return TrainingSession::withTrashed()
             ->whereIn('id', Enrolment::query()->where('dossier_id', $dossierId)->where('person_id', $personId)->select('training_session_id'))
             ->whereNotNull('training_id')->distinct()->pluck('training_id')->all();
+    }
+
+    /**
+     * The company part of one parcours anonymised (the candidature of an
+     * apprentice anonymised by Admissions, its 2-year purge included): what
+     * the apprentice, the tutor and the legal representative typed and the
+     * frozen names, addresses, browsers and drawings of their signatures go,
+     * the links of the pages lose their address and name and close, the
+     * visits lose their points and signatures on site. Dates, paper flags,
+     * visas and marks stay; the centre part stays with the dossier.
+     */
+    public static function anonymiseCompanyPart(string $dossierId, string $personId): void
+    {
+        if (Str::isUuid($dossierId) && Str::isUuid($personId)) {
+            BookletAnonymisation::scrubCompanyPart($dossierId, $personId);
+        }
     }
 
     /**

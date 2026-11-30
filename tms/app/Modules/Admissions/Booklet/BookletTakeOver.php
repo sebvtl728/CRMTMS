@@ -31,7 +31,8 @@ use Illuminate\Support\Facades\DB;
  *   again.
  * Nothing else of the old rows is ever written, nor deleted: they stay, read
  * only, until a later version. A candidature without dossier keeps them and
- * is reported at each run until it has one; an anonymised one is left out.
+ * is reported at each run until it has one, so is one in the trash (with
+ * what is left to take over) until restored; an anonymised one is left out.
  * The trainings of the booklets whose centre part is taken over for the
  * first time get « Livret de suivi », so that their centre part keeps
  * showing; a later run never ticks again what the organisme unticked.
@@ -41,13 +42,11 @@ class BookletTakeOver
     public function __construct(private readonly Trainings $trainings) {}
 
     /**
-     * @return array{pages: int, marks: int, company_pages: int, company_marks: int, links: int, visits: int, claims: int, ticked: int, without_dossier: list<array{number: string, pages: int, marks: int, company_pages: int, company_marks: int, links: int, visits: int}>}
+     * @return array{pages: int, marks: int, company_pages: int, company_marks: int, links: int, visits: int, claims: int, ticked: int, without_dossier: list<array{number: string, pages: int, marks: int, company_pages: int, company_marks: int, links: int, visits: int}>, trashed: list<array{number: string, pages: int, marks: int, company_pages: int, company_marks: int, links: int, visits: int}>}
      */
     public function run(): array
     {
-        $out = ['pages' => 0, 'marks' => 0, 'company_pages' => 0, 'company_marks' => 0, 'links' => 0, 'visits' => 0, 'claims' => 0, 'ticked' => 0, 'without_dossier' => []];
-        $trainingIds = [];
-
+        $out = ['pages' => 0, 'marks' => 0, 'company_pages' => 0, 'company_marks' => 0, 'links' => 0, 'visits' => 0, 'claims' => 0, 'ticked' => 0, 'without_dossier' => [], 'trashed' => []];
         $ids = self::pending(BookletMonth::query())->distinct()->pluck('candidature_id')
             ->merge(self::pending(BookletEvaluation::query())->distinct()->pluck('candidature_id'))
             ->merge(BookletLink::query()->distinct()->pluck('candidature_id'))
@@ -57,6 +56,13 @@ class BookletTakeOver
             ->unique()->values()->all();
 
         foreach (array_chunk($ids, 200) as $chunk) {
+            // A candidature in the trash is not taken over (its links do not open meanwhile): reported until restored.
+            foreach (Candidature::onlyTrashed()->whereIn('id', $chunk)->whereNull('anonymised_at')->orderBy('id')->get() as $candidature) {
+                $left = self::leftOver($candidature);
+                if (array_sum($left) > 0) {
+                    $out['trashed'][] = ['number' => (string) $candidature->number, ...$left];
+                }
+            }
             // An anonymised candidature is left out: its booklet is wiped already (drawings deleted).
             foreach (Candidature::query()->whereIn('id', $chunk)->whereNull('anonymised_at')->orderBy('id')->get() as $candidature) {
                 $done = $this->candidature($candidature);
@@ -71,28 +77,24 @@ class BookletTakeOver
 
                     continue;
                 }
-                foreach (['pages', 'marks', 'company_pages', 'company_marks', 'links', 'visits', 'claims'] as $key) {
+                foreach (['pages', 'marks', 'company_pages', 'company_marks', 'links', 'visits', 'claims', 'ticked'] as $key) {
                     $out[$key] += $done[$key];
-                }
-                if ($done['centre']) {
-                    $trainingIds = [...$trainingIds, ...array_filter([$candidature->training_id]),
-                        ...FollowUpBooklets::trainingIds($candidature->dossier_id, $candidature->person_id)];
                 }
             }
         }
-        $out['ticked'] = $this->trainings->enableFollowUpBooklet(array_values(array_unique($trainingIds)));
 
         return $out;
     }
 
     /**
      * The booklet of one candidature taken over now: the counts of the rows
-     * written in the base and `centre` true when old centre rows were
-     * pending; without dossier, the counts of what is left in place,
+     * written in the base, `centre` true when old centre rows were pending
+     * and `ticked` the trainings that got « Livret de suivi » then; without
+     * dossier, the counts of what is left in place,
      * untouched. Null when there is nothing to take over (or the
      * candidature is anonymised).
      *
-     * @return array{pages: int, marks: int, company_pages: int, company_marks: int, links: int, visits: int, claims: int, centre: bool}|null
+     * @return array{pages: int, marks: int, company_pages: int, company_marks: int, links: int, visits: int, claims: int, centre: bool, ticked: int}|null
      */
     public function candidature(Candidature $candidature): ?array
     {
@@ -118,13 +120,13 @@ class BookletTakeOver
             return [
                 'pages' => $centrePages->count(), 'marks' => $centreMarks->count(),
                 'company_pages' => $companyPages->count(), 'company_marks' => $companyMarks->count(),
-                'links' => $links->count(), 'visits' => $visits->count(), 'claims' => $claims->count(), 'centre' => $centre,
+                'links' => $links->count(), 'visits' => $visits->count(), 'claims' => $claims->count(), 'centre' => $centre, 'ticked' => 0,
             ];
         }
         $dossierId = (string) $candidature->dossier_id;
         $personId = $candidature->person_id;
 
-        return DB::transaction(function () use ($dossierId, $personId, $months, $marks, $centrePages, $companyPages, $centreMarks, $companyMarks, $links, $visits, $claims, $centre): array {
+        $done = DB::transaction(function () use ($dossierId, $personId, $months, $marks, $centrePages, $companyPages, $centreMarks, $companyMarks, $links, $visits, $claims, $centre): array {
             $centreWritten = $centrePages->isEmpty() && $centreMarks->isEmpty() ? ['pages' => 0, 'marks' => 0]
                 : FollowUpBooklets::importCentre($dossierId, $personId, self::pageRows($centrePages), self::markRows($centreMarks));
             // The pages before the links: a link hangs on the company page of its month.
@@ -173,6 +175,35 @@ class BookletTakeOver
                 'links' => $linksWritten, 'visits' => $visitsWritten, 'claims' => $claimsWritten, 'centre' => $centre,
             ];
         });
+        // Same rule wherever the take-over runs (update, dossier creation, compatibility job): its centre part keeps showing.
+        $done['ticked'] = ! $centre ? 0 : $this->trainings->enableFollowUpBooklet([
+            ...array_filter([$candidature->training_id]), ...FollowUpBooklets::trainingIds($dossierId, $personId),
+        ]);
+
+        return $done;
+    }
+
+    /**
+     * What is left to take over of a candidature (in the trash): pending
+     * pages and marks, links and visits not in the follow-up booklet yet.
+     *
+     * @return array{pages: int, marks: int, company_pages: int, company_marks: int, links: int, visits: int}
+     */
+    private static function leftOver(Candidature $candidature): array
+    {
+        $months = self::pending(BookletMonth::query()->where('candidature_id', $candidature->id))->get(['id', 'place']);
+        $marks = self::pending(BookletEvaluation::query()->where('candidature_id', $candidature->id))->get(['id', 'side']);
+        $links = BookletLink::query()->where('candidature_id', $candidature->id)->pluck('id')->map(fn ($id) => (string) $id)->all();
+        $visits = BookletVisit::withTrashed()->where('candidature_id', $candidature->id)->pluck('id')->map(fn ($id) => (string) $id)->all();
+
+        return [
+            'pages' => $months->where('place', BookletMonth::CENTRE)->count(),
+            'marks' => $marks->where('side', BookletMonth::CENTRE)->count(),
+            'company_pages' => $months->where('place', BookletMonth::COMPANY)->count(),
+            'company_marks' => $marks->where('side', BookletMonth::COMPANY)->count(),
+            'links' => count($links) - count(FollowUpBooklets::takenOverLinkIds($links)),
+            'visits' => count($visits) - count(FollowUpBooklets::takenOverVisitIds($visits)),
+        ];
     }
 
     /**

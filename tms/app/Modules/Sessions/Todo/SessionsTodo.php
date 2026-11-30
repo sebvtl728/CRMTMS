@@ -106,12 +106,13 @@ final class SessionsTodo
         $before = CentrePages::today()->subDays(self::VISA_AFTER_DAYS)->format('Y-m');
         $profiles = BookletProfile::forMany($pairs);
         $centre = CentrePages::pendingMany($pairs, $before);
+        $company = CompanyPages::unvisaedBeforeMany(array_values(array_filter($pairs,
+            fn (array $p) => $profiles[BookletProfile::key($p['dossier_id'], $p['person_id'])]['company'])), $before);
 
-        return count(array_filter($pairs, function (array $p) use ($profiles, $centre, $before): bool {
+        return count(array_filter($pairs, function (array $p) use ($profiles, $centre, $company): bool {
             $key = BookletProfile::key($p['dossier_id'], $p['person_id']);
 
-            return ($profiles[$key]['centre'] && $centre[$key] > 0)
-                || ($profiles[$key]['company'] && CompanyPages::unvisaedBefore($p['dossier_id'], $p['person_id'], $before) > 0);
+            return ($profiles[$key]['centre'] && $centre[$key] > 0) || ($company[$key] ?? 0) > 0;
         }));
     }
 
@@ -119,7 +120,7 @@ final class SessionsTodo
      * The booklets the user follows with a company page the apprentice
      * signed and his legal representative must sign (a minor), not signed
      * yet, while the candidature gives no e-mail of the legal representative
-     * (his link cannot go). One query for the pages, then per dossier.
+     * (his link cannot go). In a fixed number of queries.
      */
     public static function legalWithoutEmail(User $user): int
     {
@@ -131,19 +132,22 @@ final class SessionsTodo
         if ($pages->isEmpty()) {
             return 0;
         }
+        // The parcours the user follows (BookletAccess::allows for each page, in one query).
+        $allowed = BookletAccess::parcours($user)->whereIn('enrolments.dossier_id', $pages->pluck('dossier_id')->unique()->values()->all())
+            ->get(['enrolments.dossier_id', 'enrolments.person_id'])
+            ->mapWithKeys(fn (Enrolment $e) => [BookletProfile::key($e->dossier_id, $e->person_id) => true])->all();
         $personIds = $pages->pluck('person_id')->unique()->values()->all();
         $fiches = app(Fiches::class);
         $people = $fiches->personLabels($personIds);
         $anonymised = array_flip($fiches->anonymisedIds($personIds));
+        $pages = $pages->filter(fn (FollowUpPage $page) => isset($allowed[BookletProfile::key($page->dossier_id, $page->person_id)])
+            && ! ($people[$page->person_id]['trashed'] ?? true) && ! isset($anonymised[$page->person_id]));
+        $legal = CompanyPages::legalMany($pages->map(fn (FollowUpPage $page) => ['dossier_id' => $page->dossier_id, 'person_id' => $page->person_id])
+            ->unique(fn (array $p) => BookletProfile::key($p['dossier_id'], $p['person_id']))->values()->all());
         $pairs = [];
         foreach ($pages as $page) {
             $key = BookletProfile::key($page->dossier_id, $page->person_id);
-            if (isset($pairs[$key]) || ($people[$page->person_id]['trashed'] ?? true) || isset($anonymised[$page->person_id])) {
-                continue;
-            }
-            $legal = CompanyPages::legal($page->dossier_id, $page->person_id);
-            if ($legal['email'] === null && CompanyPages::legalRequiredIn($legal, $page->month->setTimezone('Europe/Paris')->startOfMonth())
-                && BookletAccess::allows($user, $page->dossier_id, $page->person_id)) {
+            if (isset($legal[$key]) && $legal[$key]['email'] === null && CompanyPages::legalRequiredIn($legal[$key], $page->month->setTimezone('Europe/Paris')->startOfMonth())) {
                 $pairs[$key] = true;
             }
         }

@@ -153,3 +153,24 @@ it('sends one reminder when catching up both, none once signed, none to a former
     expect(caRun('2026-11-10'))->toBe(0)
         ->and(FollowUpLink::query()->count())->toBe($before);
 });
+
+it('never reminds through the pages of an apprentice in the trash or anonymised, nor a tutor in the trash', function () {
+    [$dossier, $person, $tutor] = caApprentice();
+    caRun('2026-10-01');
+    $page = caPage($dossier, $person, '2026-09');
+    $page->forceFill(['trainee_signed_at' => now()])->save();
+    app(FollowUpLinks::class)->send($page->fresh(), FollowUpLink::TUTOR, admin(true));
+    $page->forceFill(['trainee_signed_at' => null])->save();
+
+    $person->delete();
+    expect(caRun('2026-10-08'))->toBe(0);
+    $person->restore();
+    Person::query()->whereKey($person->id)->toBase()->update(['anonymised_at' => now()]);
+    expect(caRun('2026-10-09'))->toBe(0);
+    Person::query()->whereKey($person->id)->toBase()->update(['anonymised_at' => null]);
+
+    // The apprentice back: only his own reminder, the tutor in the trash gets none.
+    $tutor->delete();
+    expect(caRun('2026-10-10'))->toBe(1)
+        ->and(FollowUpLink::query()->where('signer', FollowUpLink::TUTOR)->whereNull('closed_at')->count())->toBe(1);
+});

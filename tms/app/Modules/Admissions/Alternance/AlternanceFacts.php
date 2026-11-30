@@ -29,6 +29,32 @@ final class AlternanceFacts
     }
 
     /**
+     * The contract of each dossier, as forDossier() tells it (the most
+     * recent candidature of the dossier, with a contract), in two queries.
+     *
+     * @param  list<string>  $dossierIds
+     * @return array<string, array<string, mixed>> dossier id => contract
+     */
+    public static function forDossiers(array $dossierIds): array
+    {
+        $ids = array_values(array_filter($dossierIds, fn (string $id) => Str::isUuid($id)));
+        if ($ids === []) {
+            return [];
+        }
+        $latest = Candidature::query()->whereIn('dossier_id', $ids)->orderBy('created_at')->get()->keyBy('dossier_id');
+        $contracts = AlternanceContract::query()->whereIn('candidature_id', $latest->pluck('id')->all())->get()->keyBy('candidature_id');
+        $out = [];
+        foreach ($latest as $dossierId => $candidature) {
+            $contract = $contracts->get($candidature->id);
+            if ($contract !== null) {
+                $out[(string) $dossierId] = self::of($candidature, $contract);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * The apprentice of the contract of each dossier, as forDossier() tells
      * it (the most recent candidature of the dossier, with a contract), in
      * two queries.
