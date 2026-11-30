@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Corrigé
+
+- **Correction d'un test en ligne** : les notes données à la main comptent tout de suite. La carte du candidat, « Score ou niveau » et le PDF affichent la note acquise jusqu'ici (« 17 / 30 (1 à noter) ») au lieu de la seule note automatique, qui restait à 0 pour un test sans corrigé automatique. Une question rédigée laissée sans réponse vaut 0 sans attendre la correction : « Corriger (N à noter) » ne compte plus que les réponses à lire.
+
 ## [0.15.36] - 2026-11-30
 
 ### Ajouté
