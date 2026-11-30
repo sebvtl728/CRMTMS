@@ -2,11 +2,10 @@
 
 namespace App\Modules\Sessions\Gdpr;
 
-use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Sessions\Booklets\CentreImport;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpPage;
-use Illuminate\Support\Facades\Storage;
+use App\Modules\Sessions\Public\FollowUpBooklets;
 
 /**
  * Merge of two people (in the merge transaction): the booklet pages and
@@ -14,7 +13,8 @@ use Illuminate\Support\Facades\Storage;
  * for a month is merged by CentreImport's rules (no week or visa lost, the
  * best signature stays); another page both have keeps the kept person's.
  * A mark both have: the kept person's wins. The absorbed rows are deleted,
- * and so are their drawings once no page refers to them.
+ * and so are their drawings once no page (of this booklet or of the
+ * apprenticeship booklet, FollowUpBooklets::deleteUnusedDrawings) refers to them.
  */
 final class BookletMerge
 {
@@ -58,13 +58,6 @@ final class BookletMerge
             }
         }
 
-        $paths = array_values(array_unique(array_filter($paths)));
-        $used = FollowUpPage::query()->where(fn ($q) => $q->whereIn('trainee_signature_path', $paths)->orWhereIn('tutor_signature_path', $paths))
-            ->get(['trainee_signature_path', 'tutor_signature_path']);
-        $stay = $used->pluck('trainee_signature_path')->merge($used->pluck('tutor_signature_path'))->all();
-        $gone = array_values(array_diff($paths, $stay));
-        if ($gone !== []) {
-            Storage::disk(TenantStorage::DISK)->delete($gone);
-        }
+        FollowUpBooklets::deleteUnusedDrawings($paths);
     }
 }

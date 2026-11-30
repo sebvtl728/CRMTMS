@@ -2,9 +2,8 @@
 
 namespace App\Modules\Sessions\Gdpr;
 
-use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Sessions\Booklets\FollowUpPage;
-use Illuminate\Support\Facades\Storage;
+use App\Modules\Sessions\Public\FollowUpBooklets;
 
 /**
  * RGPD of the follow-up booklet (Crm\Public\FicheLinks). A person
@@ -33,10 +32,8 @@ final class BookletAnonymisation
             'tutor_signature_path' => null, 'tutor_signer_name' => null, 'tutor_ip' => null, 'tutor_agent' => null,
             'updated_at' => now(),
         ]);
-        $paths = array_values(array_unique(array_filter($paths)));
-        if ($paths !== []) {
-            Storage::disk(TenantStorage::DISK)->delete($paths);
-        }
+        // A drawing the apprenticeship booklet still shows stays until it is wiped there too.
+        FollowUpBooklets::deleteUnusedDrawings($paths);
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sessions\Public;
 
+use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;
 use App\Modules\Sessions\Booklets\CentreImport;
 use App\Modules\Sessions\Booklets\CentrePages;
@@ -12,6 +13,7 @@ use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -27,6 +29,9 @@ final class FollowUpBooklets
 {
     /** @var Closure(string, string, User): ?string|null */
     private ?Closure $apprenticeship = null;
+
+    /** @var list<Closure(list<string>): list<string>> */
+    private array $drawingChecks = [];
 
     /**
      * @param  Closure(string, string, User): ?string  $url  dossier id, person id, viewer => URL or null
@@ -171,6 +176,42 @@ final class FollowUpBooklets
         return TrainingSession::withTrashed()
             ->whereIn('id', Enrolment::query()->where('dossier_id', $dossierId)->where('person_id', $personId)->select('training_session_id'))
             ->whereNotNull('training_id')->distinct()->pluck('training_id')->all();
+    }
+
+    /**
+     * Another module tells which signature drawings it still shows (the
+     * apprenticeship booklet shares the apprentice's drawing of a month with
+     * the centre page), so that none is deleted while a page refers to it.
+     *
+     * @param  Closure(list<string>): list<string>  $inUse  paths => those still referred to
+     */
+    public static function registerDrawingsInUse(Closure $inUse): void
+    {
+        self::registry()->drawingChecks[] = $inUse;
+    }
+
+    /**
+     * Deletes the drawings no follow-up page nor any registered module refers
+     * to any more (call it after clearing the rows that held them).
+     *
+     * @param  list<string|null>  $paths
+     */
+    public static function deleteUnusedDrawings(array $paths): void
+    {
+        $paths = array_values(array_unique(array_filter($paths)));
+        if ($paths === []) {
+            return;
+        }
+        $used = FollowUpPage::query()->where(fn ($q) => $q->whereIn('trainee_signature_path', $paths)->orWhereIn('tutor_signature_path', $paths))
+            ->get(['trainee_signature_path', 'tutor_signature_path']);
+        $kept = [...$used->pluck('trainee_signature_path')->all(), ...$used->pluck('tutor_signature_path')->all()];
+        foreach (self::registry()->drawingChecks as $check) {
+            $kept = [...$kept, ...$check($paths)];
+        }
+        $gone = array_values(array_diff($paths, array_filter($kept)));
+        if ($gone !== []) {
+            Storage::disk(TenantStorage::DISK)->delete($gone);
+        }
     }
 
     private static function registry(): self
