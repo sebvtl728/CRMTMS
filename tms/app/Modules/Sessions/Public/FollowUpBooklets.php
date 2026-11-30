@@ -37,8 +37,8 @@ final class FollowUpBooklets
     private array $onSiteSigned = [];
 
     /**
-     * Called, in the transaction, when the trainee signs a centre page on
-     * the trainer's screen (Admissions closes the apprenticeship link of the
+     * Called after commit when the trainee signs a centre page on the
+     * trainer's screen (Admissions closes the apprenticeship link of the
      * month when nothing is left for it to sign).
      *
      * @param  Closure(string, string, string): void  $listener  dossier id, person id, month 'Y-m'

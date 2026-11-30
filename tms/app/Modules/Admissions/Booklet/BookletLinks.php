@@ -114,7 +114,8 @@ final class BookletLinks
      * The centre page of $month was signed on site: the apprentice's open
      * link of that month closes when nothing is left for it to sign (no
      * company page, or signed already); otherwise it stays for the company
-     * page only. In the caller's transaction.
+     * page only. After the on-site commit (never under the page's lock): the
+     * link and the company page are read again here.
      */
     public static function centreSignedOnSite(string $dossierId, string $personId, string $month): void
     {

@@ -58,14 +58,16 @@ function signedLabel(l: CentreMonth['learner']): string {
 /** What the learner did during the month: typed with him on this screen and signed by hand, or read only. */
 function LearnerPart({ ids, m, trainee, editable }: { ids: [string, string]; m: CentreMonth; trainee: string; editable: boolean }) {
     const l = m.learner;
-    const errors = usePage().props.errors as Record<string, string | undefined>;
+    // Errors of this month's panel only (one error bag per month).
+    const bag = `onsite-${m.month}`;
+    const errors = ((usePage().props.errors as Record<string, unknown>)[bag] ?? {}) as Record<string, string | undefined>;
     const [open, setOpen] = useState(false);
     const [values, setValues] = useState<Weeks>(l.entries);
     const [drawing, setDrawing] = useState('');
     const [busy, setBusy] = useState(false);
     const writable = editable && m.page.visa === null && l.signed === null;
     const typed = WEEKS.some((w) => l.entries[w.key]);
-    const options = { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) };
+    const options = { preserveScroll: true, errorBag: bag, onStart: () => setBusy(true), onFinish: () => setBusy(false) };
 
     return (
         <div className="flex flex-col gap-2 border-t pt-3">

@@ -234,3 +234,15 @@ it('closes the apprentice\'s link at the on-site signature when nothing is left 
     $this->get("/livret/{$token}")->assertNotFound()->assertInertia(fn (Assert $page) => $page->where('state', 'invalid'));
     $this->get("/livret/{$tutor}")->assertOk();
 });
+
+it('closes the link once the on-site request has returned, never inside its transaction', function () {
+    bookletToken($this->c, 'apprentice');
+    BookletMonths::page($this->c, '2027-01', 'company')->forceFill(['apprentice_signed_at' => now(), 'apprentice_signer_name' => 'Léa'])->save();
+    expect(BookletLink::query()->where('signer', 'apprentice')->value('closed_at'))->toBeNull();
+
+    $this->actingAs(admin(true))->post("/livrets/{$this->c->dossier_id}/{$this->c->person_id}/mois/2027-01/apprenant/signature", ['drawing' => sigDrawing()])
+        ->assertRedirect()->assertSessionMissing('error');
+
+    expect(BookletLink::query()->where('signer', 'apprentice')->value('closed_at'))->not->toBeNull()
+        ->and(BookletLink::query()->where('signer', 'apprentice')->value('code_hash'))->toBeNull();
+});

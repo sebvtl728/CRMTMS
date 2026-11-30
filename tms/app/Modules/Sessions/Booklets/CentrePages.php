@@ -324,7 +324,8 @@ final class CentrePages
                     'signed_at' => CarbonImmutable::now(), 'signature_path' => $path, 'signer_name' => $signerName,
                     'ip' => $ip, 'agent' => $agent, 'link_id' => null,
                 ]);
-                FollowUpBooklets::centreSignedOnSite($dossierId, $personId, $month);
+                // After commit: the listeners (Admissions' links) never lock their rows under this page's lock.
+                DB::afterCommit(fn () => FollowUpBooklets::centreSignedOnSite($dossierId, $personId, $month));
             });
         } catch (\Throwable $e) {
             Storage::disk(TenantStorage::DISK)->delete($path);
