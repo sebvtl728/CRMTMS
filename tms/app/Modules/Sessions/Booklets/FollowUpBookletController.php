@@ -14,6 +14,7 @@ use App\Modules\Sessions\Sessions\TrainingSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
@@ -29,11 +30,23 @@ final class FollowUpBookletController extends Controller
 
     public const TABS = ['centre', 'grille'];
 
+    public const PARTS = ['centre' => 'Centre', 'company' => 'Entreprise', 'placement' => 'Stage'];
+
     public function index(Request $request, Fiches $fiches, Trainings $trainings): InertiaResponse
     {
         $user = $this->user($request);
         $q = trim((string) $request->query('q', ''));
-        $parcours = BookletAccess::parcours($user)->get();
+        $part = is_string($request->query('partie')) && isset(self::PARTS[$request->query('partie')]) ? (string) $request->query('partie') : '';
+        $sessionId = is_string($request->query('session')) && Str::isUuid($request->query('session')) ? (string) $request->query('session') : '';
+
+        $query = BookletAccess::parcours($user);
+        $sessionIds = clone $query;
+        $sessionIds->getQuery()->groups = null;
+        $sessionOptions = $this->sessionOptions($sessionIds->select('enrolments.training_session_id')->distinct()->pluck('training_session_id')->all(), $trainings);
+        if ($sessionId !== '') {
+            $query->where('enrolments.training_session_id', $sessionId);
+        }
+        $parcours = $query->get();
         $people = $fiches->personLabels($parcours->pluck('person_id')->unique()->values()->all());
         $label = fn (string $personId): string => $people[$personId]['label'] ?? 'Stagiaire';
 
@@ -41,30 +54,52 @@ final class FollowUpBookletController extends Controller
             $needle = mb_strtolower($q);
             $parcours = $parcours->filter(fn (Enrolment $e) => str_contains(mb_strtolower($label($e->person_id)), $needle));
         }
+        $pairs = fn ($rows) => $rows->map(fn (Enrolment $e) => ['dossier_id' => $e->dossier_id, 'person_id' => $e->person_id])->values()->all();
+        $profiles = BookletProfile::forMany($pairs($parcours));
+        if ($part !== '') {
+            $parcours = $parcours->filter(fn (Enrolment $e) => $profiles[BookletProfile::key($e->dossier_id, $e->person_id)][$part]);
+        }
         $parcours = $parcours->sortBy(fn (Enrolment $e) => mb_strtolower($label($e->person_id)).$e->dossier_id)->values();
         $page = $parcours->forPage(max(1, (int) $request->query('page', 1)), self::PER_PAGE)->values();
         $titles = $this->trainingTitles($page, $trainings);
-        $current = CentrePages::today()->format('Y-m');
+        $pending = CentrePages::pendingMany($pairs($page));
 
         return Inertia::render('sessions/booklets/index', [
-            'rows' => $page->map(function (Enrolment $e) use ($label, $titles, $current): array {
-                $profile = BookletProfile::of($e->dossier_id, $e->person_id);
+            'rows' => $page->map(function (Enrolment $e) use ($label, $titles, $profiles, $pending): array {
+                $key = BookletProfile::key($e->dossier_id, $e->person_id);
 
                 return [
                     'dossier_id' => $e->dossier_id,
                     'person_id' => $e->person_id,
                     'trainee' => $label($e->person_id),
-                    'training' => $titles[$e->dossier_id.'|'.$e->person_id] ?? null,
-                    'parts' => $profile,
+                    'training' => $titles[$key] ?? null,
+                    'parts' => $profiles[$key],
                     // Centre pages of a finished month not yet visaed.
-                    'pending' => $profile['centre']
-                        ? count(array_filter(CentrePages::months($e->dossier_id, $e->person_id), fn (array $m) => $m['month'] < $current && $m['page']['visa'] === null))
-                        : 0,
+                    'pending' => $profiles[$key]['centre'] ? $pending[$key] : 0,
                 ];
             })->all(),
             'total' => $parcours->count(),
             'q' => $q,
+            'part' => $part,
+            'session' => $sessionId,
+            'parts_options' => collect(self::PARTS)->map(fn (string $label, string $key) => ['value' => $key, 'label' => $label])->values()->all(),
+            'session_options' => $sessionOptions,
         ]);
+    }
+
+    /**
+     * @param  list<string>  $ids
+     * @return list<array{value: string, label: string}>
+     */
+    private function sessionOptions(array $ids, Trainings $trainings): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $sessions = TrainingSession::withTrashed()->whereIn('id', $ids)->orderByDesc('starts_on')->limit(200)->get();
+        $titles = $trainings->findMany($sessions->pluck('training_id')->filter()->unique()->values()->all());
+
+        return $sessions->map(fn (TrainingSession $s) => ['value' => $s->id, 'label' => $s->label($titles[$s->training_id]->title ?? null)])->all();
     }
 
     public function show(Request $request, string $dossierId, string $personId, Fiches $fiches, Trainings $trainings, FollowUpGrid $grid): InertiaResponse

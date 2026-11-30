@@ -5,10 +5,12 @@ use App\Modules\Crm\People\Person;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Dossiers\Dossier;
+use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Public\FollowUpBooklets;
 use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -59,8 +61,10 @@ it('lists the trainees with their parts and the finished centre pages not yet vi
     $this->get('/livrets?q=zzz')->assertInertia(fn (Assert $page) => $page->has('rows', 0));
 });
 
-it('keeps the list in a bounded number of queries per row', function () {
+it('keeps the list in a number of queries independent of its rows', function () {
     $count = function (): int {
+        $this->get('/livrets')->assertOk(); // warms rights and settings
+        Cache::flush();
         DB::flushQueryLog();
         DB::enableQueryLog();
         $this->get('/livrets')->assertOk();
@@ -70,15 +74,32 @@ it('keeps the list in a bounded number of queries per row', function () {
         return $n;
     };
     $this->actingAs(admin(true));
-    fpTrainee('Anne', 'Un');
-    $count(); // warms the per-request caches (rights, tenant)
-    $one = $count();
-    fpTrainee('Berthe', 'Deux');
-    fpTrainee('Chloé', 'Trois');
-    $three = $count();
+    foreach (['Anne', 'Berthe', 'Chloé'] as $name) {
+        fpTrainee($name, 'Un');
+    }
+    $few = $count();
+    foreach (range(1, 9) as $i) {
+        fpTrainee('Zoé'.$i, 'Deux');
+    }
 
-    // A constant number of queries per added row (profile and months); none per name or title.
-    expect($three - $one)->toBeLessThanOrEqual(2 * 16);
+    expect($count())->toBe($few);
+});
+
+it('filters the list by session, by part and by name', function () {
+    [$d1, $p1] = fpTrainee('Anne', 'Un');
+    [$d2, $p2] = fpTrainee('Berthe', 'Deux');
+    Paperwork::registerAlternanceDossiers(fn () => Dossier::query()->whereKey($d2->id)->select('id')->toBase());
+    $sessionOf = fn (Dossier $d) => Enrolment::query()->where('dossier_id', $d->id)->value('training_session_id');
+    $this->actingAs(admin(true));
+
+    $ids = fn (string $query) => collect($this->get('/livrets'.$query)->viewData('page')['props']['rows'])->pluck('person_id')->all();
+    expect($ids(''))->toHaveCount(2)
+        ->and($ids('?session='.$sessionOf($d1)))->toBe([$p1->id])
+        ->and($ids('?partie=company'))->toBe([$p2->id])
+        ->and($ids('?partie=centre'))->toHaveCount(2)
+        ->and($ids('?partie=placement'))->toBe([])
+        ->and($ids('?q=berthe'))->toBe([$p2->id]);
+    $this->get('/livrets')->assertInertia(fn (Assert $page) => $page->has('session_options', 2)->has('parts_options', 3));
 });
 
 it('shows the centre tab and the grid of the booklet', function () {
@@ -100,7 +121,7 @@ it('shows the centre tab and the grid of the booklet', function () {
 
 it('shows the company column and the apprenticeship link for an apprentice', function () {
     [$dossier, $person] = fpTrainee();
-    Paperwork::registerAlternance(fn (string $id): ?array => $id === $dossier->id ? ['contract_type' => 'apprenticeship'] : null);
+    Paperwork::registerAlternanceDossiers(fn () => Dossier::query()->whereKey($dossier->id)->select('id')->toBase());
     FollowUpBooklets::registerApprenticeshipLink(fn (string $d, string $p): ?string => "/admissions/livret/{$d}");
 
     $this->actingAs(admin(true))->get("/livrets/{$dossier->id}/{$person->id}?onglet=grille")->assertInertia(fn (Assert $page) => $page

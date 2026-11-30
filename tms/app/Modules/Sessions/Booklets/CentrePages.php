@@ -79,6 +79,49 @@ final class CentrePages
     }
 
     /**
+     * For many parcours at once (the list): finished months (before the
+     * current one) whose page is not visaed, as months() counts them, in a
+     * fixed number of queries.
+     *
+     * @param  list<array{dossier_id: string, person_id: string}>  $pairs
+     * @return array<string, int> by 'dossier|person'
+     */
+    public static function pendingMany(array $pairs): array
+    {
+        $enrolments = BookletProfile::centreEnrolmentsMany($pairs);
+        $all = collect(array_merge(...array_values($enrolments) ?: [[]]));
+        $planned = IndividualPlanning::seancesOf($all);
+        $pages = [];
+        if ($enrolments !== []) {
+            foreach (FollowUpPage::query()->whereIn('dossier_id', array_unique(array_column($pairs, 'dossier_id')))
+                ->whereIn('person_id', array_unique(array_column($pairs, 'person_id')))
+                ->where('part', FollowUpPage::CENTRE)->get(['dossier_id', 'person_id', 'month', 'visa_at']) as $page) {
+                $pages[BookletProfile::key($page->dossier_id, $page->person_id)][$page->month->format('Y-m')] = $page->visa_at !== null;
+            }
+        }
+
+        $current = self::today()->format('Y-m');
+        $out = [];
+        foreach ($pairs as $p) {
+            $key = BookletProfile::key($p['dossier_id'], $p['person_id']);
+            if (! isset($enrolments[$key])) {
+                $out[$key] = 0;
+
+                continue;
+            }
+            $months = array_keys($pages[$key] ?? []);
+            foreach ($enrolments[$key] as $enrolment) {
+                foreach ($planned[$enrolment->id] ?? [] as $seance) {
+                    $months[] = $seance->seance->date->format('Y-m');
+                }
+            }
+            $out[$key] = count(array_filter(array_unique($months), fn (string $m) => $m < $current && ! ($pages[$key][$m] ?? false)));
+        }
+
+        return $out;
+    }
+
+    /**
      * The trainer's observations of a month (not once visaed).
      *
      * @param  array<string, mixed>  $weeks  w1, w2, w3, w45

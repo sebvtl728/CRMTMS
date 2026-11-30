@@ -67,7 +67,7 @@ it('opens the centre profile from the training switch and the alternance from Pa
     expect(BookletProfile::of($other->id, $p2->id)['centre'])->toBeFalse()
         ->and(BookletProfile::of($other->id, (string) Str::uuid()))->toBe(['centre' => false, 'company' => false, 'placement' => false]);
 
-    app()->bind(Paperwork::class.'.alternance', fn () => fn (string $id) => $id === $dossier->id ? ['kind' => 'apprenticeship'] : null);
+    Paperwork::registerAlternanceDossiers(fn () => Dossier::query()->whereKey($dossier->id)->select('id')->toBase());
     expect(BookletProfile::of($dossier->id, $person->id)['company'])->toBeTrue();
 });
 

@@ -4,6 +4,7 @@ namespace App\Modules\Sessions\Booklets;
 
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Sessions\Attendance\Attendances;
+use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Public\Paperwork;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -22,15 +23,38 @@ final class BookletProfile
      */
     public static function of(string $dossierId, string $personId): array
     {
-        if (! Str::isUuid($dossierId) || ! Str::isUuid($personId)) {
-            return ['centre' => false, 'company' => false, 'placement' => false];
+        return self::forMany([['dossier_id' => $dossierId, 'person_id' => $personId]])[self::key($dossierId, $personId)];
+    }
+
+    public static function key(string $dossierId, string $personId): string
+    {
+        return $dossierId.'|'.$personId;
+    }
+
+    /**
+     * The profiles of many parcours in a fixed number of queries; each equals of().
+     *
+     * @param  list<array{dossier_id: string, person_id: string}>  $pairs
+     * @return array<string, array{centre: bool, company: bool, placement: bool}>
+     */
+    public static function forMany(array $pairs): array
+    {
+        $valid = array_values(array_filter($pairs, fn (array $p) => Str::isUuid($p['dossier_id']) && Str::isUuid($p['person_id'])));
+        $centre = self::centreEnrolmentsMany($valid);
+        $alternance = $valid === [] ? [] : array_flip(Dossier::query()->whereIn('id', array_unique(array_column($valid, 'dossier_id')))
+            ->whereIn('id', Paperwork::alternanceDossierIds())->pluck('id')->all());
+
+        $out = [];
+        foreach ($pairs as $p) {
+            $key = self::key($p['dossier_id'], $p['person_id']);
+            $out[$key] = [
+                'centre' => ($centre[$key] ?? []) !== [],
+                'company' => isset($alternance[$p['dossier_id']]),
+                'placement' => false,
+            ];
         }
 
-        return [
-            'centre' => self::centreEnrolments($dossierId, $personId) !== [],
-            'company' => Paperwork::alternance($dossierId) !== null,
-            'placement' => false,
-        ];
+        return $out;
     }
 
     /**
@@ -41,18 +65,38 @@ final class BookletProfile
      */
     public static function centreEnrolments(string $dossierId, string $personId): array
     {
-        $enrolments = Enrolment::query()->where('dossier_id', $dossierId)->where('person_id', $personId)
-            ->whereIn('status', Attendances::ATTENDING)->orderBy('created_at')->get();
+        return self::centreEnrolmentsMany([['dossier_id' => $dossierId, 'person_id' => $personId]])[self::key($dossierId, $personId)] ?? [];
+    }
+
+    /**
+     * @param  list<array{dossier_id: string, person_id: string}>  $pairs
+     * @return array<string, list<Enrolment>> by 'dossier|person'
+     */
+    public static function centreEnrolmentsMany(array $pairs): array
+    {
+        $pairs = array_values(array_filter($pairs, fn (array $p) => Str::isUuid($p['dossier_id']) && Str::isUuid($p['person_id'])));
+        if ($pairs === []) {
+            return [];
+        }
+        $wanted = array_flip(array_map(fn (array $p) => self::key($p['dossier_id'], $p['person_id']), $pairs));
+        $enrolments = Enrolment::query()->whereIn('dossier_id', array_unique(array_column($pairs, 'dossier_id')))
+            ->whereIn('person_id', array_unique(array_column($pairs, 'person_id')))
+            ->whereIn('status', Attendances::ATTENDING)->orderBy('created_at')->get()
+            ->filter(fn (Enrolment $e) => isset($wanted[self::key($e->dossier_id, $e->person_id)]));
         if ($enrolments->isEmpty()) {
             return [];
         }
         $trainingBySession = TrainingSession::withTrashed()->whereIn('id', $enrolments->pluck('training_session_id')->unique()->all())->pluck('training_id', 'id');
         $trainings = app(Trainings::class)->findMany($trainingBySession->filter()->unique()->values()->all());
 
-        return $enrolments->filter(function (Enrolment $e) use ($trainingBySession, $trainings): bool {
+        $out = [];
+        foreach ($enrolments as $e) {
             $trainingId = $trainingBySession[$e->training_session_id] ?? null;
+            if ($trainingId !== null && ($trainings[$trainingId]->followUpBooklet ?? false)) {
+                $out[self::key($e->dossier_id, $e->person_id)][] = $e;
+            }
+        }
 
-            return $trainingId !== null && ($trainings[$trainingId]->followUpBooklet ?? false);
-        })->values()->all();
+        return $out;
     }
 }

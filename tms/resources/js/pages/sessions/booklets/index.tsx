@@ -19,6 +19,10 @@ interface Props {
     rows: Row[];
     total: number;
     q: string;
+    part: string;
+    session: string;
+    parts_options: { value: string; label: string }[];
+    session_options: { value: string; label: string }[];
 }
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Livrets', href: '/livrets' }];
@@ -29,28 +33,56 @@ const PARTS: { key: keyof Row['parts']; label: string }[] = [
     { key: 'placement', label: 'Stage' },
 ];
 
-export default function BookletsIndex({ rows, total, q }: Props) {
+export default function BookletsIndex({ rows, total, q, part, session, parts_options, session_options }: Props) {
     const [search, setSearch] = useState(q);
+    const go = (filters: { q?: string; partie?: string; session?: string }) => {
+        const query = Object.fromEntries(Object.entries({ q, partie: part, session, ...filters }).filter(([, v]) => v));
+        router.get(route('sessions.booklets.index'), query, { preserveState: true, replace: true });
+    };
+    const selectClass = 'border-input bg-background h-9 rounded-md border px-3 text-sm';
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Livrets" />
             <div className="flex flex-col gap-6 p-4">
                 <Heading title="Livrets" description="Les stagiaires dont vous suivez le livret : pages du centre, visas et grille de compétences." />
-                <form
-                    className="max-w-sm"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        router.get(route('sessions.booklets.index'), search ? { q: search } : {}, { preserveState: true, replace: true });
-                    }}
-                >
-                    <Input
-                        aria-label="Rechercher un stagiaire"
-                        placeholder="Rechercher un stagiaire…"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
-                </form>
+                <div className="flex flex-wrap items-center gap-2">
+                    <form
+                        className="w-full max-w-sm"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            go({ q: search });
+                        }}
+                    >
+                        <Input
+                            aria-label="Rechercher un stagiaire"
+                            placeholder="Rechercher un stagiaire…"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                        />
+                    </form>
+                    <select
+                        aria-label="Filtrer par session"
+                        className={selectClass}
+                        value={session}
+                        onChange={(e) => go({ session: e.target.value })}
+                    >
+                        <option value="">Toutes les sessions</option>
+                        {session_options.map((o) => (
+                            <option key={o.value} value={o.value}>
+                                {o.label}
+                            </option>
+                        ))}
+                    </select>
+                    <select aria-label="Filtrer par partie" className={selectClass} value={part} onChange={(e) => go({ partie: e.target.value })}>
+                        <option value="">Toutes les parties</option>
+                        {parts_options.map((o) => (
+                            <option key={o.value} value={o.value}>
+                                {o.label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
 
                 {rows.length === 0 ? (
                     <p className="text-muted-foreground text-sm">Aucun livret à suivre.</p>
