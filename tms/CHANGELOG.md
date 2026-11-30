@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- **Planning individuel en agenda** : la page « Suivi » d'un stagiaire s'ouvre sur un onglet **Agenda** (mois ou semaine) qui montre ses séances, ses dispenses, ses rattrapages, ses horaires et, pour un alternant, ses jours en entreprise. Un clic sur une séance permet de changer ses horaires ou de le dispenser de la séance, de la journée ou de la semaine (les séances verrouillées sont ignorées et signalées), et d'annuler de la même façon. La fenêtre « Planning individuel » est remplacée par cet agenda.
+
 ## [0.15.32] - 2026-11-30
 
 ### Modifié
