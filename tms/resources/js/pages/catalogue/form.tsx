@@ -1,4 +1,4 @@
-import { RncpPanel } from '@/components/catalogue/rncp-panel';
+import { RncpPanel, type RncpSuggestion } from '@/components/catalogue/rncp-panel';
 import TrainingAssistant, { type AssistantPatch } from '@/components/catalogue/training-assistant';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -19,6 +19,7 @@ interface FormProps {
         id: string;
         code: string | null;
         rncp_code: string | null;
+        rs_code: string | null;
         bpf_objective: string | null;
         nsf_code: string | null;
         competences_text: string;
@@ -80,6 +81,7 @@ type TrainingForm = {
     modules: ModuleForm[];
     code: string;
     rncp_code: string;
+    rs_code: string;
     bpf_objective: string;
     nsf_code: string;
     competences_text: string;
@@ -119,6 +121,7 @@ export default function TrainingFormPage({ training, options, assistant, brochur
     const { data, setData, post, put, processing, errors, isDirty } = useForm<TrainingForm>({
         code: training?.code ?? '',
         rncp_code: training?.rncp_code ?? '',
+        rs_code: training?.rs_code ?? '',
         bpf_objective: training?.bpf_objective ?? '',
         nsf_code: training?.nsf_code ?? '',
         competences_text: training?.competences_text ?? '',
@@ -159,6 +162,15 @@ export default function TrainingFormPage({ training, options, assistant, brochur
         { title: editing ? 'Modifier' : 'Nouvelle formation', href: '#' },
     ];
 
+    /** « Reprendre du RNCP / du RS »: fills the BPF objective, NSF group and competence grid only if empty. */
+    const applyCertification = (s: RncpSuggestion) =>
+        setData((d) => ({
+            ...d,
+            bpf_objective: d.bpf_objective || (s.bpf_objective ?? ''),
+            nsf_code: d.nsf_code || (s.nsf_code ?? ''),
+            competences_text: d.competences_text.trim() !== '' ? d.competences_text : s.competences_text,
+        }));
+
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         if (editing) {
@@ -169,7 +181,16 @@ export default function TrainingFormPage({ training, options, assistant, brochur
     };
 
     const text = (
-        key: 'code' | 'rncp_code' | 'duration_hours' | 'duration_days' | 'centre_hours' | 'company_hours' | 'price_company' | 'price_individual',
+        key:
+            | 'code'
+            | 'rncp_code'
+            | 'rs_code'
+            | 'duration_hours'
+            | 'duration_days'
+            | 'centre_hours'
+            | 'company_hours'
+            | 'price_company'
+            | 'price_individual',
         label: string,
         props: Record<string, unknown> = {},
     ) => (
@@ -330,17 +351,9 @@ export default function TrainingFormPage({ training, options, assistant, brochur
                             </div>
                             {text('code', 'Code', { maxLength: 20, placeholder: 'Ex. HACCP-3J' })}
                             {text('rncp_code', 'Code RNCP', { maxLength: 20, placeholder: 'Ex. RNCP36004' })}
-                            <RncpPanel
-                                code={data.rncp_code}
-                                onApply={(s) =>
-                                    setData((d) => ({
-                                        ...d,
-                                        bpf_objective: d.bpf_objective || (s.bpf_objective ?? ''),
-                                        nsf_code: d.nsf_code || (s.nsf_code ?? ''),
-                                        competences_text: d.competences_text.trim() !== '' ? d.competences_text : s.competences_text,
-                                    }))
-                                }
-                            />
+                            <RncpPanel code={data.rncp_code} onApply={applyCertification} />
+                            {text('rs_code', 'Code RS (Répertoire spécifique)', { maxLength: 20, placeholder: 'Ex. RS5000' })}
+                            <RncpPanel code={data.rs_code} onApply={applyCertification} />
                             <div className="grid gap-2">
                                 <Label htmlFor="das_id">DAS *</Label>
                                 <Select value={data.das_id || undefined} onValueChange={(v) => setData('das_id', v)}>

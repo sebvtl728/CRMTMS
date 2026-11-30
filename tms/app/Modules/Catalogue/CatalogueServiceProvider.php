@@ -44,7 +44,7 @@ class CatalogueServiceProvider extends ServiceProvider
         self::registerReferenceUsage();
         Quality\CatalogueMeasures::register();
         // « À traiter »: the RNCP certifications to watch (inactive, ending, unknown).
-        TodoSources::register('catalogue.rncp', 'Catalogue', 'Certifications RNCP à surveiller (inactives, inconnues ou finissant dans 6 mois)', Permissions::MANAGE,
+        TodoSources::register('catalogue.rncp', 'Catalogue', 'Certifications RNCP et RS à surveiller (inactives, inconnues ou finissant dans 6 mois)', Permissions::MANAGE,
             fn (): int => TrainingListQuery::rncpAlerts(Training::query())->count(),
             fn (): string => '/catalogue?rncp=alerte');
 

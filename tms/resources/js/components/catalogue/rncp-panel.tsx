@@ -25,13 +25,14 @@ const STATE = {
     inactive: { label: 'inactive', className: 'border-red-300 bg-red-50 text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-50' },
 } as const;
 
-/** The RNCP fiche of the typed code (France compétences open data) and « Reprendre du RNCP ». */
+/** The RNCP or RS fiche of the typed code (France compétences open data) and « Reprendre du RNCP » / « du RS ». */
 export function RncpPanel({ code, onApply }: { code: string; onApply: (suggestion: RncpSuggestion) => void }) {
     const [info, setInfo] = useState<RncpInfo | null>(null);
-    const clean = code.trim().toUpperCase();
+    const clean = code.replace(/\s+/g, '').toUpperCase();
+    const directory = clean.startsWith('RNCP') ? 'RNCP' : 'RS';
 
     useEffect(() => {
-        if (!/^RNCP\d{1,6}$/.test(clean)) {
+        if (!/^(RNCP|RS)\d{1,6}$/.test(clean)) {
             setInfo(null);
             return;
         }
@@ -57,7 +58,9 @@ export function RncpPanel({ code, onApply }: { code: string; onApply: (suggestio
     if (!info.found) {
         return (
             <p className="text-xs text-red-700 md:col-span-2 dark:text-red-400" role="status">
-                {info.loaded ? `${clean} est inconnu du répertoire national (RNCP).` : 'Le répertoire RNCP n’est pas encore chargé sur ce serveur.'}
+                {info.loaded
+                    ? `${clean} est inconnu du répertoire national (${directory}).`
+                    : `Le répertoire ${directory} n’est pas encore chargé sur ce serveur.`}
             </p>
         );
     }
@@ -72,7 +75,7 @@ export function RncpPanel({ code, onApply }: { code: string; onApply: (suggestio
             </span>
             <div>
                 <Button type="button" size="sm" variant="outline" onClick={() => onApply(info.suggestion)}>
-                    Reprendre du RNCP
+                    Reprendre du {directory}
                 </Button>{' '}
                 <span className="opacity-80">objectif BPF, spécialité NSF et grille de compétences, seulement s’ils sont vides</span>
             </div>

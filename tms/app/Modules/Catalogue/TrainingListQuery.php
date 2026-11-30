@@ -128,16 +128,22 @@ final class TrainingListQuery
     }
 
     /**
-     * Active trainings whose RNCP code needs attention (Rncp\RncpDirectory::alerts).
+     * Active trainings whose RNCP or RS code needs attention (Rncp\RncpDirectory::alerts).
      *
      * @param  Builder<Training>  $query
      * @return Builder<Training>
      */
     public static function rncpAlerts(Builder $query): Builder
     {
-        $codes = Training::query()->where('is_active', true)->whereNotNull('rncp_code')->distinct()->pluck('rncp_code')->map(fn ($c) => (string) $c)->all();
+        $active = Training::query()->where('is_active', true);
+        $codes = [
+            ...(clone $active)->whereNotNull('rncp_code')->distinct()->pluck('rncp_code')->map(fn ($c) => (string) $c)->all(),
+            ...(clone $active)->whereNotNull('rs_code')->distinct()->pluck('rs_code')->map(fn ($c) => (string) $c)->all(),
+        ];
         $alerts = app(Rncp\RncpDirectory::class)->alerts($codes);
+        $alerts = $alerts === [] ? ['-'] : $alerts;
 
-        return $query->where('trainings.is_active', true)->whereIn('trainings.rncp_code', $alerts === [] ? ['-'] : $alerts);
+        return $query->where('trainings.is_active', true)
+            ->where(fn (Builder $q) => $q->whereIn('trainings.rncp_code', $alerts)->orWhereIn('trainings.rs_code', $alerts));
     }
 }

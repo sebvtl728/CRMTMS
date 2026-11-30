@@ -43,3 +43,17 @@ it('stores an empty RNCP code as null', function () {
 
     expect(Training::query()->sole()->rncp_code)->toBeNull();
 });
+
+it('stores the RS code normalised and refuses a malformed one', function () {
+    $this->post('/catalogue/create', [...rncpPayload(null), 'rs_code' => ' rs 5000 '])->assertRedirect('/catalogue');
+
+    $t = Training::query()->sole();
+    expect($t->rs_code)->toBe('RS5000')->and(TrainingData::fromModel($t)->rs_code)->toBe('RS5000');
+    $this->get("/catalogue/{$t->id}/edit")->assertInertia(fn (Assert $p) => $p->where('training.rs_code', 'RS5000'));
+    $this->get("/catalogue/{$t->id}")->assertInertia(fn (Assert $p) => $p->where('training.rs_code', 'RS5000'));
+
+    $this->put("/catalogue/{$t->id}/edit", [...rncpPayload(null), 'rs_code' => 'RNCP36004'])
+        ->assertSessionHasErrors(['rs_code' => 'Le code RS doit s\'écrire RS suivi de chiffres (ex. RS5000).']);
+    $this->put("/catalogue/{$t->id}/edit", [...rncpPayload(null), 'rs_code' => ''])->assertRedirect();
+    expect($t->fresh()->rs_code)->toBeNull();
+});

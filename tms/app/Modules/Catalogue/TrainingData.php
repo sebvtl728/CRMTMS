@@ -23,6 +23,8 @@ final readonly class TrainingData
         public ?string $updated_at = null,
         /** The RNCP code of the certification (« RNCP36004 »), if any. */
         public ?string $rncp_code = null,
+        /** The RS code of the certification (« RS5000 »), if any. */
+        public ?string $rs_code = null,
         /** Hours in the centre (alternance), stored decimal. */
         public ?string $centre_hours = null,
     ) {}
@@ -42,6 +44,7 @@ final readonly class TrainingData
             is_active: $training->is_active,
             updated_at: $training->updated_at?->copy()->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s'),
             rncp_code: $training->rncp_code,
+            rs_code: $training->rs_code,
             centre_hours: $training->centre_hours,
         );
     }
