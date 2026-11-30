@@ -62,6 +62,7 @@ class TrainingController extends Controller
             'training' => [
                 ...self::row($training, new TrainingExport),
                 'rncp_code' => $training->rncp_code,
+                'rs_code' => $training->rs_code,
                 'centre_hours' => ExportCell::display((new TrainingExport)->value($training, 'centre_hours')),
                 'company_hours' => ExportCell::display((new TrainingExport)->value($training, 'company_hours')),
                 'bpf_objective' => $training->bpf_objective?->label(),
@@ -157,6 +158,7 @@ class TrainingController extends Controller
                 'accessibility' => $training->accessibility,
                 'access_terms' => $training->access_terms,
                 'rncp_code' => $training->rncp_code,
+                'rs_code' => $training->rs_code,
                 'bpf_objective' => $training->bpf_objective?->value,
                 'competences_text' => Competences::toText($training->competences),
                 'nsf_code' => $training->nsf_code,

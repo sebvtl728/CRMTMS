@@ -41,6 +41,7 @@ use Illuminate\Support\Facades\Auth;
  * @property string|null $accessibility
  * @property string|null $access_terms
  * @property string|null $rncp_code « RNCP » followed by digits, uppercase
+ * @property string|null $rs_code « RS » followed by digits, uppercase (Répertoire spécifique)
  * @property string|null $results
  * @property BpfObjective|null $bpf_objective BPF cadre F-3
  * @property list<array{title: string, competences: list<array{title: string, skills: list<string>}>}>|null $competences grid (Competences)
@@ -76,7 +77,7 @@ class Training extends Model
     protected $fillable = [
         'code', 'title', 'das_id', 'duration_hours', 'duration_days', 'centre_hours', 'company_hours', 'audience', 'prerequisites',
         'price_company', 'price_individual', 'is_active',
-        'description', 'objectives', 'methods', 'evaluation', 'sanction', 'accessibility', 'access_terms', 'results', 'rncp_code', 'bpf_objective', 'nsf_code', 'competences', 'custom_values',
+        'description', 'objectives', 'methods', 'evaluation', 'sanction', 'accessibility', 'access_terms', 'results', 'rncp_code', 'rs_code', 'bpf_objective', 'nsf_code', 'competences', 'custom_values',
     ];
 
     /** @var array<string, mixed> */
