@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Tableaux de bord › Semaine** : « Voir le détail » sur **Appels faits** et **Rendez-vous fixés** ouvre la liste des actions qui composent le chiffre (même périmètre et mêmes filtres que la carte) ; pour un rendez-vous fixé, la date de création et la date prévue.
+
 ## [0.15.36] - 2026-11-30
 
 ### Ajouté
