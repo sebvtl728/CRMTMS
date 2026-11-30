@@ -164,6 +164,101 @@ final class CentrePages
     }
 
     /**
+     * What the trainee typed on the centre pages and his signature, by month
+     * 'Y-m' (the apprentice's part of the apprenticeship booklet).
+     *
+     * @return array<string, array{entries: array<string, ?string>, signed_at: ?CarbonImmutable, signer_name: ?string, signature_path: ?string, paper: bool}>
+     */
+    public static function traineeParts(string $dossierId, string $personId): array
+    {
+        if (! Str::isUuid($dossierId) || ! Str::isUuid($personId)) {
+            return [];
+        }
+
+        return self::pages($dossierId, $personId)->mapWithKeys(fn (FollowUpPage $p) => [$p->month->format('Y-m') => [
+            'entries' => self::weeks($p->entries),
+            'signed_at' => $p->trainee_signed_at,
+            'signer_name' => $p->trainee_signer_name,
+            'signature_path' => $p->trainee_signature_path,
+            'paper' => $p->trainee_paper,
+        ]])->all();
+    }
+
+    /**
+     * Merges the trainee's weeks sent (only the keys sent) into the page of
+     * a listed month; false (nothing written) once he signed it.
+     *
+     * @param  array<string, mixed>  $weeks
+     *
+     * @throws ValidationException
+     */
+    public static function saveEntries(string $dossierId, string $personId, string $month, array $weeks, string $field = 'entries'): bool
+    {
+        $clean = self::cleanWeeks($weeks, $field);
+        $first = self::listed($dossierId, $personId, $month);
+
+        return DB::transaction(function () use ($dossierId, $personId, $first, $weeks, $clean): bool {
+            $page = self::lockedPage($dossierId, $personId, $first);
+            if ($page->trainee_signed_at !== null || $page->trainee_paper) {
+                return false;
+            }
+            $current = is_array($page->entries) ? $page->entries : [];
+            foreach (array_keys($weeks) as $week) {
+                if (array_key_exists($week, $clean)) {
+                    $current[$week] = $clean[$week];
+                }
+            }
+            $page->forceFill(['entries' => $current])->save();
+
+            return true;
+        });
+    }
+
+    /**
+     * The trainee's online signature of the page of a listed month; false
+     * (nothing written) when it is signed already (online or on paper).
+     *
+     * @param  array{signed_at: CarbonImmutable, signature_path: string, signer_name: ?string, ip: string, agent: string, link_id: ?string}  $signature
+     */
+    public static function signTrainee(string $dossierId, string $personId, string $month, array $signature): bool
+    {
+        $first = self::listed($dossierId, $personId, $month);
+
+        return DB::transaction(function () use ($dossierId, $personId, $first, $signature): bool {
+            $page = self::lockedPage($dossierId, $personId, $first);
+            if ($page->trainee_signed_at !== null || $page->trainee_paper) {
+                return false;
+            }
+            $page->forceFill([
+                'trainee_signed_at' => $signature['signed_at'],
+                'trainee_signature_path' => $signature['signature_path'],
+                'trainee_signer_name' => $signature['signer_name'],
+                'trainee_ip' => mb_substr($signature['ip'], 0, 45),
+                'trainee_agent' => mb_substr($signature['agent'], 0, 500),
+                'trainee_link_id' => $signature['link_id'],
+            ])->save();
+
+            return true;
+        });
+    }
+
+    /** « Signé sur papier » for the trainee's part; false when he signed online already. */
+    public static function markTraineePaper(string $dossierId, string $personId, string $month, User $by): bool
+    {
+        $first = self::listed($dossierId, $personId, $month);
+
+        return DB::transaction(function () use ($dossierId, $personId, $first, $by): bool {
+            $page = self::lockedPage($dossierId, $personId, $first);
+            if ($page->trainee_signed_at !== null) {
+                return false;
+            }
+            $page->forceFill(['trainee_paper' => true, 'updated_by' => $by->id])->save();
+
+            return true;
+        });
+    }
+
+    /**
      * @param  array<string, mixed>  $weeks
      * @return array<string, ?string>
      *

@@ -108,6 +108,24 @@ final class Trainings
     }
 
     /**
+     * Ticks « Livret de suivi » on these trainings (active or not, archived
+     * included), audited one by one; returns how many were changed.
+     *
+     * @param  list<string>  $ids
+     */
+    public function enableFollowUpBooklet(array $ids): int
+    {
+        $ids = array_values(array_unique(array_filter($ids, fn (string $id) => Str::isUuid($id))));
+        $changed = 0;
+        foreach (Training::withTrashed()->whereIn('trainings.id', $ids)->where('trainings.follow_up_booklet', false)->get() as $training) {
+            $training->update(['follow_up_booklet' => true]);
+            $changed++;
+        }
+
+        return $changed;
+    }
+
+    /**
      * The trainings of these ids (active or not, as find()), keyed by id;
      * unknown ids are left out. One query, for lists and exports.
      *

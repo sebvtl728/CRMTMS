@@ -252,6 +252,10 @@ env_value() {
     grep -q "run --rm --no-deps -T app php artisan tms:permissions:sync" "$log"
     [ "$(grep -n 'migrate --database' "$log" | cut -d: -f1)" -lt "$(grep -n 'tms:permissions:sync' "$log" | cut -d: -f1)" ]
     [ -z "$(grep 'tms:permissions:sync' "$log" | grep DB_OWNER)" ]
+    # then the data take-overs, without the owner credentials either
+    grep -q "run --rm --no-deps -T app php artisan tms:booklets:migrate" "$log"
+    [ "$(grep -n 'tms:permissions:sync' "$log" | cut -d: -f1)" -lt "$(grep -n 'tms:booklets:migrate' "$log" | cut -d: -f1)" ]
+    [ -z "$(grep 'tms:booklets:migrate' "$log" | grep DB_OWNER)" ]
 
     grep -q "OnCalendar=\*-\*-\* 02:30:00" "$TMS_SYSTEMD_DIR/tms-backup.timer"
     grep -q "Persistent=true" "$TMS_SYSTEMD_DIR/tms-backup.timer"

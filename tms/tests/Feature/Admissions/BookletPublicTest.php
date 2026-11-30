@@ -12,6 +12,7 @@ use App\Modules\Admissions\Booklet\SendBookletLink;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Crm\People\Person;
+use App\Modules\Sessions\Public\FollowUpBooklets;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -123,7 +124,7 @@ it('refuses a wrong, expired or exhausted code and one request a minute', functi
 });
 
 it('shows the tutor his company page and the grid only, and saves his observations and marks', function () {
-    BookletMonths::page($this->c, '2027-01', 'centre')->forceFill(['apprentice_entries' => ['w1' => 'Texte du centre']])->save();
+    FollowUpBooklets::saveCentreEntries($this->c->dossier_id, $this->c->person_id, '2027-01', ['w1' => 'Texte du centre']);
     $this->c->forceFill(['interview_report' => 'Entretien-confidentiel-7Q'])->save();
     $token = bookletToken($this->c, 'tutor');
     $key = app(BookletGrid::class)->tree($this->c)['types'][0]['competences'][0]['skills'][0]['key'];

@@ -17,11 +17,14 @@ use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Sessions\SessionWriter;
 use App\Modules\Sessions\Trainers\Trainer;
 
-/** An admitted apprentice of « Employé polyvalent en restauration », with contract, dossier, séances and a trainer. */
-function bookletApprentice(): Candidature
+/**
+ * An admitted apprentice of « Employé polyvalent en restauration » (« Livret de suivi » ticked unless
+ * $followUpBooklet is false), with contract, dossier, séances and a trainer.
+ */
+function bookletApprentice(bool $followUpBooklet = true): Candidature
 {
     $training = adTraining('Employé polyvalent en restauration');
-    $training->update(['competences' => Competences::parse("AT Préparer et dresser des entrées\nCP Réaliser la mise en place des entrées\n- Peser les produits\n")]);
+    $training->update(['follow_up_booklet' => $followUpBooklet, 'competences' => Competences::parse("AT Préparer et dresser des entrées\nCP Réaliser la mise en place des entrées\n- Peser les produits\n")]);
     TrainingModules::sync($training, [['title' => 'Mise en place', 'duration_hours' => '50'], ['title' => 'Dressage', 'duration_hours' => '42']]);
 
     $session = app(SessionWriter::class)->create([
