@@ -63,6 +63,24 @@ class FollowUpPage extends Model
     /** @var list<string> */
     protected array $auditIgnore = ['trainee_signature_path', 'tutor_signature_path', 'trainee_link_id', 'tutor_link_id'];
 
+    /**
+     * Something was typed or signed on the page: entries, observations, a
+     * signature (online or on paper) or a visa. Such a page is never erased.
+     */
+    public function hasContent(): bool
+    {
+        foreach ([$this->entries, $this->observations] as $values) {
+            foreach (is_array($values) ? $values : [] as $value) {
+                if (is_string($value) && trim($value) !== '') {
+                    return true;
+                }
+            }
+        }
+
+        return $this->trainee_signed_at !== null || $this->tutor_signed_at !== null
+            || $this->trainee_paper || $this->tutor_paper || $this->visa_at !== null;
+    }
+
     protected function casts(): array
     {
         return [

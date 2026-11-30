@@ -14,6 +14,8 @@ interface Row {
     training: string | null;
     parts: { centre: boolean; company: boolean; placement: boolean };
     pending: number;
+    /** Placements: how many, signed by both, ended and still to sign; null without placement. */
+    placement: { total: number; signed: number; waiting: number } | null;
 }
 
 interface Props {
@@ -49,7 +51,10 @@ export default function BookletsIndex({ rows, total, page, last_page, q, part, s
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Livrets" />
             <div className="flex flex-col gap-6 p-4">
-                <Heading title="Livrets" description="Les stagiaires dont vous suivez le livret : pages du centre, visas et grille de compétences." />
+                <Heading
+                    title="Livrets"
+                    description="Les stagiaires dont vous suivez le livret : pages du centre, livrets de stage, visas et grille de compétences."
+                />
                 <div className="flex flex-wrap items-center gap-2">
                     <form
                         className="w-full max-w-sm"
@@ -99,6 +104,7 @@ export default function BookletsIndex({ rows, total, page, last_page, q, part, s
                                     <th className="px-3 py-2 font-medium">Formation</th>
                                     <th className="px-3 py-2 font-medium">Parties</th>
                                     <th className="px-3 py-2 font-medium">Pages du centre à viser</th>
+                                    <th className="px-3 py-2 font-medium">Livrets de stage</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -124,6 +130,18 @@ export default function BookletsIndex({ rows, total, page, last_page, q, part, s
                                                 <Badge variant="destructive">{r.pending}</Badge>
                                             ) : (
                                                 <span className="text-muted-foreground">Aucune</span>
+                                            )}
+                                        </td>
+                                        <td className="px-3 py-2">
+                                            {r.placement ? (
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <span>
+                                                        {r.placement.signed}/{r.placement.total} signé{r.placement.signed > 1 ? 's' : ''}
+                                                    </span>
+                                                    {r.placement.waiting > 0 && <Badge variant="destructive">{r.placement.waiting} à signer</Badge>}
+                                                </div>
+                                            ) : (
+                                                <span className="text-muted-foreground">-</span>
                                             )}
                                         </td>
                                     </tr>

@@ -5,10 +5,19 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.41] - 2026-11-30
+
 ### Ajouté
 
 - **Finance › Financeurs** : l'annuaire des OPCO et financeurs publics (fiches entreprises du CRM de type « OPCO » ou « Financeur public », jamais dupliquées), avec ce que chacun doit (accordé, facturé, encaissé, reste dû, retard), ses financements et ses factures. **+ Ajouter** reprend ou crée France Travail, la Caisse des dépôts, l'Agefiph, le FIPHFP, Transitions Pro, l'État (DREETS), les régions cochées et les 11 OPCO, ou fait d'une entreprise existante un financeur.
 - **Règles de facturation d'un financeur** : paie directement l'organisme (repris sur chaque nouveau financement), dépôt Chorus Pro (code service et n° de prise en charge repris sur ses factures), délai de paiement (échéance et mention du PDF), pièces à joindre (rappelées sur la facture), contact et e-mail de facturation (adresse de ses factures). Nouveaux droits « Consulter les financeurs » et « Gérer les financeurs » (administrateur et direction).
+
+## [0.15.40] - 2026-11-30
+
+### Ajouté
+
+- **Livret de stage** : chaque stagiaire (hors alternant) d'une session avec des périodes de stage a une page par stage, à ses propres dates. Le tuteur se choisit (ou se crée) dans le stage du stagiaire. Le stagiaire décrit ses activités et signe par un lien reçu par e-mail ; le lien du tuteur part alors tout seul (appréciation, grille côté stage, signature). Sous-onglet **Stage** du livret (envois, « signé sur papier », colonnes de stage dans la grille), PDF du livret de stage, et compteur dans Formation › Livrets.
+- **Automatisme « Livret de stage »** (désactivé par défaut, Administration › Automatismes) : lien au stagiaire le dernier jour de son stage à 13 h 30, rappels à 7 et 14 jours ; « À traiter » signale les stages sans tuteur ou sans e-mail.
 
 ## [0.15.39] - 2026-11-30
 

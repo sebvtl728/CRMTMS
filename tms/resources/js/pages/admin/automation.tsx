@@ -19,6 +19,7 @@ interface AutomationProps {
         certificates: boolean;
         convention_on_quote: boolean;
         booklet: boolean;
+        placement_booklet: boolean;
         signing_open: boolean;
     };
     status?: string;
@@ -36,6 +37,7 @@ export default function Automation({ settings }: AutomationProps) {
         certificates: settings.certificates,
         convention_on_quote: settings.convention_on_quote,
         booklet: settings.booklet,
+        placement_booklet: settings.placement_booklet,
         signing_open: settings.signing_open,
     });
     const [running, setRunning] = useState(false);
@@ -51,6 +53,7 @@ export default function Automation({ settings }: AutomationProps) {
             certificates: d.certificates,
             convention_on_quote: d.convention_on_quote,
             booklet: d.booklet,
+            placement_booklet: d.placement_booklet,
             signing_open: d.signing_open,
         }));
         put(route('admin.automation.update'), { preserveScroll: true });
@@ -159,6 +162,27 @@ export default function Automation({ settings }: AutomationProps) {
                             n'a pas signé, avec un nouveau lien. Désactivé par défaut.
                         </p>
                         <InputError message={errors.booklet} />
+                    </section>
+
+                    <section className="grid gap-2 rounded-md border p-4">
+                        <h3 className="font-medium">Livret de stage</h3>
+                        <div className="flex items-center gap-2">
+                            <Checkbox
+                                id="placement_booklet"
+                                checked={data.placement_booklet}
+                                onCheckedChange={(v) => setData('placement_booklet', v === true)}
+                            />
+                            <Label htmlFor="placement_booklet">
+                                Envoyer le lien au stagiaire le dernier jour de son stage et relancer les signatures
+                            </Label>
+                        </div>
+                        <p className="text-muted-foreground text-xs">
+                            Le dernier jour de stage du stagiaire (ses propres dates s'il en a) à 13 h 30, le lien de sa page part à son e-mail, sauf
+                            si elle est déjà signée ou si un lien est ouvert ; un oubli est rattrapé pendant 30 jours. Le lien du tuteur suit la
+                            signature du stagiaire. Rappel à 7 puis 14 jours à qui n'a pas signé, avec un nouveau lien. Jamais pour un alternant.
+                            Désactivé par défaut.
+                        </p>
+                        <InputError message={errors.placement_booklet} />
                     </section>
 
                     <section className="grid gap-2 rounded-md border p-4">

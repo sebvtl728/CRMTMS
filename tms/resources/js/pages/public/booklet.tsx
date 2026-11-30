@@ -1,13 +1,12 @@
 import { PLACE_LABEL, WEEKS, textareaClass, type Place, type Weeks } from '@/components/admissions/booklet-types';
 import AppLogoIcon from '@/components/app-logo-icon';
 import InputError from '@/components/input-error';
-import SignaturePad from '@/components/signature-pad';
+import { CodeSignature } from '@/components/public/code-signature';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { sendJson } from '@/lib/sessions';
 import { Head, router } from '@inertiajs/react';
-import { CheckCircle2, LoaderCircle, PenLine } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 interface PublicPage {
@@ -360,36 +359,18 @@ function OpenBooklet({
                         : ''}
             </p>
 
-            <section className="flex flex-col gap-4 rounded-md border p-4">
-                <h2 className="font-semibold">Signer</h2>
-                <SignaturePad id="drawing" onChange={setDrawing} invalid={!!errors.drawing} />
-                <InputError message={errors.drawing} />
-                <div className="grid gap-1">
-                    <Button variant="outline" className="justify-self-start" disabled={busy} onClick={askCode}>
-                        {codeSent ? 'Recevoir un nouveau code' : 'Recevoir mon code'}
-                    </Button>
-                    {codeSent && (
-                        <p className="text-muted-foreground text-xs">Un code à 6 chiffres vous a été envoyé par e-mail (valable 10 minutes).</p>
-                    )}
-                </div>
-                <div className="grid max-w-48 gap-1">
-                    <Label htmlFor="code">Code reçu par e-mail</Label>
-                    <Input
-                        id="code"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        maxLength={6}
-                        value={code}
-                        onChange={(e) => setCode(e.target.value)}
-                    />
-                    <InputError message={errors.code} />
-                </div>
-                <InputError message={errors.general} />
-                <Button className="justify-self-start" disabled={busy || drawing === '' || code.trim().length !== 6} onClick={sign}>
-                    {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <PenLine className="h-4 w-4" />}
-                    Signer la page de {month_label?.toLowerCase()}
-                </Button>
-            </section>
+            <CodeSignature
+                codeSent={codeSent}
+                code={code}
+                drawing={drawing}
+                busy={busy}
+                errors={errors}
+                signLabel={`Signer la page de ${month_label?.toLowerCase()}`}
+                onCode={setCode}
+                onDrawing={setDrawing}
+                onAskCode={askCode}
+                onSign={sign}
+            />
         </Shell>
     );
 }

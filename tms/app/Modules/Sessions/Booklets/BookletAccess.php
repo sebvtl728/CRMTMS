@@ -11,6 +11,7 @@ use App\Modules\Sessions\Attendance\Attendances;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
+use App\Modules\Sessions\Planning\PlacementPeriod;
 use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Public\Paperwork;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -25,11 +26,11 @@ use Illuminate\Support\Str;
  * « Ses DAS » (DAS of the session), « Ses séances » (a session where the
  * trainer linked to the user has a séance not cancelled), « Tout ». Only live enrolments
  * (enrolled, confirmed, left) of a dossier out of the trash, whose profile
- * has a part: the training of the session has the booklet switch (centre) or
- * the dossier an alternance contract (company); and, whatever the profile
- * became (switch off, enrolment cancelled), any enrolment of a parcours with
- * a saved page or mark, read only. The placement part comes with its pages
- * (step 2).
+ * has a part: the training of the session has the booklet switch (centre),
+ * the dossier an alternance contract (company) or the session a placement
+ * period (placement); and, whatever the profile became (switch off,
+ * enrolment cancelled), any enrolment of a parcours with a saved page or
+ * mark, read only.
  */
 final class BookletAccess
 {
@@ -50,7 +51,10 @@ final class BookletAccess
                     ->where(fn (Builder $part) => $part
                         ->whereIn('enrolments.training_session_id', TrainingSession::withTrashed()
                             ->whereIn('training_id', app(Trainings::class)->withFollowUpBooklet())->select('id'))
-                        ->orWhereIn('enrolments.dossier_id', Paperwork::alternanceDossierIds())))
+                        ->orWhereIn('enrolments.dossier_id', Paperwork::alternanceDossierIds())
+                        // A session (out of the trash) with a placement period: the placement part.
+                        ->orWhereIn('enrolments.training_session_id', PlacementPeriod::query()
+                            ->whereIn('training_session_id', TrainingSession::query()->select('id'))->select('training_session_id'))))
                 // A page or a mark saved stays reachable whatever the profile became (§ 11 bis 2 and 3).
                 ->orWhereExists(FollowUpPage::query()->select('id')
                     ->whereColumn('follow_up_pages.dossier_id', 'enrolments.dossier_id')

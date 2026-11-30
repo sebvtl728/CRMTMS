@@ -453,6 +453,12 @@ Réglages dans `tenants.settings.admissions.booklet`.
     papier, ou lien ouvert) ; le lien du tuteur suit la signature de l'apprenti. Rappel à 7 puis 14 jours du premier
     lien à qui n'a pas signé, avec un nouveau lien (l'ancien est fermé). Jamais deux fois le même envoi ; un apprenti
     sans e-mail est retenté les jours suivants.
+  - **Livret de stage** (désactivé par défaut) : le **dernier jour de stage du stagiaire** (ses propres dates s'il en a,
+    sinon celles de la période) à 13 h 30 (`tms:automation:last-day`), le lien de sa page de stage part à son e-mail,
+    sauf page déjà signée par lui (en ligne ou sur papier) ou lien ouvert ; un passage manqué est rattrapé pendant
+    30 jours. Le lien du tuteur suit la signature du stagiaire. Chaque matin, rappel à 7 puis 14 jours du premier lien
+    à qui n'a pas signé, avec un nouveau lien (l'ancien est fermé). Une page n'en reçoit qu'un (`automation_sends`) ;
+    un stagiaire sans e-mail est retenté aux passages suivants. Jamais pour un alternant.
   - **Rappel la veille** (activé par défaut) : un e-mail à chaque stagiaire attendu et à chaque formateur des séances
     du lendemain (horaires, module, lieu ; jamais de prix ni la liste des autres stagiaires). Sessions confirmées
     seulement.
@@ -483,7 +489,9 @@ Réglages dans `tenants.settings.admissions.booklet`.
 - **À traiter** (menu, sous Accueil, avec un compteur) : ce qui attend l'utilisateur selon ses droits et son périmètre —
   sessions qui démarrent dans 7 jours avec des étapes à faire, rattrapages d'émargement à confirmer, demi-journées
   passées non validées, devis sans réponse depuis plus de 15 jours, actions commerciales à faire, candidatures
-  identifiées, montants à facturer, factures à relancer. Lecture seule ; chaque ligne mène à l'écran concerné.
+  identifiées, montants à facturer, factures à relancer, livrets de stage sans tuteur (ou sans e-mail du tuteur) et
+  sans e-mail du stagiaire (stages finis ou finissant dans 7 jours, non signés, mêmes stagiaires que Formation ›
+  Livrets filtré sur « Stage »). Lecture seule ; chaque ligne mène à l'écran concerné.
 
 ## 24. Répertoire RNCP (données ouvertes)
 

@@ -1,5 +1,6 @@
 import InputError from '@/components/input-error';
 import { FichePicker, type Picked } from '@/components/sessions/fiche-picker';
+import { PersonPickerWithCreate } from '@/components/sessions/person-picker-with-create';
 import type { Alert, PlacementRow, SeanceRow, SessionPlanning } from '@/components/sessions/session-modules';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -1351,6 +1352,7 @@ function HostDialog({
     onClose: () => void;
 }) {
     const [host, setHost] = useState<Picked | null>(trainee.host ? { id: trainee.host.id, label: trainee.host.label } : null);
+    const [tutor, setTutor] = useState<Picked | null>(trainee.tutor ? { id: trainee.tutor.id, label: trainee.tutor.label } : null);
     const { data, setData, put, processing, errors, transform } = useForm({
         starts_on: trainee.own_dates ? trainee.from : '',
         ends_on: trainee.own_dates ? trainee.to : '',
@@ -1358,7 +1360,7 @@ function HostDialog({
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
-        transform((d) => ({ ...d, organisation_id: host?.id ?? '' }));
+        transform((d) => ({ ...d, organisation_id: host?.id ?? '', tutor_person_id: tutor?.id ?? '' }));
         put(route('sessions.placements.hosts.update', [sessionId, period.id, trainee.enrolment_id]), { ...visit, onSuccess: onClose });
     };
 
@@ -1384,6 +1386,18 @@ function HostDialog({
                             searchUrl={route('sessions.placements.organisations', sessionId)}
                         />
                         <InputError message={(errors as Record<string, string>).organisation_id} />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="host_tutor">Tuteur</Label>
+                        <PersonPickerWithCreate
+                            id="host_tutor"
+                            value={tutor}
+                            onPick={setTutor}
+                            organisationId={host?.id}
+                            searchUrl={route('sessions.placements.people', sessionId)}
+                            createUrl={route('sessions.placements.people.store', sessionId)}
+                        />
+                        <InputError message={(errors as Record<string, string>).tutor_person_id} />
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="grid gap-2">
@@ -1477,7 +1491,9 @@ function Placements({ session, planning }: { session: SessionDates; planning: Se
                                         {t.trainee}
                                         <span className="text-muted-foreground">
                                             {' '}
-                                            · {t.host?.label ?? 'entreprise non renseignée'} · {formatDay(t.from)} → {formatDay(t.to)}
+                                            · {t.host?.label ?? 'entreprise non renseignée'}
+                                            {t.tutor && ` · tuteur : ${t.tutor.label}${t.tutor.email ? '' : ' (sans e-mail)'}`} · {formatDay(t.from)}{' '}
+                                            → {formatDay(t.to)}
                                             {t.own_dates && ' (dates propres)'}
                                         </span>
                                     </span>
@@ -1486,7 +1502,7 @@ function Placements({ session, planning }: { session: SessionDates; planning: Se
                                             <Button type="button" size="sm" variant="ghost" onClick={() => setHost({ period: p, trainee: t })}>
                                                 Modifier
                                             </Button>
-                                            {(t.host || t.own_dates) && (
+                                            {(t.host || t.tutor || t.own_dates) && (
                                                 <Button type="button" size="sm" variant="ghost" onClick={() => removeHost(p, t)}>
                                                     Effacer
                                                 </Button>
