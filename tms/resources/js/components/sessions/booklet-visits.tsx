@@ -1,9 +1,10 @@
 import { textareaClass } from '@/components/admissions/booklet-types';
 import InputError from '@/components/input-error';
+import SignaturePad from '@/components/signature-pad';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { router, useForm } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 
@@ -13,6 +14,74 @@ export interface BookletVisit {
     points: string;
     trainer_user_id: string | null;
     trainer: string | null;
+    /** Signed by the tutor or the apprentice: the visit no longer changes. */
+    signed: boolean;
+    tutor: { at: string; name: string | null } | null;
+    trainee: { at: string; name: string | null } | null;
+}
+
+type VisitSigner = 'tutor' | 'trainee';
+
+const VISIT_SIGNERS: { key: VisitSigner; label: string; ask: string }[] = [
+    { key: 'tutor', label: 'Tuteur', ask: 'Faire signer le tuteur' },
+    { key: 'trainee', label: 'Apprenti', ask: "Faire signer l'apprenti" },
+];
+
+/** The tutor or the apprentice signs the visit by hand on this screen (« signé sur place »). */
+function VisitSignature({ ids, visit, signer }: { ids: [string, string]; visit: BookletVisit; signer: (typeof VISIT_SIGNERS)[number] }) {
+    const bag = `visit-${visit.id}-${signer.key}`;
+    const errors = ((usePage().props.errors as Record<string, unknown>)[bag] ?? {}) as Record<string, string | undefined>;
+    const [open, setOpen] = useState(false);
+    const [drawing, setDrawing] = useState('');
+    const [busy, setBusy] = useState(false);
+    const signed = visit[signer.key];
+
+    if (signed) {
+        return (
+            <p className="text-muted-foreground text-xs">
+                {signer.label} : signé sur place le {signed.at}
+                {signed.name ? ` par ${signed.name}` : ''}
+            </p>
+        );
+    }
+    if (!open) {
+        return (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-muted-foreground">{signer.label} : non signé</span>
+                <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+                    {signer.ask}
+                </Button>
+            </div>
+        );
+    }
+
+    return (
+        <div className="flex max-w-xl flex-col gap-2">
+            <label htmlFor={`visit-drawing-${visit.id}-${signer.key}`} className="text-sm font-medium">
+                Signature {signer.key === 'tutor' ? 'du tuteur' : "de l'apprenti"}
+            </label>
+            <SignaturePad id={`visit-drawing-${visit.id}-${signer.key}`} onChange={setDrawing} invalid={!!errors.drawing} />
+            <InputError message={errors.drawing} />
+            <div className="flex flex-wrap gap-2">
+                <Button
+                    size="sm"
+                    disabled={busy || drawing === ''}
+                    onClick={() =>
+                        router.post(
+                            route('sessions.booklets.company.visits.sign', [...ids, visit.id, signer.key]),
+                            { drawing },
+                            { preserveScroll: true, errorBag: bag, onStart: () => setBusy(true), onFinish: () => setBusy(false) },
+                        )
+                    }
+                >
+                    Enregistrer la signature
+                </Button>
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => setOpen(false)}>
+                    Annuler
+                </Button>
+            </div>
+        </div>
+    );
 }
 
 function VisitForm({ ids, visit, onDone }: { ids: [string, string]; visit: BookletVisit | null; onDone: () => void }) {
@@ -58,7 +127,10 @@ function VisitForm({ ids, visit, onDone }: { ids: [string, string]; visit: Bookl
     );
 }
 
-/** The trainer's company visits of an apprentice (written by whoever follows the booklet; read only once the contract is gone). */
+/**
+ * The trainer's company visits of an apprentice (written by whoever follows the booklet; read only once the contract is gone),
+ * signed on site on this screen by the tutor and the apprentice: a signed visit no longer changes.
+ */
 export function BookletVisits({ ids, visits, editable }: { ids: [string, string]; visits: BookletVisit[]; editable: boolean }) {
     const [editing, setEditing] = useState<BookletVisit | 'new' | null>(null);
     const day = (d: string) => d.split('-').reverse().join('/');
@@ -82,7 +154,7 @@ export function BookletVisits({ ids, visits, editable }: { ids: [string, string]
                                     {day(v.visited_on)}
                                     {v.trainer && <span className="text-muted-foreground font-normal"> - {v.trainer}</span>}
                                 </span>
-                                {editable && (
+                                {editable && !v.signed && (
                                     <span className="flex gap-1">
                                         <Button size="sm" variant="ghost" aria-label="Modifier la visite" onClick={() => setEditing(v)}>
                                             <Pencil className="h-4 w-4" />
@@ -104,6 +176,13 @@ export function BookletVisits({ ids, visits, editable }: { ids: [string, string]
                                 )}
                             </div>
                             <p className="mt-1 whitespace-pre-line">{v.points}</p>
+                            <div className="mt-2 flex flex-col gap-2 border-t pt-2">
+                                {VISIT_SIGNERS.map((s) =>
+                                    editable || v[s.key] ? (
+                                        <VisitSignature key={`${s.key}-${v[s.key]?.at ?? ''}`} ids={ids} visit={v} signer={s} />
+                                    ) : null,
+                                )}
+                            </div>
                         </li>
                     ))}
                 </ul>

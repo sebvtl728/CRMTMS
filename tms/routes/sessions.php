@@ -264,12 +264,14 @@ Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->
         Route::post('{dossierId}/{personId}/mois/{month}/entreprise/visa', [FollowUpBookletController::class, 'companyVisa'])->where('month', '\d{4}-\d{2}')->name('company.visa');
         Route::delete('{dossierId}/{personId}/mois/{month}/entreprise/visa', [FollowUpBookletController::class, 'companyUnvisa'])->where('month', '\d{4}-\d{2}')->name('company.unvisa');
         Route::post('{dossierId}/{personId}/mois/{month}/entreprise/envoyer/{signer}', [FollowUpBookletController::class, 'companySend'])
-            ->where(['month' => '\d{4}-\d{2}', 'signer' => 'trainee|tutor'])->middleware('throttle:positioning-send')->name('company.send');
+            ->where(['month' => '\d{4}-\d{2}', 'signer' => 'trainee|tutor|legal'])->middleware('throttle:positioning-send')->name('company.send');
         Route::post('{dossierId}/{personId}/mois/{month}/entreprise/papier/{signer}', [FollowUpBookletController::class, 'companyPaper'])
-            ->where(['month' => '\d{4}-\d{2}', 'signer' => 'trainee|tutor'])->name('company.paper');
+            ->where(['month' => '\d{4}-\d{2}', 'signer' => 'trainee|tutor|legal'])->name('company.paper');
         Route::post('{dossierId}/{personId}/visites', [FollowUpBookletController::class, 'storeVisit'])->name('company.visits.store');
         Route::put('{dossierId}/{personId}/visites/{visitId}', [FollowUpBookletController::class, 'updateVisit'])->whereUuid('visitId')->name('company.visits.update');
         Route::delete('{dossierId}/{personId}/visites/{visitId}', [FollowUpBookletController::class, 'destroyVisit'])->whereUuid('visitId')->name('company.visits.destroy');
+        Route::post('{dossierId}/{personId}/visites/{visitId}/signature/{signer}', [FollowUpBookletController::class, 'signVisit'])
+            ->whereUuid('visitId')->where('signer', 'tutor|trainee')->name('company.visits.sign');
         // Placement part: the PDF, the links to the trainee and the tutor, « Signé sur papier ».
         Route::get('{dossierId}/{personId}/stage.pdf', [FollowUpBookletController::class, 'placementPdf'])->name('placement.pdf');
         Route::post('{dossierId}/{personId}/stages/{periodId}/envoyer/{signer}', [FollowUpBookletController::class, 'placementSend'])

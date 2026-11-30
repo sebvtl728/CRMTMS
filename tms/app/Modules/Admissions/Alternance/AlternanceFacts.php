@@ -9,12 +9,13 @@ use Illuminate\Support\Str;
 /**
  * The alternance contract of a dossier, for the paperwork of the other
  * modules (Sessions\Public\Paperwork::registerAlternance): the contract of
- * the candidature (out of the trash) whose dossier it is.
+ * the candidature (out of the trash) whose dossier it is, with the legal
+ * representative of the candidature.
  */
 final class AlternanceFacts
 {
     /**
-     * @return array{contract_type: string, starts_on: string, ends_on: string, apprentice_person_id: string, employer_organisation_id: string, tutor_person_id: ?string, opco_organisation_id: ?string, rncp_code: ?string, training_id: ?string}|null
+     * @return array{contract_type: string, starts_on: string, ends_on: string, apprentice_person_id: string, employer_organisation_id: string, tutor_person_id: ?string, opco_organisation_id: ?string, rncp_code: ?string, training_id: ?string, legal_first_name: ?string, legal_last_name: ?string, legal_email: ?string}|null
      */
     public static function forDossier(string $dossierId): ?array
     {
@@ -80,7 +81,7 @@ final class AlternanceFacts
     }
 
     /**
-     * @return array{contract_type: string, starts_on: string, ends_on: string, apprentice_person_id: string, employer_organisation_id: string, tutor_person_id: ?string, opco_organisation_id: ?string, rncp_code: ?string, training_id: ?string}
+     * @return array{contract_type: string, starts_on: string, ends_on: string, apprentice_person_id: string, employer_organisation_id: string, tutor_person_id: ?string, opco_organisation_id: ?string, rncp_code: ?string, training_id: ?string, legal_first_name: ?string, legal_last_name: ?string, legal_email: ?string}
      */
     public static function of(Candidature $candidature, AlternanceContract $contract): array
     {
@@ -94,6 +95,20 @@ final class AlternanceFacts
             'opco_organisation_id' => $contract->opco_organisation_id,
             'rncp_code' => $candidature->rncp_code,
             'training_id' => $candidature->training_id,
+            // The legal representative of the candidature (not a person of the CRM): he signs the
+            // company pages of the follow-up booklet of a minor apprentice.
+            ...self::legal($candidature),
         ];
+    }
+
+    /**
+     * @return array{legal_first_name: ?string, legal_last_name: ?string, legal_email: ?string}
+     */
+    private static function legal(Candidature $candidature): array
+    {
+        $legal = is_array($candidature->legal_representative) ? $candidature->legal_representative : [];
+        $value = fn (string $key): ?string => is_string($legal[$key] ?? null) && trim($legal[$key]) !== '' ? trim($legal[$key]) : null;
+
+        return ['legal_first_name' => $value('first_name'), 'legal_last_name' => $value('last_name'), 'legal_email' => $value('email')];
     }
 }

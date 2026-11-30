@@ -27,6 +27,7 @@ final class PageImport
         'entries', 'observations', 'visa_by', 'visa_at', 'created_by', 'updated_by',
         'trainee_signed_at', 'trainee_signature_path', 'trainee_signer_name', 'trainee_paper', 'trainee_ip', 'trainee_agent', 'trainee_link_id',
         'tutor_signed_at', 'tutor_signature_path', 'tutor_signer_name', 'tutor_paper', 'tutor_ip', 'tutor_agent', 'tutor_link_id',
+        'legal_signed_at', 'legal_signature_path', 'legal_signer_name', 'legal_paper', 'legal_ip', 'legal_agent', 'legal_link_id',
     ];
 
     /** The signature columns of each signer, taken as a whole. */

@@ -45,8 +45,8 @@ it('creates, lists, updates and softly deletes the company visits', function () 
     FollowUpVisits::create($dossier->id, $person->id, ['visited_on' => '2026-09-20', 'points' => 'Premier point', 'trainer_user_id' => $trainer->id], $by);
 
     expect(FollowUpVisits::list($dossier->id, $person->id))->toBe([
-        ['id' => FollowUpVisit::query()->where('visited_on', '2026-09-20')->value('id'), 'visited_on' => '2026-09-20', 'points' => 'Premier point', 'trainer_user_id' => $trainer->id, 'trainer' => $trainer->name],
-        ['id' => $visit->id, 'visited_on' => '2026-10-02', 'points' => 'Bonne intégration', 'trainer_user_id' => $by->id, 'trainer' => $by->name],
+        ['id' => FollowUpVisit::query()->where('visited_on', '2026-09-20')->value('id'), 'visited_on' => '2026-09-20', 'points' => 'Premier point', 'trainer_user_id' => $trainer->id, 'trainer' => $trainer->name, 'signed' => false, 'tutor' => null, 'trainee' => null],
+        ['id' => $visit->id, 'visited_on' => '2026-10-02', 'points' => 'Bonne intégration', 'trainer_user_id' => $by->id, 'trainer' => $by->name, 'signed' => false, 'tutor' => null, 'trainee' => null],
     ])->and($visit->created_by)->toBe($by->id);
 
     FollowUpVisits::update($dossier->id, $person->id, $visit->id, ['visited_on' => '2026-10-03', 'points' => 'Revu'], $trainer);

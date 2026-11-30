@@ -20,7 +20,9 @@ use Illuminate\Validation\ValidationException;
  * (Paperwork::alternanceCovering), unless his part is signed (online or on
  * paper) or a link of his is open, once per page (AutomationSends
  * `booklet`, page, `trainee`: the claims of the former automation were
- * taken over under the same key); then reminders at J+7 and J+14 of the
+ * taken over under the same key); his part signed, the legal
+ * representative's link of a minor (`booklet`, page, `legal`) when it has
+ * not gone with the apprentice's online signature; then reminders at J+7 and J+14 of the
  * first link of a part still unsigned with a link open (`booklet_reminder`,
  * page, `<signer>:<n>`): a new link, the former one closed. A link that
  * leads nowhere any more (former tutor, contract gone) reminds nobody; a
@@ -65,7 +67,12 @@ final class CompanyAutomation
                 continue;
             }
             $page = $pages->get(BookletProfile::key((string) $dossierId, $personId));
-            if ($page !== null && (CompanyPages::signedBy($page, FollowUpLink::TRAINEE) || FollowUpLinks::openFor($page, FollowUpLink::TRAINEE) !== null)) {
+            if ($page !== null && CompanyPages::signedBy($page, FollowUpLink::TRAINEE)) {
+                $sent += $this->legal($page);
+
+                continue;
+            }
+            if ($page !== null && FollowUpLinks::openFor($page, FollowUpLink::TRAINEE) !== null) {
                 continue;
             }
             try {
@@ -77,6 +84,22 @@ final class CompanyAutomation
         }
 
         return $sent;
+    }
+
+    /**
+     * The legal representative's link of a month the apprentice signed (on
+     * paper too: his link went with no online signature), for a minor, when
+     * he has neither signed nor an open link; once per page (`booklet`,
+     * page, `legal`), tried again the next days without an address.
+     */
+    private function legal(FollowUpPage $page): int
+    {
+        if (CompanyPages::signedBy($page, FollowUpLink::LEGAL) || FollowUpLinks::openFor($page, FollowUpLink::LEGAL) !== null
+            || ! CompanyPages::legalRequired($page)) {
+            return 0;
+        }
+
+        return $this->send($page, FollowUpLink::LEGAL, AutomationSends::BOOKLET, FollowUpLink::LEGAL);
     }
 
     private function reminders(CarbonImmutable $today): int

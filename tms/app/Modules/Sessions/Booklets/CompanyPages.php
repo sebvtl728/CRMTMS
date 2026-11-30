@@ -4,6 +4,7 @@ namespace App\Modules\Sessions\Booklets;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
@@ -18,8 +19,10 @@ use Illuminate\Validation\ValidationException;
  * up to the current month of Paris on screen, the whole contract in the
  * PDF; plus every month whose company page is typed (§ 11 bis 3: a typed
  * page never goes, read only out of the contract). The apprentice writes his
- * weeks, the tutor his observations; both sign (online or on paper); the
- * trainer visas. The centre page of the same month is CentrePages' (read
+ * weeks, the tutor his observations; both sign (online or on paper), and
+ * so does the legal representative of an apprentice minor on the last day
+ * of the month (without a birth date on the fiche: when the candidature
+ * names one), after the apprentice and before the tutor; the trainer visas. The centre page of the same month is CentrePages' (read
  * here); the apprentice's « signé sur papier » covers both.
  */
 final class CompanyPages
@@ -41,7 +44,7 @@ final class CompanyPages
      * Most recent first on screen, oldest first with $wholeContract (the
      * PDF: every month of the contract, future ones included).
      *
-     * @return list<array{month: string, label: string, page: array{entries: array<string, ?string>, observations: array<string, ?string>, trainee: array{status: string, at: ?string, name: ?string, drawing: ?string}, tutor: array{status: string, at: ?string, name: ?string, drawing: ?string}, visa: ?array{by: ?string, at: string}}, centre: ?array{minutes: int, entries: array<string, ?string>, observations: array<string, ?string>, trainee: array{status: string, at: ?string, name: ?string, drawing: ?string}, visa: ?array{by: ?string, at: string}}, links: array{trainee: ?array{email: ?string, sent_at: ?string, expires_on: string, email_status: string, open: bool}, tutor: ?array{email: ?string, sent_at: ?string, expires_on: string, email_status: string, open: bool}}}>
+     * @return list<array{month: string, label: string, page: array{entries: array<string, ?string>, observations: array<string, ?string>, trainee: array{status: string, at: ?string, name: ?string, drawing: ?string, on_site: bool}, tutor: array{status: string, at: ?string, name: ?string, drawing: ?string, on_site: bool}, legal: array{status: string, at: ?string, name: ?string, drawing: ?string, on_site: bool}, visa: ?array{by: ?string, at: string}}, legal_required: bool, centre: ?array{minutes: int, entries: array<string, ?string>, observations: array<string, ?string>, trainee: array{status: string, at: ?string, name: ?string, drawing: ?string, on_site: bool}, visa: ?array{by: ?string, at: string}}, links: array{trainee: ?array{email: ?string, sent_at: ?string, expires_on: string, email_status: string, open: bool}, tutor: ?array{email: ?string, sent_at: ?string, expires_on: string, email_status: string, open: bool}, legal: ?array{email: ?string, sent_at: ?string, expires_on: string, email_status: string, open: bool}}}>
      */
     public static function months(string $dossierId, string $personId, bool $wholeContract = false): array
     {
@@ -70,23 +73,28 @@ final class CompanyPages
         }
         $traineeParts = $centre === [] ? [] : CentrePages::traineeParts($dossierId, $personId);
         $names = User::query()->whereIn('id', $pages->pluck('visa_by')->filter()->unique()->values()->all())->pluck('name', 'id');
+        $legal = self::legal($dossierId, $personId);
 
-        $months = array_map(function (string $key) use ($pages, $links, $centre, $traineeParts, $names): array {
+        $months = array_map(function (string $key) use ($pages, $links, $centre, $traineeParts, $names, $legal): array {
             $page = $pages->get($key);
             $traineeLink = $page === null ? null : $links->get($page->id.'|'.FollowUpLink::TRAINEE);
             $tutorLink = $page === null ? null : $links->get($page->id.'|'.FollowUpLink::TUTOR);
+            $legalLink = $page === null ? null : $links->get($page->id.'|'.FollowUpLink::LEGAL);
             $part = $traineeParts[$key] ?? null;
+            $first = CarbonImmutable::createFromFormat('!Y-m', $key, 'Europe/Paris');
 
             return [
                 'month' => $key,
-                'label' => CentrePages::label(CarbonImmutable::createFromFormat('!Y-m', $key, 'Europe/Paris')),
+                'label' => CentrePages::label($first),
                 'page' => [
                     'entries' => self::weeks($page?->entries),
                     'observations' => self::weeks($page?->observations),
                     'trainee' => self::state(self::signature($page, FollowUpLink::TRAINEE), $traineeLink),
                     'tutor' => self::state(self::signature($page, FollowUpLink::TUTOR), $tutorLink),
+                    'legal' => self::state(self::signature($page, FollowUpLink::LEGAL), $legalLink),
                     'visa' => self::visaOf($page, $names->all()),
                 ],
+                'legal_required' => self::legalRequiredIn($legal, $first),
                 'centre' => ! isset($centre[$key]) ? null : [
                     'minutes' => $centre[$key]['minutes'],
                     'entries' => $part['entries'] ?? self::weeks(null),
@@ -95,12 +103,14 @@ final class CompanyPages
                     'trainee' => self::state([
                         'signed_at' => $part['signed_at'] ?? null, 'signer_name' => $part['signer_name'] ?? null,
                         'signature_path' => $part['signature_path'] ?? null, 'paper' => $part['paper'] ?? false,
+                        'on_site' => $part['on_site'] ?? false,
                     ], $traineeLink),
                     'visa' => $centre[$key]['page']['visa'],
                 ],
                 'links' => [
                     FollowUpLink::TRAINEE => self::link($traineeLink),
                     FollowUpLink::TUTOR => self::link($tutorLink),
+                    FollowUpLink::LEGAL => self::link($legalLink),
                 ],
             ];
         }, $keys);
@@ -116,8 +126,8 @@ final class CompanyPages
 
     /**
      * Parts still to sign (neither online nor on paper) of the company pages
-     * of the months before the current month of Paris: the apprentice's and
-     * the tutor's.
+     * of the months before the current month of Paris: the apprentice's, the
+     * tutor's and, for a minor, the legal representative's.
      */
     public static function pending(string $dossierId, string $personId): int
     {
@@ -127,7 +137,7 @@ final class CompanyPages
             if ($month['month'] >= $current) {
                 continue;
             }
-            foreach ([FollowUpLink::TRAINEE, FollowUpLink::TUTOR] as $signer) {
+            foreach ($month['legal_required'] ? FollowUpLink::SIGNERS : [FollowUpLink::TRAINEE, FollowUpLink::TUTOR] as $signer) {
                 $count += in_array($month['page'][$signer]['status'], ['signed', 'paper'], true) ? 0 : 1;
             }
         }
@@ -279,8 +289,9 @@ final class CompanyPages
     /**
      * « Signé sur papier »: the apprentice's part (the company page and the
      * centre page of the month when the centre lists it and he has not
-     * signed it yet, on site or online) or the tutor's (the company page);
-     * the signer's open link to the page is closed. 409 when he signed the
+     * signed it yet, on site or online), the tutor's or the legal
+     * representative's (the company page, for a month he signs); the
+     * signer's open link to the page is closed. 409 when he signed the
      * company page online already.
      */
     public static function markPaper(string $dossierId, string $personId, string $month, string $signer, User $by): void
@@ -289,6 +300,9 @@ final class CompanyPages
             throw new UserFacingHttpException(404, 'Signataire inconnu.');
         }
         $first = self::checkMonth($dossierId, $personId, $month);
+        if ($signer === FollowUpLink::LEGAL && ! self::legalRequiredIn(self::legal($dossierId, $personId), $first)) {
+            throw new UserFacingHttpException(409, FollowUpLinks::NO_LEGAL);
+        }
         $centre = $signer === FollowUpLink::TRAINEE && self::centreListed($dossierId, $personId, $month);
 
         DB::transaction(function () use ($dossierId, $personId, $month, $first, $signer, $centre, $by): void {
@@ -311,6 +325,55 @@ final class CompanyPages
     public static function signedBy(FollowUpPage $page, string $signer): bool
     {
         return $page->{$signer.'_signed_at'} !== null || (bool) $page->{$signer.'_paper'};
+    }
+
+    /**
+     * The legal representative of the apprentice of the dossier's contract
+     * (Paperwork::alternance, from the candidature: he is not a person of the
+     * CRM) and the first day the apprentice is of age (birth date of his
+     * fiche; null when unknown).
+     *
+     * @return array{adult_on: ?CarbonImmutable, name: ?string, first_name: ?string, last_name: ?string, email: ?string, recorded: bool}
+     */
+    public static function legal(string $dossierId, string $personId): array
+    {
+        $contract = Str::isUuid($dossierId) ? (Paperwork::alternance($dossierId) ?? []) : [];
+        $text = fn (string $key): ?string => is_string($contract[$key] ?? null) && trim($contract[$key]) !== '' ? trim($contract[$key]) : null;
+        [$firstName, $lastName, $email] = [$text('legal_first_name'), $text('legal_last_name'), $text('legal_email')];
+        $birth = Str::isUuid($personId) ? (app(Fiches::class)->contactCard('person', $personId)['birth_date'] ?? null) : null;
+        $name = trim(($firstName ?? '').' '.mb_strtoupper($lastName ?? ''));
+
+        return [
+            'adult_on' => is_string($birth) ? CarbonImmutable::createFromFormat('!Y-m-d', $birth, 'Europe/Paris')->addYears(18) : null,
+            'name' => $name === '' ? null : $name,
+            'first_name' => $firstName,
+            'last_name' => $lastName,
+            'email' => $email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null,
+            'recorded' => $name !== '' || $email !== null,
+        ];
+    }
+
+    /**
+     * Whether the legal representative signs the company page of the month
+     * starting $first: the apprentice is a minor on its last day; without a
+     * birth date, when a legal representative is recorded.
+     *
+     * @param  array{adult_on: ?CarbonImmutable, recorded: bool}  $legal  legal()
+     */
+    public static function legalRequiredIn(array $legal, CarbonImmutable $first): bool
+    {
+        if ($legal['adult_on'] instanceof CarbonImmutable) {
+            return $first->endOfMonth()->startOfDay()->lessThan($legal['adult_on']);
+        }
+
+        return $legal['recorded'];
+    }
+
+    /** Whether the legal representative signs this company page. */
+    public static function legalRequired(FollowUpPage $page): bool
+    {
+        return $page->part === FollowUpPage::COMPANY && $page->month !== null
+            && self::legalRequiredIn(self::legal($page->dossier_id, $page->person_id), $page->month->setTimezone('Europe/Paris')->startOfMonth());
     }
 
     /**
@@ -391,7 +454,7 @@ final class CompanyPages
     }
 
     /**
-     * @return array{signed_at: ?CarbonImmutable, signer_name: ?string, signature_path: ?string, paper: bool}
+     * @return array{signed_at: ?CarbonImmutable, signer_name: ?string, signature_path: ?string, paper: bool, on_site: bool}
      */
     private static function signature(?FollowUpPage $page, string $signer): array
     {
@@ -400,23 +463,27 @@ final class CompanyPages
             'signer_name' => $page?->{$signer.'_signer_name'},
             'signature_path' => $page?->{$signer.'_signature_path'},
             'paper' => (bool) $page?->{$signer.'_paper'},
+            // A company page is signed by link only.
+            'on_site' => false,
         ];
     }
 
     /**
-     * @param  array{signed_at: ?CarbonImmutable, signer_name: ?string, signature_path: ?string, paper: bool}  $signature
-     * @return array{status: string, at: ?string, name: ?string, drawing: ?string}
+     * on_site: signed on the trainer's screen (a centre page), not by a link.
+     *
+     * @param  array{signed_at: ?CarbonImmutable, signer_name: ?string, signature_path: ?string, paper: bool, on_site: bool}  $signature
+     * @return array{status: string, at: ?string, name: ?string, drawing: ?string, on_site: bool}
      */
     private static function state(array $signature, ?FollowUpLink $link): array
     {
         if ($signature['paper']) {
-            return ['status' => 'paper', 'at' => null, 'name' => null, 'drawing' => null];
+            return ['status' => 'paper', 'at' => null, 'name' => null, 'drawing' => null, 'on_site' => false];
         }
         if ($signature['signed_at'] instanceof CarbonImmutable) {
-            return ['status' => 'signed', 'at' => $signature['signed_at']->setTimezone('Europe/Paris')->format('d/m/Y à H:i'), 'name' => $signature['signer_name'], 'drawing' => $signature['signature_path']];
+            return ['status' => 'signed', 'at' => $signature['signed_at']->setTimezone('Europe/Paris')->format('d/m/Y à H:i'), 'name' => $signature['signer_name'], 'drawing' => $signature['signature_path'], 'on_site' => $signature['on_site']];
         }
 
-        return ['status' => $link !== null && $link->isOpen() ? 'sent' : 'none', 'at' => null, 'name' => null, 'drawing' => null];
+        return ['status' => $link !== null && $link->isOpen() ? 'sent' : 'none', 'at' => null, 'name' => null, 'drawing' => null, 'on_site' => false];
     }
 
     /**

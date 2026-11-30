@@ -22,9 +22,11 @@ use Illuminate\Validation\ValidationException;
  * saves. The apprentice writes his weeks on the company page and on the
  * centre page of the month (when the centre lists it), and his signature
  * covers both (a centre page signed first, on site or on paper, is skipped)
- * then sends the tutor his link; the tutor writes his observations and the
- * company column of the grid, and never sees the centre page nor anything of
- * the candidature.
+ * then sends the next signer his link: the legal representative of a minor
+ * (who reads the company page and signs, nothing else), then the tutor (the
+ * tutor at once when the legal representative has no address: he does not
+ * wait). The tutor writes his observations and the company column of the
+ * grid. Neither sees the centre page nor anything of the candidature.
  */
 final class CompanyAnswering
 {
@@ -46,6 +48,7 @@ final class CompanyAnswering
         $page = FollowUpPage::query()->findOrFail($link->follow_up_page_id);
         $contract = Paperwork::alternance($page->dossier_id) ?? abort(404);
         $isTutor = $link->signer === FollowUpLink::TUTOR;
+        $isLegal = $link->signer === FollowUpLink::LEGAL;
         $month = $page->month?->format('Y-m') ?? abort(404);
         $apprentice = $this->fiches->contactCard('person', $page->person_id);
         $initial = mb_substr((string) ($apprentice['last_name'] ?? ''), 0, 1);
@@ -56,7 +59,8 @@ final class CompanyAnswering
             'place' => FollowUpPage::COMPANY,
             'entries' => self::weeks($page->entries),
             'signed' => null,
-            'observations' => $isTutor ? self::weeks($page->observations) : null,
+            // The legal representative reads what the tutor wrote too (when the tutor signed first).
+            'observations' => $isTutor || $isLegal ? self::weeks($page->observations) : null,
         ]];
         if ($link->signer === FollowUpLink::TRAINEE && CompanyPages::centreListed($page->dossier_id, $page->person_id, $month)) {
             $pages[] = [
@@ -153,12 +157,36 @@ final class CompanyAnswering
                 ]);
             }
         });
-        if ($link->signer === FollowUpLink::TRAINEE) {
-            $this->chainTutor($signed);
-        }
+        match ($link->signer) {
+            FollowUpLink::TRAINEE => $this->chainLegal($signed),
+            FollowUpLink::LEGAL => $this->chainTutor($signed),
+            default => null,
+        };
     }
 
-    /** After the apprentice: the tutor's link, unless he has one open, signed already, or has no tutor / e-mail. */
+    /**
+     * After the apprentice: the legal representative's link for a month he
+     * signs (unless open or signed already); without his address, or when he
+     * does not sign, the tutor's.
+     */
+    private function chainLegal(FollowUpPage $page): void
+    {
+        if (CompanyPages::legalRequired($page) && ! CompanyPages::signedBy($page, FollowUpLink::LEGAL)) {
+            if (FollowUpLinks::openFor($page, FollowUpLink::LEGAL) !== null) {
+                return;
+            }
+            try {
+                $this->links->send($page, FollowUpLink::LEGAL, null);
+
+                return;
+            } catch (UserFacingHttpException) {
+                // No address of the legal representative (« À traiter »): the tutor does not wait.
+            }
+        }
+        $this->chainTutor($page);
+    }
+
+    /** After the apprentice (or his legal representative): the tutor's link, unless he has one open, signed already, or has no tutor / e-mail. */
     private function chainTutor(FollowUpPage $page): void
     {
         if (FollowUpLinks::openFor($page, FollowUpLink::TUTOR) !== null) {

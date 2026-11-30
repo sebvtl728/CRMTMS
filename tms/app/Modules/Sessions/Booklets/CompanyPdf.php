@@ -16,8 +16,11 @@ use Illuminate\Support\Facades\Storage;
  * cover, partners, contract, modules and exemptions, planning, team,
  * director's note, annexes merged as they are), then the monthly pages of
  * the whole contract (company page, centre page of the months the centre
- * lists) with their signatures, the grid (centre and company columns) and
- * the visits. Rendered on demand, never stored.
+ * lists) with their signatures (the legal representative's only for a
+ * month he signs), the grid (centre and company columns) and the visits
+ * with their signatures on site. An archive, not a form: only what was
+ * typed and how each part was signed (online, on site, on paper, or not),
+ * never a blank line to fill by hand. Rendered on demand, never stored.
  */
 final class CompanyPdf
 {
@@ -64,6 +67,8 @@ final class CompanyPdf
                 'observations' => $m['page']['observations'],
                 'apprentice' => self::signature($m['page']['trainee']),
                 'tutor' => self::signature($m['page']['tutor']),
+                // Only for a month he signs (or signed).
+                'legal' => $m['legal_required'] || $m['page']['legal']['status'] !== 'none' ? self::signature($m['page']['legal']) : null,
                 'visa' => $m['page']['visa'],
             ]];
             if ($m['centre'] !== null) {
@@ -72,6 +77,7 @@ final class CompanyPdf
                     'observations' => $m['centre']['observations'],
                     'apprentice' => self::signature($m['centre']['trainee']),
                     'tutor' => null,
+                    'legal' => null,
                     'visa' => $m['centre']['visa'],
                 ];
             }
@@ -87,7 +93,12 @@ final class CompanyPdf
         return [
             ...$header,
             'grid' => $this->grid->tree($dossierId, $personId, [FollowUpPage::CENTRE, FollowUpPage::COMPANY])['types'],
-            'visits' => array_map(fn (array $v) => [...$v, 'visited_on' => CarbonImmutable::parse($v['visited_on'])->format('d/m/Y')], FollowUpVisits::list($dossierId, $personId)),
+            'visits' => array_map(fn (array $v) => [
+                ...$v,
+                'visited_on' => CarbonImmutable::parse($v['visited_on'])->format('d/m/Y'),
+                'tutor' => $v['tutor'] === null ? null : [...$v['tutor'], 'drawing' => self::dataUri($v['tutor']['drawing'])],
+                'trainee' => $v['trainee'] === null ? null : [...$v['trainee'], 'drawing' => self::dataUri($v['trainee']['drawing'])],
+            ], FollowUpVisits::list($dossierId, $personId)),
             'months' => $months,
         ];
     }
@@ -105,14 +116,19 @@ final class CompanyPdf
      * A signature state with its drawing as a data URI (read from the
      * archive; null when missing).
      *
-     * @param  array{status: string, at: ?string, name: ?string, drawing: ?string}  $state
-     * @return array{status: string, at: ?string, name: ?string, drawing: ?string}
+     * @param  array{status: string, at: ?string, name: ?string, drawing: ?string, on_site: bool}  $state
+     * @return array{status: string, at: ?string, name: ?string, drawing: ?string, on_site: bool}
      */
     private static function signature(array $state): array
     {
-        $bytes = $state['drawing'] === null ? null : Storage::disk(TenantStorage::DISK)->get($state['drawing']);
+        return [...$state, 'drawing' => self::dataUri($state['drawing'])];
+    }
 
-        return [...$state, 'drawing' => is_string($bytes) && $bytes !== '' ? 'data:image/png;base64,'.base64_encode($bytes) : null];
+    private static function dataUri(?string $path): ?string
+    {
+        $bytes = $path === null ? null : Storage::disk(TenantStorage::DISK)->get($path);
+
+        return is_string($bytes) && $bytes !== '' ? 'data:image/png;base64,'.base64_encode($bytes) : null;
     }
 
     /** « 12 », « 7,5 » hours. */

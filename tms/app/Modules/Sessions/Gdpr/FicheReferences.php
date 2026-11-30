@@ -37,7 +37,7 @@ final class FicheReferences
             'trainers' => ['person_id'],
             'placement_period_hosts' => ['tutor_person_id'],
             // No unique key: a merge simply repoints the company visits.
-            'follow_up_visits' => ['person_id'],
+            'follow_up_visits' => ['person_id', 'tutor_person_id'],
         ],
     ];
 

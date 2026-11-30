@@ -16,8 +16,12 @@ use App\Modules\Sessions\Public\FollowUpBooklets;
  * A / ECA / NA marks stay (no personal data). The links of her pages and
  * those sent to her (a tutor) lose their frozen address and name and close;
  * a tutor anonymised also loses his name, address, browser and drawing on
- * the pages he signed by link (the trainee's page itself stays). The points
- * of her company visits go (date and trainer stay).
+ * the pages he signed by link (the trainee's page itself stays). The legal
+ * representative of an apprentice is not a person of the CRM: his name,
+ * drawing, address and browser go with the apprentice's. The points of her
+ * company visits and their signatures on site (names, drawings) go (date,
+ * trainer and times of signature stay); a tutor anonymised loses his name
+ * and drawing on the visits he signed.
  */
 final class BookletAnonymisation
 {
@@ -31,15 +35,17 @@ final class BookletAnonymisation
             foreach ($pages as $page) {
                 $paths[] = $page->trainee_signature_path;
                 $paths[] = $page->tutor_signature_path;
+                $paths[] = $page->legal_signature_path;
             }
         });
         FollowUpPage::query()->whereIn('person_id', $personIds)->toBase()->update([
             'entries' => null, 'observations' => null,
             'trainee_signature_path' => null, 'trainee_signer_name' => null, 'trainee_ip' => null, 'trainee_agent' => null,
             'tutor_signature_path' => null, 'tutor_signer_name' => null, 'tutor_ip' => null, 'tutor_agent' => null,
+            'legal_signature_path' => null, 'legal_signer_name' => null, 'legal_ip' => null, 'legal_agent' => null,
             'updated_at' => now(),
         ]);
-        // Links of her pages, and those sent to her as a tutor: address and name gone, closed.
+        // Links of her pages (the legal representative's included: they carry her person_id), and those sent to her as a tutor: address and name gone, closed.
         $linkIds = FollowUpLink::query()->where(fn ($q) => $q->whereIn('person_id', $personIds)
             ->orWhereIn('follow_up_page_id', FollowUpPage::query()->whereIn('person_id', $personIds)->select('id')))->pluck('id')->all();
         foreach (array_chunk($linkIds, 500) as $chunk) {
@@ -52,8 +58,17 @@ final class BookletAnonymisation
         FollowUpPage::query()->whereIn('tutor_link_id', $tutorLinks)->toBase()->update([
             'tutor_signature_path' => null, 'tutor_signer_name' => null, 'tutor_ip' => null, 'tutor_agent' => null, 'updated_at' => now(),
         ]);
-        // The points of the company visits of her parcours (deleted ones too); dates and trainer stay.
-        FollowUpVisit::withTrashed()->whereIn('person_id', $personIds)->toBase()->update(['points' => null, 'updated_at' => now()]);
+        // The points and the signatures on site of the company visits of her parcours (deleted ones too); dates and trainer stay.
+        $own = FollowUpVisit::withTrashed()->whereIn('person_id', $personIds);
+        $paths = [...$paths, ...(clone $own)->pluck('tutor_signature_path')->all(), ...(clone $own)->pluck('trainee_signature_path')->all()];
+        $own->toBase()->update([
+            'points' => null, 'tutor_signature_path' => null, 'tutor_signer_name' => null,
+            'trainee_signature_path' => null, 'trainee_signer_name' => null, 'updated_at' => now(),
+        ]);
+        // What a tutor left on the visits he signed.
+        $signed = FollowUpVisit::withTrashed()->whereIn('tutor_person_id', $personIds);
+        $paths = [...$paths, ...(clone $signed)->pluck('tutor_signature_path')->all()];
+        $signed->toBase()->update(['tutor_signature_path' => null, 'tutor_signer_name' => null, 'updated_at' => now()]);
         // A drawing the apprenticeship booklet still shows stays until it is wiped there too.
         FollowUpBooklets::deleteUnusedDrawings(array_values(array_filter($paths)));
     }
@@ -85,6 +100,9 @@ final class BookletAnonymisation
                 'signe_par_tuteur_le' => $p->tutor_signed_at?->toIso8601String(),
                 'nom_signature_tuteur' => $p->tutor_signer_name,
                 'signe_sur_papier_tuteur' => $p->tutor_paper,
+                'signe_par_representant_legal_le' => $p->legal_signed_at?->toIso8601String(),
+                'nom_signature_representant_legal' => $p->legal_signer_name,
+                'signe_sur_papier_representant_legal' => $p->legal_paper,
                 'vise_le' => $p->visa_at?->toIso8601String(),
             ])->values()->all();
     }
@@ -93,16 +111,21 @@ final class BookletAnonymisation
      * The company visits of a person's booklets (out of the trash), for the
      * RGPD export.
      *
-     * @return list<array{date: string, points: ?string}>
+     * @return list<array{date: string, points: ?string, signe_par_tuteur_le: ?string, nom_signature_tuteur: ?string, signe_par_apprenti_le: ?string, nom_signature_apprenti: ?string}>
      */
     public static function exportVisits(string $personId): array
     {
         return FollowUpVisit::query()->where('person_id', $personId)->orderBy('visited_on')->orderBy('id')->get()
-            ->map(fn (FollowUpVisit $v): array => ['date' => $v->visited_on->toDateString(), 'points' => $v->points])->values()->all();
+            ->map(fn (FollowUpVisit $v): array => [
+                'date' => $v->visited_on->toDateString(), 'points' => $v->points,
+                'signe_par_tuteur_le' => $v->tutor_signed_at?->toIso8601String(), 'nom_signature_tuteur' => $v->tutor_signer_name,
+                'signe_par_apprenti_le' => $v->trainee_signed_at?->toIso8601String(), 'nom_signature_apprenti' => $v->trainee_signer_name,
+            ])->values()->all();
     }
 
     /**
-     * The links of the booklets sent to a person (trainee or tutor), for
+     * The links of the booklets sent to a person (trainee or tutor; the
+     * legal representative's of an apprentice carry the apprentice's id), for
      * the RGPD export: address, dates, never the token or the code.
      *
      * @return list<array<string, mixed>>
@@ -111,7 +134,11 @@ final class BookletAnonymisation
     {
         return FollowUpLink::query()->where('person_id', $personId)->orderBy('created_at')->orderBy('id')->get()
             ->map(fn (FollowUpLink $l): array => [
-                'signataire' => $l->signer === FollowUpLink::TUTOR ? 'tuteur' : 'stagiaire',
+                'signataire' => match ($l->signer) {
+                    FollowUpLink::TUTOR => 'tuteur',
+                    FollowUpLink::LEGAL => 'representant_legal',
+                    default => 'stagiaire',
+                },
                 'email' => $l->email,
                 'nom' => $l->signer_name,
                 'cree_le' => $l->created_at?->toIso8601String(),

@@ -75,18 +75,24 @@ final class BookletView
             'placements' => $tab === 'stage' ? self::placementCards($placements, $parts['placement']) : [],
             'grid' => $grid,
             'company' => $companyShown ? self::company($dossierId, $personId, $parts['company'], $tab === 'entreprise') : null,
-            'visits' => $tab === 'visites' ? FollowUpVisits::list($dossierId, $personId) : [],
+            // Never a drawing's path on screen.
+            'visits' => $tab === 'visites' ? array_map(fn (array $v) => [
+                ...$v,
+                'tutor' => $v['tutor'] === null ? null : ['at' => $v['tutor']['at'], 'name' => $v['tutor']['name']],
+                'trainee' => $v['trainee'] === null ? null : ['at' => $v['trainee']['at'], 'name' => $v['trainee']['name']],
+            ], FollowUpVisits::list($dossierId, $personId)) : [],
         ];
     }
 
     /**
      * The « Entreprise » sub-tab: who signs (the apprentice, the tutor of the
-     * contract, whether each has an e-mail), the employer, the months (only
+     * contract, the legal representative of a minor, whether each has an
+     * e-mail), the employer, the months (only
      * when shown: what the apprentice and the tutor typed, how each signed,
      * their last link, the visa, whether a finished month is still to visa;
      * never a drawing) and the PDF.
      *
-     * @return array{header: array{apprentice: string, apprentice_email: bool, tutor: ?string, tutor_email: bool, employer: ?string}, editable: bool, months: list<array<string, mixed>>, pdf_url: ?string}
+     * @return array{header: array{apprentice: string, apprentice_email: bool, tutor: ?string, tutor_email: bool, legal: ?string, legal_email: bool, employer: ?string}, editable: bool, months: list<array<string, mixed>>, pdf_url: ?string}
      */
     private static function company(string $dossierId, string $personId, bool $editable, bool $withMonths): array
     {
@@ -98,6 +104,7 @@ final class BookletView
         $employer = $card('organisation', $contract['employer_organisation_id'] ?? null);
         $current = CentrePages::today()->format('Y-m');
         $state = fn (array $s) => ['status' => $s['status'], 'at' => $s['at'], 'name' => $s['name']];
+        $legal = $editable ? CompanyPages::legal($dossierId, $personId) : null;
 
         return [
             'header' => [
@@ -105,6 +112,8 @@ final class BookletView
                 'apprentice_email' => is_string($apprentice['email'] ?? null) && $apprentice['email'] !== '',
                 'tutor' => $tutor['label'] ?? null,
                 'tutor_email' => is_string($tutor['email'] ?? null) && $tutor['email'] !== '',
+                'legal' => $legal['name'] ?? null,
+                'legal_email' => ($legal['email'] ?? null) !== null,
                 'employer' => $employer['label'] ?? null,
             ],
             'editable' => $editable,
@@ -112,7 +121,8 @@ final class BookletView
                 'month' => $m['month'],
                 'label' => $m['label'],
                 'to_visa' => $m['month'] < $current && $m['page']['visa'] === null,
-                'page' => [...$m['page'], 'trainee' => $state($m['page']['trainee']), 'tutor' => $state($m['page']['tutor'])],
+                'legal_required' => $m['legal_required'],
+                'page' => [...$m['page'], 'trainee' => $state($m['page']['trainee']), 'tutor' => $state($m['page']['tutor']), 'legal' => $state($m['page']['legal'])],
                 'links' => $m['links'],
             ], CompanyPages::months($dossierId, $personId)),
             'pdf_url' => $editable ? route('sessions.booklets.company.pdf', [$dossierId, $personId], false) : null,

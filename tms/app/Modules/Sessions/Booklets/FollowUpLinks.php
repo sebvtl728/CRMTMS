@@ -19,7 +19,10 @@ use Illuminate\Support\Str;
  * the person's fiche at the sending, frozen on the link. Placement pages
  * (the trainee, then the tutor of the period once the trainee signed) and
  * company pages of the apprenticeship booklet (the apprentice, the tutor of
- * the alternance contract, who does not wait for the apprentice).
+ * the alternance contract, who does not wait for the apprentice; and the
+ * legal representative of a minor apprentice, after the apprentice: the
+ * address of the candidature, frozen on a link that carries the
+ * apprentice's person_id, since he is not a person of the CRM).
  */
 final class FollowUpLinks
 {
@@ -43,6 +46,12 @@ final class FollowUpLinks
 
     public const NO_CONTRACT_TUTOR = 'Indiquez le tuteur dans le contrat.';
 
+    public const NO_LEGAL = 'Ce mois ne demande pas la signature du représentant légal.';
+
+    public const NO_EMAIL_LEGAL = 'Ajoutez l\'e-mail du représentant légal dans la candidature.';
+
+    public const APPRENTICE_FIRST = 'L\'apprenti n\'a pas encore signé.';
+
     public function __construct(private readonly Fiches $fiches) {}
 
     /**
@@ -58,6 +67,9 @@ final class FollowUpLinks
             throw new UserFacingHttpException(404, 'Page introuvable.');
         }
         $company = $page->part === FollowUpPage::COMPANY;
+        if ($signer === FollowUpLink::LEGAL && ! $company) {
+            throw new UserFacingHttpException(404, 'Signataire inconnu.');
+        }
         $token = Str::random(40);
 
         $link = DB::transaction(function () use ($page, $signer, $by, $token, $company): FollowUpLink {
@@ -68,6 +80,9 @@ final class FollowUpLinks
             // The tutor of a placement reads what the trainee wrote first; the apprentice's tutor does not wait.
             if (! $company && $signer === FollowUpLink::TUTOR && ! PlacementPages::signedBy($locked, FollowUpLink::TRAINEE)) {
                 throw new UserFacingHttpException(409, self::TRAINEE_FIRST);
+            }
+            if ($signer === FollowUpLink::LEGAL) {
+                return $this->legalLink($locked, $token, $by);
             }
             $personId = $signer === FollowUpLink::TRAINEE ? $locked->person_id : self::tutorOf($locked);
             if ($personId === null) {
@@ -103,6 +118,38 @@ final class FollowUpLinks
     }
 
     /**
+     * The legal representative's link to a company page (under the page's
+     * lock): only for a month he signs, after the apprentice, to the address
+     * of the candidature.
+     */
+    private function legalLink(FollowUpPage $locked, string $token, ?User $by): FollowUpLink
+    {
+        if (! CompanyPages::legalRequired($locked)) {
+            throw new UserFacingHttpException(409, self::NO_LEGAL);
+        }
+        if (! CompanyPages::signedBy($locked, FollowUpLink::TRAINEE)) {
+            throw new UserFacingHttpException(409, self::APPRENTICE_FIRST);
+        }
+        $legal = CompanyPages::legal($locked->dossier_id, $locked->person_id);
+        if ($legal['email'] === null) {
+            throw new UserFacingHttpException(409, self::NO_EMAIL_LEGAL);
+        }
+        self::close($locked, FollowUpLink::LEGAL);
+
+        return FollowUpLink::query()->create([
+            'follow_up_page_id' => $locked->id,
+            'signer' => FollowUpLink::LEGAL,
+            'person_id' => $locked->person_id,
+            'email' => $legal['email'],
+            'signer_name' => $legal['name'],
+            'token_hash' => hash('sha256', $token),
+            'expires_at' => CarbonImmutable::now('Europe/Paris')->startOfDay()->addDays(self::VALID_DAYS)->endOfDay(),
+            'email_status' => 'pending',
+            'created_by' => $by?->id,
+        ]);
+    }
+
+    /**
      * The open link of $token, or null for anything invalid (unknown,
      * expired, closed, page gone, dossier in the trash, trainee anonymised,
      * a tutor who is no longer the placement's or the contract's, a company
@@ -122,7 +169,8 @@ final class FollowUpLinks
     /**
      * Whether a link still leads somewhere: open, not expired, its page and
      * dossier there, the trainee not anonymised and, for a tutor, still the
-     * placement's tutor (the public page and the sending job ask the same).
+     * placement's tutor, for the legal representative a month he still signs
+     * (the public page and the sending job ask the same).
      */
     public static function usable(FollowUpLink $link): bool
     {
@@ -137,6 +185,10 @@ final class FollowUpLinks
 
         if ($page->part === FollowUpPage::COMPANY && (Paperwork::alternance($page->dossier_id)['apprentice_person_id'] ?? null) !== $page->person_id) {
             return false;
+        }
+
+        if ($link->signer === FollowUpLink::LEGAL) {
+            return CompanyPages::legalRequired($page);
         }
 
         return ! ($link->signer === FollowUpLink::TUTOR && self::tutorOf($page) !== $link->person_id);

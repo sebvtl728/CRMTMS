@@ -33,6 +33,7 @@ final class BookletMerge
         foreach ($pages as $page) {
             $paths[] = $page->trainee_signature_path;
             $paths[] = $page->tutor_signature_path;
+            $paths[] = $page->legal_signature_path;
             $kept = FollowUpPage::query()->where('person_id', $keepId)->where('dossier_id', $page->dossier_id)->where('part', $page->part)
                 ->where(fn ($q) => $page->month === null ? $q->whereNull('month') : $q->where('month', $page->month->toDateString()))
                 ->where(fn ($q) => $page->placement_period_id === null ? $q->whereNull('placement_period_id') : $q->where('placement_period_id', $page->placement_period_id))

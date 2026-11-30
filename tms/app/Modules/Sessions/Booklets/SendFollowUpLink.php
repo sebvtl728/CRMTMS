@@ -28,7 +28,7 @@ use Throwable;
 /**
  * Sends the link of a follow-up booklet page to the trainee or the tutor
  * (templates placement_booklet_trainee / placement_booklet_tutor for a
- * placement, booklet_apprentice / booklet_tutor for a company page; the
+ * placement, booklet_apprentice / booklet_tutor / booklet_legal for a company page; the
  * plain token travels in the encrypted payload only). Reads the current row: a
  * link no longer usable (closed, expired, tutor replaced: FollowUpLinks::usable)
  * sends nothing. Three tries, then « failed » with a
@@ -150,12 +150,19 @@ class SendFollowUpLink implements ShouldBeEncrypted, ShouldQueue
             return null;
         }
         $fiches = app(Fiches::class);
-        $recipient = $fiches->contactCard('person', $link->person_id);
+        // The legal representative is not a person of the CRM: his name comes from the candidature.
+        $legal = $link->signer === FollowUpLink::LEGAL ? CompanyPages::legal($page->dossier_id, $page->person_id) : null;
+        $recipient = $legal ?? $fiches->contactCard('person', $link->person_id);
         $apprentice = $fiches->contactCard('person', $page->person_id);
         $employerId = $contract['employer_organisation_id'] ?? null;
         $trainingId = $contract['training_id'] ?? null;
+        $template = match ($link->signer) {
+            FollowUpLink::TUTOR => FollowUpMail::COMPANY_TUTOR,
+            FollowUpLink::LEGAL => FollowUpMail::COMPANY_LEGAL,
+            default => FollowUpMail::COMPANY_TRAINEE,
+        };
 
-        return app(MailTemplates::class)->render($link->signer === FollowUpLink::TUTOR ? FollowUpMail::COMPANY_TUTOR : FollowUpMail::COMPANY_TRAINEE, [
+        return app(MailTemplates::class)->render($template, [
             'prenom' => (string) ($recipient['first_name'] ?? ''),
             'nom' => (string) ($recipient['last_name'] ?? ''),
             'mois' => mb_strtolower(CentrePages::label($page->month)),

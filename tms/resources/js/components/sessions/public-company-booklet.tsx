@@ -24,7 +24,7 @@ interface GridType {
 
 export interface CompanyBookletProps {
     state: 'open' | 'invalid';
-    signer?: 'trainee' | 'tutor';
+    signer?: 'trainee' | 'tutor' | 'legal';
     month_label?: string;
     organisme?: string;
     apprentice?: string;
@@ -45,7 +45,8 @@ const LEVELS = ['A', 'ECA', 'NA'] as const;
  * part of the follow-up booklet): the apprentice types his weeks (company
  * page, and centre page of the month when the centre lists it) and signs;
  * the tutor reads them, writes his observations, marks the company column of
- * the grid and signs. Any other signer reads the pages only.
+ * the grid and signs. The legal representative of a minor apprentice reads
+ * the company page (and what the tutor wrote, if anything) and signs.
  */
 export function PublicCompanyBooklet(props: CompanyBookletProps) {
     if (props.state !== 'open') {
@@ -75,6 +76,7 @@ function OpenBooklet({
     sign_url,
 }: CompanyBookletProps) {
     const isTutor = signer === 'tutor';
+    const isLegal = signer === 'legal';
     const writes = signer === 'trainee';
     const [entries, setEntries] = useState<Record<string, Weeks>>(Object.fromEntries(pages.map((p) => [p.place, p.entries])));
     const [observations, setObservations] = useState<Weeks | null>(pages[0]?.observations ?? null);
@@ -232,8 +234,10 @@ function OpenBooklet({
             <p className="text-sm">
                 {isTutor
                     ? "Lisez les travaux de l'apprenti, écrivez vos observations semaine par semaine, évaluez ses compétences en entreprise, puis signez."
-                    : 'Décrivez les travaux effectués chaque semaine : activités, travaux réalisés, responsabilités confiées, initiatives prises. Puis signez.'}{' '}
-                Ce lien est valable jusqu'au {expires_on}. Ce que vous écrivez est enregistré au fur et à mesure.
+                    : isLegal
+                      ? `En tant que représentant légal de ${apprentice}, lisez sa page de suivi du mois, puis signez-la.`
+                      : 'Décrivez les travaux effectués chaque semaine : activités, travaux réalisés, responsabilités confiées, initiatives prises. Puis signez.'}{' '}
+                Ce lien est valable jusqu'au {expires_on}.{isLegal ? '' : ' Ce que vous écrivez est enregistré au fur et à mesure.'}
             </p>
 
             {pages.map((page) => (
@@ -250,6 +254,9 @@ function OpenBooklet({
                                     <span className="whitespace-pre-line">
                                         {page.entries[w.key] ?? <span className="text-muted-foreground">rien de saisi</span>}
                                     </span>
+                                    {isLegal && page.observations?.[w.key] && (
+                                        <span className="text-muted-foreground block whitespace-pre-line">Tuteur : {page.observations[w.key]}</span>
+                                    )}
                                 </p>
                             ) : isTutor ? (
                                 <>

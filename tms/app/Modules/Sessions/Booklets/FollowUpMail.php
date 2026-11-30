@@ -10,8 +10,9 @@ use Illuminate\Mail\Mailable;
  * The e-mails of the follow-up booklet links (plain text), and their
  * templates (Administration › Modèles d'e-mails): the placement link of the
  * trainee, of the tutor, and the signing code; the monthly company link of
- * the apprentice, of the tutor, and its code (the keys booklet_* of the
- * apprenticeship booklet, kept: the organismes' own versions still serve).
+ * the apprentice, of the tutor, of the legal representative of a minor,
+ * and its code (the keys booklet_* of the apprenticeship booklet, kept: the
+ * organismes' own versions still serve).
  */
 class FollowUpMail extends Mailable
 {
@@ -26,6 +27,8 @@ class FollowUpMail extends Mailable
     public const COMPANY_TUTOR = 'booklet_tutor';
 
     public const COMPANY_CODE = 'booklet_code';
+
+    public const COMPANY_LEGAL = 'booklet_legal';
 
     public function __construct(public readonly string $mailSubject, public readonly string $text) {}
 
@@ -110,6 +113,15 @@ class FollowUpMail extends Mailable
             description: 'Envoyé au tuteur pour ses observations, la grille entreprise et sa signature du mois ; {lien} est obligatoire.',
             subject: 'Livret d\'apprentissage de {apprenti} : suivi de {mois}',
             body: "Bonjour {prenom},\n\nLa page de suivi de {mois} de {apprenti} (formation « {formation} ») attend vos observations, votre évaluation des compétences en entreprise et votre signature. Un code vous sera envoyé par e-mail pour signer.\n\nVotre lien personnel, valable jusqu'au {date_limite} :\n{lien}\n\nCordialement,\n{organisme}",
+            variables: $variables,
+            required: ['lien'],
+        ));
+        MailTemplateRegistry::register(new MailTemplateDefinition(
+            key: self::COMPANY_LEGAL,
+            label: 'Livret d\'apprentissage : suivi du mois (représentant légal)',
+            description: 'Envoyé au représentant légal d\'un apprenti mineur, après la signature de l\'apprenti, pour lire et signer la page du mois ; {lien} est obligatoire.',
+            subject: 'Livret d\'apprentissage de {apprenti} : suivi de {mois}',
+            body: "Bonjour {prenom},\n\n{apprenti} a rempli et signé sa page de suivi de {mois} dans son livret d'apprentissage (formation « {formation} », entreprise {entreprise}). Comme représentant légal, lisez-la puis signez-la. Un code vous sera envoyé par e-mail pour signer.\n\nVotre lien personnel, valable jusqu'au {date_limite} :\n{lien}\n\nCordialement,\n{organisme}",
             variables: $variables,
             required: ['lien'],
         ));

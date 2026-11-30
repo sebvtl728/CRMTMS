@@ -107,7 +107,7 @@ it('exports the company pages and the visits of the apprentice', function () {
 
     expect(collect($export['livrets'])->where('partie', 'entreprise')->pluck('mois')->all())->toBe(['2026-09', '2026-10'])
         ->and(collect($export['livrets'])->firstWhere('partie', 'entreprise')['travaux_stagiaire'])->toBe(['w1' => 'Mise en place du buffet'])
-        ->and($export['visites_livrets'])->toBe([['date' => '2026-10-01', 'points' => 'Hygiène et sécurité']]);
+        ->and($export['visites_livrets'])->toBe([['date' => '2026-10-01', 'points' => 'Hygiène et sécurité', 'signe_par_tuteur_le' => null, 'nom_signature_tuteur' => null, 'signe_par_apprenti_le' => null, 'nom_signature_apprenti' => null]]);
 });
 
 it('merges the company pages of two people: nothing signed is lost, the links follow, one open link', function () {

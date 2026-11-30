@@ -265,6 +265,17 @@ final class FollowUpBookletController extends Controller
         return back()->with('success', 'Visite modifiée.');
     }
 
+    /** The tutor or the apprentice signs a visit on the trainer's screen (« signé sur place »). */
+    public function signVisit(Request $request, string $dossierId, string $personId, string $visitId, string $signer): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        $drawing = $request->input('drawing');
+        FollowUpVisits::sign($dossierId, $personId, $visitId, $signer, SignatureDrawing::decode(is_string($drawing) ? $drawing : ''), $user);
+
+        return back()->with('success', 'Signature enregistrée.');
+    }
+
     public function destroyVisit(Request $request, string $dossierId, string $personId, string $visitId): RedirectResponse
     {
         $user = $this->allowed($request, $dossierId, $personId);

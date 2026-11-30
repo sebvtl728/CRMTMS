@@ -42,7 +42,7 @@ final class Paperwork
      * contract of a dossier, without Sessions nor Documents knowing it: null
      * when the dossier has none. Kept in the container (one per application).
      *
-     * @param  \Closure(string): ?array<string, mixed>  $provider  dossier id => contract (contract_type, starts_on, ends_on, apprentice_person_id, employer_organisation_id, tutor_person_id, opco_organisation_id, rncp_code)
+     * @param  \Closure(string): ?array<string, mixed>  $provider  dossier id => contract (contract_type, starts_on, ends_on, apprentice_person_id, employer_organisation_id, tutor_person_id, opco_organisation_id, rncp_code, training_id, legal_first_name, legal_last_name, legal_email: the legal representative of the apprentice)
      */
     public static function registerAlternance(\Closure $provider): void
     {

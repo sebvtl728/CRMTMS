@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
-/** Who signs a company page, in signing order. */
-export type CompanySigner = 'trainee' | 'tutor';
+/** Who signs a company page, in signing order (the legal representative only for a minor apprentice). */
+export type CompanySigner = 'trainee' | 'legal' | 'tutor';
 
 export interface CompanySignState {
     status: 'none' | 'sent' | 'signed' | 'paper';
@@ -27,10 +27,13 @@ export interface CompanyMonth {
     label: string;
     /** A finished month whose page is not visaed yet. */
     to_visa: boolean;
+    /** The apprentice is a minor on the last day of the month: his legal representative signs too. */
+    legal_required: boolean;
     page: {
         entries: Weeks;
         observations: Weeks;
         trainee: CompanySignState;
+        legal: CompanySignState;
         tutor: CompanySignState;
         visa: { by: string | null; at: string } | null;
     };
@@ -39,7 +42,15 @@ export interface CompanyMonth {
 
 /** The « Entreprise » part of the follow-up booklet (apprenticeship booklet). */
 export interface CompanyPart {
-    header: { apprentice: string; apprentice_email: boolean; tutor: string | null; tutor_email: boolean; employer: string | null };
+    header: {
+        apprentice: string;
+        apprentice_email: boolean;
+        tutor: string | null;
+        tutor_email: boolean;
+        legal: string | null;
+        legal_email: boolean;
+        employer: string | null;
+    };
     /** The apprentice of the contract: links, visa, « signé sur papier » (false: pages kept, read only). */
     editable: boolean;
     months: CompanyMonth[];
@@ -48,6 +59,7 @@ export interface CompanyPart {
 
 const SIGNERS: { key: CompanySigner; who: string; to: string; label: string }[] = [
     { key: 'trainee', who: "l'apprenti", to: "à l'apprenti", label: 'Apprenti' },
+    { key: 'legal', who: 'le représentant légal', to: 'au représentant légal', label: 'Représentant légal' },
     { key: 'tutor', who: 'le tuteur', to: 'au tuteur', label: 'Tuteur' },
 ];
 
@@ -66,9 +78,13 @@ function signLabel(s: CompanySignState): string {
     }
 }
 
-/** Why a link cannot go (no e-mail, no tutor in the contract), or null. */
-function missing(header: CompanyPart['header'], signer: CompanySigner): string | null {
+/** Why a link cannot go (no e-mail, no tutor in the contract, the apprentice first), or null. */
+function missing(header: CompanyPart['header'], signer: CompanySigner, m: CompanyMonth): string | null {
     if (signer === 'trainee') return header.apprentice_email ? null : "Ajoutez l'e-mail de l'apprenti sur sa fiche.";
+    if (signer === 'legal') {
+        if (!header.legal_email) return "Ajoutez l'e-mail du représentant légal dans la candidature.";
+        return done(m.page.trainee) ? null : "Son lien part après la signature de l'apprenti.";
+    }
     if (!header.tutor) return 'Indiquez le tuteur dans le contrat.';
     return header.tutor_email ? null : "Ajoutez l'e-mail du tuteur sur sa fiche.";
 }
@@ -176,10 +192,10 @@ function MonthCard({ ids, m, header, editable }: { ids: [string, string]; m: Com
             </div>
             {editable && !m.page.visa && !done(m.page.tutor) && <TutorObservations key={m.month} ids={ids} m={m} />}
             <div className="flex flex-col gap-2 border-t pt-3">
-                {SIGNERS.map((s) => {
+                {SIGNERS.filter((s) => s.key !== 'legal' || m.legal_required || m.page.legal.status !== 'none').map((s) => {
                     const state = m.page[s.key];
                     const link = m.links[s.key];
-                    const why = missing(header, s.key);
+                    const why = missing(header, s.key, m);
                     return (
                         <div key={s.key} className="flex flex-wrap items-center gap-2 text-sm">
                             <span className="font-medium">{s.label}</span>
@@ -234,7 +250,7 @@ export function CompanyMonths({ ids, company }: { ids: [string, string]; company
             ) : (
                 company.months.map((m) => (
                     <MonthCard
-                        key={`${m.month}-${m.page.visa?.at ?? ''}-${m.page.tutor.status}`}
+                        key={`${m.month}-${m.page.visa?.at ?? ''}-${m.page.tutor.status}-${m.page.legal.status}`}
                         ids={ids}
                         m={m}
                         header={header}

@@ -162,6 +162,13 @@ it('gives the template the same data as before the switch, for a booklet taken o
     Artisan::call('tms:booklets:migrate');
 
     $after = app(CompanyPdf::class)->data($d, $p, FollowUpBooklets::companyPdfHeader($d, $p)['data']);
+    // What « zéro papier » added since (the legal representative's box, how each part was signed,
+    // the visit signatures) is left out of the comparison: the data of before is all there, unchanged.
+    $after['months'] = array_map(fn (array $m) => [...$m, 'pages' => array_map(fn (array $page) => array_map(
+        fn ($v) => is_array($v) && array_key_exists('on_site', $v) ? array_diff_key($v, ['on_site' => 1]) : $v,
+        array_diff_key($page, ['legal' => 1]),
+    ), $m['pages'])], $after['months']);
+    $after['visits'] = array_map(fn (array $v) => array_diff_key($v, ['signed' => 1, 'tutor' => 1, 'trainee' => 1]), $after['visits']);
     expect(array_keys($after))->toEqualCanonicalizing(array_keys($before))
         ->and($after['months'])->toEqual($before['months'])
         ->and($after['grid'])->toEqual($before['grid'])

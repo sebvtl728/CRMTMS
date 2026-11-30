@@ -321,9 +321,14 @@ final class FollowUpBooklets
         if ($paths === []) {
             return;
         }
-        $used = FollowUpPage::query()->where(fn ($q) => $q->whereIn('trainee_signature_path', $paths)->orWhereIn('tutor_signature_path', $paths))
-            ->get(['trainee_signature_path', 'tutor_signature_path']);
-        $kept = [...$used->pluck('trainee_signature_path')->all(), ...$used->pluck('tutor_signature_path')->all()];
+        $used = FollowUpPage::query()->where(fn ($q) => $q->whereIn('trainee_signature_path', $paths)->orWhereIn('tutor_signature_path', $paths)->orWhereIn('legal_signature_path', $paths))
+            ->get(['trainee_signature_path', 'tutor_signature_path', 'legal_signature_path']);
+        $visits = FollowUpVisit::withTrashed()->where(fn ($q) => $q->whereIn('tutor_signature_path', $paths)->orWhereIn('trainee_signature_path', $paths))
+            ->get(['tutor_signature_path', 'trainee_signature_path']);
+        $kept = [
+            ...$used->pluck('trainee_signature_path')->all(), ...$used->pluck('tutor_signature_path')->all(), ...$used->pluck('legal_signature_path')->all(),
+            ...$visits->pluck('tutor_signature_path')->all(), ...$visits->pluck('trainee_signature_path')->all(),
+        ];
         foreach (self::registry()->drawingChecks as $check) {
             $kept = [...$kept, ...$check($paths)];
         }

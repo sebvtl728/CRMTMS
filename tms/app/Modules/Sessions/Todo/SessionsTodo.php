@@ -13,6 +13,7 @@ use App\Modules\Sessions\Booklets\BookletAccess;
 use App\Modules\Sessions\Booklets\BookletProfile;
 use App\Modules\Sessions\Booklets\CentrePages;
 use App\Modules\Sessions\Booklets\CompanyPages;
+use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Booklets\PlacementPages;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
@@ -64,6 +65,10 @@ final class SessionsTodo
             fn (User $u): int => self::unvisaed($u),
             fn (User $u): string => '/livrets');
 
+        TodoSources::register('sessions.booklet_legal', 'Sessions', 'Livrets d\'apprentissage : représentant légal sans e-mail pour signer', Permissions::BOOKLETS_MANAGE,
+            fn (User $u): int => self::legalWithoutEmail($u),
+            fn (User $u): string => '/livrets?partie=entreprise');
+
         TodoSources::register('sessions.placement_no_tutor', 'Sessions', 'Livrets de stage sans tuteur ou sans e-mail du tuteur', Permissions::BOOKLETS_MANAGE,
             fn (User $u): int => count(array_filter(self::placements($u), fn (array $rows) => array_filter($rows, fn (array $r) => ! self::signed($r, PlacementPages::TUTOR)
                 && ($r['tutor'] === null || ! $r['tutor']['email'])) !== [])),
@@ -108,6 +113,42 @@ final class SessionsTodo
             return ($profiles[$key]['centre'] && $centre[$key] > 0)
                 || ($profiles[$key]['company'] && CompanyPages::unvisaedBefore($p['dossier_id'], $p['person_id'], $before) > 0);
         }));
+    }
+
+    /**
+     * The booklets the user follows with a company page the apprentice
+     * signed and his legal representative must sign (a minor), not signed
+     * yet, while the candidature gives no e-mail of the legal representative
+     * (his link cannot go). One query for the pages, then per dossier.
+     */
+    public static function legalWithoutEmail(User $user): int
+    {
+        $pages = FollowUpPage::query()->where('part', FollowUpPage::COMPANY)
+            ->where(fn ($q) => $q->whereNotNull('trainee_signed_at')->orWhere('trainee_paper', true))
+            ->whereNull('legal_signed_at')->where('legal_paper', false)
+            ->whereIn('dossier_id', BookletAccess::parcours($user)->select('enrolments.dossier_id'))
+            ->get(['id', 'dossier_id', 'person_id', 'part', 'month']);
+        if ($pages->isEmpty()) {
+            return 0;
+        }
+        $personIds = $pages->pluck('person_id')->unique()->values()->all();
+        $fiches = app(Fiches::class);
+        $people = $fiches->personLabels($personIds);
+        $anonymised = array_flip($fiches->anonymisedIds($personIds));
+        $pairs = [];
+        foreach ($pages as $page) {
+            $key = BookletProfile::key($page->dossier_id, $page->person_id);
+            if (isset($pairs[$key]) || ($people[$page->person_id]['trashed'] ?? true) || isset($anonymised[$page->person_id])) {
+                continue;
+            }
+            $legal = CompanyPages::legal($page->dossier_id, $page->person_id);
+            if ($legal['email'] === null && CompanyPages::legalRequiredIn($legal, $page->month->setTimezone('Europe/Paris')->startOfMonth())
+                && BookletAccess::allows($user, $page->dossier_id, $page->person_id)) {
+                $pairs[$key] = true;
+            }
+        }
+
+        return count($pairs);
     }
 
     /**
