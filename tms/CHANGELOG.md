@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Émargement ouvert automatiquement** : chaque matin, l'émargement en ligne de chaque demi-journée qui a une séance s'ouvre tout seul (Administration › Automatismes, activé par défaut). Le formateur n'a plus qu'à afficher le QR code ; un oubli d'ouverture ne laisse plus une journée sans signatures. Une demi-journée déjà ouverte n'est pas touchée.
+
 ## [0.15.35] - 2026-11-30
 
 ### Modifié
