@@ -792,6 +792,8 @@ Socle `Core\CustomFields` (les modules déclarent leur fiche dans `CustomFieldEn
 ### Catalogue
 `trainings.rncp_code` (string(20), null) : code RNCP de la certification (`RNCP` + chiffres). `trainings.rs_code` (string(20), null) : code RS (Répertoire spécifique) de la certification (`RS` + chiffres).
 
+`trainings.follow_up_booklet` (boolean, défaut faux) : « Livret de suivi (centre) », ouvre un livret de suivi pour tous les inscrits de la formation.
+
 `trainings.bpf_objective` (string(20), null, CHECK) : objectif de la formation au cadre F-3 du BPF (`Catalogue\BpfObjective` : `rncp_6_8`, `rncp_5`, `rncp_4`, `rncp_3`, `rncp_2`, `rncp_cqp`, `rs`, `cqp`, `other`, `skills_assessment`, `vae`). `trainings.nsf_code` (char(3), null, CHECK) : groupe de spécialités NSF (cadre F-4, liste officielle INSEE niveau 100 dans `Catalogue\Nsf`). `trainings.competences` (jsonb, null) : grille de compétences, `[{title, competences: [{title, skills: [..]}]}]` (`Catalogue\Competences`), masquée dans le journal. `trainings.updated_at` date aussi le **programme PDF** : une modification des modules la met à jour.
 
 ## Module Documents (0.10)
