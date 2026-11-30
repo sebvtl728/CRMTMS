@@ -2,7 +2,10 @@
 
 use App\Modules\Admissions\OnlineTests\ImportOnlineTestFromPdf;
 use App\Modules\Admissions\OnlineTests\OnlineTest;
+use App\Modules\Admissions\OnlineTests\OnlineTestFromPdf;
 use App\Modules\Connectors\Ai\AiClient;
+use App\Modules\Connectors\Ai\AiSchema;
+use App\Modules\Connectors\Ai\AnthropicClient;
 use App\Modules\Connectors\Core\HostPolicy;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\UploadedFile;
@@ -89,4 +92,13 @@ it('asks to configure the ai connector first', function () {
     $this->post('/admissions/online-tests/from-pdf', ['file' => otLivret()])
         ->assertSessionHasErrors(['file' => 'Configurez l\'intelligence artificielle dans Administration → Connecteurs.']);
     expect(OnlineTest::query()->count())->toBe(0);
+});
+
+it('sends an online test schema Anthropic accepts (unions, optional fields, keywords)', function () {
+    $schema = (new ReflectionMethod(OnlineTestFromPdf::class, 'schema'))->invoke(null);
+    $sent = AnthropicClient::schema($schema);
+
+    expect(AiSchema::unionCount($sent))->toBeLessThanOrEqual(AnthropicClient::MAX_UNION_PARAMETERS)
+        ->and(AiSchema::optionalCount($sent))->toBeLessThanOrEqual(AnthropicClient::MAX_OPTIONAL_PARAMETERS)
+        ->and(AiSchema::unsupported($sent))->toBe([]);
 });
