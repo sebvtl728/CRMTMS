@@ -1,6 +1,8 @@
 <?php
 
 use App\Modules\Sessions\Attendance\Attendances;
+use App\Modules\Sessions\Attendance\Signing\AttendanceSignature;
+use App\Modules\Sessions\Attendance\Signing\SignSlot;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Planning\IndividualAgenda;
 use App\Modules\Sessions\Planning\IndividualPlanningWriter as Writer;
@@ -173,4 +175,19 @@ it('reads a period with a bounded number of queries', function () {
     }
 
     expect($count())->toBe($few)->and($few)->toBeLessThan(40);
+});
+
+it('locks a séance he signed online before any attendance is written', function () {
+    $session = plSession();
+    $seance = plSeance(plModule($session), '2026-09-03', '09:00', '12:30');
+    $lea = atEnrol($session);
+    $this->actingAs($manager = iaManager());
+    $slot = SignSlot::query()->create(['training_session_id' => $session->id, 'date' => '2026-09-03', 'half' => SignSlot::MORNING,
+        'status' => SignSlot::CLOSED, 'opened_at' => now()]);
+    AttendanceSignature::query()->create(['slot_id' => $slot->id, 'enrolment_id' => $lea->id, 'drawing_path' => null,
+        'signed_at' => now(), 'kind' => AttendanceSignature::KIND_REMOTE]);
+
+    $agenda = IndividualAgenda::of($lea, iaMonth(), $manager);
+
+    expect(iaRow($agenda['seances'], $seance->id)['individual']['locked'])->toBe('attendance');
 });
