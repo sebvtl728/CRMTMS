@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:">
-    <title>{{ $title }} {{ $number }}</title>
+    <title>{{ $title }} {{ $number ?? '' }}</title>
     <style>
         @page { size: A4; margin: 16mm 16mm 18mm; }
         * { box-sizing: border-box; }
