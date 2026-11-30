@@ -38,6 +38,7 @@ use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpLink;
 use App\Modules\Sessions\Booklets\FollowUpMail;
 use App\Modules\Sessions\Booklets\FollowUpPage;
+use App\Modules\Sessions\Booklets\PlacementAutomation;
 use App\Modules\Sessions\Dashboard\Retention;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Dossiers\DossierFromQuote;
@@ -154,6 +155,7 @@ class SessionsServiceProvider extends ServiceProvider
         FollowUpMail::registerTemplates();
         SessionsTodo::register();
         DailyAutomations::register('day_before', fn (CarbonImmutable $today): int => app(DayBeforeReminders::class)->run($today));
+        DailyAutomations::register('placement_booklet', fn (CarbonImmutable $today): int => app(PlacementAutomation::class)->run($today));
         DailyAutomations::register('signing_open', fn (CarbonImmutable $today): int => app(SigningAutoOpen::class)->run($today));
         self::registerReferenceUsage();
         self::registerTrainingUsage();
