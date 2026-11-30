@@ -19,6 +19,7 @@ use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 
 require_once __DIR__.'/../Support/lot2a.php';
 require_once __DIR__.'/../Support/planning.php';
@@ -46,7 +47,7 @@ beforeEach(function () {
     $this->person = Person::query()->create(['first_name' => 'Léa', 'last_name' => 'Durand']);
     $session = plSession('2026-09-01', '2026-09-30');
     plSeance(plModule($session), '2026-09-10', '09:00', '12:00');
-    l2Enrol($this->dossier, $session, $this->person);
+    $this->enrolment = l2Enrol($this->dossier, $session, $this->person);
 
     $this->path = TenantStorage::path('booklet_signatures', 'lea.png');
     Storage::disk(TenantStorage::DISK)->put($this->path, 'png-bytes');
@@ -78,14 +79,43 @@ it('escapes what is typed and refuses a booklet without centre part or out of sc
     $this->actingAs(admin(true))->get("/livrets/{$this->dossier->id}/{$this->person->id}/centre.pdf")->assertOk();
     expect(implode('', $this->html))->not->toContain('<script>alert')->toContain('&lt;script&gt;');
 
-    // A booklet without centre part (switch off, nothing entered): 409.
+    // A booklet without centre part (switch off, no centre page saved): 409.
     Training::query()->update(['follow_up_booklet' => false]);
     Paperwork::registerAlternanceDossiers(fn () => Dossier::query()->whereKey($this->dossier->id)->select('id')->toBase());
+    $this->get("/livrets/{$this->dossier->id}/{$this->person->id}/centre.pdf")->assertOk();
+    $this->page->delete();
     $this->get("/livrets/{$this->dossier->id}/{$this->person->id}/centre.pdf")->assertStatus(409);
 
     $this->get("/livrets/{$this->dossier->id}/".Str::uuid7().'/centre.pdf')->assertNotFound();
     $this->actingAs(l2User([Permissions::SESSIONS_VIEW => AccessScope::All]))->get("/livrets/{$this->dossier->id}/{$this->person->id}/centre.pdf")->assertForbidden();
 });
+
+dataset('profile lost', [
+    'training unticked' => [fn () => Training::query()->update(['follow_up_booklet' => false])],
+    'enrolment cancelled' => [fn () => test()->enrolment->newQuery()->whereKey(test()->enrolment->id)->toBase()->update(['status' => 'cancelled'])],
+]);
+
+it('keeps a visaed centre page reachable, read only, once the profile is lost', function (Closure $lose) {
+    $ids = "{$this->dossier->id}/{$this->person->id}";
+    $this->actingAs(admin(true));
+    $lose();
+
+    $this->get('/livrets')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('rows', 1)->where('rows.0.dossier_id', $this->dossier->id)->where('rows.0.person_id', $this->person->id));
+    $this->get("/livrets/{$ids}")->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('tabs', ['centre', 'grille'])->where('tab', 'centre')
+        ->where('centre', ['shown' => true, 'editable' => false])
+        ->has('months', 1)->where('months.0.month', '2026-09')
+        ->where('months.0.page.observations.w1', 'Très bon mois')
+        ->whereNot('months.0.page.visa', null));
+    $this->get("/livrets/{$ids}/centre.pdf")->assertOk();
+    expect(implode('', $this->html))->toContain('Très bon mois');
+
+    $this->delete("/livrets/{$ids}/mois/2026-09/visa")->assertStatus(409);
+    $this->post("/livrets/{$ids}/mois/2026-09/visa")->assertStatus(409);
+    $this->put("/livrets/{$ids}/mois/2026-09/observations", ['observations' => ['w1' => 'Autre']])->assertStatus(409);
+    expect($this->page->fresh()->visa_at)->not->toBeNull()->and($this->page->fresh()->observations['w1'])->toBe('Très bon mois');
+})->with('profile lost');
 
 it('wipes texts, names, addresses and drawings of the person pages and keeps months, visa and marks', function () {
     FollowUpEvaluation::query()->create(['dossier_id' => $this->dossier->id, 'person_id' => $this->person->id, 'skill_key' => str_repeat('a', 64), 'side' => 'centre', 'level' => 'A']);

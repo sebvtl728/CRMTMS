@@ -26,8 +26,10 @@ use Illuminate\Support\Str;
  * trainer linked to the user has a séance not cancelled), « Tout ». Only live enrolments
  * (enrolled, confirmed, left) of a dossier out of the trash, whose profile
  * has a part: the training of the session has the booklet switch (centre) or
- * the dossier an alternance contract (company). The placement part comes
- * with its pages (step 2).
+ * the dossier an alternance contract (company); and, whatever the profile
+ * became (switch off, enrolment cancelled), any enrolment of a parcours with
+ * a saved page or mark, read only. The placement part comes with its pages
+ * (step 2).
  */
 final class BookletAccess
 {
@@ -41,12 +43,21 @@ final class BookletAccess
     public static function parcours(User $user): Builder
     {
         $query = Enrolment::query()
-            ->whereIn('enrolments.status', Attendances::ATTENDING)
             ->whereIn('enrolments.dossier_id', Dossier::query()->select('id'))
             ->where(fn (Builder $q) => $q
-                ->whereIn('enrolments.training_session_id', TrainingSession::withTrashed()
-                    ->whereIn('training_id', app(Trainings::class)->withFollowUpBooklet())->select('id'))
-                ->orWhereIn('enrolments.dossier_id', Paperwork::alternanceDossierIds()));
+                ->where(fn (Builder $live) => $live
+                    ->whereIn('enrolments.status', Attendances::ATTENDING)
+                    ->where(fn (Builder $part) => $part
+                        ->whereIn('enrolments.training_session_id', TrainingSession::withTrashed()
+                            ->whereIn('training_id', app(Trainings::class)->withFollowUpBooklet())->select('id'))
+                        ->orWhereIn('enrolments.dossier_id', Paperwork::alternanceDossierIds())))
+                // A page or a mark saved stays reachable whatever the profile became (§ 11 bis 2 and 3).
+                ->orWhereExists(FollowUpPage::query()->select('id')
+                    ->whereColumn('follow_up_pages.dossier_id', 'enrolments.dossier_id')
+                    ->whereColumn('follow_up_pages.person_id', 'enrolments.person_id'))
+                ->orWhereExists(FollowUpEvaluation::query()->select('id')
+                    ->whereColumn('follow_up_evaluations.dossier_id', 'enrolments.dossier_id')
+                    ->whereColumn('follow_up_evaluations.person_id', 'enrolments.person_id')));
 
         $query = match (Scopes::of($user, Permissions::BOOKLETS_MANAGE)) {
             null => $query->whereRaw('false'),

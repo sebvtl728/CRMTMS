@@ -22,6 +22,7 @@ interface Props {
     trainee: string;
     training: string | null;
     parts: { centre: boolean; company: boolean; placement: boolean };
+    centre: { shown: boolean; editable: boolean };
     tabs: Tab[];
     tab: Tab;
     months: CentreMonth[];
@@ -38,10 +39,10 @@ function hours(minutes: number): string {
     return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`;
 }
 
-function MonthCard({ ids, m }: { ids: [string, string]; m: CentreMonth }) {
+function MonthCard({ ids, m, editable }: { ids: [string, string]; m: CentreMonth; editable: boolean }) {
     const [values, setValues] = useState<Weeks>(m.page.observations);
     const [saving, setSaving] = useState(false);
-    const frozen = m.page.visa !== null;
+    const frozen = m.page.visa !== null || !editable;
     const visa = () =>
         m.page.visa
             ? router.delete(route('sessions.booklets.unvisa', [...ids, m.month]), { preserveScroll: true })
@@ -59,9 +60,11 @@ function MonthCard({ ids, m }: { ids: [string, string]; m: CentreMonth }) {
                             Visé par {m.page.visa.by ?? 'un utilisateur'} le {m.page.visa.at}
                         </span>
                     )}
-                    <Button size="sm" variant={m.page.visa ? 'outline' : 'default'} onClick={visa}>
-                        {m.page.visa ? 'Retirer le visa' : 'Viser'}
-                    </Button>
+                    {editable && (
+                        <Button size="sm" variant={m.page.visa ? 'outline' : 'default'} onClick={visa}>
+                            {m.page.visa ? 'Retirer le visa' : 'Viser'}
+                        </Button>
+                    )}
                 </div>
             </div>
             {WEEKS.map((w) => (
@@ -100,7 +103,7 @@ function MonthCard({ ids, m }: { ids: [string, string]; m: CentreMonth }) {
     );
 }
 
-function GridTable({ ids, grid, parts }: { ids: [string, string]; grid: Grid; parts: Props['parts'] }) {
+function GridTable({ ids, grid, parts, centre }: { ids: [string, string]; grid: Grid; parts: Props['parts']; centre: Props['centre'] }) {
     const set = (key: string, level: string | null) =>
         router.put(route('sessions.booklets.grid', ids), { key, level: level ?? '' }, { preserveScroll: true, only: ['grid'] });
 
@@ -111,7 +114,7 @@ function GridTable({ ids, grid, parts }: { ids: [string, string]; grid: Grid; pa
             </p>
         );
     }
-    const cols = 1 + (parts.centre ? 1 : 0) + (parts.company ? 1 : 0);
+    const cols = 1 + (centre.shown ? 1 : 0) + (parts.company ? 1 : 0);
 
     return (
         <div className="flex flex-col gap-4">
@@ -126,7 +129,7 @@ function GridTable({ ids, grid, parts }: { ids: [string, string]; grid: Grid; pa
                     <thead className="bg-muted/50 text-left">
                         <tr>
                             <th className="px-3 py-2 font-medium">Savoir-faire</th>
-                            {parts.centre && <th className="px-3 py-2 font-medium">Centre</th>}
+                            {centre.shown && <th className="px-3 py-2 font-medium">Centre</th>}
                             {parts.company && <th className="px-3 py-2 font-medium">Entreprise</th>}
                         </tr>
                     </thead>
@@ -146,7 +149,10 @@ function GridTable({ ids, grid, parts }: { ids: [string, string]; grid: Grid; pa
                                 ...cp.skills.map((skill) => (
                                     <tr key={skill.key} className="border-t">
                                         <td className="px-3 py-2 pl-6">{skill.title}</td>
-                                        {parts.centre && (
+                                        {centre.shown && !centre.editable && (
+                                            <td className="px-3 py-2">{skill.centre ?? <span className="text-muted-foreground">-</span>}</td>
+                                        )}
+                                        {centre.editable && (
                                             <td className="px-3 py-2">
                                                 <div className="flex gap-1" role="group" aria-label={`Centre : ${skill.title}`}>
                                                     {LEVELS.map((level) => (
@@ -178,7 +184,7 @@ function GridTable({ ids, grid, parts }: { ids: [string, string]; grid: Grid; pa
     );
 }
 
-export default function BookletShow({ dossier_id, person_id, trainee, training, parts, tabs, tab, months, grid, apprenticeship_url }: Props) {
+export default function BookletShow({ dossier_id, person_id, trainee, training, parts, centre, tabs, tab, months, grid, apprenticeship_url }: Props) {
     const ids: [string, string] = [dossier_id, person_id];
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Livrets', href: '/livrets' },
@@ -192,7 +198,7 @@ export default function BookletShow({ dossier_id, person_id, trainee, training, 
                 <div className="flex flex-wrap items-start justify-between gap-2">
                     <Heading title={`Livret de ${trainee}`} description={training ?? undefined} />
                     <div className="flex flex-wrap gap-2">
-                        {parts.centre && (
+                        {centre.shown && (
                             <Button variant="outline" asChild>
                                 <a href={route('sessions.booklets.pdf', ids)} target="_blank" rel="noreferrer">
                                     PDF
@@ -224,17 +230,22 @@ export default function BookletShow({ dossier_id, person_id, trainee, training, 
                     ))}
                 </nav>
 
+                {tab === 'centre' && !centre.editable && (
+                    <p className="text-muted-foreground text-sm">
+                        Ce livret n'a plus de partie centre : les pages déjà saisies restent consultables, en lecture seule.
+                    </p>
+                )}
                 {tab === 'centre' &&
                     (months.length === 0 ? (
                         <p className="text-muted-foreground text-sm">Aucune séance au centre pour le moment.</p>
                     ) : (
                         <div className="flex flex-col gap-4">
                             {months.map((m) => (
-                                <MonthCard key={`${m.month}-${m.page.visa?.at ?? ''}`} ids={ids} m={m} />
+                                <MonthCard key={`${m.month}-${m.page.visa?.at ?? ''}`} ids={ids} m={m} editable={centre.editable} />
                             ))}
                         </div>
                     ))}
-                {tab === 'grille' && grid && <GridTable ids={ids} grid={grid} parts={parts} />}
+                {tab === 'grille' && grid && <GridTable ids={ids} grid={grid} parts={parts} centre={centre} />}
             </div>
         </AppLayout>
     );
