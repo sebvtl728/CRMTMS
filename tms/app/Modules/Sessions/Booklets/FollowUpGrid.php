@@ -112,7 +112,7 @@ final class FollowUpGrid
 
     /**
      * The training of the person's most recent live enrolment in the dossier
-     * (by the start of its session).
+     * (by the start of its session), else of his most recent enrolment.
      */
     private function trainingId(string $dossierId, string $personId): ?string
     {
@@ -120,12 +120,18 @@ final class FollowUpGrid
             return null;
         }
 
-        $id = TrainingSession::withTrashed()
-            ->whereIn('id', Enrolment::query()->where('dossier_id', $dossierId)->where('person_id', $personId)
-                ->whereIn('status', Attendances::ATTENDING)->select('training_session_id'))
-            ->orderByDesc('starts_on')->orderByDesc('id')->value('training_id');
+        // Live enrolments first; without any, the most recent one of any status: saved marks stay visible (§ 11 bis 3).
+        foreach ([Attendances::ATTENDING, null] as $statuses) {
+            $id = TrainingSession::withTrashed()
+                ->whereIn('id', Enrolment::query()->where('dossier_id', $dossierId)->where('person_id', $personId)
+                    ->when($statuses !== null, fn ($q) => $q->whereIn('status', $statuses))->select('training_session_id'))
+                ->orderByDesc('starts_on')->orderByDesc('id')->value('training_id');
+            if (is_string($id)) {
+                return $id;
+            }
+        }
 
-        return is_string($id) ? $id : null;
+        return null;
     }
 
     /**

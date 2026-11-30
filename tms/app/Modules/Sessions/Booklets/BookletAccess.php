@@ -11,9 +11,10 @@ use App\Modules\Sessions\Attendance\Attendances;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
+use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Public\Paperwork;
 use App\Modules\Sessions\Sessions\TrainingSession;
-use App\Modules\Sessions\SessionsVisibility;
+use App\Modules\Sessions\Trainers\Trainers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
@@ -22,7 +23,7 @@ use Illuminate\Support\Str;
  * dossier (spec 2026-11-30, § 11 bis 1), reached by sessions.booklets.manage
  * on its scope — « Ses fiches » (responsible or creator of the dossier),
  * « Ses DAS » (DAS of the session), « Ses séances » (a session where the
- * trainer linked to the user has a séance), « Tout ». Only live enrolments
+ * trainer linked to the user has a séance not cancelled), « Tout ». Only live enrolments
  * (enrolled, confirmed, left) of a dossier out of the trash, whose profile
  * has a part: the training of the session has the booklet switch (centre) or
  * the dossier an alternance contract (company). The placement part comes
@@ -31,7 +32,9 @@ use Illuminate\Support\Str;
 final class BookletAccess
 {
     /**
-     * One row (dossier_id, person_id) per parcours the user reaches.
+     * One row (dossier_id, person_id) per parcours the user reaches. A
+     * grouped query: read it with get() or paginate(), never count() (the
+     * aggregate ignores the grouping and counts the first group).
      *
      * @return Builder<Enrolment>
      */
@@ -52,7 +55,11 @@ final class BookletAccess
                 ->where('responsible_user_id', $user->getKey())->orWhere('created_by', $user->getKey()))),
             AccessScope::Das => $query->whereIn('enrolments.training_session_id', TrainingSession::withTrashed()
                 ->whereIn('das_id', UserDas::ids($user))->select('id')),
-            AccessScope::Trainer => $query->whereIn('enrolments.training_session_id', SessionsVisibility::sessionsOfTrainer(TrainingSession::withTrashed(), $user)->select('id')),
+            AccessScope::Trainer => ($trainer = Trainers::forUser($user)) === null
+                ? $query->whereRaw('false')
+                // As the apprenticeship booklet (Admission::trainerDossierIds): a cancelled séance does not count.
+                : $query->whereIn('enrolments.training_session_id', Seance::query()
+                    ->where('trainer_id', $trainer->id)->where('status', '<>', Seance::CANCELLED)->select('training_session_id')),
         };
 
         return $query->select('enrolments.dossier_id', 'enrolments.person_id')->groupBy('enrolments.dossier_id', 'enrolments.person_id');

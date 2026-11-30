@@ -5,6 +5,7 @@ use App\Modules\Crm\People\Person;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpGrid;
 use App\Modules\Sessions\Dossiers\Dossier;
+use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Enrolments\Enrolments;
 use Illuminate\Validation\ValidationException;
 
@@ -88,9 +89,17 @@ it('refuses an unknown skill, side or level (422)', function (string $field, Clo
     'level' => ['level', fn ($g, $d, $p) => $g->set($d->id, $p->id, FollowUpGrid::skillKey('Accueil', 'Recevoir le client', 'Saluer'), 'centre', 'B', null)],
 ]);
 
-it('has an empty grid without a live enrolment', function () {
-    [$dossier] = fgTrainee();
-    $stranger = Person::query()->create(['first_name' => 'Paul', 'last_name' => 'Petit']);
+it('keeps the saved marks visible once no enrolment is live, and has no grid without any enrolment', function () {
+    [$dossier, $person] = fgTrainee();
+    $grid = app(FollowUpGrid::class);
+    $key = FollowUpGrid::skillKey('Accueil', 'Recevoir le client', 'Saluer');
+    $grid->set($dossier->id, $person->id, $key, 'centre', 'A', null);
+    Enrolment::query()->where('dossier_id', $dossier->id)->update(['status' => 'cancelled']);
 
-    expect(app(FollowUpGrid::class)->tree($dossier->id, $stranger->id, ['centre']))->toBe(['types' => [], 'orphans' => 0]);
+    $tree = $grid->tree($dossier->id, $person->id, ['centre']);
+    expect($tree['types'][0]['competences'][0]['skills'][0])->toBe(['key' => $key, 'title' => 'Saluer', 'centre' => 'A'])
+        ->and($tree['orphans'])->toBe(0);
+
+    $stranger = Person::query()->create(['first_name' => 'Paul', 'last_name' => 'Petit']);
+    expect($grid->tree($dossier->id, $stranger->id, ['centre']))->toBe(['types' => [], 'orphans' => 0]);
 });

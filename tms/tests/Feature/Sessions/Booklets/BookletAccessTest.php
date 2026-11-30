@@ -12,6 +12,7 @@ use App\Modules\Sessions\Booklets\BookletAccess;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
+use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Public\Paperwork;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Illuminate\Support\Facades\DB;
@@ -116,6 +117,18 @@ it('reaches « Ses séances » by a séance of the user\'s trainer in a session 
         ->and(BookletAccess::allows(userWithPermissions([Permissions::SESSIONS_VIEW]), $dossier->id, $person->id))->toBeFalse();
 });
 
+it('ignores a cancelled séance of the trainer, as the apprenticeship booklet does', function () {
+    [$dossier, $person, $session] = baTrainee();
+    $user = l2User([Permissions::BOOKLETS_MANAGE => AccessScope::Trainer]);
+    $trainer = plTrainer('Cauret');
+    $trainer->update(['user_id' => $user->id]);
+    $seance = plSeance(plModule($session), '2026-09-10', '09:00', '12:00', ['trainer_id' => $trainer->id]);
+    Seance::query()->whereKey($seance->id)->update(['status' => Seance::CANCELLED]);
+
+    expect(BookletAccess::allows($user, $dossier->id, $person->id))->toBeFalse()
+        ->and(BookletAccess::parcours($user)->get())->toHaveCount(0);
+});
+
 it('copies admissions.booklet.manage and its scope into the new right, and the sync grants nothing more', function () {
     $tenant = tenant();
     $migration = require database_path('migrations/2027_02_04_000003_grant_follow_up_booklets_right.php');
@@ -134,6 +147,15 @@ it('copies admissions.booklet.manage and its scope into the new right, and the s
 
     $migration->up();
     PermissionSync::run();
+    $snapshot = fn () => [
+        DB::table('role_has_permissions')->orderBy('role_id')->orderBy('permission_id')->get()->toArray(),
+        DB::table(Scopes::TABLE)->orderBy('role_id')->orderBy('permission')->get(['role_id', 'permission', 'scope'])->toArray(),
+        DB::table(PermissionSync::TABLE)->count(),
+    ];
+    $once = $snapshot();
+    // Twice: nothing changes.
+    $migration->up();
+    expect($snapshot())->toEqual($once);
     app(PermissionRegistrar::class)->forgetCachedPermissions();
     Scopes::forget();
 
