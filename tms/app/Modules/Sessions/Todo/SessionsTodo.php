@@ -6,9 +6,16 @@ use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Todo\TodoSources;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Attendance\Signing\AttendanceSignature;
 use App\Modules\Sessions\Attendance\Signing\SignSlot;
+use App\Modules\Sessions\Booklets\BookletAccess;
+use App\Modules\Sessions\Booklets\BookletProfile;
+use App\Modules\Sessions\Booklets\CentrePages;
+use App\Modules\Sessions\Booklets\PlacementPages;
+use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
+use App\Modules\Sessions\Planning\PlacementPeriod;
 use App\Modules\Sessions\Sessions\SessionStatus;
 use App\Modules\Sessions\Sessions\StartingSoon;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -19,6 +26,9 @@ use Illuminate\Database\Eloquent\Builder;
 /** What the Sessions module declares to « À traiter » (2026-11-22). */
 final class SessionsTodo
 {
+    /** A placement ending within these days (or ended) is to deal with. */
+    public const PLACEMENT_HORIZON_DAYS = 7;
+
     public static function register(): void
     {
         $manager = fn (User $u): bool => Scopes::of($u, Permissions::ATTENDANCE_MANAGE) !== AccessScope::Trainer;
@@ -45,6 +55,58 @@ final class SessionsTodo
                 ->where('date', '<', TrainingSession::today()->toDateString())
                 ->whereIn('training_session_id', self::managed($u))->count(),
             fn (User $u): string => '/sessions', $manager);
+
+        TodoSources::register('sessions.placement_no_tutor', 'Sessions', 'Livrets de stage sans tuteur ou sans e-mail du tuteur', Permissions::BOOKLETS_MANAGE,
+            fn (User $u): int => count(array_filter(self::placements($u), fn (array $rows) => array_filter($rows, fn (array $r) => ! self::signed($r, PlacementPages::TUTOR)
+                && ($r['tutor'] === null || ! $r['tutor']['email'])) !== [])),
+            fn (User $u): string => '/livrets?partie=placement');
+
+        TodoSources::register('sessions.placement_no_trainee_email', 'Sessions', 'Livrets de stage sans e-mail du stagiaire', Permissions::BOOKLETS_MANAGE,
+            function (User $u): int {
+                $placements = self::placements($u);
+                $emails = app(Fiches::class)->personEmails(array_values(array_unique(array_map(fn (string $key) => explode('|', $key)[1], array_keys($placements)))));
+
+                return count(array_filter($placements, function (array $rows, string $key) use ($emails): bool {
+                    $email = trim((string) ($emails[explode('|', $key)[1]] ?? ''));
+
+                    return ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false)
+                        && array_filter($rows, fn (array $r) => ! self::signed($r, PlacementPages::TRAINEE)) !== [];
+                }, ARRAY_FILTER_USE_BOTH));
+            },
+            fn (User $u): string => '/livrets?partie=placement');
+    }
+
+    /**
+     * The placements to deal with of the parcours the user follows (the
+     * Formation › Livrets list on its « Stage » part): with the placement
+     * profile (never an apprentice), ending within PLACEMENT_HORIZON_DAYS
+     * or ended, not signed by both.
+     *
+     * @return array<string, non-empty-list<array<string, mixed>>> by 'dossier|person'
+     */
+    private static function placements(User $user): array
+    {
+        $parcours = BookletAccess::parcours($user)
+            ->whereIn('enrolments.training_session_id', PlacementPeriod::query()->select('training_session_id'))->get();
+        $pairs = $parcours->map(fn (Enrolment $e) => ['dossier_id' => $e->dossier_id, 'person_id' => $e->person_id])->values()->all();
+        $profiles = BookletProfile::forMany($pairs);
+        $pairs = array_values(array_filter($pairs, fn (array $p) => $profiles[BookletProfile::key($p['dossier_id'], $p['person_id'])]['placement'] ?? false));
+        $horizon = CentrePages::today()->addDays(self::PLACEMENT_HORIZON_DAYS)->toDateString();
+        $out = [];
+        foreach (PlacementPages::ofMany($pairs) as $key => $rows) {
+            $rows = array_values(array_filter($rows, fn (array $r) => $r['state'] !== 'signed' && $r['to'] <= $horizon));
+            if ($rows !== []) {
+                $out[$key] = $rows;
+            }
+        }
+
+        return $out;
+    }
+
+    /** @param  array<string, mixed>  $row */
+    private static function signed(array $row, string $signer): bool
+    {
+        return $row['page'] !== null && PlacementPages::signedBy($row['page'], $signer);
     }
 
     /**

@@ -7,13 +7,28 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Ajouté
 
-- **Livret de suivi (partie centre)** : nouvelle case **Livret de suivi (centre)** sur la fiche formation et nouveau menu **Livrets** (droit « Suivre les livrets », à périmètre « Ses fiches », « Ses DAS », « Ses séances » ou « Tout »). Pour chaque stagiaire, une page par mois de séances : observations du formateur par semaine, visa, grille de compétences (A, ECA, NA), et un bouton **PDF** qui imprime la partie centre. L'anonymisation d'une personne efface ses travaux, observations, noms de signature et dessins, et son export RGPD contient une section « livrets ». Le **livret d'apprentissage** d'un alternant lit désormais sa partie centre dans ce livret : les pages, signatures et visas déjà saisis y sont repris sans perte. Guide : `sessions.md` § 13.
-- **Livret dans la page Suivi d'un stagiaire** : l'onglet **Livret** de sa page **Suivi** est le livret lui-même (même écran que Formation › Livrets), avec des sous-onglets selon son profil : **Centre**, **Entreprise** pour un alternant (mois entreprise du livret d'apprentissage : envoi des liens à l'apprenti et au tuteur, signé sur papier, visa) et **Grille de compétences**. Chaque enregistrement ramène au même sous-onglet ; **Télécharger le PDF** et, pour un alternant, **PDF du livret d'apprentissage**. Guide : `sessions.md` § 3 et § 13.
-- **Livret de suivi : saisie avec l'apprenant** : sur chaque mois de l'onglet Centre, **Saisir avec l'apprenant** permet au formateur de taper avec lui son travail semaine par semaine (**Enregistrer**) puis de le faire signer à l'écran (**Signer**) ; la page indique « Signé sur place », « Signé en ligne » ou « Signé sur papier ». Le lien du livret d'apprentissage reste : la première signature compte, le lien montre alors la page centre en lecture seule et l'apprenti n'y signe plus que sa page entreprise (le lien se ferme s'il n'a plus rien à signer). Guide : `sessions.md` § 13.
-- **Tableaux de bord › Semaine** : « Voir le détail » sur **Appels faits** et **Rendez-vous fixés** ouvre la liste des actions qui composent le chiffre (même périmètre et mêmes filtres que la carte) ; pour un rendez-vous fixé, la date de création et la date prévue.
+- **Livret de stage** : chaque stagiaire (hors alternant) d'une session avec des périodes de stage a une page par stage, à ses propres dates. Le tuteur se choisit (ou se crée) dans le stage du stagiaire. Le stagiaire décrit ses activités et signe par un lien reçu par e-mail ; le lien du tuteur part alors tout seul (appréciation, grille côté stage, signature). Sous-onglet **Stage** du livret (envois, « signé sur papier », colonnes de stage dans la grille), PDF du livret de stage, et compteur dans Formation › Livrets.
+- **Automatisme « Livret de stage »** (désactivé par défaut, Administration › Automatismes) : lien au stagiaire le dernier jour de son stage à 13 h 30, rappels à 7 et 14 jours ; « À traiter » signale les stages sans tuteur ou sans e-mail.
+
+## [0.15.39] - 2026-11-30
+
 ### Corrigé
 
 - **Correction d'un test en ligne** : les notes données à la main comptent tout de suite. La carte du candidat, « Score ou niveau » et le PDF affichent la note acquise jusqu'ici (« 17 / 30 (1 à noter) ») au lieu de la seule note automatique, qui restait à 0 pour un test sans corrigé automatique. Une question rédigée laissée sans réponse vaut 0 sans attendre la correction : « Corriger (N à noter) » ne compte plus que les réponses à lire.
+
+## [0.15.38] - 2026-11-30
+
+### Ajouté
+
+- **Tableaux de bord › Semaine** : « Voir le détail » sur **Appels faits** et **Rendez-vous fixés** ouvre la liste des actions qui composent le chiffre (même périmètre et mêmes filtres que la carte) ; pour un rendez-vous fixé, la date de création et la date prévue.
+
+## [0.15.37] - 2026-11-30
+
+### Ajouté
+
+- **Livret de suivi (partie centre)** : nouvelle case **Livret de suivi (centre)** sur la fiche formation et nouveau menu **Livrets** (droit « Suivre les livrets », à périmètre « Ses fiches », « Ses DAS », « Ses séances » ou « Tout »). Pour chaque stagiaire, une page par mois de séances : observations du formateur par semaine, visa, grille de compétences (A, ECA, NA), et un bouton **PDF** qui imprime la partie centre. L'anonymisation d'une personne efface ses travaux, observations, noms de signature et dessins, et son export RGPD contient une section « livrets ». Le **livret d'apprentissage** d'un alternant lit désormais sa partie centre dans ce livret : les pages, signatures et visas déjà saisis y sont repris sans perte. Guide : `sessions.md` § 13.
+- **Livret dans la page Suivi d'un stagiaire** : l'onglet **Livret** de sa page **Suivi** est le livret lui-même (même écran que Formation › Livrets), avec des sous-onglets selon son profil : **Centre**, **Entreprise** pour un alternant (mois entreprise du livret d'apprentissage : envoi des liens à l'apprenti et au tuteur, signé sur papier, visa) et **Grille de compétences**. Chaque enregistrement ramène au même sous-onglet ; **Télécharger le PDF** et, pour un alternant, **PDF du livret d'apprentissage**. Guide : `sessions.md` § 3 et § 13.
+- **Livret de suivi : saisie avec l'apprenant** : sur chaque mois de l'onglet Centre, **Saisir avec l'apprenant** permet au formateur de taper avec lui son travail semaine par semaine (**Enregistrer**) puis de le faire signer à l'écran (**Signer**) ; la page indique « Signé sur place », « Signé en ligne » ou « Signé sur papier ». Le lien du livret d'apprentissage reste : la première signature compte, le lien montre alors la page centre en lecture seule et l'apprenti n'y signe plus que sa page entreprise (le lien se ferme s'il n'a plus rien à signer). Guide : `sessions.md` § 13.
 
 ## [0.15.36] - 2026-11-30
 

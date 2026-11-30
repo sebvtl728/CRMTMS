@@ -2,7 +2,10 @@
 
 namespace App\Modules\Sessions\Planning;
 
+use App\Exceptions\UserFacingHttpException;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Booklets\FollowUpEvaluation;
+use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Enrolments\EnrolmentStatus;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -14,11 +17,17 @@ use Illuminate\Validation\ValidationException;
  * The placement periods (stages en entreprise) of a session: common dates
  * within the session's, a label; per trainee (enrolment of the session) a
  * host entreprise of the CRM (Crm\Public\Fiches, out of the trash when
- * chosen; a host put in the trash later stays shown « (supprimée) ») and
- * own dates that replace the common ones for him (spec § 4 bis 13).
+ * chosen; a host put in the trash later stays shown « (supprimée) »), a
+ * tutor (a person of the CRM, same rule) and own dates that replace the
+ * common ones for him (spec § 4 bis 13). A period whose placement booklet is
+ * begun no longer goes (spec livrets § 11 bis 3).
  */
 final class PlacementPeriods
 {
+    public const BOOKLET_BEGUN = 'Ce stage a un livret commencé : il ne se supprime plus.';
+
+    public const UNKNOWN_PERSON = 'Personne introuvable.';
+
     /**
      * @param  array<string, mixed>  $data  starts_on, ends_on, label
      *
@@ -65,30 +74,45 @@ final class PlacementPeriods
     {
         self::assertOpen($period);
         DB::transaction(function () use ($period): void {
+            PlacementPeriod::query()->whereKey($period->id)->lockForUpdate()->first();
+            $pages = FollowUpPage::query()->where('part', FollowUpPage::PLACEMENT)->where('placement_period_id', $period->id)->lockForUpdate()->get();
+            if ($pages->contains(fn (FollowUpPage $p) => $p->hasContent())
+                || FollowUpEvaluation::query()->where('side', FollowUpPage::PLACEMENT)->where('placement_period_id', $period->id)->exists()) {
+                throw new UserFacingHttpException(409, self::BOOKLET_BEGUN);
+            }
+            // Empty pages (opened, never typed) go with the period, their links too (cascade).
+            $pages->each(fn (FollowUpPage $p) => $p->delete());
             $period->hosts()->get()->each(fn (PlacementPeriodHost $h) => $h->delete());
             $period->delete();
         });
     }
 
     /**
-     * The placement of one trainee: host entreprise (optional) and own
-     * dates (both or none, any day: they replace the common ones).
+     * The placement of one trainee: host entreprise and tutor (optional; the
+     * tutor is kept as is when the key is not sent) and own dates (both or
+     * none, any day: they replace the common ones).
      *
-     * @param  array<string, mixed>  $data  organisation_id, starts_on, ends_on
+     * @param  array<string, mixed>  $data  organisation_id, tutor_person_id, starts_on, ends_on
      *
      * @throws ValidationException
      */
     public static function setHost(PlacementPeriod $period, Enrolment $enrolment, array $data): PlacementPeriodHost
     {
         self::assertOpen($period);
-        $data = self::trimmed($data, ['organisation_id', 'starts_on', 'ends_on']);
+        $tutorSent = array_key_exists('tutor_person_id', $data);
+        $data = self::trimmed($data, ['organisation_id', 'tutor_person_id', 'starts_on', 'ends_on']);
         $current = PlacementPeriodHost::query()->where('placement_period_id', $period->id)->where('enrolment_id', $enrolment->id)->first();
+        if (! $tutorSent) {
+            $data['tutor_person_id'] = $current?->tutor_person_id;
+        }
         $validator = Validator::make($data, [
             'organisation_id' => ['bail', 'nullable', 'uuid'],
+            'tutor_person_id' => ['bail', 'nullable', 'uuid'],
             'starts_on' => ['bail', 'nullable', 'required_with:ends_on', 'date_format:Y-m-d'],
             'ends_on' => ['bail', 'nullable', 'required_with:starts_on', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
         ], [
             'organisation_id.*' => 'Entreprise introuvable.',
+            'tutor_person_id.*' => self::UNKNOWN_PERSON,
             'starts_on.required_with' => 'Indiquez la date de début du stage du stagiaire.',
             'starts_on.*' => 'Date de début invalide.',
             'ends_on.required_with' => 'Indiquez la date de fin du stage du stagiaire.',
@@ -102,12 +126,20 @@ final class PlacementPeriods
                 && app(Fiches::class)->organisation($id) === null) {
                 $v->errors()->add('organisation_id', 'Entreprise introuvable.');
             }
+            $tutor = $data['tutor_person_id'];
+            if (! $v->errors()->has('tutor_person_id') && is_string($tutor) && $tutor !== $current?->tutor_person_id
+                && app(Fiches::class)->person($tutor) === null) {
+                $v->errors()->add('tutor_person_id', self::UNKNOWN_PERSON);
+            }
         });
         $validator->validate();
 
         return DB::transaction(function () use ($period, $enrolment, $data, $current): PlacementPeriodHost {
             $host = $current ?? new PlacementPeriodHost(['placement_period_id' => $period->id, 'enrolment_id' => $enrolment->id]);
-            $host->fill(['organisation_id' => $data['organisation_id'], 'starts_on' => $data['starts_on'], 'ends_on' => $data['ends_on']])->save();
+            $host->fill([
+                'organisation_id' => $data['organisation_id'], 'tutor_person_id' => $data['tutor_person_id'],
+                'starts_on' => $data['starts_on'], 'ends_on' => $data['ends_on'],
+            ])->save();
 
             return $host;
         });
@@ -139,7 +171,7 @@ final class PlacementPeriods
     /**
      * The placements of the « Planning » tab: each period with its trainees
      * (enrolments of the session but cancelled and waitlisted ones), their
-     * host and dates.
+     * host, tutor (whether his fiche has an e-mail) and dates.
      *
      * @return list<array<string, mixed>>
      */
@@ -153,7 +185,9 @@ final class PlacementPeriods
             ->whereNotIn('status', EnrolmentStatus::values([EnrolmentStatus::Cancelled, EnrolmentStatus::Waitlisted]))
             ->get(['id', 'person_id', 'status']);
         $fiches = app(Fiches::class);
-        $people = $fiches->personLabels($enrolments->pluck('person_id')->map(fn ($id) => (string) $id)->all());
+        $tutorIds = $periods->flatMap(fn (PlacementPeriod $p) => $p->hosts)->pluck('tutor_person_id')->filter()->map(fn ($id) => (string) $id)->all();
+        $people = $fiches->personLabels([...$enrolments->pluck('person_id')->map(fn ($id) => (string) $id)->all(), ...$tutorIds]);
+        $emails = $fiches->personEmails($tutorIds);
         $hosts = $fiches->organisationLabels($periods->flatMap(fn (PlacementPeriod $p) => $p->hosts)->pluck('organisation_id')->filter()->map(fn ($id) => (string) $id)->all());
 
         return $periods->map(fn (PlacementPeriod $p) => [
@@ -161,7 +195,7 @@ final class PlacementPeriods
             'label' => $p->label,
             'starts_on' => $p->starts_on->toDateString(),
             'ends_on' => $p->ends_on->toDateString(),
-            'trainees' => $enrolments->map(function (Enrolment $e) use ($p, $people, $hosts): array {
+            'trainees' => $enrolments->map(function (Enrolment $e) use ($p, $people, $hosts, $emails): array {
                 $host = $p->hosts->firstWhere('enrolment_id', $e->id);
                 $organisation = $host?->organisation_id === null ? null : ($hosts[$host->organisation_id] ?? null);
                 $dates = self::datesFor($p, $e->id);
@@ -174,12 +208,33 @@ final class PlacementPeriods
                         'label' => $organisation['label'].($organisation['trashed'] ? ' (supprimée)' : ''),
                         'trashed' => $organisation['trashed'],
                     ],
+                    'tutor' => self::tutor($host?->tutor_person_id, $people, $emails),
                     'from' => $dates['from'],
                     'to' => $dates['to'],
                     'own_dates' => $host?->starts_on !== null,
                 ];
             })->sortBy('trainee')->values()->all(),
         ])->values()->all();
+    }
+
+    /**
+     * @param  array<string, array{label: string, trashed: bool}>  $people
+     * @param  array<string, string|null>  $emails
+     * @return array{id: string, label: string, email: bool}|null
+     */
+    public static function tutor(?string $personId, array $people, array $emails): ?array
+    {
+        if ($personId === null) {
+            return null;
+        }
+        $person = $people[$personId] ?? null;
+        $email = $emails[$personId] ?? null;
+
+        return [
+            'id' => $personId,
+            'label' => $person === null ? 'Personne introuvable' : $person['label'].($person['trashed'] ? ' (supprimée)' : ''),
+            'email' => is_string($email) && filter_var(trim($email), FILTER_VALIDATE_EMAIL) !== false,
+        ];
     }
 
     /** A placement of a cancelled session no longer changes (409). */

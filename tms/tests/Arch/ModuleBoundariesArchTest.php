@@ -233,7 +233,7 @@ it('keeps Sessions, Crm, Catalogue, Core and Connectors free of any reference to
  */
 const SESSIONS_TABLES_LIST = 'training_sessions|session_sequences|dossiers|dossier_lines|dossier_sequences|enrolments|fundings|session_modules|seances'
     .'|attendances|monthly_hours|attendance_closures|attendance_sheet_scans|placement_periods|placement_period_hosts|rooms|closure_periods'
-    .'|trainers|trainer_das|trainer_unavailabilities|session_tasks|session_notes|follow_up_pages|follow_up_evaluations';
+    .'|trainers|trainer_das|trainer_unavailabilities|session_tasks|session_notes|follow_up_pages|follow_up_evaluations|follow_up_links';
 
 const SESSIONS_TABLES = '/[\'"`](?:public\.)?(?:'.SESSIONS_TABLES_LIST.')(?:[\'"`.]|\s+as\b)'
     .'|\b(?:exists|unique):(?:public\.)?(?:'.SESSIONS_TABLES_LIST.')\b'
@@ -310,7 +310,7 @@ it('detects every way Finance could reach Sessions, the Crm, the catalogue or th
     }
 
     foreach (["DB::table('dossiers')", "->join('enrolments as e', 'a', 'b')", "Rule::exists('fundings', 'id')", 'select 1 from seances',
-        "'dossier_id' => 'exists:dossiers,id'", "->where('training_sessions.id', 1)"] as $code) {
+        "'dossier_id' => 'exists:dossiers,id'", "->where('training_sessions.id', 1)", "DB::table('follow_up_links')"] as $code) {
         expect(preg_match(SESSIONS_TABLES, $code), $code)->toBe(1);
     }
     foreach (["'dossier_id'", "DB::table('billing_plans')", "'billing_plans.dossier_id'", '// the dossiers of the organisme', "route('finance.plans.update')"] as $code) {

@@ -11,14 +11,16 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * The placement of one trainee (enrolment) during a placement period: the
- * host entreprise of the CRM (Crm\Public\Fiches, optional) and own dates
- * replacing the common ones (both or none).
+ * host entreprise of the CRM (Crm\Public\Fiches, optional), the tutor (a
+ * person of the CRM, optional) and own dates replacing the common ones (both
+ * or none).
  *
  * @property string $id
  * @property string $tenant_id
  * @property string $placement_period_id
  * @property string $enrolment_id
  * @property string|null $organisation_id
+ * @property string|null $tutor_person_id
  * @property CarbonImmutable|null $starts_on
  * @property CarbonImmutable|null $ends_on
  */
@@ -34,7 +36,7 @@ class PlacementPeriodHost extends Model
     protected array $auditIgnore = ['created_by', 'updated_by'];
 
     /** @var list<string> */
-    protected $fillable = ['placement_period_id', 'enrolment_id', 'organisation_id', 'starts_on', 'ends_on'];
+    protected $fillable = ['placement_period_id', 'enrolment_id', 'organisation_id', 'tutor_person_id', 'starts_on', 'ends_on'];
 
     protected static function booted(): void
     {

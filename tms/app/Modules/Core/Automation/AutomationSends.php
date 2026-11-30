@@ -29,6 +29,12 @@ final class AutomationSends
     /** A reminder of a monthly booklet link (Admissions). */
     public const BOOKLET_REMINDER = 'booklet_reminder';
 
+    /** The link of a placement page to the trainee on his last day (Sessions). */
+    public const PLACEMENT_BOOKLET = 'placement_booklet';
+
+    /** A reminder of a placement booklet link (Sessions). */
+    public const PLACEMENT_BOOKLET_REMINDER = 'placement_booklet_reminder';
+
     public static function claim(string $kind, string $subjectId, string $occurrence): bool
     {
         return DB::table('automation_sends')->insertOrIgnore([
