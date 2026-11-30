@@ -258,6 +258,12 @@ Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->
         Route::delete('{dossierId}/{personId}/mois/{month}/visa', [FollowUpBookletController::class, 'unvisa'])->where('month', '\d{4}-\d{2}')->name('unvisa');
         Route::put('{dossierId}/{personId}/mois/{month}/apprenant', [FollowUpBookletController::class, 'learnerEntries'])->where('month', '\d{4}-\d{2}')->name('learner');
         Route::post('{dossierId}/{personId}/mois/{month}/apprenant/signature', [FollowUpBookletController::class, 'learnerSignature'])->where('month', '\d{4}-\d{2}')->name('learner.sign');
+        // Placement part: the PDF, the links to the trainee and the tutor, « Signé sur papier ».
+        Route::get('{dossierId}/{personId}/stage.pdf', [FollowUpBookletController::class, 'placementPdf'])->name('placement.pdf');
+        Route::post('{dossierId}/{personId}/stages/{periodId}/envoyer/{signer}', [FollowUpBookletController::class, 'placementSend'])
+            ->whereUuid('periodId')->where('signer', 'trainee|tutor')->middleware('throttle:positioning-send')->name('placement.send');
+        Route::post('{dossierId}/{personId}/stages/{periodId}/papier/{signer}', [FollowUpBookletController::class, 'placementPaper'])
+            ->whereUuid('periodId')->where('signer', 'trainee|tutor')->name('placement.paper');
     });
 
 // Public page of a follow-up booklet link (trainee, tutor; no account). livret/{token} is the apprenticeship booklet's.

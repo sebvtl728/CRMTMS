@@ -1,6 +1,6 @@
 import { BookletMonths } from '@/components/admissions/booklet-months';
 import { SendButtons } from '@/components/admissions/booklet-send-buttons';
-import { textareaClass, WEEKS, type BookletMonthRow, type Grid, type Weeks } from '@/components/admissions/booklet-types';
+import { textareaClass, WEEKS, type BookletMonthRow, type Grid, type GridSkill, type Weeks } from '@/components/admissions/booklet-types';
 import InputError from '@/components/input-error';
 import SignaturePad from '@/components/signature-pad';
 import { Badge } from '@/components/ui/badge';
@@ -10,7 +10,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { FileDown } from 'lucide-react';
 import { useState } from 'react';
 
-export type BookletTab = 'centre' | 'entreprise' | 'grille';
+export type BookletTab = 'centre' | 'entreprise' | 'stage' | 'grille';
 
 interface CentreMonth {
     month: string;
@@ -36,6 +36,40 @@ interface CompanyPart {
     pdf_url: string;
 }
 
+interface PlacementSignature {
+    status: 'online' | 'paper' | null;
+    at: string | null;
+}
+
+interface PlacementLink {
+    email_status: 'pending' | 'sent' | 'failed';
+    sent_on: string | null;
+    expires_on: string | null;
+}
+
+/** One placement of the trainee (his own dates) and its page. */
+interface PlacementCard {
+    period_id: string;
+    label: string;
+    from: string;
+    to: string;
+    host: string | null;
+    tutor: { id: string; label: string; email: boolean } | null;
+    state: 'upcoming' | 'open' | 'trainee_signed' | 'signed';
+    missions: string | null;
+    appreciation: string | null;
+    trainee: PlacementSignature;
+    tutor_signature: PlacementSignature;
+    links: { trainee: PlacementLink | null; tutor: PlacementLink | null };
+    editable: boolean;
+}
+
+/** The grid with one read-only column per placement (`placement` by period id). */
+type BookletGrid = Omit<Grid, 'types'> & {
+    types: { title: string; competences: { title: string; skills: (GridSkill & { placement?: Record<string, string | null> })[] }[] }[];
+    placements?: { id: string; label: string }[];
+};
+
 /** BookletView (server): the same data on the « Suivi » page (prop `booklet`) and on the Livrets page. */
 export interface FollowUpBookletData {
     dossier_id: string;
@@ -47,11 +81,19 @@ export interface FollowUpBookletData {
     months: CentreMonth[];
     /** The next month with séances, not open yet. */
     upcoming?: { month: string; label: string; opens_on: string; first_seance: string } | null;
-    grid: Grid | null;
+    placements: PlacementCard[];
+    grid: BookletGrid | null;
     company: CompanyPart | null;
 }
 
-const TAB_LABEL: Record<BookletTab, string> = { centre: 'Centre', entreprise: 'Entreprise', grille: 'Grille de compétences' };
+const TAB_LABEL: Record<BookletTab, string> = { centre: 'Centre', entreprise: 'Entreprise', stage: 'Stage', grille: 'Grille de compétences' };
+
+const STATE_LABEL: Record<PlacementCard['state'], string> = {
+    upcoming: 'À venir',
+    open: 'À remplir',
+    trainee_signed: 'Signé par le stagiaire',
+    signed: 'Signé',
+};
 const LEVELS = ['A', 'ECA', 'NA'] as const;
 
 function hours(minutes: number): string {
@@ -226,6 +268,92 @@ function MonthCard({ ids, m, editable, trainee }: { ids: [string, string]; m: Ce
     );
 }
 
+function signatureLabel(s: PlacementSignature): string {
+    switch (s.status) {
+        case 'online':
+            return `signé en ligne le ${s.at}`;
+        case 'paper':
+            return 'signé sur papier';
+        default:
+            return 'non signé';
+    }
+}
+
+function linkLabel(l: PlacementLink | null): string | null {
+    if (!l) return null;
+    if (l.email_status === 'failed') return "lien non envoyé : l'envoi a échoué";
+    return l.sent_on ? `lien envoyé le ${l.sent_on}, valable jusqu'au ${l.expires_on}` : 'lien en cours d’envoi';
+}
+
+/** One placement: dates, entreprise, tutor, state, what was written, the links and « Signé sur papier ». */
+function PlacementCardView({ ids, p }: { ids: [string, string]; p: PlacementCard }) {
+    const [busy, setBusy] = useState(false);
+    const options = { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) };
+    const send = (signer: 'trainee' | 'tutor') => router.post(route('sessions.booklets.placement.send', [...ids, p.period_id, signer]), {}, options);
+    const paper = (signer: 'trainee' | 'tutor') =>
+        router.post(route('sessions.booklets.placement.paper', [...ids, p.period_id, signer]), {}, options);
+    const traineeSigned = p.trainee.status !== null;
+    const tutorSigned = p.tutor_signature.status !== null;
+
+    return (
+        <section className="flex flex-col gap-3 rounded-md border p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-lg font-semibold">
+                    {p.label}{' '}
+                    <span className="text-muted-foreground text-sm font-normal">
+                        - du {p.from} au {p.to}
+                    </span>
+                </h3>
+                <Badge variant={p.state === 'signed' ? 'secondary' : 'outline'}>{STATE_LABEL[p.state]}</Badge>
+            </div>
+            <p className="text-muted-foreground text-sm">
+                {[
+                    p.host ?? "entreprise d'accueil à indiquer",
+                    p.tutor ? `tuteur : ${p.tutor.label}${p.tutor.email ? '' : ' (sans e-mail)'}` : 'tuteur à indiquer (Planning › Stages)',
+                ].join(' - ')}
+            </p>
+            <div className="grid gap-1">
+                <h4 className="text-sm font-semibold">
+                    Activités du stagiaire <span className="text-muted-foreground font-normal">- {signatureLabel(p.trainee)}</span>
+                </h4>
+                <p className="text-sm whitespace-pre-line">{p.missions ?? <span className="text-muted-foreground">rien de saisi</span>}</p>
+                {linkLabel(p.links.trainee) && <p className="text-muted-foreground text-xs">{linkLabel(p.links.trainee)}</p>}
+            </div>
+            <div className="grid gap-1">
+                <h4 className="text-sm font-semibold">
+                    Appréciation du tuteur <span className="text-muted-foreground font-normal">- {signatureLabel(p.tutor_signature)}</span>
+                </h4>
+                <p className="text-sm whitespace-pre-line">{p.appreciation ?? <span className="text-muted-foreground">rien de saisi</span>}</p>
+                {linkLabel(p.links.tutor) && <p className="text-muted-foreground text-xs">{linkLabel(p.links.tutor)}</p>}
+            </div>
+            {p.editable && (!traineeSigned || !tutorSigned) && (
+                <div className="flex flex-wrap gap-2">
+                    {!traineeSigned && (
+                        <>
+                            <Button size="sm" disabled={busy} onClick={() => send('trainee')}>
+                                {p.links.trainee ? 'Renvoyer au stagiaire' : 'Envoyer au stagiaire'}
+                            </Button>
+                            <Button size="sm" variant="outline" disabled={busy} onClick={() => paper('trainee')}>
+                                Stagiaire : signé sur papier
+                            </Button>
+                        </>
+                    )}
+                    {traineeSigned && !tutorSigned && (
+                        <>
+                            <Button size="sm" disabled={busy} onClick={() => send('tutor')}>
+                                {p.links.tutor ? 'Renvoyer au tuteur' : 'Envoyer au tuteur'}
+                            </Button>
+                            <Button size="sm" variant="outline" disabled={busy} onClick={() => paper('tutor')}>
+                                Tuteur : signé sur papier
+                            </Button>
+                        </>
+                    )}
+                </div>
+            )}
+        </section>
+    );
+}
+
 function GridTable({
     ids,
     grid,
@@ -234,7 +362,7 @@ function GridTable({
     only,
 }: {
     ids: [string, string];
-    grid: Grid;
+    grid: BookletGrid;
     parts: FollowUpBookletData['parts'];
     centre: FollowUpBookletData['centre'];
     only: string[];
@@ -249,12 +377,14 @@ function GridTable({
             </p>
         );
     }
-    const cols = 1 + (centre.shown ? 1 : 0) + (parts.company ? 1 : 0);
+    const placements = grid.placements ?? [];
+    const cols = 1 + (centre.shown ? 1 : 0) + (parts.company ? 1 : 0) + placements.length;
 
     return (
         <div className="flex flex-col gap-4">
             <p className="text-muted-foreground text-sm">
                 A : acquis - ECA : en cours d'acquisition - NA : non acquis.{parts.company && ' La colonne entreprise est remplie par le tuteur.'}
+                {placements.length > 0 && ' Les colonnes de stage sont remplies par le tuteur de chaque stage.'}
             </p>
             {grid.orphans > 0 && (
                 <p className="text-muted-foreground text-sm">{grid.orphans} évaluation(s) portent sur des savoir-faire retirés de la formation.</p>
@@ -266,6 +396,11 @@ function GridTable({
                             <th className="px-3 py-2 font-medium">Savoir-faire</th>
                             {centre.shown && <th className="px-3 py-2 font-medium">Centre</th>}
                             {parts.company && <th className="px-3 py-2 font-medium">Entreprise</th>}
+                            {placements.map((p) => (
+                                <th key={p.id} className="px-3 py-2 font-medium">
+                                    Stage : {p.label}
+                                </th>
+                            ))}
                         </tr>
                     </thead>
                     <tbody>
@@ -308,6 +443,11 @@ function GridTable({
                                         {parts.company && (
                                             <td className="px-3 py-2">{skill.company ?? <span className="text-muted-foreground">-</span>}</td>
                                         )}
+                                        {placements.map((p) => (
+                                            <td key={p.id} className="px-3 py-2">
+                                                {skill.placement?.[p.id] ?? <span className="text-muted-foreground">-</span>}
+                                            </td>
+                                        ))}
                                     </tr>
                                 )),
                             ]),
@@ -321,7 +461,7 @@ function GridTable({
 
 /**
  * The follow-up booklet of a trainee: sub-tabs by profile (Centre, Entreprise
- * for an apprentice, Grille de compétences), each write redirecting back to
+ * for an apprentice, Stage, Grille de compétences), each write redirecting back to
  * the page and sub-tab it came from. `hrefFor` builds a sub-tab's URL,
  * `only` names the props a sub-tab change or a grid mark reloads.
  */
@@ -398,15 +538,30 @@ export function FollowUpBooklet({
                     </BookletMonths>
                 </div>
             )}
+            {tab === 'stage' && (
+                <div className="flex flex-col gap-4">
+                    {booklet.placements.map((p) => (
+                        <PlacementCardView key={`${p.period_id}-${p.state}-${p.links.trainee?.sent_on ?? ''}`} ids={ids} p={p} />
+                    ))}
+                </div>
+            )}
             {tab === 'grille' && booklet.grid && <GridTable ids={ids} grid={booklet.grid} parts={booklet.parts} centre={centre} only={only} />}
 
-            {(centre.shown || company) && (
+            {(centre.shown || company || booklet.tabs.includes('stage')) && (
                 <div className="flex flex-wrap justify-end gap-2">
                     {centre.shown && (
                         <Button variant="outline" size="sm" asChild>
                             <a href={route('sessions.booklets.pdf', ids)} target="_blank" rel="noreferrer">
                                 <FileDown className="h-4 w-4" />
-                                Télécharger le PDF
+                                Télécharger le PDF du livret centre
+                            </a>
+                        </Button>
+                    )}
+                    {booklet.tabs.includes('stage') && (
+                        <Button variant="outline" size="sm" asChild>
+                            <a href={route('sessions.booklets.placement.pdf', ids)} target="_blank" rel="noreferrer">
+                                <FileDown className="h-4 w-4" />
+                                Télécharger le PDF du livret de stage
                             </a>
                         </Button>
                     )}

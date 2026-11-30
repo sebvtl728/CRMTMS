@@ -63,8 +63,9 @@ final class BookletProfile
     }
 
     /**
-     * The live enrolments of these parcours in a session that has at least
-     * one placement period (apprentice or not: the caller decides).
+     * The live enrolments of these parcours in a session (out of the trash)
+     * that has at least one placement period (apprentice or not: the caller
+     * decides).
      *
      * @param  list<array{dossier_id: string, person_id: string}>  $pairs
      * @return array<string, list<Enrolment>> by 'dossier|person'
@@ -81,7 +82,9 @@ final class BookletProfile
             return [];
         }
         $sessions = array_values(array_unique(array_map(fn (Enrolment $e) => $e->training_session_id, array_merge(...array_values($out)))));
-        $withPlacement = array_flip(PlacementPeriod::query()->whereIn('training_session_id', $sessions)->distinct()->pluck('training_session_id')->all());
+        // A session in the trash gives no placement part (its typed pages stay: PlacementPages::of).
+        $withPlacement = array_flip(TrainingSession::query()->whereIn('id', $sessions)
+            ->whereIn('id', PlacementPeriod::query()->select('training_session_id'))->pluck('id')->all());
         foreach ($out as $key => $enrolments) {
             $kept = array_values(array_filter($enrolments, fn (Enrolment $e) => isset($withPlacement[$e->training_session_id])));
             if ($kept === []) {

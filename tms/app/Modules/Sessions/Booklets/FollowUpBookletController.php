@@ -23,7 +23,8 @@ use Inertia\Response as InertiaResponse;
  * « Livrets »: the trainees whose follow-up booklet the user follows
  * (sessions.booklets.manage on its scope, BookletAccess) and the booklet of
  * one of them (BookletView, as the « Livret » tab of the « Suivi » page).
- * Its writes redirect back: to this page or to the « Suivi » tab they came from.
+ * Its writes redirect back: to this page or to the « Suivi » tab they came
+ * from, on the same sub-tab (?partie=, the URL they were sent from).
  * Anything out of the user's reach is a 404.
  */
 final class FollowUpBookletController extends Controller
@@ -31,6 +32,8 @@ final class FollowUpBookletController extends Controller
     public const PER_PAGE = 25;
 
     public const PARTS = ['centre' => 'Centre', 'company' => 'Entreprise', 'placement' => 'Stage'];
+
+    public const NO_PLACEMENT = 'Ce livret n\'a pas de partie stage.';
 
     public function index(Request $request, Fiches $fiches, Trainings $trainings): InertiaResponse
     {
@@ -69,9 +72,10 @@ final class FollowUpBookletController extends Controller
         $profiles = BookletProfile::forMany($pairs($page)) + $profiles;
         $titles = $this->trainingTitles($page, $trainings);
         $pending = CentrePages::pendingMany($pairs($page));
+        $placements = PlacementPages::summaryMany($pairs($page));
 
         return Inertia::render('sessions/booklets/index', [
-            'rows' => $page->map(function (Enrolment $e) use ($label, $titles, $profiles, $pending): array {
+            'rows' => $page->map(function (Enrolment $e) use ($label, $titles, $profiles, $pending, $placements): array {
                 $key = BookletProfile::key($e->dossier_id, $e->person_id);
 
                 return [
@@ -82,6 +86,8 @@ final class FollowUpBookletController extends Controller
                     'parts' => $profiles[$key],
                     // Centre pages of a finished month not yet visaed.
                     'pending' => $profiles[$key]['centre'] ? $pending[$key] : 0,
+                    // Placements: how many, signed by both, ended and still to sign.
+                    'placement' => $placements[$key] ?? null,
                 ];
             })->all(),
             'total' => $total,
@@ -136,6 +142,39 @@ final class FollowUpBookletController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.CentrePdf::fileName($pdf->trainee($personId)).'"',
         ]);
+    }
+
+    public function placementPdf(Request $request, string $dossierId, string $personId, PlacementPdf $pdf): Response
+    {
+        $this->allowed($request, $dossierId, $personId);
+        if (PlacementPages::of($dossierId, $personId) === []) {
+            throw new UserFacingHttpException(409, self::NO_PLACEMENT);
+        }
+
+        return response($pdf->pdf($dossierId, $personId), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.PlacementPdf::fileName($pdf->trainee($personId)).'"',
+        ]);
+    }
+
+    /** « Envoyer au stagiaire » / « Envoyer au tuteur » (or again: the open link is closed). */
+    public function placementSend(Request $request, string $dossierId, string $personId, string $periodId, string $signer, FollowUpLinks $links): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requirePlacement($dossierId, $personId);
+        $link = $links->send(PlacementPages::page($periodId, $dossierId, $personId), $signer, $user);
+
+        return back()->with('success', 'Lien envoyé à '.$link->email.'.');
+    }
+
+    /** « Signé sur papier » for the trainee's or the tutor's part (his open link closes). */
+    public function placementPaper(Request $request, string $dossierId, string $personId, string $periodId, string $signer): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requirePlacement($dossierId, $personId);
+        PlacementPages::markPaper(PlacementPages::page($periodId, $dossierId, $personId), $signer, $user);
+
+        return back();
     }
 
     public function observations(Request $request, string $dossierId, string $personId, string $month): RedirectResponse
@@ -225,6 +264,13 @@ final class FollowUpBookletController extends Controller
         abort_unless(BookletAccess::allows($user, $dossierId, $personId), 404);
 
         return $user;
+    }
+
+    private function requirePlacement(string $dossierId, string $personId): void
+    {
+        if (! BookletProfile::of($dossierId, $personId)['placement']) {
+            throw new UserFacingHttpException(409, self::NO_PLACEMENT);
+        }
     }
 
     private function requireCentre(string $dossierId, string $personId): void
