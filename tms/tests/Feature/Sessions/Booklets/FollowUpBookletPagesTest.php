@@ -1,0 +1,147 @@
+<?php
+
+use App\Modules\Core\Access\AccessScope;
+use App\Modules\Crm\People\Person;
+use App\Modules\Sessions\Booklets\FollowUpEvaluation;
+use App\Modules\Sessions\Booklets\FollowUpPage;
+use App\Modules\Sessions\Dossiers\Dossier;
+use App\Modules\Sessions\Permissions;
+use App\Modules\Sessions\Public\FollowUpBooklets;
+use App\Modules\Sessions\Public\Paperwork;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
+
+require_once __DIR__.'/../Support/lot2a.php';
+require_once __DIR__.'/../Support/planning.php';
+
+beforeEach(function () {
+    plSetUp();
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-10-15 10:00', 'Europe/Paris'));
+});
+
+afterEach(fn () => CarbonImmutable::setTestNow());
+
+/**
+ * @return array{0: Dossier, 1: Person}
+ */
+function fpTrainee(string $first = 'Léa', string $last = 'Durand', bool $seances = true): array
+{
+    $training = l2Training();
+    $training->forceFill(['follow_up_booklet' => true])->save();
+    $dossier = l2Dossier(null, $training);
+    $person = Person::query()->create(['first_name' => $first, 'last_name' => $last]);
+    $session = plSession('2026-09-01', '2026-09-30');
+    if ($seances) {
+        plSeance(plModule($session), '2026-09-10', '09:00', '12:00');
+    }
+    l2Enrol($dossier, $session, $person);
+
+    return [$dossier, $person];
+}
+
+it('lists the trainees with their parts and the finished centre pages not yet visaed', function () {
+    [$dossier, $person] = fpTrainee();
+
+    $this->actingAs(admin(true))->get('/livrets')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('sessions/booklets/index')
+        ->has('rows', 1)
+        ->where('rows.0.dossier_id', $dossier->id)
+        ->where('rows.0.person_id', $person->id)
+        ->where('rows.0.trainee', 'Léa Durand')
+        ->where('rows.0.parts', ['centre' => true, 'company' => false, 'placement' => false])
+        ->where('rows.0.pending', 1)
+        ->where('total', 1));
+
+    $this->put("/livrets/{$dossier->id}/{$person->id}/mois/2026-09/observations", ['observations' => ['w1' => 'Bien']])->assertRedirect();
+    $this->post("/livrets/{$dossier->id}/{$person->id}/mois/2026-09/visa")->assertRedirect();
+    $this->get('/livrets')->assertInertia(fn (Assert $page) => $page->where('rows.0.pending', 0));
+    $this->get('/livrets?q=zzz')->assertInertia(fn (Assert $page) => $page->has('rows', 0));
+});
+
+it('keeps the list in a bounded number of queries per row', function () {
+    $count = function (): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->get('/livrets')->assertOk();
+        $n = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $n;
+    };
+    $this->actingAs(admin(true));
+    fpTrainee('Anne', 'Un');
+    $count(); // warms the per-request caches (rights, tenant)
+    $one = $count();
+    fpTrainee('Berthe', 'Deux');
+    fpTrainee('Chloé', 'Trois');
+    $three = $count();
+
+    // A constant number of queries per added row (profile and months); none per name or title.
+    expect($three - $one)->toBeLessThanOrEqual(2 * 16);
+});
+
+it('shows the centre tab and the grid of the booklet', function () {
+    [$dossier, $person] = fpTrainee();
+    $this->actingAs(admin(true));
+
+    $this->get("/livrets/{$dossier->id}/{$person->id}")->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('sessions/booklets/show')
+        ->where('trainee', 'Léa Durand')
+        ->where('tabs', ['centre', 'grille'])
+        ->where('tab', 'centre')
+        ->where('months.0.month', '2026-09')
+        ->where('grid', null)
+        ->where('apprenticeship_url', null));
+
+    $this->get("/livrets/{$dossier->id}/{$person->id}?onglet=grille")->assertInertia(fn (Assert $page) => $page
+        ->where('tab', 'grille')->where('months', [])->has('grid.types'));
+});
+
+it('shows the company column and the apprenticeship link for an apprentice', function () {
+    [$dossier, $person] = fpTrainee();
+    Paperwork::registerAlternance(fn (string $id): ?array => $id === $dossier->id ? ['contract_type' => 'apprenticeship'] : null);
+    FollowUpBooklets::registerApprenticeshipLink(fn (string $d, string $p): ?string => "/admissions/livret/{$d}");
+
+    $this->actingAs(admin(true))->get("/livrets/{$dossier->id}/{$person->id}?onglet=grille")->assertInertia(fn (Assert $page) => $page
+        ->where('parts.company', true)
+        ->where('apprenticeship_url', "/admissions/livret/{$dossier->id}"));
+});
+
+it('saves observations, visas and grid marks of the centre side', function () {
+    [$dossier, $person] = fpTrainee();
+    $base = "/livrets/{$dossier->id}/{$person->id}";
+    $this->actingAs(admin(true));
+
+    $this->put("{$base}/mois/2026-09/observations", ['observations' => ['w1' => 'Avance bien']])->assertRedirect();
+    $this->post("{$base}/mois/2026-09/visa")->assertRedirect();
+    $page = FollowUpPage::query()->where('dossier_id', $dossier->id)->firstOrFail();
+    expect($page->observations['w1'])->toBe('Avance bien')->and($page->visa_at)->not->toBeNull();
+
+    $this->put("{$base}/mois/2026-09/observations", ['observations' => ['w1' => 'Autre']])->assertStatus(409);
+    $this->delete("{$base}/mois/2026-09/visa")->assertRedirect();
+    expect($page->fresh()->visa_at)->toBeNull();
+    $this->put("{$base}/mois/2026-08/observations", ['observations' => []])->assertStatus(302)->assertSessionHasErrors('month');
+
+    $grid = $this->get("{$base}?onglet=grille")->viewData('page')['props']['grid'] ?? null;
+    expect($grid)->not->toBeNull();
+    if ($grid['types'] !== []) {
+        $key = $grid['types'][0]['competences'][0]['skills'][0]['key'];
+        $this->put("{$base}/grille", ['key' => $key, 'level' => 'ECA'])->assertRedirect();
+        expect(FollowUpEvaluation::query()->where('skill_key', $key)->value('level'))->toBe('ECA');
+    }
+});
+
+it('answers 404 to a reader out of scope and 403 without the right', function () {
+    [$dossier, $person] = fpTrainee();
+    $base = "/livrets/{$dossier->id}/{$person->id}";
+    $own = l2User([Permissions::BOOKLETS_MANAGE => AccessScope::Own]);
+
+    $this->actingAs($own)->get('/livrets')->assertOk()->assertInertia(fn (Assert $page) => $page->has('rows', 0));
+    $this->get($base)->assertNotFound();
+    $this->post("{$base}/mois/2026-09/visa")->assertNotFound();
+    $this->put("{$base}/grille", ['key' => 'x'])->assertNotFound();
+
+    $this->actingAs(l2User([Permissions::SESSIONS_VIEW => AccessScope::All]))->get('/livrets')->assertForbidden();
+    $this->actingAs(admin(true))->get('/livrets/not-a-uuid/'.$person->id)->assertNotFound();
+});
