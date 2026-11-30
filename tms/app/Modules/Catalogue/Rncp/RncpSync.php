@@ -9,9 +9,9 @@ use RuntimeException;
 use ZipArchive;
 
 /**
- * Replaces rncp_certifications with the RNCP fiches of the latest open data
- * export: code, title, level, state, end of registration, NSF codes and
- * blocks of competences (RS fiches left out). One transaction: readers see
+ * Replaces rncp_certifications with the RNCP and RS fiches of the latest open
+ * data export: code, title, level, state, end of registration, NSF codes
+ * and blocks of competences. One transaction: readers see
  * the old table or the new one, never half of it.
  */
 final class RncpSync
@@ -74,7 +74,7 @@ final class RncpSync
         $fiches = [];
         foreach ($this->rows($zip, 'Standard') as $row) {
             $code = mb_strtoupper(trim($row['Numero_Fiche'] ?? ''));
-            if (preg_match('/^RNCP\d{1,6}$/', $code) !== 1) {
+            if (preg_match(RncpDirectory::CODE, $code) !== 1) {
                 continue;
             }
             $end = trim($row['Date_Fin_Enregistrement'] ?? '');

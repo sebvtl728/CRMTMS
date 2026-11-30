@@ -35,6 +35,7 @@ interface ShowProps {
         id: string;
         code: string | null;
         rncp_code: string | null;
+        rs_code: string | null;
         centre_hours: string | null;
         company_hours: string | null;
         bpf_objective: string | null;
@@ -125,6 +126,7 @@ export default function TrainingShowPage({ training, brochures, blocks, can }: S
     const facts: [string, string][] = [
         ['Code', training.code ?? '-'],
         ['Code RNCP', training.rncp_code ?? '-'],
+        ['Code RS', training.rs_code ?? '-'],
         ['Objectif (BPF)', training.bpf_objective ?? '-'],
         ['Spécialité NSF', training.nsf ?? '-'],
         ['Programme mis à jour le', formatDay(training.updated_on)],

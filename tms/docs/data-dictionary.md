@@ -790,7 +790,7 @@ Clé (`tenant_id`, `year`) : `last_number` (année de Paris, incrémenté dans l
 Socle `Core\CustomFields` (les modules déclarent leur fiche dans `CustomFieldEntities`). `entity` (`candidature`, `training`) · `label` · `type` (`text`, `textarea`, `number`, `date`, `boolean`, `choice`, `file`, `nir` (N° de sécurité sociale, vérifié, sensible), CHECK) · `options` (jsonb, choix) · `required_for_admission` (obligatoire : avant l'admission pour une candidature, à l'enregistrement pour une formation) · `position` · `hidden_at` (un champ utilisé se masque, ne se supprime pas).
 
 ### Catalogue
-`trainings.rncp_code` (string(20), null) : code RNCP de la certification (`RNCP` + chiffres).
+`trainings.rncp_code` (string(20), null) : code RNCP de la certification (`RNCP` + chiffres). `trainings.rs_code` (string(20), null) : code RS (Répertoire spécifique) de la certification (`RS` + chiffres).
 
 `trainings.bpf_objective` (string(20), null, CHECK) : objectif de la formation au cadre F-3 du BPF (`Catalogue\BpfObjective` : `rncp_6_8`, `rncp_5`, `rncp_4`, `rncp_3`, `rncp_2`, `rncp_cqp`, `rs`, `cqp`, `other`, `skills_assessment`, `vae`). `trainings.nsf_code` (char(3), null, CHECK) : groupe de spécialités NSF (cadre F-4, liste officielle INSEE niveau 100 dans `Catalogue\Nsf`). `trainings.competences` (jsonb, null) : grille de compétences, `[{title, competences: [{title, skills: [..]}]}]` (`Catalogue\Competences`), masquée dans le journal. `trainings.updated_at` date aussi le **programme PDF** : une modification des modules la met à jour.
 
@@ -875,6 +875,6 @@ occurrence = date du lendemain ; `signature_reminder` : sujet = demande de signa
 `subject_id` · `occurrence` · `sent_at`. Unique (`kind`, `subject_id`, `occurrence`) : un envoi automatique ne part
 qu'une fois, même si la tâche est relancée. Aucune donnée personnelle.
 
-### `rncp_certifications` — répertoire RNCP (commun, sans tenant)
+### `rncp_certifications` — répertoire RNCP et RS (commun, sans tenant)
 
-`code` (PK, `RNCP` + chiffres) · `title` · `level` (3 à 8, null) · `active` · `end_on` (fin d'enregistrement) · `nsf_codes` (jsonb, codes NSF de la fiche) · `blocks` (jsonb, `[{code, label}]`) · `synced_at`. Remplie par `tms:rncp:sync` (`Catalogue\Rncp\RncpSync`, téléchargement par `Connectors\OpenData\RncpExport`), lue par `Catalogue\Rncp\RncpDirectory`. Dans `tms.tenancy.unscoped_tables`.
+`code` (PK, `RNCP` ou `RS` + chiffres) · `title` · `level` (3 à 8, null) · `active` · `end_on` (fin d'enregistrement) · `nsf_codes` (jsonb, codes NSF de la fiche) · `blocks` (jsonb, `[{code, label}]`) · `synced_at`. Remplie par `tms:rncp:sync` (`Catalogue\Rncp\RncpSync`, téléchargement par `Connectors\OpenData\RncpExport`), lue par `Catalogue\Rncp\RncpDirectory`. Dans `tms.tenancy.unscoped_tables`.

@@ -44,10 +44,12 @@ class TrainingRequest extends FormRequest
                 $clean[$key] = null;
             }
         }
-        if ($this->has('rncp_code')) {
-            $rncp = $this->input('rncp_code');
-            $rncp = is_string($rncp) ? mb_strtoupper((string) preg_replace('/\s+/', '', $rncp)) : $rncp;
-            $clean['rncp_code'] = $rncp === '' ? null : $rncp;
+        foreach (['rncp_code', 'rs_code'] as $key) {
+            if ($this->has($key)) {
+                $value = $this->input($key);
+                $value = is_string($value) ? mb_strtoupper((string) preg_replace('/\s+/', '', $value)) : $value;
+                $clean[$key] = $value === '' ? null : $value;
+            }
         }
         if (is_string($clean['code'] ?? null)) {
             $clean['code'] = mb_strtoupper($clean['code']);
@@ -163,6 +165,7 @@ class TrainingRequest extends FormRequest
                 ->where('tenant_id', $tenantId)->whereNull('deleted_at')->ignore($current?->id)],
             'title' => ['required', 'string', 'max:200'],
             'rncp_code' => ['nullable', 'string', 'regex:/^RNCP\d{1,6}$/'],
+            'rs_code' => ['nullable', 'string', 'regex:/^RS\d{1,6}$/'],
             'competences_text' => ['nullable', 'string', 'max:300000'],
             'custom_values' => ['sometimes', 'nullable', 'array'],
             'bpf_objective' => ['nullable', Rule::enum(BpfObjective::class)],
@@ -240,6 +243,7 @@ class TrainingRequest extends FormRequest
             'bpf_objective.enum' => 'Objectif BPF inconnu.',
             'nsf_code.in' => 'Code NSF inconnu : choisissez une spécialité de la liste.',
             'rncp_code.regex' => 'Le code RNCP doit s\'écrire RNCP suivi de chiffres (ex. RNCP36004).',
+            'rs_code.regex' => 'Le code RS doit s\'écrire RS suivi de chiffres (ex. RS5000).',
             'max' => 'Ce champ est trop long.',
             'string' => 'Cette valeur n\'est pas valide.',
             'array' => 'Cette valeur n\'est pas valide.',
