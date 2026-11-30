@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
  *  - an entreprise: entreprise of a session (intra / individuel),
  *    contractant of a dossier, funder, host of a trainee's placement;
  *  - a person: trainee (enrolments), contractant (particulier) or contact of
- *    a dossier, funder, trainer.
+ *    a dossier, funder, trainer, tutor of a trainee's placement.
  * Trashed sessions and dossiers count: they can come back.
  */
 final class FicheReferences
@@ -35,6 +35,7 @@ final class FicheReferences
             'dossiers' => ['account_person_id', 'contact_person_id'],
             'fundings' => ['funder_person_id'],
             'trainers' => ['person_id'],
+            'placement_period_hosts' => ['tutor_person_id'],
         ],
     ];
 
