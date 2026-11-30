@@ -13,6 +13,7 @@ use App\Modules\Sessions\Public\FollowUpBooklets;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -133,6 +134,17 @@ final class FollowUpBookletController extends Controller
             'months' => $tab === 'centre' ? CentrePages::months($dossierId, $personId) : [],
             'grid' => $tab === 'grille' ? $grid->tree($dossierId, $personId, $sides) : null,
             'apprenticeship_url' => $profile['company'] ? FollowUpBooklets::apprenticeshipLink($dossierId, $personId, $user) : null,
+        ]);
+    }
+
+    public function pdf(Request $request, string $dossierId, string $personId, CentrePdf $pdf): Response
+    {
+        $this->allowed($request, $dossierId, $personId);
+        $this->requireCentre($dossierId, $personId);
+
+        return response($pdf->pdf($dossierId, $personId), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.CentrePdf::fileName($pdf->trainee($personId)).'"',
         ]);
     }
 

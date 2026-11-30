@@ -247,6 +247,7 @@ Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->
     ->whereUuid(['dossierId', 'personId'])->group(function () {
         Route::get('/', [FollowUpBookletController::class, 'index'])->name('index');
         Route::get('{dossierId}/{personId}', [FollowUpBookletController::class, 'show'])->name('show');
+        Route::get('{dossierId}/{personId}/centre.pdf', [FollowUpBookletController::class, 'pdf'])->name('pdf');
         Route::put('{dossierId}/{personId}/grille', [FollowUpBookletController::class, 'grid'])->name('grid');
         Route::put('{dossierId}/{personId}/mois/{month}/observations', [FollowUpBookletController::class, 'observations'])->where('month', '\d{4}-\d{2}')->name('observations');
         Route::post('{dossierId}/{personId}/mois/{month}/visa', [FollowUpBookletController::class, 'visa'])->where('month', '\d{4}-\d{2}')->name('visa');

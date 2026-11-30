@@ -1,0 +1,112 @@
+<?php
+
+use App\Modules\Core\Access\AccessScope;
+use App\Modules\Core\Companies\Company;
+use App\Modules\Core\Tenancy\TenantStorage;
+use App\Modules\Crm\People\Person;
+use App\Modules\Sessions\Booklets\FollowUpEvaluation;
+use App\Modules\Sessions\Booklets\FollowUpPage;
+use App\Modules\Sessions\Gdpr\BookletAnonymisation;
+use App\Modules\Sessions\Gdpr\PersonSessionsExport;
+use App\Modules\Sessions\Permissions;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+require_once __DIR__.'/../Support/lot2a.php';
+require_once __DIR__.'/../Support/planning.php';
+
+beforeEach(function () {
+    plSetUp();
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-10-15 10:00', 'Europe/Paris'));
+    Storage::fake('local');
+    Company::factory()->default()->create(['name' => 'CAP FORMATION']);
+    config(['documents.gotenberg_url' => 'http://gotenberg:3000']);
+    $this->html = [];
+    Http::fake(['gotenberg:3000/*' => function (HttpRequest $request) {
+        foreach ($request->data() as $part) {
+            if (($part['filename'] ?? null) === 'index.html') {
+                $this->html[] = $part['contents'];
+            }
+        }
+
+        return Http::response('%PDF-1.7 centre', 200, ['Content-Type' => 'application/pdf']);
+    }]);
+
+    $training = l2Training();
+    $training->forceFill(['follow_up_booklet' => true, 'competences' => [['title' => 'Accueil', 'competences' => [['title' => 'Recevoir le client', 'skills' => ['Saluer']]]]]])->save();
+    $this->dossier = l2Dossier(null, $training);
+    $this->person = Person::query()->create(['first_name' => 'Léa', 'last_name' => 'Durand']);
+    $session = plSession('2026-09-01', '2026-09-30');
+    plSeance(plModule($session), '2026-09-10', '09:00', '12:00');
+    l2Enrol($this->dossier, $session, $this->person);
+
+    $this->path = TenantStorage::path('booklet_signatures', 'lea.png');
+    Storage::disk(TenantStorage::DISK)->put($this->path, 'png-bytes');
+    $this->page = FollowUpPage::query()->create([
+        'dossier_id' => $this->dossier->id, 'person_id' => $this->person->id, 'part' => FollowUpPage::CENTRE, 'month' => '2026-09-01',
+        'entries' => ['w1' => 'Accueil de la clientèle'], 'observations' => ['w1' => 'Très bon mois'],
+        'trainee_signed_at' => now(), 'trainee_signature_path' => $this->path, 'trainee_signer_name' => 'Léa Durand',
+        'trainee_ip' => '10.0.0.1', 'trainee_agent' => 'Firefox', 'visa_at' => now(),
+    ]);
+});
+
+afterEach(fn () => CarbonImmutable::setTestNow());
+
+it('prints the centre booklet with months, hours, texts, signature and visa', function () {
+    $ids = "{$this->dossier->id}/{$this->person->id}";
+    $this->actingAs(admin(true));
+
+    $response = $this->get("/livrets/{$ids}/centre.pdf")->assertOk();
+
+    expect($response->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and($response->headers->get('Content-Disposition'))->toContain('livret-de-suivi-centre-')
+        ->and(implode('', $this->html))->toContain('Septembre 2026')->toContain('3 h')->toContain('Très bon mois')
+        ->toContain('Accueil de la clientèle')->toContain('Visé')->toContain('Saluer')
+        ->toContain('data:image/png;base64,'.base64_encode('png-bytes'));
+});
+
+it('escapes what is typed and refuses a booklet without centre part or out of scope', function () {
+    $this->page->forceFill(['observations' => ['w1' => '<script>alert(1)</script>']])->save();
+    $this->actingAs(admin(true))->get("/livrets/{$this->dossier->id}/{$this->person->id}/centre.pdf")->assertOk();
+    expect(implode('', $this->html))->not->toContain('<script>alert')->toContain('&lt;script&gt;');
+
+    $this->get("/livrets/{$this->dossier->id}/".Str::uuid7().'/centre.pdf')->assertNotFound();
+    $this->actingAs(l2User([Permissions::SESSIONS_VIEW => AccessScope::All]))->get("/livrets/{$this->dossier->id}/{$this->person->id}/centre.pdf")->assertForbidden();
+});
+
+it('wipes texts, names, addresses and drawings of the person pages and keeps months, visa and marks', function () {
+    FollowUpEvaluation::query()->create(['dossier_id' => $this->dossier->id, 'person_id' => $this->person->id, 'skill_key' => str_repeat('a', 64), 'side' => 'centre', 'level' => 'A']);
+
+    BookletAnonymisation::scrub([$this->person->id]);
+
+    $page = $this->page->fresh();
+    expect($page->entries)->toBeNull()->and($page->observations)->toBeNull()
+        ->and($page->trainee_signer_name)->toBeNull()->and($page->trainee_ip)->toBeNull()->and($page->trainee_agent)->toBeNull()
+        ->and($page->trainee_signature_path)->toBeNull()
+        ->and($page->trainee_signed_at)->not->toBeNull()->and($page->visa_at)->not->toBeNull()
+        ->and($page->month->format('Y-m'))->toBe('2026-09')
+        ->and(FollowUpEvaluation::query()->count())->toBe(1);
+    Storage::disk(TenantStorage::DISK)->assertMissing($this->path);
+});
+
+it('leaves the pages of other people alone', function () {
+    $other = Person::query()->create(['first_name' => 'Paul', 'last_name' => 'Martin']);
+    $page = FollowUpPage::query()->create(['dossier_id' => $this->dossier->id, 'person_id' => $other->id, 'part' => FollowUpPage::CENTRE, 'month' => '2026-09-01', 'observations' => ['w1' => 'Autre']]);
+
+    BookletAnonymisation::scrub([$this->person->id]);
+
+    expect($page->fresh()->observations)->toBe(['w1' => 'Autre']);
+});
+
+it('exports the pages in the sessions export', function () {
+    $export = PersonSessionsExport::for($this->person->id)['livrets'];
+
+    expect($export)->toHaveCount(1)
+        ->and($export[0]['mois'])->toBe('2026-09')->and($export[0]['partie'])->toBe('centre')
+        ->and($export[0]['travaux_stagiaire']['w1'])->toBe('Accueil de la clientèle')
+        ->and($export[0]['observations']['w1'])->toBe('Très bon mois')
+        ->and($export[0]['vise_le'])->not->toBeNull();
+});

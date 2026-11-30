@@ -82,6 +82,8 @@ Seul ce stagiaire apparaît : jamais les autres inscrits de la session.
 
 ## 4 bis. Livret d'apprentissage
 
+> La partie **centre** du livret d'un alternant (travaux du stagiaire, signatures, visas) est lue depuis le **livret de suivi** de Sessions (`sessions.md` § 13), où le formateur saisit aussi ses observations et la grille.
+
 Dès qu'un contrat d'alternance est saisi, la carte **Alternance** propose **Livret d'apprentissage (PDF)**, avec le droit « Consulter les candidatures ». Le livret sort **déjà rempli** avec ce qu'Octopus-ERP sait :
 
 1. **Couverture** : entreprise, apprenti, période du contrat, titre visé, mot de la direction.

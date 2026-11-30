@@ -45,6 +45,7 @@ use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Enrolments\EnrolmentPolicy;
 use App\Modules\Sessions\Enrolments\EnrolmentRows;
 use App\Modules\Sessions\Fundings\Funding;
+use App\Modules\Sessions\Gdpr\BookletAnonymisation;
 use App\Modules\Sessions\Gdpr\EnrolmentAnonymisation;
 use App\Modules\Sessions\Gdpr\FicheReferences;
 use App\Modules\Sessions\Gdpr\PersonSessionsExport;
@@ -358,6 +359,7 @@ class SessionsServiceProvider extends ServiceProvider
         FicheLinks::registerLinked('sessions.references', fn (string $type, string $id): bool => FicheReferences::linked($type, $id));
         FicheLinks::registerMerge('sessions.references', fn (string $type, string $keepId, string $dropId) => FicheReferences::merge($type, $keepId, $dropId));
         FicheLinks::registerAnonymisation('sessions.enrolments', fn (array $personIds) => EnrolmentAnonymisation::scrub($personIds));
+        FicheLinks::registerAnonymisation('sessions.booklets', fn (array $personIds) => BookletAnonymisation::scrub($personIds));
         FicheLinks::registerAnonymisation('sessions.trainers', fn (array $personIds) => Trainers::anonymise($personIds));
         FicheLinks::registerRetentionHold('sessions.enrolments', fn (CarbonImmutable $threshold) => RetentionHolds::enrolments($threshold));
         FicheLinks::registerRetentionHold('sessions.dossiers', fn (CarbonImmutable $threshold) => RetentionHolds::dossiers($threshold));

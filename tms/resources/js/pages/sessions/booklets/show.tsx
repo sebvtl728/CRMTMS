@@ -191,11 +191,20 @@ export default function BookletShow({ dossier_id, person_id, trainee, training, 
             <div className="flex flex-col gap-6 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                     <Heading title={`Livret de ${trainee}`} description={training ?? undefined} />
-                    {apprenticeship_url && (
-                        <Button variant="outline" asChild>
-                            <Link href={apprenticeship_url}>Livret d'apprentissage</Link>
-                        </Button>
-                    )}
+                    <div className="flex flex-wrap gap-2">
+                        {parts.centre && (
+                            <Button variant="outline" asChild>
+                                <a href={route('sessions.booklets.pdf', ids)} target="_blank" rel="noreferrer">
+                                    PDF
+                                </a>
+                            </Button>
+                        )}
+                        {apprenticeship_url && (
+                            <Button variant="outline" asChild>
+                                <Link href={apprenticeship_url}>Livret d'apprentissage</Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 <nav className="flex flex-wrap gap-1 border-b" aria-label="Onglets du livret">
