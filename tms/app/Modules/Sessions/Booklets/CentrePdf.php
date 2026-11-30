@@ -60,7 +60,7 @@ final class CentrePdf
                 ...$m,
                 'hours' => self::hours($m['minutes']),
                 'entries' => $own['entries'] ?? [],
-                'trainee_signed_at' => $own['signed_at']?->setTimezone('Europe/Paris')->format('d/m/Y'),
+                'trainee_signed_at' => ($own['signed_at'] ?? null)?->setTimezone('Europe/Paris')->format('d/m/Y'),
                 'trainee_paper' => $own['paper'] ?? false,
                 'trainee_drawing' => $drawing($own['signature_path'] ?? null),
             ];
