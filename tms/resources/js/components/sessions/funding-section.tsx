@@ -84,6 +84,8 @@ export interface FundingOptions {
     enrolment: Option[];
     /** OPCO of the contractant's collective agreement, proposed for a new funding. */
     suggested_opco?: { id: string | null; label: string; idcc: string; official: string | null } | null;
+    /** Billing rules of the funders (Finance › Financeurs): a new funding takes « pays directly » from its funder. */
+    funder_defaults?: Record<string, { pays_directly: boolean }>;
 }
 
 function statusVariant(status: FundingStatus): 'default' | 'secondary' | 'outline' | 'destructive' {
@@ -143,7 +145,7 @@ function FundingDialog({
         agreement_number: input?.agreement_number ?? '',
         agreed_on: input?.agreed_on ?? '',
         notes: input?.notes ?? '',
-        pays_directly: input?.pays_directly ?? false,
+        pays_directly: input?.pays_directly ?? (suggested?.id ? (options.funder_defaults?.[suggested.id]?.pays_directly ?? false) : false),
         advance_percent: input?.advance_percent ?? '',
         advance_on: input?.advance_on ?? '',
     });
@@ -152,10 +154,13 @@ function FundingDialog({
     const pick = (type: 'organisation' | 'person', p: Picked | null) => {
         setFunderType(type);
         setFunder(p);
+        // A new funding takes « pays directly » from the funder's billing rules; an existing one is never changed.
+        const rules = !funding && type === 'organisation' && p ? options.funder_defaults?.[p.id] : undefined;
         setData((d) => ({
             ...d,
             funder_organisation_id: type === 'organisation' && p ? p.id : '',
             funder_person_id: type === 'person' && p ? p.id : '',
+            ...(rules ? { pays_directly: rules.pays_directly } : {}),
         }));
     };
 
