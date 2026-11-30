@@ -107,6 +107,7 @@ abstract class AiClient
     {
         return match (true) {
             self::refusesModel($response) => AiUnavailable::modelRefused($model),
+            self::refusesSchema($response) => AiUnavailable::schemaTooComplex(),
             in_array($response->status(), [401, 403], true) => AiUnavailable::credentials(),
             $response->status() === 429 => AiUnavailable::busy(),
             $response->status() === 408, $response->serverError() => AiUnavailable::unreachable(),
@@ -137,6 +138,19 @@ abstract class AiClient
             || $type === 'key_model_access_denied'
             || ($error['param'] ?? null) === 'model'
             || ($type === 'not_found_error' && str_starts_with($message, 'model:'));
+    }
+
+    /**
+     * Whether a 400 answer refuses the JSON schema of the answer format
+     * (Anthropic « Schema is too complex for compilation », output_config.format).
+     * The provider's text is only inspected here, never shown.
+     */
+    private static function refusesSchema(Response $response): bool
+    {
+        $message = $response->json('error.message');
+
+        return $response->status() === 400 && is_string($message)
+            && (stripos($message, 'schema') !== false || str_contains($message, 'output_config.format'));
     }
 
     /**
