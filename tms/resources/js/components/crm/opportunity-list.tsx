@@ -88,7 +88,7 @@ export function FicheOpportunities({ rows, createHref }: { rows: OpportunityRow[
                 </div>
             )}
             {rows.length === 0 ? (
-                <div className="text-muted-foreground rounded-xl border p-6 text-center text-sm">Aucune opportunité pour cette fiche.</div>
+                <div className="text-muted-foreground bg-muted rounded-lg p-6 text-center text-sm">Aucune opportunité pour cette fiche.</div>
             ) : (
                 <OpportunityCards rows={rows} showAccount={false} />
             )}

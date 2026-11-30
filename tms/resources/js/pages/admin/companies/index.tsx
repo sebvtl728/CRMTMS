@@ -39,29 +39,29 @@ export default function CompaniesIndex({ companies }: CompaniesIndexProps) {
                     </Button>
                 </div>
 
-                <section className="overflow-x-auto rounded-xl border">
+                <section className="overflow-x-auto rounded-lg border">
                     <table className="w-full text-sm">
-                        <thead className="bg-muted/50 text-left">
+                        <thead className="text-muted-foreground text-left">
                             <tr>
-                                <th className="px-4 py-2 font-medium">Société</th>
-                                <th className="px-4 py-2 font-medium">Forme juridique</th>
-                                <th className="px-4 py-2 font-medium">SIRET</th>
-                                <th className="px-4 py-2 font-medium">TVA</th>
-                                <th className="px-4 py-2 font-medium">Mentions légales</th>
+                                <th className="px-4 py-2.5 font-semibold">Société</th>
+                                <th className="px-4 py-2.5 font-semibold">Forme juridique</th>
+                                <th className="px-4 py-2.5 font-semibold">SIRET</th>
+                                <th className="px-4 py-2.5 font-semibold">TVA</th>
+                                <th className="px-4 py-2.5 font-semibold">Mentions légales</th>
                                 <th className="px-4 py-2" />
                             </tr>
                         </thead>
                         <tbody>
                             {companies.map((company) => (
                                 <tr key={company.id} className="border-t align-top">
-                                    <td className="px-4 py-2 font-medium">
+                                    <td className="px-4 py-2.5 font-medium">
                                         {company.name} {company.is_default && <Badge variant="secondary">Par défaut</Badge>}
                                     </td>
-                                    <td className="px-4 py-2">{company.legal_form}</td>
-                                    <td className="px-4 py-2">{company.siret ?? <Badge variant="outline">À compléter</Badge>}</td>
-                                    <td className="px-4 py-2">{company.vat_regime}</td>
-                                    <td className="text-muted-foreground px-4 py-2">{company.mentions}</td>
-                                    <td className="px-4 py-2 text-right">
+                                    <td className="px-4 py-2.5">{company.legal_form}</td>
+                                    <td className="px-4 py-2.5">{company.siret ?? <Badge variant="outline">À compléter</Badge>}</td>
+                                    <td className="px-4 py-2.5">{company.vat_regime}</td>
+                                    <td className="text-muted-foreground px-4 py-2.5">{company.mentions}</td>
+                                    <td className="px-4 py-2.5 text-right">
                                         <Button asChild variant="ghost" size="sm">
                                             <Link href={route('admin.companies.edit', company.id)}>
                                                 <Pencil className="h-4 w-4" />
