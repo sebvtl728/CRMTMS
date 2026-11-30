@@ -6,14 +6,16 @@ use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Users\User;
 use App\Modules\Sessions\Attendance\Attendances;
 use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Public\Paperwork;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
  * The competence grid of a follow-up booklet: the grid (Catalogue, three
- * levels, no ids) of the training of the person's most recent session in the
- * dossier, with the A / ECA / NA marks of each side asked (centre, company).
+ * levels, no ids) of the training of the apprentice's contract, else of the
+ * person's most recent session in the dossier, with the A / ECA / NA marks
+ * of each side asked (centre, company).
  * A skill is keyed by the SHA-256 of its normalised path (activity type |
  * competence | skill), as in the apprenticeship booklet: marks on skills
  * later removed from the training are kept, neither shown nor printed, and
@@ -111,13 +113,20 @@ final class FollowUpGrid
     }
 
     /**
-     * The training of the person's most recent live enrolment in the dossier
-     * (by the start of its session), else of his most recent enrolment.
+     * For the apprentice of an alternance dossier, the training of his
+     * contract (the grid of the apprenticeship booklet, same keys on both
+     * screens); otherwise the training of the person's most recent live
+     * enrolment in the dossier (by the start of its session), else of his
+     * most recent enrolment.
      */
     private function trainingId(string $dossierId, string $personId): ?string
     {
         if (! Str::isUuid($dossierId) || ! Str::isUuid($personId)) {
             return null;
+        }
+        $contract = Paperwork::alternance($dossierId);
+        if (($contract['apprentice_person_id'] ?? null) === $personId && is_string($contract['training_id'] ?? null)) {
+            return $contract['training_id'];
         }
 
         // Live enrolments first; without any, the most recent one of any status: saved marks stay visible (§ 11 bis 3).
