@@ -1,7 +1,7 @@
 import { TrainingFollowUp, type TrainingFollowUpProps } from '@/components/admissions/training-follow-up';
 import Heading from '@/components/heading';
+import { FollowUpBooklet, type BookletTab, type FollowUpBookletData } from '@/components/sessions/follow-up-booklet';
 import { IndividualAgenda, type AgendaProps } from '@/components/sessions/individual-agenda';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
@@ -15,69 +15,11 @@ interface EnrolmentFollowUpProps {
     back: string;
     follow_up: TrainingFollowUpProps;
     agenda: AgendaProps;
-    /** His follow-up booklet (BookletSummary); null: no « Livret » tab. */
-    booklet: BookletSummary | null;
-}
-
-interface BookletSummary {
-    url: string;
-    apprenticeship_url: string | null;
-    parts: { centre: boolean; company: boolean; placement: boolean };
-    pending: number;
-    months: { month: string; label: string; minutes: number; visaed: boolean }[];
+    /** His follow-up booklet (BookletView, sub-tab of ?partie=); null: no « Livret » tab. */
+    booklet: FollowUpBookletData | null;
 }
 
 type Tab = 'agenda' | 'suivi' | 'livret';
-
-const PART_LABELS: Record<keyof BookletSummary['parts'], string> = { centre: 'Centre', company: 'Entreprise', placement: 'Stage' };
-
-/** « Livret » tab: what his booklet holds and the way to it (the booklet itself is filled on its own page). */
-function BookletTab({ booklet }: { booklet: BookletSummary }) {
-    const parts = (Object.keys(PART_LABELS) as (keyof BookletSummary['parts'])[]).filter((p) => booklet.parts[p]);
-
-    return (
-        <section aria-label="Livret" className="grid gap-4 rounded-xl border p-4 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">Livret de suivi</span>
-                    {parts.map((p) => (
-                        <Badge key={p} variant="outline">
-                            {PART_LABELS[p]}
-                        </Badge>
-                    ))}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                    {booklet.apprenticeship_url && (
-                        <Button asChild variant="outline" size="sm">
-                            <Link href={booklet.apprenticeship_url}>Livret d’apprentissage</Link>
-                        </Button>
-                    )}
-                    <Button asChild size="sm">
-                        <Link href={booklet.url}>Ouvrir le livret</Link>
-                    </Button>
-                </div>
-            </div>
-            <p className={booklet.pending > 0 ? 'font-medium' : 'text-muted-foreground'}>
-                {booklet.pending === 0
-                    ? 'Aucune page du centre à viser.'
-                    : `${booklet.pending} page${booklet.pending > 1 ? 's' : ''} du centre à viser (mois terminés).`}
-            </p>
-            {booklet.months.length > 0 && (
-                <ul className="divide-y rounded-lg border">
-                    {booklet.months.map((m) => (
-                        <li key={m.month} className="flex items-center justify-between gap-2 p-2">
-                            <span>
-                                {m.label}
-                                {m.minutes > 0 && <span className="text-muted-foreground"> · {minutesLabel(m.minutes)} au centre</span>}
-                            </span>
-                            <Badge variant={m.visaed ? 'secondary' : 'outline'}>{m.visaed ? 'Visé' : 'À viser'}</Badge>
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </section>
-    );
-}
 
 /** « 721 h », « 17 h 30 ». */
 function minutesLabel(minutes: number): string {
@@ -96,7 +38,7 @@ function Figure({ value, label }: { value: string; label: string }) {
     );
 }
 
-/** « Suivi » of a trainee: his agenda (individual planning) and his attendance and signatures. */
+/** « Suivi » of a trainee: his agenda (individual planning), his attendance and signatures, and his follow-up booklet. */
 export default function EnrolmentFollowUp({ trainee, back, follow_up: followUp, agenda, booklet }: EnrolmentFollowUpProps) {
     const [tab, setTab] = useState<Tab>(() => {
         const asked = new URLSearchParams(window.location.search).get('onglet');
@@ -110,6 +52,14 @@ export default function EnrolmentFollowUp({ trainee, back, follow_up: followUp, 
     ];
     const live = followUp.seances.filter((s) => !s.cancelled);
     const unsigned = followUp.signatures?.filter((s) => !s.signed && s.slot_status !== 'open').length;
+    // A sub-tab of the booklet keeps the page and its « Livret » tab (writes come back here by the same URL).
+    const bookletHref = (part: BookletTab) => {
+        const url = new URL(window.location.href);
+        url.searchParams.set('onglet', 'livret');
+        url.searchParams.set('partie', part);
+
+        return url.pathname + url.search;
+    };
     const choose = (next: Tab) => {
         setTab(next);
         const url = new URL(window.location.href);
@@ -158,7 +108,7 @@ export default function EnrolmentFollowUp({ trainee, back, follow_up: followUp, 
                 </div>
 
                 {tab === 'livret' && booklet ? (
-                    <BookletTab booklet={booklet} />
+                    <FollowUpBooklet booklet={booklet} trainee={trainee.label} hrefFor={bookletHref} only={['booklet']} />
                 ) : tab === 'agenda' ? (
                     <IndividualAgenda agenda={agenda} name={trainee.label} />
                 ) : (

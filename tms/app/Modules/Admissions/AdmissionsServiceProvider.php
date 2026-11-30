@@ -101,14 +101,11 @@ class AdmissionsServiceProvider extends ServiceProvider
         Paperwork::registerAlternance(fn (string $dossierId): ?array => AlternanceFacts::forDossier($dossierId));
         Paperwork::registerAlternanceApprentices(fn (array $dossierIds): array => AlternanceFacts::apprentices($dossierIds));
         FollowUpBooklets::registerDrawingsInUse(fn (array $paths): array => Booklet\BookletAnonymisation::drawingsInUse($paths));
+        // A centre page signed on site closes the apprentice's link of the month when nothing is left for it to sign.
+        FollowUpBooklets::registerOnSiteSigned(fn (string $dossierId, string $personId, string $month) => Booklet\BookletLinks::centreSignedOnSite($dossierId, $personId, $month));
         Paperwork::registerAlternanceDossiers(fn () => AlternanceFacts::dossierIds());
-        // « Livrets » of Sessions link to the apprenticeship booklet (company part) of a trainee the user follows.
-        FollowUpBooklets::registerApprenticeshipLink(function (string $dossierId, string $personId, User $viewer): ?string {
-            $id = BookletAccess::candidatures(Candidature::query(), $viewer)
-                ->where('dossier_id', $dossierId)->where('person_id', $personId)->orderByDesc('created_at')->value('id');
-
-            return is_string($id) ? route('admissions.booklet.show', $id) : null;
-        });
+        // The follow-up booklet of an apprentice (Sessions) shows the company months of his apprenticeship booklet.
+        FollowUpBooklets::registerCompanyPart(fn (string $dossierId, string $personId, User $viewer, bool $withMonths): ?array => Booklet\CompanyPart::for($dossierId, $personId, $viewer, $withMonths));
 
         // A test sent to a candidate stays downloadable from the history once trashed in the library.
         Brochures::registerSentCheck('admissions.positioning', fn (string $versionId): bool => DB::table('positioning_sending_versions')->where('brochure_version_id', $versionId)->exists());

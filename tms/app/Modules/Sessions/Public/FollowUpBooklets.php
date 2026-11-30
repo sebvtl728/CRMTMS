@@ -20,32 +20,81 @@ use Illuminate\Validation\ValidationException;
 /**
  * The follow-up booklet seen from the other modules (Admissions: the centre
  * part of the apprenticeship booklet lives here since spec 2026-11-30 § 6),
- * and where the apprenticeship booklet (company part, module Admissions) of
- * a trainee lives, for the « Livrets » screens of Sessions: Admissions
- * registers a closure telling the URL (or null) for a dossier, a person and
- * the viewer. Access is the caller's: nothing here checks a right.
+ * and the company part of the apprenticeship booklet (module Admissions)
+ * shown in the booklet screens of Sessions: Admissions registers a closure
+ * returning it (or null) for a dossier, a person and the viewer. Access to
+ * the follow-up booklet is the caller's: nothing here checks a right.
  */
 final class FollowUpBooklets
 {
-    /** @var Closure(string, string, User): ?string|null */
-    private ?Closure $apprenticeship = null;
+    /** @var Closure(string, string, User, bool): ?array<string, mixed>|null */
+    private ?Closure $companyPart = null;
 
     /** @var list<Closure(list<string>): list<string>> */
     private array $drawingChecks = [];
 
+    /** @var list<Closure(string, string, string): void> */
+    private array $onSiteSigned = [];
+
     /**
-     * @param  Closure(string, string, User): ?string  $url  dossier id, person id, viewer => URL or null
+     * Called after commit when the trainee signs a centre page on the
+     * trainer's screen (Admissions closes the apprenticeship link of the
+     * month when nothing is left for it to sign).
+     *
+     * @param  Closure(string, string, string): void  $listener  dossier id, person id, month 'Y-m'
      */
-    public static function registerApprenticeshipLink(Closure $url): void
+    public static function registerOnSiteSigned(Closure $listener): void
     {
-        self::registry()->apprenticeship = $url;
+        self::registry()->onSiteSigned[] = $listener;
     }
 
-    public static function apprenticeshipLink(string $dossierId, string $personId, User $viewer): ?string
+    public static function centreSignedOnSite(string $dossierId, string $personId, string $month): void
     {
-        $url = self::registry()->apprenticeship;
+        foreach (self::registry()->onSiteSigned as $listener) {
+            $listener($dossierId, $personId, $month);
+        }
+    }
 
-        return $url === null ? null : $url($dossierId, $personId, $viewer);
+    /**
+     * How the trainee signed the centre page of a month, as the trainer's
+     * screen says it (« Signé sur place le … », « Signé en ligne le … »,
+     * « Signé sur papier »), null when he did not.
+     */
+    public static function centreSignature(string $dossierId, string $personId, string $month): ?string
+    {
+        $page = CentrePages::learner($dossierId, $personId)[$month] ?? null;
+
+        return match ($page['signed'] ?? null) {
+            CentrePages::ON_SITE => 'Signé sur place le '.$page['at'],
+            CentrePages::ONLINE => 'Signé en ligne le '.$page['at'],
+            CentrePages::PAPER => 'Signé sur papier',
+            default => null,
+        };
+    }
+
+    /**
+     * Admissions tells what the « Entreprise » sub-tab of a trainee's booklet
+     * shows (the company months of his apprenticeship booklet: candidature
+     * header, months, links, PDF), or null when the viewer may not follow
+     * it (Admissions' access rules). Asked for the apprentice of an
+     * alternance dossier only; $withMonths false when the sub-tab is not
+     * the one shown (months may then be left empty).
+     *
+     * @param  Closure(string, string, User, bool): ?array<string, mixed>  $part  dossier id, person id, viewer, with months
+     */
+    public static function registerCompanyPart(Closure $part): void
+    {
+        self::registry()->companyPart = $part;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public static function companyPart(string $dossierId, string $personId, User $viewer, bool $withMonths = true): ?array
+    {
+        $part = self::registry()->companyPart;
+
+        return $part === null ? null : $part($dossierId, $personId, $viewer, $withMonths);
     }
 
     /**

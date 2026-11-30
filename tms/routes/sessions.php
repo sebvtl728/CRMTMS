@@ -252,4 +252,6 @@ Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->
         Route::put('{dossierId}/{personId}/mois/{month}/observations', [FollowUpBookletController::class, 'observations'])->where('month', '\d{4}-\d{2}')->name('observations');
         Route::post('{dossierId}/{personId}/mois/{month}/visa', [FollowUpBookletController::class, 'visa'])->where('month', '\d{4}-\d{2}')->name('visa');
         Route::delete('{dossierId}/{personId}/mois/{month}/visa', [FollowUpBookletController::class, 'unvisa'])->where('month', '\d{4}-\d{2}')->name('unvisa');
+        Route::put('{dossierId}/{personId}/mois/{month}/apprenant', [FollowUpBookletController::class, 'learnerEntries'])->where('month', '\d{4}-\d{2}')->name('learner');
+        Route::post('{dossierId}/{personId}/mois/{month}/apprenant/signature', [FollowUpBookletController::class, 'learnerSignature'])->where('month', '\d{4}-\d{2}')->name('learner.sign');
     });
