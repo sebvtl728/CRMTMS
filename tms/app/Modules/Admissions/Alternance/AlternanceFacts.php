@@ -3,6 +3,7 @@
 namespace App\Modules\Admissions\Alternance;
 
 use App\Modules\Admissions\Candidatures\Candidature;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Str;
 
 /**
@@ -24,6 +25,16 @@ final class AlternanceFacts
         $contract = $candidature === null ? null : AlternanceContract::query()->where('candidature_id', $candidature->id)->first();
 
         return $candidature === null || $contract === null ? null : self::of($candidature, $contract);
+    }
+
+    /**
+     * Ids of the dossiers of a candidature (out of the trash) with a
+     * contract, as a subquery.
+     */
+    public static function dossierIds(): QueryBuilder
+    {
+        return Candidature::query()->whereNotNull('dossier_id')
+            ->whereIn('id', AlternanceContract::query()->select('candidature_id'))->select('dossier_id')->toBase();
     }
 
     /**

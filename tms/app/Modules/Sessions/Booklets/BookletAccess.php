@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Modules\Sessions\Booklets;
+
+use App\Modules\Catalogue\Trainings;
+use App\Modules\Core\Access\AccessScope;
+use App\Modules\Core\Access\Scopes;
+use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\UserDas;
+use App\Modules\Sessions\Attendance\Attendances;
+use App\Modules\Sessions\Dossiers\Dossier;
+use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Permissions;
+use App\Modules\Sessions\Public\Paperwork;
+use App\Modules\Sessions\Sessions\TrainingSession;
+use App\Modules\Sessions\SessionsVisibility;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
+
+/**
+ * Who follows which booklet: a booklet is the parcours of a person in a
+ * dossier (spec 2026-11-30, § 11 bis 1), reached by sessions.booklets.manage
+ * on its scope — « Ses fiches » (responsible or creator of the dossier),
+ * « Ses DAS » (DAS of the session), « Ses séances » (a session where the
+ * trainer linked to the user has a séance), « Tout ». Only live enrolments
+ * (enrolled, confirmed, left) of a dossier out of the trash, whose profile
+ * has a part: the training of the session has the booklet switch (centre) or
+ * the dossier an alternance contract (company). The placement part comes
+ * with its pages (step 2).
+ */
+final class BookletAccess
+{
+    /**
+     * One row (dossier_id, person_id) per parcours the user reaches.
+     *
+     * @return Builder<Enrolment>
+     */
+    public static function parcours(User $user): Builder
+    {
+        $query = Enrolment::query()
+            ->whereIn('enrolments.status', Attendances::ATTENDING)
+            ->whereIn('enrolments.dossier_id', Dossier::query()->select('id'))
+            ->where(fn (Builder $q) => $q
+                ->whereIn('enrolments.training_session_id', TrainingSession::withTrashed()
+                    ->whereIn('training_id', app(Trainings::class)->withFollowUpBooklet())->select('id'))
+                ->orWhereIn('enrolments.dossier_id', Paperwork::alternanceDossierIds()));
+
+        $query = match (Scopes::of($user, Permissions::BOOKLETS_MANAGE)) {
+            null => $query->whereRaw('false'),
+            AccessScope::All => $query,
+            AccessScope::Own => $query->whereIn('enrolments.dossier_id', Dossier::query()->select('id')->where(fn (Builder $q) => $q
+                ->where('responsible_user_id', $user->getKey())->orWhere('created_by', $user->getKey()))),
+            AccessScope::Das => $query->whereIn('enrolments.training_session_id', TrainingSession::withTrashed()
+                ->whereIn('das_id', UserDas::ids($user))->select('id')),
+            AccessScope::Trainer => $query->whereIn('enrolments.training_session_id', SessionsVisibility::sessionsOfTrainer(TrainingSession::withTrashed(), $user)->select('id')),
+        };
+
+        return $query->select('enrolments.dossier_id', 'enrolments.person_id')->groupBy('enrolments.dossier_id', 'enrolments.person_id');
+    }
+
+    public static function allows(User $user, string $dossierId, string $personId): bool
+    {
+        if (! Str::isUuid($dossierId) || ! Str::isUuid($personId)) {
+            return false;
+        }
+
+        return self::parcours($user)->where('enrolments.dossier_id', $dossierId)->where('enrolments.person_id', $personId)->exists();
+    }
+}

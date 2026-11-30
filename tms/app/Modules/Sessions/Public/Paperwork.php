@@ -23,6 +23,7 @@ use App\Modules\Sessions\SessionsVisibility;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Str;
 
 /**
@@ -56,6 +57,28 @@ final class Paperwork
         $provider = app()->bound(self::class.'.alternance') ? app(self::class.'.alternance') : null;
 
         return $provider instanceof \Closure ? $provider($dossierId) : null;
+    }
+
+    /**
+     * The same module tells which dossiers have an alternance contract, as a
+     * subquery of dossier ids (the list of the follow-up booklets).
+     *
+     * @param  \Closure(): QueryBuilder  $provider
+     */
+    public static function registerAlternanceDossiers(\Closure $provider): void
+    {
+        app()->instance(self::class.'.alternance_dossiers', $provider);
+    }
+
+    /**
+     * Ids of the dossiers with an alternance contract (none when no module
+     * declares them), for whereIn().
+     */
+    public static function alternanceDossierIds(): QueryBuilder
+    {
+        $provider = app()->bound(self::class.'.alternance_dossiers') ? app(self::class.'.alternance_dossiers') : null;
+
+        return $provider instanceof \Closure ? $provider() : Dossier::query()->select('id')->whereRaw('false')->toBase();
     }
 
     /**
