@@ -12,6 +12,7 @@ use App\Modules\Sessions\Booklets\CompanyPdf;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpGrid;
 use App\Modules\Sessions\Booklets\FollowUpPage;
+use App\Modules\Sessions\Booklets\FollowUpVisit;
 use App\Modules\Sessions\Booklets\LinkImport;
 use App\Modules\Sessions\Booklets\PageImport;
 use App\Modules\Sessions\Booklets\VisitImport;
@@ -252,6 +253,21 @@ final class FollowUpBooklets
     public static function importVisits(string $dossierId, string $personId, array $visits): int
     {
         return VisitImport::run($dossierId, $personId, $visits);
+    }
+
+    /**
+     * Of these visit ids (of the apprenticeship booklet), those already
+     * taken over (same ids, deleted ones too): the RGPD export of the
+     * former rows leaves them out.
+     *
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    public static function takenOverVisitIds(array $ids): array
+    {
+        $ids = array_values(array_filter($ids, fn (string $id) => Str::isUuid($id)));
+
+        return $ids === [] ? [] : FollowUpVisit::withTrashed()->whereKey($ids)->pluck('id')->map(fn ($id) => (string) $id)->all();
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Modules\Admissions\Booklet\BookletLink;
 use App\Modules\Admissions\Booklet\BookletLinks;
 use App\Modules\Admissions\Booklet\BookletMonth;
 use App\Modules\Admissions\Booklet\BookletMonths;
+use App\Modules\Admissions\Booklet\BookletTakeOver;
 use App\Modules\Admissions\Booklet\BookletVisits;
 use App\Modules\Admissions\Crm\CandidatureLinks;
 use App\Modules\Admissions\Gdpr\CandidatureAnonymisation;
@@ -15,8 +16,10 @@ use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Gdpr\BookletMerge;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 require_once __DIR__.'/Support/admissions.php';
 require_once __DIR__.'/Support/booklet.php';
@@ -108,4 +111,29 @@ it('keeps a drawing still on an apprenticeship booklet page when a merge drops t
     expect(FollowUpPage::query()->where('trainee_signature_path', $this->path)->count())->toBe(0);
     // The company page of the apprenticeship booklet still shows it.
     Storage::disk(TenantStorage::DISK)->assertExists($this->path);
+});
+
+it('exports only the rows not taken over by the follow-up booklet (no double)', function () {
+    app(BookletTakeOver::class)->run();
+
+    $export = PersonCandidaturesExport::for($this->c->person_id)['candidatures'][0]['livret'];
+    expect($export['mois'])->toBe([])
+        ->and($export['evaluations'])->toBe([])
+        ->and($export['visites'])->toBe([]);
+});
+
+it('still anonymises the rows of a candidature without dossier', function () {
+    $c = adCandidature();
+    $id = (string) Str::uuid7();
+    DB::table('booklet_months')->insert(['id' => $id, 'tenant_id' => $c->tenant_id, 'candidature_id' => $c->id, 'month' => '2027-01-01',
+        'place' => 'company', 'apprentice_entries' => json_encode(['w1' => 'Plonge']), 'apprentice_signer_name' => 'Léa DURAND',
+        'created_at' => now(), 'updated_at' => now()]);
+    DB::table('booklet_visits')->insert(['id' => (string) Str::uuid7(), 'tenant_id' => $c->tenant_id, 'candidature_id' => $c->id,
+        'visited_on' => '2027-01-20', 'points' => 'Accueil', 'created_at' => now(), 'updated_at' => now()]);
+
+    app(CandidatureAnonymisation::class)->anonymise($c->fresh());
+
+    expect(DB::table('booklet_months')->where('id', $id)->value('apprentice_entries'))->toBeNull()
+        ->and(DB::table('booklet_months')->where('id', $id)->value('apprentice_signer_name'))->toBeNull()
+        ->and(DB::table('booklet_visits')->where('candidature_id', $c->id)->value('points'))->toBeNull();
 });
