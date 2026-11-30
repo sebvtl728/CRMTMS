@@ -22,6 +22,7 @@ final class AutomationSettings
         'certificates' => false,
         'convention_on_quote' => false,
         'booklet' => false,
+        'signing_open' => true,
     ];
 
     public const MAX_DAYS = 30;
@@ -64,6 +65,14 @@ final class AutomationSettings
         return is_bool($value) ? $value : self::DEFAULTS['booklet'];
     }
 
+    /** The online signing of each half-day with a séance opened every morning (2026-11-30): on by default. */
+    public static function signingOpen(): bool
+    {
+        $value = data_get(self::settings(), 'automation.signing_open');
+
+        return is_bool($value) ? $value : self::DEFAULTS['signing_open'];
+    }
+
     public static function signatureReminderDays(): int
     {
         return self::int('signature_reminder_days', self::MAX_DAYS);
@@ -74,7 +83,7 @@ final class AutomationSettings
         return self::int('signature_reminder_max', self::MAX_REMINDERS);
     }
 
-    /** @return array{convocation_days: int, day_before: bool, signature_reminder_days: int, signature_reminder_max: int, certificates: bool, convention_on_quote: bool, booklet: bool} */
+    /** @return array{convocation_days: int, day_before: bool, signature_reminder_days: int, signature_reminder_max: int, certificates: bool, convention_on_quote: bool, booklet: bool, signing_open: bool} */
     public static function all(): array
     {
         return [
@@ -85,6 +94,7 @@ final class AutomationSettings
             'certificates' => self::certificates(),
             'convention_on_quote' => self::conventionOnQuote(),
             'booklet' => self::booklet(),
+            'signing_open' => self::signingOpen(),
         ];
     }
 
@@ -105,6 +115,7 @@ final class AutomationSettings
             'certificates' => ['sometimes', 'boolean'],
             'convention_on_quote' => ['sometimes', 'boolean'],
             'booklet' => ['sometimes', 'boolean'],
+            'signing_open' => ['sometimes', 'boolean'],
         ], [
             '*.integer' => 'Indiquez un nombre entier.',
             '*.min' => 'Indiquez un nombre positif.',

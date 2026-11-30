@@ -454,6 +454,11 @@ Réglages dans `tenants.settings.admissions.booklet`.
   - **Rappel la veille** (activé par défaut) : un e-mail à chaque stagiaire attendu et à chaque formateur des séances
     du lendemain (horaires, module, lieu ; jamais de prix ni la liste des autres stagiaires). Sessions confirmées
     seulement.
+  - **Émargement en ligne** (activé par défaut) : chaque matin, l'émargement de chaque demi-journée qui a une séance
+    prévue (session non annulée) s'ouvre tout seul ; le formateur n'a plus qu'à afficher le QR code. Une demi-journée
+    déjà ouverte, fermée ou validée n'est pas touchée (son QR code reste valable) ; un mois clôturé est ignoré. Une
+    demi-journée passée jamais ouverte se rattrape par **Faire un rattrapage** dans les présences de la séance
+    (gestionnaire).
   - **Relance des signatures en attente** : une convention, un contrat ou un devis non signé en ligne est relancé après
     *N* jours (3 par défaut, 0 = désactivé), au plus *M* fois (2 par défaut, de 1 à 5). Chaque relance envoie un
     **nouveau lien** qui remplace le précédent ; pas de relance si le signataire a demandé son code dans les 24 h.
