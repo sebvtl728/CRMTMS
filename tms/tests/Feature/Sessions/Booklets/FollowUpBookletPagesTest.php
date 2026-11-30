@@ -8,7 +8,6 @@ use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Public\FollowUpBooklets;
-use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +15,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 require_once __DIR__.'/../Support/lot2a.php';
 require_once __DIR__.'/../Support/planning.php';
+require_once __DIR__.'/../Support/booklets.php';
 
 beforeEach(function () {
     plSetUp();
@@ -88,7 +88,7 @@ it('keeps the list in a number of queries independent of its rows', function () 
 it('filters the list by session, by part and by name', function () {
     [$d1, $p1] = fpTrainee('Anne', 'Un');
     [$d2, $p2] = fpTrainee('Berthe', 'Deux');
-    Paperwork::registerAlternanceDossiers(fn () => Dossier::query()->whereKey($d2->id)->select('id')->toBase());
+    fbAlternance($d2, $p2->id);
     $sessionOf = fn (Dossier $d) => Enrolment::query()->where('dossier_id', $d->id)->value('training_session_id');
     $this->actingAs(admin(true));
 
@@ -121,7 +121,7 @@ it('shows the centre tab and the grid of the booklet', function () {
 
 it('shows the company column and the apprenticeship link for an apprentice', function () {
     [$dossier, $person] = fpTrainee();
-    Paperwork::registerAlternanceDossiers(fn () => Dossier::query()->whereKey($dossier->id)->select('id')->toBase());
+    fbAlternance($dossier, $person->id);
     FollowUpBooklets::registerApprenticeshipLink(fn (string $d, string $p): ?string => "/admissions/livret/{$d}");
 
     $this->actingAs(admin(true))->get("/livrets/{$dossier->id}/{$person->id}?onglet=grille")->assertInertia(fn (Assert $page) => $page

@@ -4,7 +4,6 @@ namespace App\Modules\Sessions\Booklets;
 
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Sessions\Attendance\Attendances;
-use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Public\Paperwork;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -12,8 +11,8 @@ use Illuminate\Support\Str;
 
 /**
  * Which parts of the follow-up booklet a trainee has in a dossier: « centre »
- * (a live enrolment whose training has the booklet switch), « company » (a
- * known alternance contract), « placement » (step 2). A part never takes away
+ * (a live enrolment whose training has the booklet switch), « company » (the
+ * apprentice of a known alternance contract of the dossier), « placement » (step 2). A part never takes away
  * a page already typed: that is the pages' rule, not the profile's.
  */
 final class BookletProfile
@@ -41,15 +40,15 @@ final class BookletProfile
     {
         $valid = array_values(array_filter($pairs, fn (array $p) => Str::isUuid($p['dossier_id']) && Str::isUuid($p['person_id'])));
         $centre = self::centreEnrolmentsMany($valid);
-        $alternance = $valid === [] ? [] : array_flip(Dossier::query()->whereIn('id', array_unique(array_column($valid, 'dossier_id')))
-            ->whereIn('id', Paperwork::alternanceDossierIds())->pluck('id')->all());
+        // Only the apprentice of the contract has the company part, not another trainee of the dossier.
+        $apprentices = Paperwork::alternanceApprentices(array_values(array_unique(array_column($valid, 'dossier_id'))));
 
         $out = [];
         foreach ($pairs as $p) {
             $key = self::key($p['dossier_id'], $p['person_id']);
             $out[$key] = [
                 'centre' => ($centre[$key] ?? []) !== [],
-                'company' => isset($alternance[$p['dossier_id']]),
+                'company' => ($apprentices[$p['dossier_id']] ?? null) === $p['person_id'],
                 'placement' => false,
             ];
         }

@@ -82,6 +82,28 @@ final class Paperwork
     }
 
     /**
+     * The same module tells, for many dossiers at once, the apprentice of
+     * the alternance contract of each (as alternance()['apprentice_person_id']).
+     *
+     * @param  \Closure(list<string>): array<string, string>  $provider  dossier ids => [dossier id => person id]
+     */
+    public static function registerAlternanceApprentices(\Closure $provider): void
+    {
+        app()->instance(self::class.'.alternance_apprentices', $provider);
+    }
+
+    /**
+     * @param  list<string>  $dossierIds
+     * @return array<string, string> dossier id => apprentice person id (dossiers with a contract only)
+     */
+    public static function alternanceApprentices(array $dossierIds): array
+    {
+        $provider = app()->bound(self::class.'.alternance_apprentices') ? app(self::class.'.alternance_apprentices') : null;
+
+        return $provider instanceof \Closure && $dossierIds !== [] ? $provider(array_values(array_unique($dossierIds))) : [];
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public static function dossier(string $dossierId): ?array

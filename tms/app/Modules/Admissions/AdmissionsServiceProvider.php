@@ -99,6 +99,7 @@ class AdmissionsServiceProvider extends ServiceProvider
         DailyAutomations::register('booklet', fn (CarbonImmutable $today): int => app(BookletAutomation::class)->run($today));
         // The documents of a dossier know its alternance contract (convention d'apprentissage / de professionnalisation).
         Paperwork::registerAlternance(fn (string $dossierId): ?array => AlternanceFacts::forDossier($dossierId));
+        Paperwork::registerAlternanceApprentices(fn (array $dossierIds): array => AlternanceFacts::apprentices($dossierIds));
         Paperwork::registerAlternanceDossiers(fn () => AlternanceFacts::dossierIds());
         // « Livrets » of Sessions link to the apprenticeship booklet (company part) of a trainee the user follows.
         FollowUpBooklets::registerApprenticeshipLink(function (string $dossierId, string $personId, User $viewer): ?string {

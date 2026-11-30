@@ -6,13 +6,13 @@ use App\Modules\Crm\People\Person;
 use App\Modules\Sessions\Booklets\BookletProfile;
 use App\Modules\Sessions\Booklets\CentrePages;
 use App\Modules\Sessions\Dossiers\Dossier;
-use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 require_once __DIR__.'/../Support/lot2a.php';
 require_once __DIR__.'/../Support/planning.php';
+require_once __DIR__.'/../Support/booklets.php';
 
 beforeEach(function () {
     plSetUp();
@@ -67,8 +67,23 @@ it('opens the centre profile from the training switch and the alternance from Pa
     expect(BookletProfile::of($other->id, $p2->id)['centre'])->toBeFalse()
         ->and(BookletProfile::of($other->id, (string) Str::uuid()))->toBe(['centre' => false, 'company' => false, 'placement' => false]);
 
-    Paperwork::registerAlternanceDossiers(fn () => Dossier::query()->whereKey($dossier->id)->select('id')->toBase());
+    fbAlternance($dossier, $person->id);
     expect(BookletProfile::of($dossier->id, $person->id)['company'])->toBeTrue();
+});
+
+it('gives the company part to the apprentice of the contract only, not to another trainee of the dossier', function () {
+    [$dossier, $apprentice] = cpTrainee();
+    $other = Person::query()->create(['first_name' => 'Paul', 'last_name' => 'Martin']);
+    l2Enrol($dossier, plSession('2026-09-01', '2026-09-30'), $other);
+    fbAlternance($dossier, $apprentice->id);
+
+    $profiles = BookletProfile::forMany([
+        ['dossier_id' => $dossier->id, 'person_id' => $apprentice->id],
+        ['dossier_id' => $dossier->id, 'person_id' => $other->id],
+    ]);
+    expect($profiles[BookletProfile::key($dossier->id, $apprentice->id)]['company'])->toBeTrue()
+        ->and($profiles[BookletProfile::key($dossier->id, $other->id)]['company'])->toBeFalse()
+        ->and(BookletProfile::of($dossier->id, $other->id)['company'])->toBeFalse();
 });
 
 it('saves the observations, freezes them with the visa and reopens them without it', function () {
