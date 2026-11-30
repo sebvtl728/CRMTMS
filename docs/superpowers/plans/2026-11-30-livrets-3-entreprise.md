@@ -111,3 +111,17 @@
 
 - [ ] Tests : suite complète des filtres `Booklet`, `FollowUp`, `Admissions`, `Automation`, `Quality`, `Todo`, `ModuleBoundaries` ; plus aucune référence aux classes supprimées (phpstan) ; `npm run lint && npm run types && npm run build` sans import d'`admissions/booklet-*`.
 - [ ] pint, phpstan, bats ; commit `refactor(admissions): remove the apprenticeship booklet duplicate now served by the follow-up booklet`.
+
+### Task 8 : zéro papier (représentant légal et visites en ligne)
+
+Demande de l'utilisateur (30/11/2026) : éviter au maximum l'impression, tout faire dans l'application. Elle remplace le non-objectif « pas de signature du représentant légal en ligne » de la spec (§ 4). Le PDF devient une archive ; « Signé sur papier » reste un secours.
+
+**Files :** migration `add_legal_and_visit_signatures` ; `Sessions/Booklets/CompanyPages.php`, `FollowUpLinks.php`, réponse publique du lien, `FollowUpVisits.php`, `CompanyAutomation.php` ; `Sessions\Public\Paperwork` (faits d'alternance : représentant légal) alimenté par Admissions ; gabarit `apprenticeship-booklet.blade.php` ; écran Entreprise / Visites ; docs.
+
+**Interfaces — Produces :**
+- **Représentant légal** : colonnes `legal_*` sur `follow_up_pages` (comme `trainee_` / `tutor_`), signataire `legal` dans `follow_up_links`. Il signe la page entreprise du mois **quand l'apprenti est mineur au dernier jour du mois** (date de naissance de la fiche ; sans date : quand un représentant légal est renseigné). Ordre : apprenti → représentant légal → tuteur ; son lien part tout seul après la signature de l'apprenti, celui du tuteur après la sienne ; sans adresse : « À traiter » et le tuteur n'attend pas (le représentant pourra signer après). Il voit la page du mois en lecture et signe (code + dessin), rien d'autre. Rappels J+7 / J+14 comme les autres. « Signé sur papier » possible.
+- **Visites** : la visite se saisit dans l'application (date, points, formateur, déjà là) et se **signe sur place** sur l'écran du formateur : tuteur (dessin, nom) et, s'il est présent, apprenti (`SignatureDrawing`, zone `booklet_signatures`) ; colonnes `tutor_*` / `trainee_*` sur `follow_up_visits`. Une visite signée ne se modifie plus (409).
+- **PDF** : n'affiche que ce qui est saisi (pas de lignes vierges à remplir à la main, pas de case de signature vide pour une partie qui ne signe pas : représentant légal seulement pour un mineur) ; chaque case montre « Signé en ligne le … par … », « Signé sur place le … par … » ou « Signé sur papier ».
+
+- [ ] Tests : apprenti mineur → lien du représentant après la signature de l'apprenti, puis celui du tuteur ; majeur → pas de représentant ; représentant sans e-mail → tuteur envoyé, « À traiter » ; visite signée sur place → 409 à la modification ; PDF sans case représentant pour un majeur.
+- [ ] RED, implémentation, GREEN, commit `feat(sessions): legal representative and visit signatures online`.
