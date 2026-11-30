@@ -199,8 +199,8 @@ final class PlacementPages
     }
 
     /**
-     * The page of a listed period, created empty under the lock of the
-     * dossier; never for the apprentice of the dossier (409).
+     * The page of a listed period, created empty under the locks of the
+     * dossier and of the period; never for the apprentice of the dossier (409).
      */
     public static function page(string $periodId, string $dossierId, string $personId): FollowUpPage
     {
@@ -209,7 +209,9 @@ final class PlacementPages
         }
 
         return DB::transaction(function () use ($periodId, $dossierId, $personId): FollowUpPage {
-            if (Dossier::query()->whereKey($dossierId)->lockForUpdate()->first() === null) {
+            // The period too: serialised with PlacementPeriods::delete (no foreign key on the page).
+            if (! Str::isUuid($periodId) || Dossier::query()->whereKey($dossierId)->lockForUpdate()->first() === null
+                || PlacementPeriod::query()->whereKey($periodId)->lockForUpdate()->first() === null) {
                 throw new UserFacingHttpException(404, self::NOT_FOUND);
             }
             $listed = array_column(self::of($dossierId, $personId), 'period_id');

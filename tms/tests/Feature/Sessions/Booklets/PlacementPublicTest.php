@@ -3,6 +3,7 @@
 use App\Modules\Core\Companies\Company;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
+use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpGrid;
 use App\Modules\Sessions\Booklets\FollowUpLink;
 use App\Modules\Sessions\Booklets\FollowUpLinks;
@@ -11,8 +12,11 @@ use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Booklets\PlacementAnswering;
 use App\Modules\Sessions\Booklets\PlacementPages;
 use App\Modules\Sessions\Booklets\SendFollowUpLink;
+use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Planning\PlacementPeriod;
 use App\Modules\Sessions\Planning\PlacementPeriods;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -163,7 +167,7 @@ it('lets the trainee write his activities and sign, then the tutor appreciate, m
 
     $this->postJson(pbUrl($tutorToken, 'save'), ['missions' => 'Réécrit', 'appreciation' => 'Très investie', 'marks' => [['key' => $key, 'level' => 'ECA']]])->assertOk();
     $this->postJson(pbUrl($tutorToken, 'save'), ['marks' => [['key' => $key, 'level' => 'Z']]])->assertJsonValidationErrors('level');
-    $this->postJson(pbUrl($tutorToken, 'save'), ['marks' => [['key' => 'inconnu', 'level' => 'A']]])->assertJsonValidationErrors('key');
+    $this->postJson(pbUrl($tutorToken, 'save'), ['marks' => [['key' => 'inconnu', 'level' => 'A']]])->assertOk();
     expect($page->fresh()->entries)->toBe(['missions' => 'Mise en place de la salle'])
         ->and($page->fresh()->observations)->toBe(['appreciation' => 'Très investie']);
     $this->get(pbUrl($tutorToken))->assertInertia(fn (Assert $p) => $p
@@ -227,4 +231,40 @@ it('does not take the apprenticeship booklet\'s route', function () {
     $token = pbToken($page, 'trainee');
 
     $this->get('/livret/'.$token)->assertNotFound()->assertInertia(fn (Assert $p) => $p->component('public/booklet'));
+});
+
+it('ignores the marks of unknown skills and keeps the last of each skill, in a bounded number of queries', function () {
+    [$page] = pbPage();
+    $page->forceFill(['trainee_paper' => true])->save();
+    $token = pbToken($page, 'tutor');
+    $dresser = FollowUpGrid::skillKey('Service', 'Servir en salle', 'Dresser une table');
+    $commande = FollowUpGrid::skillKey('Service', 'Servir en salle', 'Prendre une commande');
+    $marks = [];
+    foreach (range(1, 200) as $i) {
+        $marks[] = ['key' => $i % 2 === 0 ? $dresser : 'inconnu-'.$i, 'level' => $i % 4 === 0 ? 'A' : 'NA'];
+    }
+    $marks[] = ['key' => $commande, 'level' => 'ECA'];
+
+    DB::enableQueryLog();
+    $this->postJson(pbUrl($token, 'save'), ['marks' => $marks])->assertOk();
+    $queries = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    expect($queries)->toBeLessThan(60)
+        ->and(FollowUpEvaluation::query()->where('placement_period_id', $page->placement_period_id)->orderBy('level')->pluck('level', 'skill_key')->all())
+        ->toBe([$dresser => 'A', $commande => 'ECA']);
+});
+
+it('does not mail a link whose tutor was replaced meanwhile', function () {
+    [$page, $person] = pbPage();
+    $page->forceFill(['trainee_paper' => true])->save();
+    Queue::fake();
+    $link = app(FollowUpLinks::class)->send($page, 'tutor', admin(true));
+    $token = pbQueuedToken($link);
+    $enrolment = Enrolment::query()->where('person_id', $person->id)->sole();
+    PlacementPeriods::setHost(PlacementPeriod::query()->findOrFail($page->placement_period_id), $enrolment,
+        ['tutor_person_id' => Person::query()->create(['first_name' => 'Anne', 'last_name' => 'Bernard', 'email' => 'anne@example.test'])->id]);
+
+    (new SendFollowUpLink($link->id, $token))->handle();
+    Mail::assertNothingSent();
 });

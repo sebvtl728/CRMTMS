@@ -1,5 +1,7 @@
 <?php
 
+use App\Exceptions\UserFacingHttpException;
+use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpPage;
@@ -131,4 +133,38 @@ it('names the tutor to the CRM: kept by an import undo, repointed by a merge', f
     expect(FicheReferences::linked('person', $tutor->id))->toBeTrue();
     FicheReferences::merge('person', $kept->id, $tutor->id);
     expect(PlacementPeriodHost::query()->sole()->tutor_person_id)->toBe($kept->id);
+});
+
+it('freezes the entreprise and the tutor once the tutor signed the placement page, not the dates', function () {
+    $session = plSession();
+    $dossier = l2Dossier();
+    $person = makePerson('Durand');
+    $durand = l2Enrol($dossier, $session, $person);
+    $period = PlacementPeriods::save($session, ['starts_on' => '2026-09-21', 'ends_on' => '2026-09-25', 'label' => 'Stage']);
+    $tutor = makePerson('Martin');
+    $host = Organisation::query()->create(['name' => 'Brasserie du Port']);
+    PlacementPeriods::setHost($period, $durand, ['organisation_id' => $host->id, 'tutor_person_id' => $tutor->id]);
+    $page = FollowUpPage::query()->create(['dossier_id' => $dossier->id, 'person_id' => $person->id, 'part' => FollowUpPage::PLACEMENT,
+        'placement_period_id' => $period->id]);
+
+    // The trainee's signature alone freezes nothing.
+    $page->forceFill(['trainee_paper' => true])->save();
+    PlacementPeriods::setHost($period, $durand, ['organisation_id' => $host->id, 'tutor_person_id' => makePerson('Autre')->id]);
+    PlacementPeriods::setHost($period, $durand, ['organisation_id' => $host->id, 'tutor_person_id' => $tutor->id]);
+
+    $page->forceFill(['tutor_paper' => true])->save();
+    $message = 'Le tuteur a signé le livret de ce stage : l\'entreprise et le tuteur ne changent plus.';
+    expect(fn () => PlacementPeriods::setHost($period, $durand, ['organisation_id' => $host->id, 'tutor_person_id' => makePerson('Autre')->id]))
+        ->toThrow(UserFacingHttpException::class, $message)
+        ->and(fn () => PlacementPeriods::setHost($period, $durand, ['organisation_id' => null, 'tutor_person_id' => $tutor->id]))
+        ->toThrow(UserFacingHttpException::class, $message)
+        ->and(fn () => PlacementPeriods::removeHost($period, $durand))
+        ->toThrow(UserFacingHttpException::class, $message);
+    $this->actingAs(plManager())->delete("/sessions/{$session->id}/placements/{$period->id}/hosts/{$durand->id}")
+        ->assertStatus(409)->assertSee('Le tuteur a signé le livret de ce stage', false);
+
+    // The dates may still change, entreprise and tutor kept (or not sent).
+    PlacementPeriods::setHost($period, $durand, ['organisation_id' => $host->id, 'tutor_person_id' => $tutor->id, 'starts_on' => '2026-09-22', 'ends_on' => '2026-09-24']);
+    PlacementPeriods::setHost($period, $durand, ['organisation_id' => $host->id, 'starts_on' => null, 'ends_on' => null]);
+    expect(PlacementPeriodHost::query()->sole()->tutor_person_id)->toBe($tutor->id);
 });

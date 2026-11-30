@@ -39,6 +39,8 @@ interface CompanyPart {
 interface PlacementSignature {
     status: 'online' | 'paper' | null;
     at: string | null;
+    /** The name frozen at the online signature. */
+    name: string | null;
 }
 
 interface PlacementLink {
@@ -271,7 +273,7 @@ function MonthCard({ ids, m, editable, trainee }: { ids: [string, string]; m: Ce
 function signatureLabel(s: PlacementSignature): string {
     switch (s.status) {
         case 'online':
-            return `signé en ligne le ${s.at}`;
+            return s.name ? `signé en ligne par ${s.name} le ${s.at}` : `signé en ligne le ${s.at}`;
         case 'paper':
             return 'signé sur papier';
         default:

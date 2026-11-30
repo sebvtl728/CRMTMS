@@ -119,9 +119,15 @@ final class BookletView
             $signature = fn (string $signer) => [
                 'status' => $page === null ? null : ($page->{$signer.'_signed_at'} !== null ? 'online' : ($page->{$signer.'_paper'} ? 'paper' : null)),
                 'at' => $page === null ? null : $at($page->{$signer.'_signed_at'}),
+                // The name frozen at the online signature, never the current tutor.
+                'name' => $page?->{$signer.'_signed_at'} === null ? null : $page->{$signer.'_signer_name'},
             ];
-            $link = function (string $signer) use ($page, $links, $at): ?array {
+            $link = function (string $signer) use ($page, $links, $at, $p): ?array {
                 $open = $page === null ? null : $links->get($page->id)?->firstWhere('signer', $signer);
+                // A former tutor's link is dead (FollowUpLinks::usable): never shown as pending.
+                if ($open !== null && $signer === FollowUpLink::TUTOR && $open->person_id !== ($p['tutor']['id'] ?? null)) {
+                    $open = null;
+                }
 
                 return $open === null ? null : [
                     'email_status' => $open->email_status,

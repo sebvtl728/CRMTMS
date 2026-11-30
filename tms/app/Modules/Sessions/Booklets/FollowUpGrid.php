@@ -116,17 +116,49 @@ final class FollowUpGrid
     }
 
     /**
+     * Sets (or clears) many placement marks of one period at once (the
+     * tutor's save, by his link), the grid read once: a skill not in the
+     * grid is ignored, so at most one mark per skill of the grid is written.
+     *
+     * @param  array<string, ?string>  $levels  level (or null) by skill key
+     *
+     * @throws ValidationException
+     */
+    public function setPlacementMarks(string $dossierId, string $personId, string $periodId, array $levels): void
+    {
+        foreach ($levels as $level) {
+            self::assertLevel($level);
+        }
+        $levels = array_intersect_key($levels, array_flip($this->keys($dossierId, $personId)));
+        foreach ($levels as $key => $level) {
+            $this->store($dossierId, $personId, (string) $key, FollowUpPage::PLACEMENT, $periodId, $level, null);
+        }
+    }
+
+    /**
      * @throws ValidationException
      */
     private function write(string $dossierId, string $personId, string $key, string $side, ?string $periodId, ?string $level, ?User $by): void
     {
-        if ($level !== null && ! in_array($level, FollowUpEvaluation::LEVELS, true)) {
-            throw ValidationException::withMessages(['level' => 'Choisissez A, ECA ou NA.']);
-        }
+        self::assertLevel($level);
         if (! in_array($key, $this->keys($dossierId, $personId), true)) {
             throw ValidationException::withMessages(['key' => 'Savoir-faire inconnu.']);
         }
+        $this->store($dossierId, $personId, $key, $side, $periodId, $level, $by);
+    }
 
+    /**
+     * @throws ValidationException
+     */
+    private static function assertLevel(?string $level): void
+    {
+        if ($level !== null && ! in_array($level, FollowUpEvaluation::LEVELS, true)) {
+            throw ValidationException::withMessages(['level' => 'Choisissez A, ECA ou NA.']);
+        }
+    }
+
+    private function store(string $dossierId, string $personId, string $key, string $side, ?string $periodId, ?string $level, ?User $by): void
+    {
         $existing = FollowUpEvaluation::query()->where('dossier_id', $dossierId)->where('person_id', $personId)
             ->where('skill_key', $key)->where('side', $side)
             ->when($periodId === null, fn ($q) => $q->whereNull('placement_period_id'), fn ($q) => $q->where('placement_period_id', $periodId))->first();

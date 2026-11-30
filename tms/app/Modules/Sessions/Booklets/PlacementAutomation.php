@@ -23,8 +23,9 @@ use Carbon\CarbonImmutable;
  * (AutomationSends); a sending that cannot leave (no e-mail) is given back
  * and tried again the next passes. The tutor's link follows the trainee's
  * signature (PlacementAnswering). Each morning (DailyAutomations
- * « placement_booklet »), reminders at J+7 and J+14 of the first link of a
- * part still unsigned with a link open: a new link, the former one closed.
+ * « placement_booklet »), reminders at J+7 and J+14 of the first link sent to
+ * the current signer of a part still unsigned with a link open (a former
+ * tutor's link reminds nobody): a new link, the former one closed.
  * Never for the apprentice of the dossier (PlacementPages).
  */
 final class PlacementAutomation
@@ -98,14 +99,18 @@ final class PlacementAutomation
             ->get();
         foreach ($open as $link) {
             $page = FollowUpPage::query()->find($link->follow_up_page_id);
-            if ($page === null || PlacementPages::signedBy($page, $link->signer) || $this->fiches->anonymisedIds([$page->person_id]) !== []) {
+            // A former tutor's link is dead (FollowUpLinks::usable): nobody is reminded through it.
+            if ($page === null || PlacementPages::signedBy($page, $link->signer) || $this->fiches->anonymisedIds([$page->person_id]) !== []
+                || ($link->signer === FollowUpLink::TUTOR && FollowUpLinks::tutorOf($page) !== $link->person_id)) {
                 continue;
             }
-            $first = FollowUpLink::query()->where('follow_up_page_id', $page->id)->where('signer', $link->signer)->min('created_at');
-            $days = (int) CarbonImmutable::parse((string) $first)->setTimezone('Europe/Paris')->startOfDay()->diffInDays($today, false);
+            // Counted from the first link sent to this person (a new tutor starts again); the claims are keyed by it.
+            $first = FollowUpLink::query()->where('follow_up_page_id', $page->id)->where('signer', $link->signer)
+                ->where('person_id', $link->person_id)->orderBy('created_at')->orderBy('id')->firstOrFail();
+            $days = (int) CarbonImmutable::parse((string) $first->created_at)->setTimezone('Europe/Paris')->startOfDay()->diffInDays($today, false);
             // The reminders due and not sent yet: one e-mail, every due reminder claimed with it.
             $due = array_keys(array_filter(self::REMINDER_DAYS, fn (int $after) => $days >= $after));
-            $claimed = array_values(array_filter($due, fn (int $n) => AutomationSends::claim(AutomationSends::PLACEMENT_BOOKLET_REMINDER, $page->id, $link->signer.':'.$n)));
+            $claimed = array_values(array_filter($due, fn (int $n) => AutomationSends::claim(AutomationSends::PLACEMENT_BOOKLET_REMINDER, $first->id, $link->signer.':'.$n)));
             if ($claimed === []) {
                 continue;
             }
@@ -114,7 +119,7 @@ final class PlacementAutomation
                 $sent++;
             } catch (UserFacingHttpException) {
                 foreach ($claimed as $n) {
-                    AutomationSends::release(AutomationSends::PLACEMENT_BOOKLET_REMINDER, $page->id, $link->signer.':'.$n);
+                    AutomationSends::release(AutomationSends::PLACEMENT_BOOKLET_REMINDER, $first->id, $link->signer.':'.$n);
                 }
             }
         }

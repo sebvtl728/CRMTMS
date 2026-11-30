@@ -99,19 +99,27 @@ final class FollowUpLinks
             return null;
         }
         $link = FollowUpLink::query()->where('token_hash', hash('sha256', $token))->first();
-        if ($link === null || ! $link->isOpen()) {
-            return null;
+
+        return $link !== null && self::usable($link) ? $link : null;
+    }
+
+    /**
+     * Whether a link still leads somewhere: open, not expired, its page and
+     * dossier there, the trainee not anonymised and, for a tutor, still the
+     * placement's tutor (the public page and the sending job ask the same).
+     */
+    public static function usable(FollowUpLink $link): bool
+    {
+        if (! $link->isOpen()) {
+            return false;
         }
         $page = FollowUpPage::query()->find($link->follow_up_page_id);
         if ($page === null || ! Dossier::query()->whereKey($page->dossier_id)->exists()
             || app(Fiches::class)->anonymisedIds([$page->person_id]) !== []) {
-            return null;
-        }
-        if ($link->signer === FollowUpLink::TUTOR && $page->part === FollowUpPage::PLACEMENT && self::tutorOf($page) !== $link->person_id) {
-            return null;
+            return false;
         }
 
-        return $link;
+        return ! ($link->signer === FollowUpLink::TUTOR && $page->part === FollowUpPage::PLACEMENT && self::tutorOf($page) !== $link->person_id);
     }
 
     public static function openFor(FollowUpPage $page, string $signer): ?FollowUpLink
