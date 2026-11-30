@@ -128,8 +128,18 @@ class AiConnector implements Connector, HasFormFields, HasFormLabels, OrganismeW
         try {
             $provider = AiProvider::tryFrom((string) ($c->settings['provider'] ?? '')) ?? throw AiUnavailable::notConfigured();
             $client = $this->ai->client($provider);
-            $schema = ['type' => 'object', 'properties' => ['ok' => ['type' => 'boolean']], 'required' => ['ok'], 'additionalProperties' => false];
-            AiSchema::conform($client->structured($c, 'Tu vérifies une connexion. Réponds uniquement par l\'objet JSON demandé.', 'Réponds {"ok": true}.', $schema), $schema);
+            // Same request as a real use (model, effort, format), with the schema
+            // features business modules use: nullable types, nested objects.
+            $schema = ['type' => 'object', 'properties' => [
+                'ok' => ['type' => 'boolean'],
+                'label' => ['type' => ['string', 'null'], 'maxLength' => 50],
+                'hours' => ['type' => ['number', 'null'], 'minimum' => 0],
+                'items' => ['type' => 'array', 'maxItems' => 2, 'items' => [
+                    'type' => 'object', 'properties' => ['name' => ['type' => 'string', 'maxLength' => 50]], 'required' => ['name'], 'additionalProperties' => false,
+                ]],
+            ], 'required' => ['ok', 'label', 'hours', 'items'], 'additionalProperties' => false];
+            AiSchema::conform($client->structured($c, 'Tu vérifies une connexion. Réponds uniquement par l\'objet JSON demandé.',
+                'Réponds {"ok": true, "label": null, "hours": null, "items": [{"name": "test"}]}.', $schema), $schema);
 
             return new ConnectionTestResult(true, 'Intelligence artificielle joignable (modèle '.$client->model($c).').');
         } catch (AiUnavailable|AiInvalidResponse $e) {

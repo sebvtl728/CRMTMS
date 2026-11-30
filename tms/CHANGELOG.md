@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Corrigé
+
+- **IA Anthropic refusée à chaque utilisation** : la proposition d'une fiche formation par l'IA affichait « L'intelligence artificielle a refusé la demande (modèle ou paramètres incorrects) » alors que le test du connecteur réussissait. L'API Anthropic refuse une sortie structurée de plus de 16 champs à type union (`["string", "null"]`) et la fiche formation en comptait 20. Quand la limite serait dépassée, les textes facultatifs partent désormais comme de simples textes (texte vide = non renseigné) ; un schéma encore trop complexe est refusé avant tout appel, avec un message dédié (« format de réponse demandé trop complexe pour ce fournisseur », le connecteur n'est pas en cause), qui sert aussi quand Anthropic refuse le schéma. Le test du connecteur envoie maintenant des champs nullables et imbriqués, comme une vraie demande.
+
 ## [0.15.31] - 2026-11-30
 
 ### Corrigé

@@ -73,6 +73,86 @@ final class AiSchema
     }
 
     /**
+     * Parameters using a union (anyOf, or a list of types) in a sendable
+     * schema, nested ones included: Anthropic accepts 16 at most.
+     *
+     * @param  array<string, mixed>  $schema
+     */
+    public static function unionCount(array $schema): int
+    {
+        $count = isset($schema['anyOf']) || is_array($schema['type'] ?? null) ? 1 : 0;
+
+        return $count + array_sum(array_map(self::unionCount(...), self::children($schema)));
+    }
+
+    /**
+     * Properties not listed in `required`, nested ones included: Anthropic
+     * accepts 24 at most.
+     *
+     * @param  array<string, mixed>  $schema
+     */
+    public static function optionalCount(array $schema): int
+    {
+        $count = 0;
+        if (is_array($schema['properties'] ?? null)) {
+            $count = count(array_diff(array_keys($schema['properties']), (array) ($schema['required'] ?? [])));
+        }
+
+        return $count + array_sum(array_map(self::optionalCount(...), self::children($schema)));
+    }
+
+    /**
+     * A sendable schema whose nullable strings (anyOf string | null) become
+     * plain strings, an empty string standing for « none »: fewer unions for
+     * a provider that limits them. conform() reads an empty string back as
+     * null where the full schema allows null.
+     *
+     * @param  array<string, mixed>  $schema
+     * @return array<string, mixed>
+     */
+    public static function plainNullableStrings(array $schema): array
+    {
+        $anyOf = $schema['anyOf'] ?? null;
+        if (is_array($anyOf) && count($anyOf) === 2 && ($anyOf[1] ?? null) === ['type' => 'null']
+            && is_array($anyOf[0] ?? null) && ($anyOf[0]['type'] ?? null) === 'string' && ! isset($anyOf[0]['enum'])) {
+            return [...$anyOf[0], 'description' => 'Chaîne vide si l\'information est absente.'];
+        }
+        foreach (['properties', 'anyOf', 'allOf', 'oneOf'] as $key) {
+            if (is_array($schema[$key] ?? null)) {
+                $schema[$key] = array_map(fn ($s) => is_array($s) ? self::plainNullableStrings($s) : $s, $schema[$key]);
+            }
+        }
+        if (is_array($schema['items'] ?? null)) {
+            $schema['items'] = self::plainNullableStrings($schema['items']);
+        }
+
+        return $schema;
+    }
+
+    /**
+     * The sub-schemas of a schema node.
+     *
+     * @param  array<string, mixed>  $schema
+     * @return list<array<string, mixed>>
+     */
+    private static function children(array $schema): array
+    {
+        $children = [];
+        foreach (['properties', 'anyOf', 'allOf', 'oneOf'] as $key) {
+            foreach (is_array($schema[$key] ?? null) ? $schema[$key] : [] as $child) {
+                if (is_array($child)) {
+                    $children[] = $child;
+                }
+            }
+        }
+        if (is_array($schema['items'] ?? null)) {
+            $children[] = $schema['items'];
+        }
+
+        return $children;
+    }
+
+    /**
      * @param  array<string, mixed>  $schema
      *
      * @throws AiInvalidResponse
@@ -80,6 +160,10 @@ final class AiSchema
     public static function conform(mixed $value, array $schema): mixed
     {
         $types = (array) ($schema['type'] ?? []);
+        // An empty text where null is allowed means « none » (see plainNullableStrings).
+        if ($value === '' && in_array('null', $types, true) && in_array('string', $types, true)) {
+            return null;
+        }
         // 7.0 is an integer for JSON Schema: some models write integers that way.
         if (is_float($value) && in_array('integer', $types, true) && ! in_array('number', $types, true)
             && is_finite($value) && floor($value) === $value && abs($value) < 2 ** 53) {

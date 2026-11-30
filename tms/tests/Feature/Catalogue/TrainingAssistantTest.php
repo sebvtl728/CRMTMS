@@ -8,6 +8,7 @@ use App\Modules\Catalogue\Permissions;
 use App\Modules\Catalogue\Training;
 use App\Modules\Connectors\Ai\Ai;
 use App\Modules\Connectors\Ai\AiInvalidResponse;
+use App\Modules\Connectors\Ai\AiSchema;
 use App\Modules\Connectors\Ai\AnthropicClient;
 use App\Modules\Connectors\Core\ConnectorRun;
 use App\Modules\Connectors\Core\HostPolicy;
@@ -410,4 +411,11 @@ it('fills the days from the hours (7 h a day) and the hours from the days when t
     fakeAssistantAi(assistantAnswer(['duration_hours' => 24, 'duration_days' => null]));
     $this->postJson('/catalogue/assistant/prompt', ['prompt' => 'Une formation'])->assertOk()
         ->assertJsonPath('proposal.duration_days', '3,5');
+});
+
+it('sends a training sheet schema Anthropic accepts (at most 16 union and 24 optional parameters)', function () {
+    $sent = AnthropicClient::schema(TrainingDraft::schema());
+
+    expect(AiSchema::unionCount($sent))->toBeLessThanOrEqual(AnthropicClient::MAX_UNION_PARAMETERS)
+        ->and(AiSchema::optionalCount($sent))->toBeLessThanOrEqual(AnthropicClient::MAX_OPTIONAL_PARAMETERS);
 });

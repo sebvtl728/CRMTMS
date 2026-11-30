@@ -18,6 +18,8 @@ final class AiUnavailable extends UserFacingHttpException
 
     public const REJECTED = 'L\'intelligence artificielle a refusé la demande (modèle ou paramètres incorrects). Demandez à l\'administrateur de vérifier le connecteur.';
 
+    public const SCHEMA_TOO_COMPLEX = 'L\'intelligence artificielle a refusé le format de réponse demandé (trop complexe pour ce fournisseur). Le connecteur n\'est pas en cause : signalez-le au support d\'Octopus-ERP.';
+
     public const HOST_REFUSED = 'L\'adresse du serveur d\'intelligence artificielle n\'est pas autorisée. Demandez à l\'administrateur de vérifier le connecteur.';
 
     public const BUSY = 'L\'intelligence artificielle est saturée pour le moment. Réessayez dans quelques minutes.';
@@ -56,6 +58,12 @@ final class AiUnavailable extends UserFacingHttpException
         return new self('Le modèle « '.$name.' » n\'est pas disponible sur le serveur d\'intelligence artificielle '
             .'(nom incorrect, majuscules comprises, ou modèle non autorisé pour cette clé). '
             .'Demandez à l\'administrateur de vérifier le nom du modèle dans le connecteur.', false);
+    }
+
+    /** The provider refuses the answer format (JSON schema): a software problem, not the connector's. */
+    public static function schemaTooComplex(): self
+    {
+        return new self(self::SCHEMA_TOO_COMPLEX, false);
     }
 
     public static function hostRefused(): self
