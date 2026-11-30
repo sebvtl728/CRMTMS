@@ -11,6 +11,7 @@ use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Dossiers\DossierLine;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Enrolments\EnrolmentStatus;
+use App\Modules\Sessions\Public\FunderDefaults;
 use App\Modules\Sessions\Sessions\SessionListQuery;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Illuminate\Support\Collection;
@@ -137,6 +138,8 @@ final class FundingRows
             'enrolment' => $enrolments->map(fn (Enrolment $e) => ['value' => $e->id, 'label' => $labels[$e->id]])->values()->all(),
             // The OPCO of the contractant's collective agreement (IDCC), proposed for a new funding.
             'suggested_opco' => $dossier->account_organisation_id === null ? null : app(Fiches::class)->opcoFor($dossier->account_organisation_id),
+            // The billing rules of the funders (Finance › Financeurs): a new funding takes « pays directly » from its funder.
+            'funder_defaults' => (object) FunderDefaults::for(),
         ];
     }
 

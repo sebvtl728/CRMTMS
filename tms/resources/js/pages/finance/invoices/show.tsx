@@ -4,6 +4,7 @@ import { PaymentsPanel, type InvoiceBalance, type InvoicePayment } from '@/compo
 import { RemindersPanel, type InvoiceReminders } from '@/components/finance/reminders-panel';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,7 +15,7 @@ import { formatMinutes, invoiceStatusVariant, type InvoiceRow } from '@/lib/fina
 import { formatCents } from '@/lib/revenue';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { FileDown, Plus, Trash2 } from 'lucide-react';
+import { FileDown, Paperclip, Plus, Trash2 } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 
 interface InvoiceLine {
@@ -77,6 +78,8 @@ interface ShowProps {
     payments: InvoicePayment[];
     reminders: InvoiceReminders | null;
     warnings: string[];
+    /** What the funder wants attached to its invoices (Finance › Financeurs). */
+    funder_documents?: string | null;
     status?: string;
 }
 
@@ -562,7 +565,7 @@ function EmailPanel({ invoice, email, canSend }: { invoice: InvoicePage; email: 
     );
 }
 
-export default function InvoiceShow({ invoice, options, can, email, balance, payments, reminders, warnings }: ShowProps) {
+export default function InvoiceShow({ invoice, options, can, email, balance, payments, reminders, warnings, funder_documents }: ShowProps) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Factures', href: '/finance/invoices' },
@@ -591,6 +594,14 @@ export default function InvoiceShow({ invoice, options, can, email, balance, pay
                         {w}
                     </p>
                 ))}
+
+                {funder_documents && (
+                    <Alert>
+                        <Paperclip className="h-4 w-4" />
+                        <AlertTitle>Pièces à joindre pour ce financeur</AlertTitle>
+                        <AlertDescription className="whitespace-pre-line">{funder_documents}</AlertDescription>
+                    </Alert>
+                )}
 
                 <div className="flex flex-wrap items-start gap-2">
                     {can.validate && <ValidateButton invoice={invoice} />}
