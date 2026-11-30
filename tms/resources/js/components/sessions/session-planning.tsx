@@ -283,8 +283,8 @@ function PlanningCalendar({
                 </table>
             </div>
             <p className="text-muted-foreground text-xs">
-                Bleu : séances · gris : modules suivis sur une période (jours ouvrés) · vert : stages (jours ouvrés) · fond grisé : week-end, jour férié ou
-                fermeture.
+                Bleu : séances · gris : modules suivis sur une période (jours ouvrés) · vert : stages (jours ouvrés) · fond grisé : week-end, jour
+                férié ou fermeture.
             </p>
         </section>
     );
@@ -510,7 +510,11 @@ function GeneratorDialog({ session, planning, onClose }: { session: SessionDates
     const module = planning.modules.find((m) => m.id === moduleId);
     const [weekdays, setWeekdays] = useState<number[]>(options?.weekdays ?? [1, 2, 3, 4, 5]);
     const [slots, setSlots] = useState<Slot[]>(
-        (options?.slots ?? [{ start: '09:00', end: '12:30', break_minutes: 0 }]).map((s) => ({ ...s, break_minutes: String(s.break_minutes), days: [] })),
+        (options?.slots ?? [{ start: '09:00', end: '12:30', break_minutes: 0 }]).map((s) => ({
+            ...s,
+            break_minutes: String(s.break_minutes),
+            days: [],
+        })),
     );
     const [from, setFrom] = useState(module?.starts_on ?? session.starts_on);
     const [to, setTo] = useState(module?.ends_on ?? session.ends_on);
@@ -658,7 +662,9 @@ function GeneratorDialog({ session, planning, onClose }: { session: SessionDates
                                 </Button>
                                 <div className="col-span-4 flex flex-wrap items-center gap-1 text-xs">
                                     <span className="text-muted-foreground mr-1">
-                                        {slot.days.length === 0 ? 'Tous les jours cochés · ou seulement :' : 'Seulement (remplace ce jour-là les créneaux de tous les jours) :'}
+                                        {slot.days.length === 0
+                                            ? 'Tous les jours cochés · ou seulement :'
+                                            : 'Seulement (remplace ce jour-là les créneaux de tous les jours) :'}
                                     </span>
                                     {weekdays.map((d) => (
                                         <button
@@ -680,8 +686,8 @@ function GeneratorDialog({ session, planning, onClose }: { session: SessionDates
                             </div>
                         ))}
                         <p className="text-muted-foreground text-xs">
-                            Un horaire différent certains jours (par exemple le vendredi) : ajoutez un créneau et cliquez sur ses jours. Ces
-                            jours-là, seuls les créneaux qui les nomment s'appliquent.
+                            Un horaire différent certains jours (par exemple le vendredi) : ajoutez un créneau et cliquez sur ses jours. Ces jours-là,
+                            seuls les créneaux qui les nomment s'appliquent.
                         </p>
                         <InputError message={errors.slots} />
                         {slots.length < 6 && (
@@ -788,6 +794,16 @@ function GeneratorDialog({ session, planning, onClose }: { session: SessionDates
                                 </span>
                             </p>
                             {preview.warning && <p className="text-amber-700 dark:text-amber-400">{preview.warning}</p>}
+                            {preview.count === 0 && (
+                                <p role="note" className="bg-muted rounded-lg p-2">
+                                    Rien à créer :{' '}
+                                    {preview.reached
+                                        ? 'ce module a déjà toutes ses heures prévues.'
+                                        : 'aucun créneau libre sur ces jours et ces dates.'}{' '}
+                                    L’assistant crée des séances, il ne modifie pas celles qui existent. Pour leur donner un formateur, une salle ou
+                                    d’autres horaires, cochez-les dans la liste des séances, puis « Modifier la sélection ».
+                                </p>
+                            )}
                             <AlertList alerts={preview.alerts} />
                             {skipped.length > 0 && (
                                 <details>
