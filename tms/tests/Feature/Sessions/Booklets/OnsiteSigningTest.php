@@ -81,7 +81,7 @@ it('tells an online and a paper signature apart from an on-site one', function (
     $this->post("/livrets/{$dossier->id}/{$person->id}/mois/2026-09/apprenant/signature", ['drawing' => sigDrawing()])->assertStatus(409);
 });
 
-it('refuses a visaed page, an empty drawing, a reader out of scope and a booklet without centre part', function () {
+it('refuses an empty drawing, a reader out of scope and a booklet without centre part', function () {
     [$dossier, $person, $url] = osTrainee();
     $admin = admin(true);
     $this->actingAs($admin);
@@ -90,11 +90,8 @@ it('refuses a visaed page, an empty drawing, a reader out of scope and a booklet
         ->assertStatus(422)->assertJsonValidationErrors(['drawing' => SignatureDrawing::MESSAGE]);
     $this->postJson("{$url}/signature", ['drawing' => 'data:image/png;base64,AAAA'])->assertStatus(422);
     $this->postJson("{$url}/signature", [])->assertStatus(422)->assertJsonValidationErrors('drawing');
-
-    FollowUpBooklets::centreVisa($dossier->id, $person->id, '2026-09', $admin);
-    $this->put($url, ['entries' => ['w1' => 'Trop tard']])->assertStatus(409);
-    $this->post("{$url}/signature", ['drawing' => sigDrawing()])->assertStatus(409);
-    expect(FollowUpPage::query()->value('trainee_signed_at'))->toBeNull();
+    // A saved page keeps the booklet reachable (read only) once the training is unticked below.
+    FollowUpBooklets::saveCentreObservations($dossier->id, $person->id, '2026-09', ['w1' => 'Bien'], $admin);
 
     $this->actingAs(l2User([Permissions::BOOKLETS_MANAGE => AccessScope::Own]))->put($url, ['entries' => []])->assertNotFound();
     $this->post("{$url}/signature", ['drawing' => sigDrawing()])->assertNotFound();
@@ -102,4 +99,18 @@ it('refuses a visaed page, an empty drawing, a reader out of scope and a booklet
     Training::query()->update(['follow_up_booklet' => false]);
     $this->actingAs($admin)->put($url, ['entries' => ['w1' => 'x']])->assertStatus(409);
     $this->post("{$url}/signature", ['drawing' => sigDrawing()])->assertStatus(409);
+});
+
+it('lets the learner type and sign after the trainer visaed the month (the visa freezes the trainer part only)', function () {
+    [$dossier, $person, $url] = osTrainee();
+    $this->actingAs($admin = admin(true));
+    FollowUpBooklets::centreVisa($dossier->id, $person->id, '2026-09', $admin);
+
+    $this->put($url, ['entries' => ['w1' => 'Après le visa']])->assertRedirect();
+    $this->post("{$url}/signature", ['entries' => ['w1' => 'Après le visa'], 'drawing' => sigDrawing()])->assertRedirect();
+
+    $page = FollowUpPage::query()->sole();
+    expect($page->trainee_signed_at)->not->toBeNull()
+        ->and($page->entries['w1'])->toBe('Après le visa')
+        ->and($page->visa_at)->not->toBeNull();
 });

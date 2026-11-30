@@ -83,7 +83,7 @@ function LearnerPart({ ids, m, trainee, editable }: { ids: [string, string]; m: 
     const [values, setValues] = useState<Weeks>(l.entries);
     const [drawing, setDrawing] = useState('');
     const [busy, setBusy] = useState(false);
-    const writable = editable && m.page.visa === null && l.signed === null;
+    const writable = editable && l.signed === null;
     const typed = WEEKS.some((w) => l.entries[w.key]);
     const options = { preserveScroll: true, errorBag: bag, onStart: () => setBusy(true), onFinish: () => setBusy(false) };
 
@@ -221,7 +221,7 @@ function MonthCard({ ids, m, editable, trainee }: { ids: [string, string]; m: Ce
                     </Button>
                 </div>
             )}
-            <LearnerPart key={`${m.learner.signed ?? ''}-${m.page.visa?.at ?? ''}`} ids={ids} m={m} trainee={trainee} editable={editable} />
+            <LearnerPart key={m.learner.signed ?? ''} ids={ids} m={m} trainee={trainee} editable={editable} />
         </section>
     );
 }

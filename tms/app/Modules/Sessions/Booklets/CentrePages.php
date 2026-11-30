@@ -286,7 +286,7 @@ final class CentrePages
 
     /**
      * The trainee's weeks typed with him on the trainer's screen (merged);
-     * 409 once the page is visaed or signed.
+     * 409 once he signed.
      *
      * @param  array<string, mixed>  $weeks
      *
@@ -305,7 +305,7 @@ final class CentrePages
     /**
      * The trainee signs on the trainer's screen: his weeks saved, his
      * drawing (PNG checked by SignatureDrawing) archived, no link; 409 once
-     * the page is visaed or signed (online or on paper).
+     * he signed (online or on paper).
      *
      * @param  array<string, mixed>  $weeks
      *
@@ -335,13 +335,14 @@ final class CentrePages
         }
     }
 
-    /** The page locked, neither visaed nor signed by the trainee; 409 otherwise. */
+    /**
+     * The page locked, not signed by the trainee yet; 409 otherwise. The
+     * trainer's visa freezes his own part only: the learner still types and
+     * signs his.
+     */
     private static function lockOnSite(string $dossierId, string $personId, CarbonImmutable $first): void
     {
         $page = self::lockedPage($dossierId, $personId, $first);
-        if ($page->visa_at !== null) {
-            throw new UserFacingHttpException(409, self::VISA_FIRST);
-        }
         if ($page->trainee_signed_at !== null || $page->trainee_paper) {
             throw new UserFacingHttpException(409, self::TRAINEE_SIGNED);
         }
