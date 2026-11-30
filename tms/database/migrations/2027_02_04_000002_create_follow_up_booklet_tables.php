@@ -44,6 +44,8 @@ return new class extends Migration
             $table->index(['dossier_id', 'person_id']);
         });
         DB::statement("alter table follow_up_pages add constraint follow_up_pages_part_check check (part in ('centre', 'company', 'placement'))");
+        DB::statement("alter table follow_up_pages add constraint follow_up_pages_month_check check ((part = 'placement') = (month is null))");
+        DB::statement("alter table follow_up_pages add constraint follow_up_pages_period_check check ((part = 'placement') = (placement_period_id is not null))");
         DB::statement('create unique index follow_up_pages_month_unique on follow_up_pages (dossier_id, person_id, part, month) where month is not null');
         DB::statement("create unique index follow_up_pages_placement_unique on follow_up_pages (placement_period_id, dossier_id, person_id) where part = 'placement'");
         Rls::enable('follow_up_pages');
