@@ -187,7 +187,7 @@ Au-dessus de l'agenda :
 - **Dispenser d'un module** : tout le module, y compris les séances créées plus tard ; pour un module « période », ses heures du mois ne se saisissent plus.
 - **Ajouter un rattrapage** : recherchez une session (celles que vous voyez, non annulées), cochez ses séances (dans ses dates, mois ouvert ; un chevauchement avec une de ses séances est signalé, pas refusé). Il apparaît dans les présences et l'émargement de la session d'accueil avec la mention « Rattrapage (D-…) », sans compter dans ses inscrits, ses places, ses heures, sa facturation ni ses questionnaires. Ses heures faites là comptent dans **son** dossier (ligne « Rattrapage » de ses heures réalisées) ; le mois d'une séance ajoutée compte quand la session d'accueil l'a clôturé : facture finale et attestation automatique l'attendent.
 
-L'onglet **Présences et émargement** reprend le tableau des séances, ses présences et ses signatures.
+L'onglet **Présences et émargement** reprend le tableau des séances, ses présences et ses signatures. L'onglet **Livret** (avec le droit « Suivre les livrets », quand l'apprenant a un livret de suivi) résume son livret — parties actives, trois derniers mois visés ou à viser, pages du centre à viser — et mène à **Ouvrir le livret** (et au **Livret d'apprentissage** pour un alternant).
 
 Refusé sur une séance annulée, d'un mois clôturé, ou déjà saisie pour lui (présence ou signature : effacez-la d'abord). Changer ses horaires sur une séance déjà saisie met sa présence « à revoir ».
 

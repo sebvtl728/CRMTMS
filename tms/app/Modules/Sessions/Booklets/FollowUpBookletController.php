@@ -115,7 +115,7 @@ final class FollowUpBookletController extends Controller
     {
         $user = $this->allowed($request, $dossierId, $personId);
         $profile = BookletProfile::of($dossierId, $personId);
-        $centre = ['shown' => $profile['centre'] || self::savedCentre($dossierId, $personId), 'editable' => $profile['centre']];
+        $centre = ['shown' => $profile['centre'] || CentrePages::hasSaved($dossierId, $personId), 'editable' => $profile['centre']];
         $tabs = array_values(array_filter(self::TABS, fn (string $t) => $t !== 'centre' || $centre['shown']));
         $asked = $request->query('onglet');
         $tab = is_string($asked) && in_array($asked, $tabs, true) ? $asked : $tabs[0];
@@ -143,7 +143,7 @@ final class FollowUpBookletController extends Controller
     public function pdf(Request $request, string $dossierId, string $personId, CentrePdf $pdf): Response
     {
         $this->allowed($request, $dossierId, $personId);
-        if (! BookletProfile::of($dossierId, $personId)['centre'] && ! self::savedCentre($dossierId, $personId)) {
+        if (! BookletProfile::of($dossierId, $personId)['centre'] && ! CentrePages::hasSaved($dossierId, $personId)) {
             throw new UserFacingHttpException(409, 'Ce livret n\'a pas de partie centre.');
         }
 
@@ -212,13 +212,6 @@ final class FollowUpBookletController extends Controller
         abort_unless(BookletAccess::allows($user, $dossierId, $personId), 404);
 
         return $user;
-    }
-
-    /** A centre page or a centre mark is saved for the parcours. */
-    private static function savedCentre(string $dossierId, string $personId): bool
-    {
-        return FollowUpPage::query()->where('dossier_id', $dossierId)->where('person_id', $personId)->where('part', FollowUpPage::CENTRE)->exists()
-            || FollowUpEvaluation::query()->where('dossier_id', $dossierId)->where('person_id', $personId)->where('side', FollowUpPage::CENTRE)->exists();
     }
 
     private function requireCentre(string $dossierId, string $personId): void

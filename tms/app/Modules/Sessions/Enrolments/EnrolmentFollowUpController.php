@@ -5,6 +5,7 @@ namespace App\Modules\Sessions\Enrolments;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Attendance\TraineeFollowUp;
+use App\Modules\Sessions\Booklets\BookletSummary;
 use App\Modules\Sessions\Planning\IndividualAgenda;
 use App\Modules\Sessions\Planning\PlanningPeriod;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -35,6 +36,8 @@ final class EnrolmentFollowUpController extends Controller
             'follow_up' => $followUp,
             // His agenda (2026-11-30): month or week of ?view=&date=, partial reloads on navigation.
             'agenda' => fn () => IndividualAgenda::of($enrolment, PlanningPeriod::fromRequest($request), $request->user()),
+            // « Livret » tab: a summary and links to his follow-up booklet; null hides the tab.
+            'booklet' => fn () => BookletSummary::for($enrolment, $request->user()),
         ]);
     }
 }

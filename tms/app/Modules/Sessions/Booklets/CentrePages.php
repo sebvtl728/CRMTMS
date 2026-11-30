@@ -37,6 +37,13 @@ final class CentrePages
         return CarbonImmutable::now('Europe/Paris')->startOfDay();
     }
 
+    /** A centre page or a centre mark is saved for the parcours (shown read only even without profile). */
+    public static function hasSaved(string $dossierId, string $personId): bool
+    {
+        return FollowUpPage::query()->where('dossier_id', $dossierId)->where('person_id', $personId)->where('part', FollowUpPage::CENTRE)->exists()
+            || FollowUpEvaluation::query()->where('dossier_id', $dossierId)->where('person_id', $personId)->where('side', FollowUpPage::CENTRE)->exists();
+    }
+
     /**
      * Most recent first on screen (up to the current month of Paris), oldest
      * first with $whole (the PDF: every month, future ones included).
