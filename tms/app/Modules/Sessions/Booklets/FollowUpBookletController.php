@@ -35,11 +35,18 @@ final class FollowUpBookletController extends Controller
 
     public const NO_PLACEMENT = 'Ce livret n\'a pas de partie stage.';
 
+    public const NO_COMPANY = 'Ce livret n\'a pas de partie entreprise.';
+
+    /** ?partie= of the list also takes the names of the sub-tabs. */
+    private const PART_ALIASES = ['entreprise' => 'company', 'stage' => 'placement'];
+
     public function index(Request $request, Fiches $fiches, Trainings $trainings): InertiaResponse
     {
         $user = $this->user($request);
         $q = trim((string) $request->query('q', ''));
-        $part = is_string($request->query('partie')) && isset(self::PARTS[$request->query('partie')]) ? (string) $request->query('partie') : '';
+        $asked = $request->query('partie');
+        $asked = is_string($asked) ? (self::PART_ALIASES[$asked] ?? $asked) : '';
+        $part = isset(self::PARTS[$asked]) ? $asked : '';
         $sessionId = is_string($request->query('session')) && Str::isUuid($request->query('session')) ? (string) $request->query('session') : '';
 
         $query = BookletAccess::parcours($user);
@@ -177,6 +184,107 @@ final class FollowUpBookletController extends Controller
         return back();
     }
 
+    /** The apprenticeship booklet PDF (company part: header of the contract, months, grid, visits). */
+    public function companyPdf(Request $request, string $dossierId, string $personId, CompanyPdf $pdf): Response
+    {
+        $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        $rendered = $pdf->render($dossierId, $personId);
+
+        return response($rendered['pdf'], 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$rendered['file_name'].'"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /** The tutor's observations of a company page, typed by the trainer (told by the tutor). */
+    public function companyObservations(Request $request, string $dossierId, string $personId, string $month): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        $weeks = $request->input('observations');
+        CompanyPages::saveObservations($dossierId, $personId, $month, is_array($weeks) ? $weeks : [], $user);
+
+        return back();
+    }
+
+    public function companyVisa(Request $request, string $dossierId, string $personId, string $month): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        CompanyPages::visa($dossierId, $personId, $month, $user);
+
+        return back();
+    }
+
+    public function companyUnvisa(Request $request, string $dossierId, string $personId, string $month): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        CompanyPages::unvisa($dossierId, $personId, $month, $user);
+
+        return back();
+    }
+
+    /** « Envoyer à l'apprenti » / « Envoyer au tuteur » for a month (or again: the open link is closed). */
+    public function companySend(Request $request, string $dossierId, string $personId, string $month, string $signer, FollowUpLinks $links): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        $link = $links->send(CompanyPages::page($dossierId, $personId, $month), $signer, $user);
+
+        return back()->with('success', 'Lien envoyé à '.$link->email.'.');
+    }
+
+    /** « Signé sur papier » for the apprentice's part (company and centre pages of the month) or the tutor's. */
+    public function companyPaper(Request $request, string $dossierId, string $personId, string $month, string $signer): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        CompanyPages::markPaper($dossierId, $personId, $month, $signer, $user);
+
+        return back();
+    }
+
+    public function storeVisit(Request $request, string $dossierId, string $personId): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        FollowUpVisits::create($dossierId, $personId, $request->only(['visited_on', 'points', 'trainer_user_id']), $user);
+
+        return back()->with('success', 'Visite enregistrée.');
+    }
+
+    public function updateVisit(Request $request, string $dossierId, string $personId, string $visitId): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        FollowUpVisits::update($dossierId, $personId, $visitId, $request->only(['visited_on', 'points', 'trainer_user_id']), $user);
+
+        return back()->with('success', 'Visite modifiée.');
+    }
+
+    /** The tutor or the apprentice signs a visit on the trainer's screen (« signé sur place »). */
+    public function signVisit(Request $request, string $dossierId, string $personId, string $visitId, string $signer): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        $drawing = $request->input('drawing');
+        FollowUpVisits::sign($dossierId, $personId, $visitId, $signer, SignatureDrawing::decode(is_string($drawing) ? $drawing : ''), $user);
+
+        return back()->with('success', 'Signature enregistrée.');
+    }
+
+    public function destroyVisit(Request $request, string $dossierId, string $personId, string $visitId): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        FollowUpVisits::delete($dossierId, $personId, $visitId, $user);
+
+        return back()->with('success', 'Visite supprimée.');
+    }
+
     public function observations(Request $request, string $dossierId, string $personId, string $month): RedirectResponse
     {
         $user = $this->allowed($request, $dossierId, $personId);
@@ -270,6 +378,13 @@ final class FollowUpBookletController extends Controller
     {
         if (! BookletProfile::of($dossierId, $personId)['placement']) {
             throw new UserFacingHttpException(409, self::NO_PLACEMENT);
+        }
+    }
+
+    private function requireCompany(string $dossierId, string $personId): void
+    {
+        if (! BookletProfile::of($dossierId, $personId)['company']) {
+            throw new UserFacingHttpException(409, self::NO_COMPANY);
         }
     }
 

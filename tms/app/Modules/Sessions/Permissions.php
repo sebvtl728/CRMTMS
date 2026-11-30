@@ -87,7 +87,7 @@ final class Permissions
             self::ATTENDANCE_CLOSE => ['Clôturer les présences', 'Clôturer un mois de présences d\'une session et le rouvrir (avec un motif).'],
             self::ATTENDANCE_ADVANCE_ENTRY => ['Faire entrer un stagiaire en formation', 'Depuis l\'émargement en ligne, avancer la date d\'entrée d\'un stagiaire inscrit au jour de la demi-journée, pour qu\'il puisse signer.'],
             self::TRAINERS_MANAGE => ['Gérer les formateurs', 'Déclarer des formateurs, leur statut, leurs DAS, leurs indisponibilités et leur compte. Un formateur sans DAS reste visible de tous.'],
-            self::BOOKLETS_MANAGE => ['Suivre les livrets', 'Saisir les observations du centre et la grille de compétences, viser les pages du mois des livrets de suivi. « Ses fiches » : les dossiers dont il est responsable ou qu\'il a créés ; « Ses DAS » : le DAS de la session ; « Ses séances » : les stagiaires des sessions où le formateur a des séances.'],
+            self::BOOKLETS_MANAGE => ['Suivre les livrets', 'Saisir les observations du centre, la grille de compétences et les visites, viser les pages du mois des livrets de suivi (centre, entreprise, stage) et envoyer les liens de suivi à l\'apprenti, au stagiaire et au tuteur. « Ses fiches » : les dossiers dont il est responsable ou qu\'il a créés ; « Ses DAS » : le DAS de la session ; « Ses séances » : les stagiaires des sessions où le formateur a des séances.'],
             self::ROOMS_MANAGE => ['Gérer les salles et fermetures', 'Paramétrer les salles de formation et les périodes de fermeture de l\'organisme.'],
         ];
     }
@@ -135,7 +135,7 @@ final class Permissions
             Role::ResponsableDas => [...$views, self::SEANCES_VIEW, self::TRAINERS_MANAGE, self::ATTENDANCE_ADVANCE_ENTRY, self::BOOKLETS_MANAGE],
             // Who manages the sessions plans them (closing a month: direction and administrator).
             Role::Commercial => [...$views, self::DOSSIERS_UPDATE, self::SESSIONS_UPDATE, ...array_values(array_diff($planning, [self::ATTENDANCE_CLOSE]))],
-            // The follow-up booklets: as admissions.booklet.manage (charge de relations, assistant, Responsable DAS, trainer).
+            // The follow-up booklets (charge de relations, assistant, Responsable DAS, trainer), as the former apprenticeship booklet right.
             Role::ChargeRelations, Role::Assistant => [...$views, self::DOSSIERS_UPDATE, self::SESSIONS_UPDATE, ...array_values(array_diff($planning, [self::ATTENDANCE_CLOSE])), self::BOOKLETS_MANAGE],
             Role::Formateur => self::TRAINER_SCOPED,
         };

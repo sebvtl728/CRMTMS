@@ -5,7 +5,6 @@ namespace App\Modules\Admissions\Candidatures;
 use App\Http\Controllers\Controller;
 use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Alternance\ContractType;
-use App\Modules\Admissions\Booklet\BookletAccess;
 use App\Modules\Admissions\CustomFields\CustomFieldValues;
 use App\Modules\Admissions\History\CandidatureHistory;
 use App\Modules\Admissions\OnlineTests\OnlineReview;
@@ -23,6 +22,7 @@ use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Crm\Public\Trainees;
 use App\Modules\Sessions\Public\Admission;
+use App\Modules\Sessions\Public\FollowUpBooklets;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -131,6 +131,7 @@ class CandidatureController extends Controller
     public function show(Request $request, Candidature $candidature): Response
     {
         $user = self::user($request);
+        $bookletUrl = $candidature->dossier_id === null ? null : FollowUpBooklets::url($user, $candidature->dossier_id, $candidature->person_id);
 
         return Inertia::render('admissions/candidatures/show', [
             'status' => $request->session()->get('status'),
@@ -138,13 +139,15 @@ class CandidatureController extends Controller
             'custom_fields' => CustomFieldValues::forPage($candidature, AdmissionsVisibility::sensitive($user)),
             'history' => CandidatureHistory::forCandidature($candidature),
             // Planning, attendance and signatures of the trainee, as the rights on Sessions allow (null: nothing to show).
+            // The « Entreprise » part of the follow-up booklet (Formation › Livrets), null without dossier or right.
+            'booklet_url' => $bookletUrl,
             'follow_up' => $candidature->dossier_id === null ? null : Admission::followUp($candidature->dossier_id, $candidature->person_id, $user),
             'can' => [
                 'update' => AdmissionsVisibility::allows($user, Permissions::CANDIDATURES_UPDATE, $candidature) && ! $candidature->trashed(),
                 'delete' => AdmissionsVisibility::allows($user, Permissions::CANDIDATURES_DELETE, $candidature),
                 'sensitive' => AdmissionsVisibility::sensitive($user),
-                // « Suivi du livret » (carte Alternance): the booklet follow-up of this apprentice.
-                'booklet' => $user->can(Permissions::BOOKLET_MANAGE) && BookletAccess::allows($user, $candidature),
+                // « Suivi du livret » (carte Alternance): the « Entreprise » part of the apprentice's follow-up booklet.
+                'booklet' => $bookletUrl !== null,
                 'create_dossier' => $candidature->status === CandidatureStatus::Admitted && ! $candidature->trashed()
                     && ($candidature->dossier_id === null || Admission::dossierState($candidature->dossier_id) !== 'live')
                     && AdmissionsVisibility::allows($user, Permissions::CANDIDATURES_UPDATE, $candidature)

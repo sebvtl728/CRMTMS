@@ -5,6 +5,19 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- **Livret d'apprentissage dans le livret de suivi** : la partie entreprise du livret d'un apprenti (pages du mois, liens à l'apprenti et au tuteur, signatures, visa, colonne entreprise de la grille) se suit désormais dans Formation › **Livrets**, sous-onglets **Entreprise** et **Visites** du livret de l'apprenti ; la carte Alternance de la candidature mène au livret par **Suivi du livret**. Tout ce qui avait été saisi est repris à la mise à jour, sans perte. Les liens déjà envoyés aux apprentis et aux tuteurs continuent de marcher (y compris le code déjà demandé) et les anciennes pages Livrets d'apprentissage redirigent vers les nouvelles. L'automatisme « Livret d'apprentissage » ne renvoie rien de ce qui était déjà parti. Guide : `sessions.md` § 13, `admissions.md` § 4 bis.
+- **Droit « Suivre les livrets »** : il couvre aussi le livret d'apprentissage (pages entreprise, visites, envoi des liens) et remplace « Suivre le livret d'apprentissage », retiré ; chaque rôle qui avait l'ancien droit reçoit le nouveau avec le même périmètre.
+- **PDF du livret d'apprentissage** : plus de lignes vierges ni de cases de signature vides à remplir à la main ; seules les parties saisies sont imprimées et chaque case indique « Signé en ligne le … par … », « Signé sur place le … par … », « Signé sur papier » ou « Non signée ».
+
+### Ajouté
+
+- **Signature du représentant légal en ligne** : quand l'apprenti est mineur, son représentant légal reçoit après lui le lien du mois, lit la page et la signe (code par e-mail et signature dessinée) ; le lien du tuteur suit. Nouveau modèle d'e-mail « Livret d'apprentissage : suivi du mois (représentant légal) » ; « À traiter » signale un représentant légal sans e-mail.
+- **Visites en entreprise signées sur place** : le tuteur, et l'apprenti s'il est présent, signent la visite sur l'écran du formateur ; une visite signée ne se modifie plus.
+
+## [0.15.40] - 2026-11-30
+
 ### Ajouté
 
 - **Livret de stage** : chaque stagiaire (hors alternant) d'une session avec des périodes de stage a une page par stage, à ses propres dates. Le tuteur se choisit (ou se crée) dans le stage du stagiaire. Le stagiaire décrit ses activités et signe par un lien reçu par e-mail ; le lien du tuteur part alors tout seul (appréciation, grille côté stage, signature). Sous-onglet **Stage** du livret (envois, « signé sur papier », colonnes de stage dans la grille), PDF du livret de stage, et compteur dans Formation › Livrets.

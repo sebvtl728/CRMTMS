@@ -82,33 +82,23 @@ Seul ce stagiaire apparaît : jamais les autres inscrits de la session.
 
 ## 4 bis. Livret d'apprentissage
 
-> La partie **centre** du livret d'un alternant (travaux du stagiaire, signatures, visas) est lue depuis le **livret de suivi** de Sessions (`sessions.md` § 13), où le formateur saisit aussi ses observations et la grille.
+> Le livret d'apprentissage d'un alternant (pages entreprise et centre, liens, signatures, visas, grille, visites) se suit dans le **livret de suivi** de Sessions : menu Formation › **Livrets**, sous-onglets **Entreprise** et **Visites** (`sessions.md` § 13). Admissions garde le contrat, le tuteur du contrat, les dispenses de modules et les réglages du livret (Administration › Livret d'apprentissage : équipe, mot de la direction, annexes).
 
-Dès qu'un contrat d'alternance est saisi, la carte **Alternance** propose **Livret d'apprentissage (PDF)**, avec le droit « Consulter les candidatures ». Le livret sort **déjà rempli** avec ce qu'Octopus-ERP sait :
+Dès qu'un contrat d'alternance est saisi, la carte **Alternance** propose **Suivi du livret** (le livret de l'apprenti dans Formation › Livrets, avec le droit « Suivre les livrets » sur ce livret) et, une fois le dossier créé, **Livret d'apprentissage (PDF)** (droit « Consulter les candidatures »). Sans dossier, la carte indique « Le livret s'ouvre à la création du dossier. ». Le PDF sort **déjà rempli** avec ce qu'Octopus-ERP sait :
 
 1. **Couverture** : entreprise, apprenti, période du contrat, titre visé, mot de la direction.
-2. **Partenaires** : apprenti, représentant légal, employeur (activité = secteur de la fiche), maître d'apprentissage (= tuteur du contrat), OPCO, centre de formation (société par défaut).
+2. **Partenaires** : apprenti, représentant légal (s'il est renseigné), employeur (activité = secteur de la fiche), maître d'apprentissage (= tuteur du contrat), OPCO, centre de formation (société par défaut) ; seules les lignes renseignées sont imprimées.
 3. **Équipe** : les rôles d'Administration › Livret d'apprentissage et les formateurs des séances avec les modules qu'ils animent.
 4. **Parcours individualisé** : modules de la formation avec leur durée et la case **Dispensé**, plus la durée en centre (séances prévues de la session du dossier).
 5. **Planning** mois par mois du contrat (heures en centre), puis les périodes en entreprise.
 6. **Annexes** de l'organisme (PDF déposés une fois : statut de l'apprenti, règlements…), insérées telles quelles.
-7. **Pages de suivi mensuel** déjà titrées : une page « entreprise » chaque mois, plus une page « centre de formation » les mois où il y a des séances.
+7. **Pages de suivi mensuel** : une page « entreprise » chaque mois du contrat, plus une page « centre de formation » les mois où il y a des séances, avec ce qui a été saisi et l'état de chaque signature (« Signé en ligne le … par … », « Signé sur place le … par … », « Signé sur papier » ou « Non signée ») ; aucune ligne vierge à remplir à la main.
 8. **Grilles d'évaluation** : la grille de compétences de la formation (Catalogue › la formation › Modifier, section « Compétences »), colonnes A / ECA / NA centre et entreprise.
-9. **Suivis en entreprise** : le tableau des visites.
+9. **Suivis en entreprise** : les visites saisies, avec leurs signatures sur place.
 
-Les pages de suivi, les grilles et les visites reprennent ce qui a été saisi en ligne (ci-dessous) ; le reste se remplit à la main. Le livret est généré à chaque clic, jamais stocké, et suit donc les dernières données.
+Le PDF est une archive de ce qui a été fait en ligne : il est généré à chaque clic, jamais stocké, et suit donc les dernières données. Le même PDF s'obtient depuis le livret (sous-onglet Entreprise).
 
-### Suivi en ligne du livret
-
-Menu **Formation › Livrets d'apprentissage** (droit « Suivre le livret d'apprentissage ») : les apprentis que vous suivez, avec le nombre de signatures en attente des mois passés. Un formateur y voit, par défaut, les apprentis des sessions où il a des séances (« Ses séances ») ; il n'ouvre jamais la candidature elle-même. Le livret d'un apprenti a trois onglets :
-
-- **Suivi mensuel** : chaque mois du contrat jusqu'au mois en cours. Une page « en entreprise » et, les mois avec séances, une page « en centre de formation ». On y lit ce que l'apprenti et le tuteur ont écrit, on saisit les **observations du formateur** de la page centre puis **Viser** (le visa fige les observations ; **Retirer le visa** les rouvre). **Envoyer à l'apprenti** / **Envoyer au tuteur** envoie le lien du mois (valable 30 jours ; **Renvoyer** remplace l'ancien lien). Quand l'apprenti a signé, le lien du tuteur part tout seul. **Signé sur papier** note une part signée à la main (le lien ouvert est fermé).
-- **Grille de compétences** : A / ECA / NA par savoir-faire, colonne **centre** ; la colonne entreprise est remplie par le tuteur. Une évaluation d'un savoir-faire retiré de la formation est gardée mais n'apparaît plus (un message les compte).
-- **Visites en entreprise** : date et points abordés ; les émargements de la visite restent sur le PDF.
-
-**Automatique** (Administration › Automatismes, « Livret d'apprentissage », désactivé par défaut) : le lien du mois écoulé part seul le 1er du mois, avec des rappels à 7 et 14 jours (`admin.md` § 23). « À traiter » compte les livrets dont une page d'un mois fini depuis plus de 30 jours n'est pas visée. Mesures Qualiopi 11 et 28 : `qualite.md`.
-
-**Par le lien** (sans compte) : l'apprenti décrit ses travaux semaine par semaine (pages entreprise et centre) ; le tuteur lit les travaux de la page entreprise, écrit ses observations et coche la grille côté entreprise. Tout s'enregistre au fur et à mesure. Pour signer : **Recevoir mon code** (6 chiffres par e-mail, 10 minutes, 5 essais), dessin de la signature, **Signer**. Une signature ferme le lien. Le tuteur ne voit ni la page centre ni la candidature. Le représentant légal signe toujours à la main sur le PDF. Modèles d'e-mails : « Livret d'apprentissage : suivi du mois (apprenti / tuteur) » et « code de signature ».
+**Anciennes adresses** : les liens déjà envoyés aux apprentis et aux tuteurs (`livret/…`) continuent de marcher, avec le code demandé avant la mise à jour ; les anciennes pages Formation › Livrets d'apprentissage redirigent vers Formation › Livrets.
 
 **Modules dispensés** : sous le bouton, cochez les modules dont l'apprenti est dispensé, puis **Enregistrer les dispenses** (droit « Modifier les candidatures »).
 
@@ -130,7 +120,7 @@ Onglets **Candidats** (sans dossier en cours ; non retenus et désistés seuleme
 
 ## 6. Données personnelles
 
-Livret : l'anonymisation de l'apprenti efface textes, observations, points de visite, dessins de signature, adresses IP et e-mails des liens (les évaluations A / ECA / NA restent) ; celle d'un tuteur efface son nom, son dessin et ses e-mails. L'export RGPD d'une candidature avec contrat contient le livret (`livret`).
+Livret : le livret de suivi suit les règles de `sessions.md` § 13 (RGPD). Les lignes de l'ancien livret d'apprentissage, gardées en lecture seule jusqu'à une version suivante, sont effacées de la même façon avec l'apprenti (textes, observations, points de visite, dessins, adresses IP, e-mails des liens ; les évaluations restent) et avec un tuteur (nom, dessin, e-mails) ; l'export RGPD d'une candidature (`livret`) ne contient plus que ce qui n'a pas été repris dans le livret de suivi (lignes d'une candidature sans dossier, par exemple).
 
 - Les données personnelles et sensibles ne figurent jamais en clair dans le journal d'audit.
 - L'**export RGPD** d'une personne contient ses candidatures (données sensibles et champs personnalisés compris) : il est réservé à qui voit tout l'organisme, candidatures et données sensibles comprises.

@@ -11,7 +11,7 @@ use LogicException;
 /**
  * An A / ECA / NA mark of a skill of the competence grid, on the centre side
  * (a user) or the company side (the tutor, by his link). The skill is keyed
- * by BookletGrid::skillKey (the grid of the training has no ids).
+ * as Sessions FollowUpGrid::skillKey (the grid of the training has no ids).
  *
  * @property string $id
  * @property string $tenant_id
@@ -32,17 +32,17 @@ class BookletEvaluation extends Model
     public const SIDES = ['centre', 'company'];
 
     /**
-     * The centre part lives in the follow-up booklet of Sessions (spec
-     * 2026-11-30 § 6): a centre row is never written here any more (the
-     * older ones stay, read only; the anonymisation updates them in bulk).
+     * Read only since the switch to the follow-up booklet of Sessions (spec
+     * 2026-11-30 § 6): a row is never saved nor deleted through the model.
+     * Only the take-over stamp (`taken_over_at`), the RGPD wipe and the
+     * person merge write the table, in bulk, without the model; the table
+     * goes in a later version.
      */
     protected static function booted(): void
     {
-        static::saving(function (self $m): void {
-            if ($m->side === 'centre') {
-                throw new LogicException('Centre booklet rows are written in the follow-up booklet.');
-            }
-        });
+        $refuse = fn () => throw new LogicException('The apprenticeship booklet rows are read only: the follow-up booklet holds the booklet.');
+        static::saving($refuse);
+        static::deleting($refuse);
     }
 
     /** @var list<string> */

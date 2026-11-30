@@ -2,32 +2,24 @@
 
 namespace App\Modules\Admissions\Booklet;
 
-use App\Modules\Admissions\Alternance\AlternanceContract;
 use App\Modules\Admissions\Candidatures\Candidature;
-use App\Modules\Catalogue\Trainings;
-use App\Modules\Connectors\Core\ConnectorRun;
-use App\Modules\Connectors\Core\PermanentDeliveryFailure;
-use App\Modules\Connectors\Smtp\TenantMailer;
-use App\Modules\Core\Mail\MailTemplates;
-use App\Modules\Core\Tenancy\Tenant;
 use App\Modules\Core\Tenancy\TenantAwareJob;
-use App\Modules\Core\Tenancy\TenantContext;
-use App\Modules\Core\Tenancy\TenantUrl;
-use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Public\FollowUpBooklets;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\Jobs\SyncJob;
-use RuntimeException;
-use Throwable;
 
 /**
- * Sends the monthly link of the booklet to the apprentice or the tutor
- * (templates booklet_apprentice / booklet_tutor; the plain token travels in
- * the encrypted payload only). Reads the current row: a closed or expired
- * link sends nothing. Three tries, then « failed », never the server's text.
+ * Compatibility only, to remove in a later version: a link of the
+ * apprenticeship booklet queued before the switch to the follow-up booklet
+ * (same class, same payload) is sent by the follow-up booklet, which took
+ * it over with the same id and token hash (Sessions SendFollowUpLink then
+ * sets its e-mail status). Not taken over yet (the job ran before
+ * `tms:booklets:migrate`): its candidature is taken over first. A link
+ * that cannot be (candidature without dossier or anonymised) would not
+ * open: nothing is sent, the old row is never written.
  */
 class SendBookletLink implements ShouldBeEncrypted, ShouldQueue
 {
@@ -46,75 +38,17 @@ class SendBookletLink implements ShouldBeEncrypted, ShouldQueue
         return [60, 300];
     }
 
-    public function handle(): void
+    public function handle(BookletTakeOver $takeOver): void
     {
-        $link = BookletLink::query()->find($this->linkId);
-        if ($link === null || $link->email_status !== 'pending' || ! BookletMonths::isOpen($link) || $link->email === null) {
+        if (FollowUpBooklets::sendTakenOverLink($this->linkId, $this->token)) {
             return;
         }
-        $candidature = Candidature::query()->findOrFail($link->candidature_id);
-        $contract = AlternanceContract::query()->where('candidature_id', $candidature->id)->firstOrFail();
-        $fiches = app(Fiches::class);
-        $recipient = $fiches->contactCard('person', $link->person_id);
-        $apprentice = $fiches->contactCard('person', $candidature->person_id);
-        $employer = $fiches->contactCard('organisation', $contract->employer_organisation_id);
-        $text = app(MailTemplates::class)->render($link->signer === BookletLink::TUTOR ? BookletMail::TUTOR : BookletMail::APPRENTICE, [
-            'prenom' => (string) ($recipient['first_name'] ?? ''),
-            'nom' => (string) ($recipient['last_name'] ?? ''),
-            'mois' => mb_strtolower(BookletMonths::label($link->month)),
-            'apprenti' => (string) ($apprentice['label'] ?? ''),
-            'entreprise' => (string) ($employer['label'] ?? ''),
-            'formation' => $candidature->training_id === null ? '' : (string) app(Trainings::class)->find($candidature->training_id)?->title,
-            'lien' => TenantUrl::route('booklet.public.show', $this->token),
-            'date_limite' => $link->expires_at->setTimezone('Europe/Paris')->format('d/m/Y'),
-            'organisme' => (string) (app(TenantContext::class)->current()->name ?? ''),
-        ]);
-
-        $error = null;
-        $send = function () use ($link, $text, &$error): string {
-            try {
-                TenantMailer::for(null)->to((string) $link->email)->send(new BookletMail($text['subject'], $text['body']));
-            } catch (Throwable $e) {
-                $error = $e;
-
-                throw new RuntimeException(self::REASON);
-            }
-
-            return 'Lien du livret d\'apprentissage envoyé par e-mail.';
-        };
-        $config = TenantMailer::activeConfig(null);
-        if ($config !== null) {
-            ConnectorRun::track($config, 'out', $send, payloadRef: 'booklet:'.$link->id);
-        } else {
-            try {
-                $send();
-            } catch (RuntimeException) {
-                // $error is set: handled below.
-            }
-        }
-
-        /** @var Throwable|null $error */
-        if ($error !== null) {
-            if ($this->job instanceof SyncJob || $error instanceof PermanentDeliveryFailure) {
-                $this->failed($error);
-
-                return;
-            }
-
-            throw new RuntimeException(self::REASON);
-        }
-        BookletLink::query()->whereKey($link->id)->toBase()->update(['email_status' => 'sent', 'sent_at' => now()]);
-    }
-
-    public const REASON = 'Le serveur d\'envoi est injoignable ou a refusé le message.';
-
-    public function failed(?Throwable $e): void
-    {
-        $tenant = Tenant::query()->find($this->tenantId);
-        if ($tenant === null) {
+        $candidatureId = BookletLink::query()->whereKey($this->linkId)->value('candidature_id');
+        $candidature = $candidatureId === null ? null : Candidature::query()->find($candidatureId);
+        if ($candidature === null || $candidature->dossier_id === null) {
             return;
         }
-        app(TenantContext::class)->run($tenant, fn () => BookletLink::query()->whereKey($this->linkId)->where('email_status', 'pending')->toBase()
-            ->update(['email_status' => 'failed']));
+        $takeOver->candidature($candidature);
+        FollowUpBooklets::sendTakenOverLink($this->linkId, $this->token);
     }
 }

@@ -1,13 +1,18 @@
 {{--
-    Apprenticeship booklet (Admissions\Booklet\BookletPdf → Gotenberg), part
+    Apprenticeship booklet (Sessions\Booklets\CompanyPdf → Gotenberg), part
     « front » (cover → planning), « follow » (monthly pages, grids, visits)
-    or « all ». Every value is escaped with {{ }}: never {!! !!} here.
-    Self-contained: inline styles, system fonts, logo as a data URI.
+    or « all ». An archive, not a form: only what was typed, never a blank
+    line or signature box to fill by hand; each signature says how it was
+    given (online, on site, on paper) or that it is missing. Every value is
+    escaped with {{ }}: never {!! !!} here. Self-contained: inline styles,
+    system fonts, logo as a data URI.
 --}}
 @php
     $front = $part !== 'follow';
     $follow = $part !== 'front';
-    $v = fn (?string $value) => $value === null || $value === '' ? '' : $value;
+    // The rows of a table that have a value (nothing left blank to fill by hand).
+    $filled = fn (array $rows) => array_filter($rows, fn ($value) => is_string($value) && trim($value) !== '');
+    $weeks = ['w1' => 'Semaine 1', 'w2' => 'Semaine 2', 'w3' => 'Semaine 3', 'w45' => 'Semaine 4-5'];
 @endphp
 <!DOCTYPE html>
 <html lang="fr">
@@ -37,9 +42,6 @@
         .cover img { max-height: 70pt; max-width: 220pt; }
         .cover .box { margin: 22pt auto; width: 80%; border: 1pt solid #102a43; padding: 12pt; text-align: left; }
         .cover .box div { margin: 4pt 0; }
-        .write { height: 105pt; }
-        .write-sm { height: 34pt; }
-        .visit { height: 60pt; }
         .grid td.mark { width: 22pt; text-align: center; }
         td.text { white-space: pre-line; vertical-align: top; font-size: 9pt; }
         td.sig { vertical-align: top; }
@@ -81,46 +83,51 @@
         <h2>Présentation des partenaires de la formation</h2>
         <h3>Apprenti.e</h3>
         <table>
-            <tr><td class="k">Nom</td><td>{{ $v($apprentice['last_name']) }}</td></tr>
-            <tr><td class="k">Prénom(s)</td><td>{{ $v($apprentice['first_name']) }}</td></tr>
-            <tr><td class="k">Né(e) le</td><td>{{ $v($apprentice['birth_date']) }}</td></tr>
-            <tr><td class="k">À</td><td></td></tr>
-            <tr><td class="k">Adresse</td><td>{{ $v($apprentice['address']) }}</td></tr>
-            <tr><td class="k">Téléphone</td><td>{{ $v($apprentice['phone']) }}</td></tr>
-            <tr><td class="k">E-mail</td><td>{{ $v($apprentice['email']) }}</td></tr>
-            <tr><td class="k">Contrat</td><td>{{ $contract['type'] }} du {{ $contract['starts_on'] }} au {{ $contract['ends_on'] }}</td></tr>
+            @foreach ($filled([
+                'Nom' => $apprentice['last_name'] ?? null, 'Prénom(s)' => $apprentice['first_name'] ?? null,
+                'Né(e) le' => $apprentice['birth_date'] ?? null, 'Adresse' => $apprentice['address'] ?? null,
+                'Téléphone' => $apprentice['phone'] ?? null, 'E-mail' => $apprentice['email'] ?? null,
+                'Contrat' => $contract['type'].' du '.$contract['starts_on'].' au '.$contract['ends_on'],
+            ]) as $label => $value)
+                <tr><td class="k">{{ $label }}</td><td>{{ $value }}</td></tr>
+            @endforeach
         </table>
 
-        <h3>Parent ou représentant légal</h3>
-        <table>
-            <tr><td class="k">Nom</td><td>{{ $legal['last_name'] ?? '' }}</td></tr>
-            <tr><td class="k">Prénom</td><td>{{ $legal['first_name'] ?? '' }}</td></tr>
-            <tr><td class="k">Lien avec l'apprenti.e</td><td>{{ $legal['relationship'] ?? '' }}</td></tr>
-            <tr><td class="k">Adresse (si différente)</td><td></td></tr>
-            <tr><td class="k">Téléphone</td><td>{{ $legal['phone'] ?? '' }}</td></tr>
-            <tr><td class="k">E-mail</td><td>{{ $legal['email'] ?? '' }}</td></tr>
-        </table>
+        @php
+            $legalRows = $filled([
+                'Nom' => $legal['last_name'] ?? null, 'Prénom' => $legal['first_name'] ?? null, 'Lien avec l\'apprenti.e' => $legal['relationship'] ?? null,
+                'Téléphone' => $legal['phone'] ?? null, 'E-mail' => $legal['email'] ?? null,
+            ]);
+        @endphp
+        @if ($legalRows !== [])
+            <h3>Parent ou représentant légal</h3>
+            <table>
+                @foreach ($legalRows as $label => $value)
+                    <tr><td class="k">{{ $label }}</td><td>{{ $value }}</td></tr>
+                @endforeach
+            </table>
+        @endif
 
         <h3>Employeur</h3>
         <table>
-            <tr><td class="k">Raison sociale</td><td>{{ $employer['label'] ?? '' }}</td></tr>
-            <tr><td class="k">Activité principale</td><td>{{ $employer['sector'] ?? '' }}</td></tr>
-            <tr><td class="k">Adresse</td><td>{{ $employer['address'] ?? '' }}</td></tr>
-            <tr><td class="k">Téléphone</td><td>{{ $employer['phone'] ?? '' }}</td></tr>
-            <tr><td class="k">E-mail</td><td>{{ $employer['email'] ?? '' }}</td></tr>
-            <tr><td class="k">Nom et prénom du dirigeant</td><td></td></tr>
-            <tr><td class="k">Maître d'apprentissage</td><td>{{ $tutor['label'] ?? '' }}</td></tr>
-            <tr><td class="k">Téléphone</td><td>{{ $tutor['phone'] ?? '' }}</td></tr>
-            <tr><td class="k">E-mail</td><td>{{ $tutor['email'] ?? '' }}</td></tr>
-            <tr><td class="k">OPCO</td><td>{{ $v($opco) }}</td></tr>
+            @foreach ($filled([
+                'Raison sociale' => $employer['label'] ?? null, 'Activité principale' => $employer['sector'] ?? null,
+                'Adresse' => $employer['address'] ?? null, 'Téléphone' => $employer['phone'] ?? null, 'E-mail' => $employer['email'] ?? null,
+                'Maître d\'apprentissage' => $tutor['label'] ?? null, 'Téléphone du maître d\'apprentissage' => $tutor['phone'] ?? null,
+                'E-mail du maître d\'apprentissage' => $tutor['email'] ?? null, 'OPCO' => $opco ?? null,
+            ]) as $label => $value)
+                <tr><td class="k">{{ $label }}</td><td>{{ $value }}</td></tr>
+            @endforeach
         </table>
 
         <h3>Centre de formation</h3>
         <table>
-            <tr><td class="k">Raison sociale</td><td>{{ $company['name'] ?? '' }}</td></tr>
-            <tr><td class="k">Adresse</td><td>{{ $company['address'] ?? '' }}</td></tr>
-            <tr><td class="k">Téléphone</td><td>{{ $company['phone'] ?? '' }}</td></tr>
-            <tr><td class="k">E-mail</td><td>{{ $company['email'] ?? '' }}</td></tr>
+            @foreach ($filled([
+                'Raison sociale' => $company['name'] ?? null, 'Adresse' => $company['address'] ?? null,
+                'Téléphone' => $company['phone'] ?? null, 'E-mail' => $company['email'] ?? null,
+            ]) as $label => $value)
+                <tr><td class="k">{{ $label }}</td><td>{{ $value }}</td></tr>
+            @endforeach
         </table>
     </section>
 
@@ -205,42 +212,62 @@
     {{-- Monthly follow-up pages (filled with the online follow-up, part B) --}}
     @foreach ($months as $month)
         @foreach ($month['places'] as $place)
-            @php($where = $place === 'company' ? 'entreprise' : 'centre')
-            @php($page = $month['pages'][$place])
+            @php
+                $where = $place === 'company' ? 'entreprise' : 'centre';
+                $page = $month['pages'][$place];
+            @endphp
             <section class="page">
                 <h2>Suivi de l'alternance - {{ $month['label'] }}</h2>
                 <h3>Travaux effectués {{ $where === 'entreprise' ? 'en entreprise' : 'en centre de formation' }}</h3>
                 <p class="small muted">
-                    Le {{ $where === 'entreprise' ? 'tuteur ou la tutrice' : 'formateur ou la formatrice' }} veille à faire remplir les cadres ci-dessous par l'apprenti.e :
-                    activités, travaux réalisés, responsabilités confiées, initiatives prises, observations diverses.
+                    Ce que l'apprenti.e a décrit (activités, travaux réalisés, responsabilités confiées, initiatives prises)
+                    et les observations du {{ $where === 'entreprise' ? 'tuteur ou de la tutrice' : 'formateur ou de la formatrice' }}, saisis dans le livret en ligne.
                 </p>
-                <table>
-                    <tr><th style="width: 70pt;"></th><th>Apprenti.e</th><th>Observations du {{ $where === 'entreprise' ? 'tuteur' : 'formateur' }}</th></tr>
-                    @foreach (['w1' => 'Semaine 1', 'w2' => 'Semaine 2', 'w3' => 'Semaine 3', 'w45' => 'Semaine 4-5'] as $week => $weekLabel)
-                        <tr>
-                            <td>{{ $weekLabel }}</td>
-                            <td class="write text">{{ $page['entries'][$week] ?? '' }}</td>
-                            <td class="write text">{{ $page['observations'][$week] ?? '' }}</td>
-                        </tr>
-                    @endforeach
-                </table>
+                @php
+                    $typed = array_filter($weeks, fn ($label, $week) => trim((string) ($page['entries'][$week] ?? '')) !== ''
+                        || trim((string) ($page['observations'][$week] ?? '')) !== '', ARRAY_FILTER_USE_BOTH);
+                    $boxes = array_filter(['Apprenti.e' => $page['apprentice'], 'Représentant légal' => $page['legal'] ?? null, 'Tuteur.trice' => $page['tutor']]);
+                @endphp
+                @if ($typed === [])
+                    <p class="muted">Rien n'a été saisi pour ce mois.</p>
+                @else
+                    <table>
+                        <tr><th style="width: 70pt;"></th><th>Apprenti.e</th><th>Observations du {{ $where === 'entreprise' ? 'tuteur' : 'formateur' }}</th></tr>
+                        @foreach ($typed as $week => $weekLabel)
+                            <tr>
+                                <td>{{ $weekLabel }}</td>
+                                <td class="text">{{ $page['entries'][$week] ?? '' }}</td>
+                                <td class="text">{{ $page['observations'][$week] ?? '' }}</td>
+                            </tr>
+                        @endforeach
+                    </table>
+                @endif
                 <h3>Signatures</h3>
                 <table>
-                    <tr><th>Tuteur.trice</th><th>Représentant légal</th><th>Apprenti.e</th><th>Formateur.trice</th></tr>
                     <tr>
-                        @foreach ([$page['tutor'], null, $page['apprentice']] as $i => $sig)
-                            <td class="write-sm sig">
-                                @if ($sig !== null && $sig['status'] === 'signed')
+                        @foreach ($boxes as $who => $sig)
+                            <th>{{ $who }}</th>
+                        @endforeach
+                        <th>Formateur.trice</th>
+                    </tr>
+                    <tr>
+                        @foreach ($boxes as $sig)
+                            <td class="sig">
+                                @if ($sig['status'] === 'signed')
                                     @if ($sig['drawing'])<img src="{{ $sig['drawing'] }}" alt="Signature">@endif
-                                    <div class="small">Signé en ligne le {{ $sig['at'] }}@if ($sig['name']) par {{ $sig['name'] }}@endif</div>
-                                @elseif ($sig !== null && $sig['status'] === 'paper')
-                                    <div class="small muted">Signé sur papier</div>
+                                    <div class="small">{{ ($sig['on_site'] ?? false) ? 'Signé sur place' : 'Signé en ligne' }} le {{ $sig['at'] }}@if ($sig['name']) par {{ $sig['name'] }}@endif</div>
+                                @elseif ($sig['status'] === 'paper')
+                                    <div class="small">Signé sur papier</div>
+                                @else
+                                    <div class="small muted">Non signée</div>
                                 @endif
                             </td>
                         @endforeach
-                        <td class="write-sm sig">
+                        <td class="sig">
                             @if ($page['visa'])
                                 <div class="small">Visé par {{ $page['visa']['by'] ?? '' }} le {{ $page['visa']['at'] }}</div>
+                            @else
+                                <div class="small muted">Non visé</div>
                             @endif
                         </td>
                     </tr>
@@ -288,15 +315,30 @@
             <tr><td class="k">Formation</td><td>{{ $training['title'] }}</td></tr>
         </table>
         <h3>Visites</h3>
-        <table>
-            <tr><th style="width: 60pt;">Date</th><th>Points abordés</th><th>Formateur.trice et émargement</th><th>Tuteur.trice, émargement et cachet</th></tr>
-            @foreach ($visits as $visit)
-                <tr><td class="visit">{{ $visit['visited_on'] }}</td><td class="visit text">{{ $visit['points'] }}</td><td class="visit">{{ $visit['trainer'] ?? '' }}</td><td class="visit"></td></tr>
-            @endforeach
-            @for ($i = 0; $i < max(2, 6 - count($visits)); $i++)
-                <tr><td class="visit"></td><td class="visit"></td><td class="visit"></td><td class="visit"></td></tr>
-            @endfor
-        </table>
+        @if ($visits === [])
+            <p class="muted">Aucune visite enregistrée.</p>
+        @else
+            <table>
+                <tr><th style="width: 60pt;">Date</th><th>Points abordés</th><th>Formateur.trice</th><th>Tuteur.trice</th><th>Apprenti.e</th></tr>
+                @foreach ($visits as $visit)
+                    <tr>
+                        <td>{{ $visit['visited_on'] }}</td>
+                        <td class="text">{{ $visit['points'] }}</td>
+                        <td>{{ $visit['trainer'] ?? '' }}</td>
+                        @foreach (['tutor', 'trainee'] as $signer)
+                            <td class="sig">
+                                @if (($visit[$signer] ?? null) !== null)
+                                    @if ($visit[$signer]['drawing'])<img src="{{ $visit[$signer]['drawing'] }}" alt="Signature">@endif
+                                    <div class="small">Signé sur place le {{ $visit[$signer]['at'] }}@if ($visit[$signer]['name']) par {{ $visit[$signer]['name'] }}@endif</div>
+                                @else
+                                    <div class="small muted">Non signée</div>
+                                @endif
+                            </td>
+                        @endforeach
+                    </tr>
+                @endforeach
+            </table>
+        @endif
     </section>
 @endif
 </body>

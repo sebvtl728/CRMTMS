@@ -12,10 +12,13 @@ use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
+use App\Modules\Sessions\Booklets\FollowUpGrid;
 use App\Modules\Sessions\Modules\SessionModule;
 use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Sessions\SessionWriter;
 use App\Modules\Sessions\Trainers\Trainer;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * An admitted apprentice of « Employé polyvalent en restauration » (« Livret de suivi » ticked unless
@@ -73,4 +76,43 @@ function bookletTrainerUser(string $lastName): User
     }
 
     return $user;
+}
+
+/** The key of the only skill of the grid of bookletApprentice()'s training. */
+function bookletSkillKey(): string
+{
+    return FollowUpGrid::skillKey('Préparer et dresser des entrées', 'Réaliser la mise en place des entrées', 'Peser les produits');
+}
+
+/**
+ * A row of the apprenticeship booklet as written before the switch.
+ *
+ * @param  array<string, mixed>  $values
+ */
+function tkRow(string $table, Candidature $c, array $values): string
+{
+    $id = $values['id'] ?? (string) Str::uuid7();
+    DB::table($table)->insert([
+        'id' => $id, 'tenant_id' => $c->tenant_id, 'candidature_id' => $c->id,
+        'created_at' => '2027-01-31 09:00:00', 'updated_at' => '2027-01-31 09:00:00',
+        ...array_map(fn ($v) => is_array($v) ? json_encode($v) : $v, $values),
+    ]);
+
+    return $id;
+}
+
+/** @param array<string, mixed> $values */
+function tkLink(Candidature $c, string $month, string $signer, array $values = []): string
+{
+    return tkRow('booklet_links', $c, [
+        'month' => $month, 'signer' => $signer, 'person_id' => $c->person_id, 'email' => $signer.'@example.test',
+        'signer_name' => $signer === 'tutor' ? 'Paul MARTIN' : 'Léa DURAND', 'token_hash' => hash('sha256', Str::random(40)),
+        'expires_at' => '2027-03-10 22:59:59', 'sent_at' => '2027-02-01 07:16:00', 'email_status' => 'sent', ...$values,
+    ]);
+}
+
+function tkClaim(string $kind, string $subjectId, string $occurrence): void
+{
+    DB::table('automation_sends')->insert(['id' => (string) Str::uuid7(), 'tenant_id' => tenant()->id, 'kind' => $kind,
+        'subject_id' => $subjectId, 'occurrence' => $occurrence, 'sent_at' => '2027-02-01 07:15:00']);
 }

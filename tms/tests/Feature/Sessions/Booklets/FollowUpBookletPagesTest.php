@@ -7,7 +7,6 @@ use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
-use App\Modules\Sessions\Public\FollowUpBooklets;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -124,13 +123,13 @@ it('shows the centre tab and the grid of the booklet', function () {
 it('shows the company column and the company sub-tab for an apprentice', function () {
     [$dossier, $person] = fpTrainee();
     fbAlternance($dossier, $person->id);
-    FollowUpBooklets::registerCompanyPart(fn (string $d, string $p): ?array => ['candidature' => ['id' => $d], 'months' => [], 'pdf_url' => "/admissions/livret/{$d}/livret.pdf"]);
 
     $this->actingAs(admin(true))->get("/livrets/{$dossier->id}/{$person->id}?partie=grille")->assertInertia(fn (Assert $page) => $page
         ->where('parts.company', true)
-        ->where('tabs', ['centre', 'entreprise', 'grille'])
+        ->where('tabs', ['centre', 'entreprise', 'visites', 'grille'])
         ->has('grid.types.0.competences.0.skills.0.company')
-        ->where('company.candidature.id', $dossier->id));
+        ->where('company.editable', true)
+        ->where('company.months', []));
 });
 
 it('saves observations, visas and grid marks of the centre side', function () {

@@ -4,13 +4,16 @@ namespace App\Modules\Admissions\Candidatures;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Admissions\Alternance\AlternanceContract;
+use App\Modules\Admissions\Booklet\BookletTakeOver;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Public\Admission;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 /**
  * « Créer le dossier » of an admitted candidate: the dialog's defaults, then
@@ -131,8 +134,26 @@ final class DossierCreation
             ], $by);
             $locked->forceFill(['dossier_id' => $dossierId])->save();
             $candidature->setRawAttributes($locked->getAttributes(), true);
+            // Its apprenticeship booklet kept so far (no dossier) goes into the follow-up booklet at once.
+            DB::afterCommit(fn () => self::takeOverBooklet((string) $locked->getKey()));
 
             return $dossierId;
         });
+    }
+
+    /**
+     * After commit: never undoes the creation. A failure is journaled (ids
+     * and error class only) and retried by the next tms:booklets:migrate.
+     */
+    private static function takeOverBooklet(string $candidatureId): void
+    {
+        try {
+            $candidature = Candidature::query()->find($candidatureId);
+            if ($candidature !== null) {
+                app(BookletTakeOver::class)->candidature($candidature);
+            }
+        } catch (Throwable $e) {
+            Log::warning('Booklet take-over at the dossier creation failed; retried at the next update.', ['candidature_id' => $candidatureId, 'error' => $e::class]);
+        }
     }
 }

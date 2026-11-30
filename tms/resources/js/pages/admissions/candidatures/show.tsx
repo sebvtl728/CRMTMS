@@ -28,6 +28,8 @@ interface ShowProps {
     positioning: PositioningProps;
     /** Planning, attendance and signatures of the trainee (null: no dossier, or no right on the session). */
     follow_up: TrainingFollowUpProps | null;
+    /** The « Entreprise » part of the follow-up booklet (Formation › Livrets), null without dossier or right. */
+    booklet_url: string | null;
     status?: string;
 }
 
@@ -101,6 +103,7 @@ export default function CandidatureShow({
     can,
     positioning: positioningTests,
     follow_up: followUp,
+    booklet_url: bookletUrl,
 }: ShowProps) {
     const errors = usePage().props.errors as Record<string, string | undefined>;
     const [stage, setStage] = useState<string | null>(null);
@@ -565,7 +568,8 @@ export default function CandidatureShow({
                                                     onClick={() => {
                                                         // At the interview (admitted on save) or once admitted: the convention preview opens.
                                                         // The tab is opened within the click, or the browser would block it.
-                                                        const preview = c.status === 'interview' || c.status === 'admitted' ? window.open('', '_blank') : null;
+                                                        const preview =
+                                                            c.status === 'interview' || c.status === 'admitted' ? window.open('', '_blank') : null;
                                                         router.put(
                                                             `/admissions/candidatures/${c.id}/alternance`,
                                                             {
@@ -606,7 +610,15 @@ export default function CandidatureShow({
                                                 )}
                                             </div>
                                         )}
-                                        {c.alternance && <BookletPanel candidatureId={c.id} modules={c.booklet.modules} canUpdate={can.update} canFollow={can.booklet} />}
+                                        {c.alternance && (
+                                            <BookletPanel
+                                                candidatureId={c.id}
+                                                modules={c.booklet.modules}
+                                                canUpdate={can.update}
+                                                followUrl={bookletUrl}
+                                                hasDossier={c.dossier_id !== null}
+                                            />
+                                        )}
                                         {c.alternance && (
                                             <div className="grid gap-1">
                                                 <Label>Contrat signé</Label>
@@ -890,9 +902,11 @@ function BookletPanel({
     candidatureId,
     modules,
     canUpdate,
-    canFollow,
+    followUrl,
+    hasDossier,
 }: {
-    canFollow: boolean;
+    followUrl: string | null;
+    hasDossier: boolean;
     candidatureId: string;
     modules: Candidature['booklet']['modules'];
     canUpdate: boolean;
@@ -905,11 +919,13 @@ function BookletPanel({
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label>Livret d'apprentissage</Label>
                 <div className="flex flex-wrap gap-2">
-                    <Button asChild size="sm" variant="outline">
-                        <a href={`/admissions/candidatures/${candidatureId}/livret.pdf`} target="_blank" rel="noopener">
-                            Livret d'apprentissage (PDF)
-                        </a>
-                    </Button>
+                    {hasDossier && (
+                        <Button asChild size="sm" variant="outline">
+                            <a href={`/admissions/candidatures/${candidatureId}/livret.pdf`} target="_blank" rel="noopener">
+                                Livret d'apprentissage (PDF)
+                            </a>
+                        </Button>
+                    )}
                     <Button asChild size="sm" variant="outline">
                         <a href={`/admissions/candidatures/${candidatureId}/cerfa.pdf`} target="_blank" rel="noopener">
                             Fiche Cerfa (PDF)
@@ -920,13 +936,14 @@ function BookletPanel({
                             Convention d'alternance (aperçu PDF)
                         </a>
                     </Button>
-                    {canFollow && (
+                    {followUrl && (
                         <Button asChild size="sm">
-                            <Link href={`/admissions/livret/${candidatureId}`}>Suivi du livret</Link>
+                            <Link href={followUrl}>Suivi du livret</Link>
                         </Button>
                     )}
                 </div>
             </div>
+            {!hasDossier && <p className="text-muted-foreground text-xs">Le livret s'ouvre à la création du dossier.</p>}
             <p className="text-muted-foreground text-xs">
                 Déjà rempli : partenaires, équipe, parcours, planning, pages de suivi datées mois par mois et grilles de compétences de la formation.
             </p>

@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Model;
  * One page of the follow-up booklet of a trainee of a dossier: « centre »
  * (monthly, trainer), « company » (monthly, tutor) or « placement » (one per
  * placement period, no month), with what the trainee typed, the online or
- * paper signatures and the visa of the trainer.
+ * paper signatures (of the trainee, the tutor and, on a company page of a
+ * minor apprentice, his legal representative) and the visa of the trainer.
  *
  * @property string $id
  * @property string $tenant_id
@@ -37,6 +38,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $tutor_ip
  * @property string|null $tutor_agent
  * @property string|null $tutor_link_id
+ * @property CarbonImmutable|null $legal_signed_at
+ * @property string|null $legal_signature_path
+ * @property string|null $legal_signer_name
+ * @property bool $legal_paper
+ * @property string|null $legal_ip
+ * @property string|null $legal_agent
+ * @property string|null $legal_link_id
  * @property string|null $visa_by
  * @property CarbonImmutable|null $visa_at
  */
@@ -58,10 +66,10 @@ class FollowUpPage extends Model
     protected $guarded = ['id', 'tenant_id'];
 
     /** @var list<string> */
-    protected array $auditPersonal = ['entries', 'observations', 'trainee_signer_name', 'tutor_signer_name', 'trainee_ip', 'trainee_agent', 'tutor_ip', 'tutor_agent'];
+    protected array $auditPersonal = ['entries', 'observations', 'trainee_signer_name', 'tutor_signer_name', 'trainee_ip', 'trainee_agent', 'tutor_ip', 'tutor_agent', 'legal_signer_name', 'legal_ip', 'legal_agent'];
 
     /** @var list<string> */
-    protected array $auditIgnore = ['trainee_signature_path', 'tutor_signature_path', 'trainee_link_id', 'tutor_link_id'];
+    protected array $auditIgnore = ['trainee_signature_path', 'tutor_signature_path', 'legal_signature_path', 'trainee_link_id', 'tutor_link_id', 'legal_link_id'];
 
     /**
      * Something was typed or signed on the page: entries, observations, a
@@ -77,8 +85,8 @@ class FollowUpPage extends Model
             }
         }
 
-        return $this->trainee_signed_at !== null || $this->tutor_signed_at !== null
-            || $this->trainee_paper || $this->tutor_paper || $this->visa_at !== null;
+        return $this->trainee_signed_at !== null || $this->tutor_signed_at !== null || $this->legal_signed_at !== null
+            || $this->trainee_paper || $this->tutor_paper || $this->legal_paper || $this->visa_at !== null;
     }
 
     protected function casts(): array
@@ -91,6 +99,8 @@ class FollowUpPage extends Model
             'tutor_signed_at' => 'immutable_datetime',
             'trainee_paper' => 'boolean',
             'tutor_paper' => 'boolean',
+            'legal_signed_at' => 'immutable_datetime',
+            'legal_paper' => 'boolean',
             'visa_at' => 'immutable_datetime',
         ];
     }

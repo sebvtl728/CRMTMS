@@ -42,7 +42,7 @@ final class Paperwork
      * contract of a dossier, without Sessions nor Documents knowing it: null
      * when the dossier has none. Kept in the container (one per application).
      *
-     * @param  \Closure(string): ?array<string, mixed>  $provider  dossier id => contract (contract_type, starts_on, ends_on, apprentice_person_id, employer_organisation_id, tutor_person_id, opco_organisation_id, rncp_code)
+     * @param  \Closure(string): ?array<string, mixed>  $provider  dossier id => contract (contract_type, starts_on, ends_on, apprentice_person_id, employer_organisation_id, tutor_person_id, opco_organisation_id, rncp_code, training_id, legal_first_name, legal_last_name, legal_email: the legal representative of the apprentice)
      */
     public static function registerAlternance(\Closure $provider): void
     {
@@ -101,6 +101,29 @@ final class Paperwork
         $provider = app()->bound(self::class.'.alternance_apprentices') ? app(self::class.'.alternance_apprentices') : null;
 
         return $provider instanceof \Closure && $dossierIds !== [] ? $provider(array_values(array_unique($dossierIds))) : [];
+    }
+
+    /**
+     * The same module tells, for a period, the dossiers whose alternance
+     * contract covers it (at least one day from $from to $to) and the
+     * apprentice of each, in a fixed number of queries (the automation and
+     * the quality measures of the company booklet).
+     *
+     * @param  \Closure(string, string): array<string, string>  $provider  from, to (Y-m-d) => [dossier id => person id]
+     */
+    public static function registerAlternanceCovering(\Closure $provider): void
+    {
+        app()->instance(self::class.'.alternance_covering', $provider);
+    }
+
+    /**
+     * @return array<string, string> dossier id => apprentice person id (none when no module declares them)
+     */
+    public static function alternanceCovering(string $from, string $to): array
+    {
+        $provider = app()->bound(self::class.'.alternance_covering') ? app(self::class.'.alternance_covering') : null;
+
+        return $provider instanceof \Closure ? $provider($from, $to) : [];
     }
 
     /**

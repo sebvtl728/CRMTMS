@@ -4,19 +4,12 @@ namespace App\Modules\Sessions\Booklets;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Catalogue\Trainings;
-use App\Modules\Connectors\Smtp\TenantMailer;
-use App\Modules\Core\Mail\MailTemplates;
-use App\Modules\Core\Signatures\SignatureDrawing;
 use App\Modules\Core\Tenancy\TenantContext;
-use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
-use Throwable;
 
 /**
  * What the trainee and the tutor do by their placement link: read their
@@ -31,28 +24,24 @@ use Throwable;
  */
 final class PlacementAnswering
 {
-    public const CODE_MINUTES = 10;
+    public const WAIT = LinkSigning::WAIT;
 
-    public const CODE_TRIES = 5;
+    public const NO_CODE = LinkSigning::NO_CODE;
 
-    public const WAIT = 'Patientez une minute avant de demander un nouveau code.';
+    public const EXPIRED = LinkSigning::EXPIRED;
 
-    public const NO_CODE = 'Demandez d\'abord votre code.';
+    public const TOO_MANY = LinkSigning::TOO_MANY;
 
-    public const EXPIRED = 'Ce code a expiré : demandez-en un nouveau.';
+    public const WRONG = LinkSigning::WRONG;
 
-    public const TOO_MANY = 'Trop d\'essais : demandez un nouveau code.';
-
-    public const WRONG = 'Code incorrect.';
-
-    public const MAIL_FAILED = 'Le code n\'a pas pu être envoyé : réessayez dans un instant.';
+    public const MAIL_FAILED = LinkSigning::MAIL_FAILED;
 
     public function __construct(
         private readonly Fiches $fiches,
         private readonly Trainings $trainings,
         private readonly FollowUpGrid $grid,
         private readonly FollowUpLinks $links,
-        private readonly MailTemplates $templates,
+        private readonly LinkSigning $signing,
     ) {}
 
     /**
@@ -127,32 +116,7 @@ final class PlacementAnswering
 
     public function sendCode(FollowUpLink $link): void
     {
-        $code = DB::transaction(function () use ($link): string {
-            [$locked] = $this->lockOpen($link);
-            if ($locked->code_sent_at !== null && $locked->code_sent_at->addMinute()->isFuture()) {
-                throw new UserFacingHttpException(429, self::WAIT);
-            }
-            $code = sprintf('%06d', random_int(0, 999999));
-            $locked->forceFill([
-                'code_hash' => self::codeHash($locked, $code),
-                'code_expires_at' => CarbonImmutable::now()->addMinutes(self::CODE_MINUTES),
-                'code_tries' => 0,
-                'code_sent_at' => CarbonImmutable::now(),
-            ])->save();
-
-            return $code;
-        });
-        $text = $this->templates->render(FollowUpMail::PLACEMENT_CODE, [
-            'code' => $code,
-            'organisme' => (string) (app(TenantContext::class)->current()->name ?? ''),
-        ]);
-        try {
-            TenantMailer::for(null)->to((string) $link->email)->send(new FollowUpMail($text['subject'], $text['body']));
-        } catch (Throwable $e) {
-            Log::warning('Placement booklet code e-mail failed.', ['error' => $e::class]);
-
-            throw new UserFacingHttpException(503, self::MAIL_FAILED);
-        }
+        $this->signing->sendCode($link, FollowUpMail::PLACEMENT_CODE, $this->lockOpen(...));
     }
 
     /**
@@ -164,43 +128,8 @@ final class PlacementAnswering
      */
     public function sign(FollowUpLink $link, string $code, string $drawing, string $ip, string $agent): void
     {
-        $png = SignatureDrawing::decode($drawing);
-        $signed = DB::transaction(function () use ($link, $code, $png, $ip, $agent): ?FollowUpPage {
-            [$locked, $page] = $this->lockOpen($link);
-            if ($locked->code_hash === null) {
-                throw ValidationException::withMessages(['code' => self::NO_CODE]);
-            }
-            if ($locked->code_tries >= self::CODE_TRIES) {
-                throw ValidationException::withMessages(['code' => self::TOO_MANY]);
-            }
-            if ($locked->code_expires_at === null || ! $locked->code_expires_at->isFuture()) {
-                throw ValidationException::withMessages(['code' => self::EXPIRED]);
-            }
-            if (! hash_equals((string) $locked->code_hash, self::codeHash($locked, trim($code)))) {
-                // The try is counted (committed), then refused below.
-                $locked->forceFill(['code_tries' => $locked->code_tries + 1])->save();
-
-                return null;
-            }
-
-            $signer = $locked->signer;
-            $path = TenantStorage::path('booklet_signatures', $locked->id.'.png');
-            Storage::disk(TenantStorage::DISK)->put($path, $png);
-            $page->forceFill([
-                $signer.'_signed_at' => CarbonImmutable::now(),
-                $signer.'_signature_path' => $path,
-                $signer.'_signer_name' => $locked->signer_name,
-                $signer.'_ip' => mb_substr($ip, 0, 45),
-                $signer.'_agent' => mb_substr($agent, 0, 500),
-                $signer.'_link_id' => $locked->id,
-            ])->save();
-            $locked->forceFill(['closed_at' => CarbonImmutable::now(), 'code_hash' => null])->save();
-
-            return $page;
-        });
-        if ($signed === null) {
-            throw ValidationException::withMessages(['code' => self::WRONG]);
-        }
+        $signed = $this->signing->sign($link, $code, $drawing, $this->lockOpen(...),
+            fn (FollowUpLink $locked, FollowUpPage $page, string $path) => LinkSigning::stamp($page, $locked, $path, $ip, $agent));
         if ($link->signer === FollowUpLink::TRAINEE) {
             $this->chainTutor($signed);
         }
@@ -227,13 +156,7 @@ final class PlacementAnswering
      */
     private function lockOpen(FollowUpLink $link): array
     {
-        $page = FollowUpPage::query()->whereKey($link->follow_up_page_id)->lockForUpdate()->firstOrFail();
-        $locked = FollowUpLink::query()->lockForUpdate()->findOrFail($link->id);
-        if (! $locked->isOpen() || PlacementPages::signedBy($page, $locked->signer)) {
-            throw new UserFacingHttpException(409, PlacementPages::SIGNED);
-        }
-
-        return [$locked, $page];
+        return LinkSigning::lockOpen($link, PlacementPages::signedBy(...), PlacementPages::SIGNED);
     }
 
     /**
@@ -260,10 +183,5 @@ final class PlacementAnswering
     private static function text(?array $values, string $key): ?string
     {
         return is_string($values[$key] ?? null) ? $values[$key] : null;
-    }
-
-    private static function codeHash(FollowUpLink $link, string $code): string
-    {
-        return hash_hmac('sha256', $link->id.'|'.$code, (string) config('app.key'));
     }
 }

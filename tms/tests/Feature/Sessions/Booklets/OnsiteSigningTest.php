@@ -4,10 +4,10 @@ use App\Modules\Catalogue\Training;
 use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Signatures\SignatureDrawing;
 use App\Modules\Crm\People\Person;
+use App\Modules\Sessions\Booklets\CentrePages;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Permissions;
-use App\Modules\Sessions\Public\FollowUpBooklets;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -71,7 +71,7 @@ it('saves the learner\'s weeks, then has him sign on site', function () {
 
 it('tells an online and a paper signature apart from an on-site one', function () {
     [$dossier, $person] = osTrainee();
-    FollowUpBooklets::signCentre($dossier->id, $person->id, '2026-09', ['signed_at' => now(), 'signature_path' => 's.png', 'signer_name' => 'Léa', 'ip' => '1.1.1.1', 'agent' => 'x', 'link_id' => (string) Str::uuid()]);
+    CentrePages::signTrainee($dossier->id, $person->id, '2026-09', ['signed_at' => now(), 'signature_path' => 's.png', 'signer_name' => 'Léa', 'ip' => '1.1.1.1', 'agent' => 'x', 'link_id' => (string) Str::uuid()]);
     $this->actingAs(admin(true));
 
     $this->get("/livrets/{$dossier->id}/{$person->id}")->assertInertia(fn (Assert $p) => $p->where('months.0.learner.signed', 'online'));
@@ -91,7 +91,7 @@ it('refuses an empty drawing, a reader out of scope and a booklet without centre
     $this->postJson("{$url}/signature", ['drawing' => 'data:image/png;base64,AAAA'])->assertStatus(422);
     $this->postJson("{$url}/signature", [])->assertStatus(422)->assertJsonValidationErrors('drawing');
     // A saved page keeps the booklet reachable (read only) once the training is unticked below.
-    FollowUpBooklets::saveCentreObservations($dossier->id, $person->id, '2026-09', ['w1' => 'Bien'], $admin);
+    CentrePages::saveObservations($dossier->id, $person->id, '2026-09', ['w1' => 'Bien'], $admin);
 
     $this->actingAs(l2User([Permissions::BOOKLETS_MANAGE => AccessScope::Own]))->put($url, ['entries' => []])->assertNotFound();
     $this->post("{$url}/signature", ['drawing' => sigDrawing()])->assertNotFound();
@@ -104,7 +104,7 @@ it('refuses an empty drawing, a reader out of scope and a booklet without centre
 it('lets the learner type and sign after the trainer visaed the month (the visa freezes the trainer part only)', function () {
     [$dossier, $person, $url] = osTrainee();
     $this->actingAs($admin = admin(true));
-    FollowUpBooklets::centreVisa($dossier->id, $person->id, '2026-09', $admin);
+    CentrePages::visa($dossier->id, $person->id, '2026-09', $admin);
 
     $this->put($url, ['entries' => ['w1' => 'Après le visa']])->assertRedirect();
     $this->post("{$url}/signature", ['entries' => ['w1' => 'Après le visa'], 'drawing' => sigDrawing()])->assertRedirect();

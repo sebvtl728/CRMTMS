@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Core\Access\AccessScope;
+use App\Modules\Core\Access\PermissionModel;
 use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Access\PermissionSync;
 use App\Modules\Core\Access\Role;
@@ -134,7 +135,12 @@ it('copies admissions.booklet.manage and its scope into the new right, and the s
     $migration = require database_path('migrations/2027_02_04_000003_grant_follow_up_booklets_right.php');
     $das = RoleModel::query()->where('name', Role::ResponsableDas->value)->sole();
     $commercial = RoleModel::query()->where('name', Role::Commercial->value)->sole();
-    // As before the migration: no new right, an administrator gave the old one to the commercial role on « Ses fiches ».
+    // As before the migration: the old right (retired since), no new right, an administrator gave the old one to the commercial role on « Ses fiches ».
+    PermissionModel::findOrCreate('admissions.booklet.manage', 'web');
+    foreach ([Role::AdminOrganisme, Role::ResponsableDas, Role::ChargeRelations, Role::Assistant, Role::Formateur] as $holder) {
+        RoleModel::query()->where('name', $holder->value)->sole()->givePermissionTo('admissions.booklet.manage');
+    }
+    DB::table(Scopes::TABLE)->insert(['tenant_id' => $tenant->id, 'role_id' => RoleModel::query()->where('name', Role::Formateur->value)->sole()->id, 'permission' => 'admissions.booklet.manage', 'scope' => 'trainer']);
     foreach (RoleModel::all() as $role) {
         $role->revokePermissionTo(Permissions::BOOKLETS_MANAGE);
     }

@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The personal link of the trainee or the tutor to one page of the
+ * The personal link of the trainee, the tutor or (company page of a minor
+ * apprentice) the legal representative, whose person_id is the
+ * apprentice's (he is not a person of the CRM), to one page of the
  * follow-up booklet (only the SHA-256 of the token is kept; the token itself
  * travels in the encrypted payload of the mail job), with its e-mailed code
  * (HMAC). One open link per page and signer. The address and the name are
@@ -44,7 +46,10 @@ class FollowUpLink extends Model
 
     public const TUTOR = 'tutor';
 
-    public const SIGNERS = [self::TRAINEE, self::TUTOR];
+    /** The legal representative of a minor apprentice (company pages only; not a person of the CRM). */
+    public const LEGAL = 'legal';
+
+    public const SIGNERS = [self::TRAINEE, self::TUTOR, self::LEGAL];
 
     /** @var list<string> */
     protected $guarded = ['id', 'tenant_id'];
