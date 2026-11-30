@@ -12,6 +12,7 @@ use App\Modules\Sessions\Attendance\Signing\SignSlot;
 use App\Modules\Sessions\Booklets\BookletAccess;
 use App\Modules\Sessions\Booklets\BookletProfile;
 use App\Modules\Sessions\Booklets\CentrePages;
+use App\Modules\Sessions\Booklets\CompanyPages;
 use App\Modules\Sessions\Booklets\PlacementPages;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
@@ -28,6 +29,9 @@ final class SessionsTodo
 {
     /** A placement ending within these days (or ended) is to deal with. */
     public const PLACEMENT_HORIZON_DAYS = 7;
+
+    /** A page of a month ended for more days is to visa. */
+    public const VISA_AFTER_DAYS = 30;
 
     public static function register(): void
     {
@@ -56,6 +60,10 @@ final class SessionsTodo
                 ->whereIn('training_session_id', self::managed($u))->count(),
             fn (User $u): string => '/sessions', $manager);
 
+        TodoSources::register('sessions.booklet_visa', 'Sessions', 'Livrets avec des pages non visées depuis plus de 30 jours', Permissions::BOOKLETS_MANAGE,
+            fn (User $u): int => self::unvisaed($u),
+            fn (User $u): string => '/livrets');
+
         TodoSources::register('sessions.placement_no_tutor', 'Sessions', 'Livrets de stage sans tuteur ou sans e-mail du tuteur', Permissions::BOOKLETS_MANAGE,
             fn (User $u): int => count(array_filter(self::placements($u), fn (array $rows) => array_filter($rows, fn (array $r) => ! self::signed($r, PlacementPages::TUTOR)
                 && ($r['tutor'] === null || ! $r['tutor']['email'])) !== [])),
@@ -74,6 +82,32 @@ final class SessionsTodo
                 }, ARRAY_FILTER_USE_BOTH));
             },
             fn (User $u): string => '/livrets?partie=placement');
+    }
+
+    /**
+     * The booklets the user follows (the Formation › Livrets list) with a
+     * centre or company page of a month ended more than VISA_AFTER_DAYS ago
+     * (Paris) not visaed; never a trainee in the trash or anonymised.
+     */
+    public static function unvisaed(User $user): int
+    {
+        $pairs = BookletAccess::parcours($user)->get()->map(fn (Enrolment $e) => ['dossier_id' => $e->dossier_id, 'person_id' => $e->person_id])->values()->all();
+        $personIds = array_values(array_unique(array_column($pairs, 'person_id')));
+        $fiches = app(Fiches::class);
+        $people = $fiches->personLabels($personIds);
+        $anonymised = array_flip($fiches->anonymisedIds($personIds));
+        $pairs = array_values(array_filter($pairs, fn (array $p) => ! ($people[$p['person_id']]['trashed'] ?? true) && ! isset($anonymised[$p['person_id']])));
+        // A month ended more than 30 days ago is a month before the one of that day.
+        $before = CentrePages::today()->subDays(self::VISA_AFTER_DAYS)->format('Y-m');
+        $profiles = BookletProfile::forMany($pairs);
+        $centre = CentrePages::pendingMany($pairs, $before);
+
+        return count(array_filter($pairs, function (array $p) use ($profiles, $centre, $before): bool {
+            $key = BookletProfile::key($p['dossier_id'], $p['person_id']);
+
+            return ($profiles[$key]['centre'] && $centre[$key] > 0)
+                || ($profiles[$key]['company'] && CompanyPages::unvisaedBefore($p['dossier_id'], $p['person_id'], $before) > 0);
+        }));
     }
 
     /**

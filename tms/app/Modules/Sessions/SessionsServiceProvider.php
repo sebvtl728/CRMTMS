@@ -34,6 +34,7 @@ use App\Modules\Sessions\Attendance\Signing\SignSlot;
 use App\Modules\Sessions\Automation\DayBeforeMailTemplates;
 use App\Modules\Sessions\Automation\DayBeforeReminders;
 use App\Modules\Sessions\Automation\SigningAutoOpen;
+use App\Modules\Sessions\Booklets\CompanyAutomation;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpLink;
 use App\Modules\Sessions\Booklets\FollowUpMail;
@@ -157,12 +158,15 @@ class SessionsServiceProvider extends ServiceProvider
         FollowUpMail::registerTemplates();
         SessionsTodo::register();
         DailyAutomations::register('day_before', fn (CarbonImmutable $today): int => app(DayBeforeReminders::class)->run($today));
+        // The apprenticeship booklet (company part): monthly link of the past month and reminders (« Livret d'apprentissage »).
+        DailyAutomations::register('booklet', fn (CarbonImmutable $today): int => app(CompanyAutomation::class)->run($today));
         DailyAutomations::register('placement_booklet', fn (CarbonImmutable $today): int => app(PlacementAutomation::class)->run($today));
         DailyAutomations::register('signing_open', fn (CarbonImmutable $today): int => app(SigningAutoOpen::class)->run($today));
         self::registerReferenceUsage();
         self::registerTrainingUsage();
         self::registerFicheBlocks();
         Quality\SessionsMeasures::register();
+        Quality\BookletMeasures::register();
         // « Sessions » block of the training page.
         TrainingBlocks::register('sessions', fn (string $trainingId, User $viewer) => TrainingSessionsBlock::for($trainingId, $viewer));
         self::registerFicheLinks();

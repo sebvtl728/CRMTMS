@@ -4,8 +4,6 @@ namespace App\Modules\Admissions;
 
 use App\Modules\Admissions\Alternance\AlternanceContract;
 use App\Modules\Admissions\Alternance\AlternanceFacts;
-use App\Modules\Admissions\Booklet\BookletAccess;
-use App\Modules\Admissions\Booklet\BookletAutomation;
 use App\Modules\Admissions\Booklet\BookletEvaluation;
 use App\Modules\Admissions\Booklet\BookletMonth;
 use App\Modules\Admissions\Booklet\BookletVisit;
@@ -28,7 +26,6 @@ use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Access\Role;
 use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Audit\MorphAliases;
-use App\Modules\Core\Automation\DailyAutomations;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Users\User;
@@ -64,7 +61,6 @@ class AdmissionsServiceProvider extends ServiceProvider
                 $group,
                 array_values(array_intersect(Permissions::scoped(), $permissions)),
                 fn (Role $role): array => array_intersect_key(Permissions::defaultScopesFor($role), array_flip($permissions)),
-                array_intersect_key(Permissions::extraScopes(), array_flip($permissions)),
             );
         }
 
@@ -92,9 +88,6 @@ class AdmissionsServiceProvider extends ServiceProvider
         self::registerTrainingUsage();
         self::registerCrm();
         Quality\AdmissionsMeasures::register();
-        Quality\BookletMeasures::register();
-        // The apprenticeship booklet: monthly link of the past month and reminders (Administration › Automatismes).
-        DailyAutomations::register('booklet', fn (CarbonImmutable $today): int => app(BookletAutomation::class)->run($today));
         // The documents of a dossier know its alternance contract (convention d'apprentissage / de professionnalisation).
         Paperwork::registerAlternance(fn (string $dossierId): ?array => AlternanceFacts::forDossier($dossierId));
         Paperwork::registerAlternanceApprentices(fn (array $dossierIds): array => AlternanceFacts::apprentices($dossierIds));
@@ -137,14 +130,22 @@ class AdmissionsServiceProvider extends ServiceProvider
             return AdmissionsVisibility::candidatures($query, $user)->findOrFail($value);
         });
 
-        // The booklet follow-up: 404 out of the scope of admissions.booklet.manage.
+        // The former addresses of the apprenticeship booklet (redirected): 404 out of the scope of
+        // sessions.booklets.manage on the dossier's booklet; without dossier, out of the candidature's view scope.
         Route::bind('bookletCandidature', function (string $value): Candidature {
             $user = request()->user();
             if (! Str::isUuid($value) || ! $user instanceof User) {
                 throw (new ModelNotFoundException)->setModel(Candidature::class, [$value]);
             }
+            $candidature = Candidature::query()->whereNull('anonymised_at')->whereIn('id', AlternanceContract::query()->select('candidature_id'))->find($value);
+            $reachable = $candidature !== null && ($candidature->dossier_id !== null
+                ? FollowUpBooklets::url($user, $candidature->dossier_id, $candidature->person_id) !== null
+                : AdmissionsVisibility::candidatures(Candidature::query()->whereKey($candidature->id), $user)->exists());
+            if (! $reachable) {
+                throw (new ModelNotFoundException)->setModel(Candidature::class, [$value]);
+            }
 
-            return BookletAccess::candidatures(Candidature::query(), $user)->findOrFail($value);
+            return $candidature;
         });
     }
 

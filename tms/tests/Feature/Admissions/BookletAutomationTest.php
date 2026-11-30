@@ -1,19 +1,27 @@
 <?php
 
-use App\Modules\Admissions\Booklet\BookletAutomation;
 use App\Modules\Admissions\Booklet\BookletLink;
-use App\Modules\Admissions\Booklet\BookletMonths;
-use App\Modules\Admissions\Booklet\SendBookletLink;
+use App\Modules\Admissions\Booklet\BookletLinks;
+use App\Modules\Admissions\Booklet\BookletTakeOver;
+use App\Modules\Core\Automation\AutomationSends;
 use App\Modules\Core\Automation\AutomationSettings;
+use App\Modules\Core\Automation\DailyAutomations;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Crm\People\Person;
-use App\Modules\Sessions\Public\FollowUpBooklets;
+use App\Modules\Sessions\Booklets\FollowUpLink;
+use App\Modules\Sessions\Booklets\SendFollowUpLink;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 require_once __DIR__.'/Support/admissions.php';
 require_once __DIR__.'/Support/booklet.php';
+
+/*
+ * The automation of the apprenticeship booklet now runs on the follow-up
+ * booklet (Sessions\Booklets\CompanyAutomation): what the former automation
+ * sent before the switch is never sent again (spec 2026-11-30, review focus 5).
+ */
 
 beforeEach(function () {
     adSetUp();
@@ -27,66 +35,49 @@ beforeEach(function () {
 
 afterEach(fn () => CarbonImmutable::setTestNow());
 
-function bookletRun(string $day): int
+function abRun(string $day): ?int
 {
     CarbonImmutable::setTestNow(CarbonImmutable::parse($day.' 07:15', 'Europe/Paris'));
 
-    return app(BookletAutomation::class)->run(CarbonImmutable::now('Europe/Paris')->startOfDay());
+    return DailyAutomations::runAll(CarbonImmutable::now('Europe/Paris')->startOfDay())['booklet'] ?? null;
 }
 
-it('sends the link of the past month to the apprentice on the 1st, once', function () {
-    expect(bookletRun('2027-02-01'))->toBe(1)
-        ->and(BookletLink::query()->sole()->month->format('Y-m'))->toBe('2027-01')
-        ->and(BookletLink::query()->sole()->signer)->toBe('apprentice')
-        ->and(BookletLink::query()->sole()->created_by)->toBeNull();
-    Queue::assertPushed(SendBookletLink::class, 1);
+/** As the former automation did on $day: the claim of the candidature, then the link of the former tables. */
+function abFormerSend(string $day, string $kind, string $occurrence, string $month, string $signer): void
+{
+    CarbonImmutable::setTestNow(CarbonImmutable::parse($day.' 07:15', 'Europe/Paris'));
+    AutomationSends::claim($kind, test()->c->id, $occurrence);
+    app(BookletLinks::class)->send(test()->c, $month, $signer, null);
+}
 
-    expect(bookletRun('2027-02-02'))->toBe(0)->and(BookletLink::query()->count())->toBe(1);
+it('never sends again the monthly link the former automation sent', function () {
+    abFormerSend('2027-02-01', AutomationSends::BOOKLET, '2027-01:apprentice', '2027-01', 'apprentice');
+    app(BookletTakeOver::class)->run();
+    Queue::fake();
+
+    expect(abRun('2027-02-02'))->toBe(0)
+        ->and(FollowUpLink::query()->count())->toBe(1) // the former link, taken over
+        ->and(BookletLink::query()->count())->toBe(1);
+    Queue::assertNotPushed(SendFollowUpLink::class);
 });
 
-it('catches up later in the month, and never for a part signed on paper', function () {
-    CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-02-01 10:00', 'Europe/Paris'));
-    BookletMonths::markPaper($this->c, '2027-01', 'apprentice', admin());
-    expect(bookletRun('2027-02-03'))->toBe(0);
-    expect(bookletRun('2027-03-05'))->toBe(1)
-        ->and(BookletLink::query()->sole()->month->format('Y-m'))->toBe('2027-02');
+it('never sends a second J+7 reminder after the switch, then J+14 once', function () {
+    abFormerSend('2027-02-01', AutomationSends::BOOKLET, '2027-01:apprentice', '2027-01', 'apprentice');
+    abFormerSend('2027-02-08', AutomationSends::BOOKLET_REMINDER, '2027-01:apprentice:1', '2027-01', 'apprentice');
+    app(BookletTakeOver::class)->run();
+    $before = FollowUpLink::query()->count();
+
+    expect(abRun('2027-02-09'))->toBe(0)
+        ->and(FollowUpLink::query()->count())->toBe($before)
+        ->and(abRun('2027-02-15'))->toBe(1)
+        ->and(FollowUpLink::query()->count())->toBe($before + 1)
+        ->and(abRun('2027-02-16'))->toBe(0)
+        // Nothing is written to the former tables any more.
+        ->and(BookletLink::query()->count())->toBe(2);
 });
 
-it('does nothing when switched off, outside the contract, or without e-mail (tried again later)', function () {
-    AutomationSettings::save(['booklet' => false]);
-    expect(bookletRun('2027-02-01'))->toBe(0);
-    AutomationSettings::save(['booklet' => true]);
-    expect(bookletRun('2026-12-01'))->toBe(0);
-
-    Person::query()->whereKey($this->c->person_id)->update(['email' => null]);
-    expect(bookletRun('2027-02-01'))->toBe(0);
-    Person::query()->whereKey($this->c->person_id)->update(['email' => 'lea.durand@example.test']);
-    expect(bookletRun('2027-02-02'))->toBe(1);
-});
-
-it('reminds the signer at J+7 and J+14 with a new link, once each', function () {
-    bookletRun('2027-02-01');
-    $first = BookletLink::query()->sole();
-
-    expect(bookletRun('2027-02-07'))->toBe(0)
-        ->and(bookletRun('2027-02-08'))->toBe(1)
-        ->and($first->fresh()->closed_at)->not->toBeNull()
-        ->and(BookletLink::query()->whereNull('closed_at')->count())->toBe(1)
-        ->and(bookletRun('2027-02-09'))->toBe(0)
-        ->and(bookletRun('2027-02-15'))->toBe(1)
-        ->and(bookletRun('2027-02-22'))->toBe(0);
-});
-
-it('sends one reminder when catching up both, and none once signed', function () {
-    bookletRun('2027-02-01');
-    expect(bookletRun('2027-02-20'))->toBe(1)->and(bookletRun('2027-02-21'))->toBe(0);
-
-    $c = bookletApprentice();
-    Person::query()->whereKey($c->person_id)->update(['email' => 'autre@example.test']);
-    bookletRun('2027-02-01');
-    BookletMonths::page($c, '2027-01', 'company')->forceFill(['apprentice_signed_at' => now()])->save();
-    FollowUpBooklets::signCentre($c->dossier_id, $c->person_id, '2027-01', ['signed_at' => now(), 'signature_path' => 'x.png', 'signer_name' => 'Léa Durand', 'ip' => '1.2.3.4', 'agent' => 'test', 'link_id' => null]);
-    expect(BookletLink::query()->where('candidature_id', $c->id)->where('signer', 'apprentice')->count())->toBe(1);
-    bookletRun('2027-02-08');
-    expect(BookletLink::query()->where('candidature_id', $c->id)->where('signer', 'apprentice')->count())->toBe(1);
+it('sends the next month on the follow-up booklet only', function () {
+    expect(abRun('2027-02-01'))->toBe(1)
+        ->and(BookletLink::query()->count())->toBe(0)
+        ->and(FollowUpLink::query()->sole()->signer)->toBe(FollowUpLink::TRAINEE);
 });

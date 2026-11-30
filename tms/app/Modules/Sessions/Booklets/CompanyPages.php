@@ -136,6 +136,26 @@ final class CompanyPages
     }
 
     /**
+     * Months before $before ('Y-m') whose company page is not visaed: the
+     * months of the contract and the months with a typed page (« À traiter »).
+     */
+    public static function unvisaedBefore(string $dossierId, string $personId, string $before): int
+    {
+        if (! Str::isUuid($dossierId) || ! Str::isUuid($personId)) {
+            return 0;
+        }
+        $pages = self::pages($dossierId, $personId)->keyBy(fn (FollowUpPage $p) => $p->month->format('Y-m'));
+        $keys = self::contractMonths($dossierId, $personId);
+        foreach ($pages as $key => $page) {
+            if ($page->hasContent()) {
+                $keys[] = (string) $key;
+            }
+        }
+
+        return count(array_filter(array_unique($keys), fn (string $k) => $k < $before && $pages->get($k)?->visa_at === null));
+    }
+
+    /**
      * The company page of a started month of the contract (created empty
      * when missing, under its lock).
      *

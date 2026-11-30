@@ -54,7 +54,7 @@ Route::middleware(['auth'])->prefix('admissions/candidatures')->name('admissions
 });
 
 // The former screens of the apprenticeship booklet: redirected to Formation › Livrets (404 out of the scope).
-Route::middleware(['auth', 'can:admissions.booklet.manage'])->prefix('admissions/livret')->name('admissions.booklet.')->group(function () {
+Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('admissions/livret')->name('admissions.booklet.')->group(function () {
     Route::get('/', [BookletController::class, 'redirectIndex'])->name('index');
     Route::get('{bookletCandidature}', [BookletController::class, 'redirectShow'])->name('show');
     Route::get('{bookletCandidature}/livret.pdf', [BookletController::class, 'redirectPdf'])->name('pdf');
