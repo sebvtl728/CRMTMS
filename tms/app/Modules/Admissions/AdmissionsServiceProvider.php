@@ -104,6 +104,7 @@ class AdmissionsServiceProvider extends ServiceProvider
         // A centre page signed on site closes the apprentice's link of the month when nothing is left for it to sign.
         FollowUpBooklets::registerOnSiteSigned(fn (string $dossierId, string $personId, string $month) => Booklet\BookletLinks::centreSignedOnSite($dossierId, $personId, $month));
         Paperwork::registerAlternanceDossiers(fn () => AlternanceFacts::dossierIds());
+        Paperwork::registerAlternanceCovering(fn (string $from, string $to): array => AlternanceFacts::covering($from, $to));
         // The follow-up booklet of an apprentice (Sessions) shows the company months of his apprenticeship booklet.
         FollowUpBooklets::registerCompanyPart(fn (string $dossierId, string $personId, User $viewer, bool $withMonths): ?array => Booklet\CompanyPart::for($dossierId, $personId, $viewer, $withMonths));
 

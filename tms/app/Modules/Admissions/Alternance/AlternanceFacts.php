@@ -48,6 +48,28 @@ final class AlternanceFacts
     }
 
     /**
+     * The dossiers whose contract (as forDossier() tells it: the most
+     * recent candidature of the dossier) covers at least one day from $from
+     * to $to, with the apprentice of each, in three queries.
+     *
+     * @return array<string, string> dossier id => person id
+     */
+    public static function covering(string $from, string $to): array
+    {
+        $covering = Candidature::query()->whereNotNull('dossier_id')
+            ->whereIn('id', AlternanceContract::query()->where('starts_on', '<=', $to)->where('ends_on', '>=', $from)->select('candidature_id'))
+            ->pluck('dossier_id')->unique()->values()->all();
+        if ($covering === []) {
+            return [];
+        }
+        $latest = Candidature::query()->whereIn('dossier_id', $covering)->orderBy('created_at')->get(['id', 'dossier_id', 'person_id'])->keyBy('dossier_id');
+        $kept = array_flip(AlternanceContract::query()->whereIn('candidature_id', $latest->pluck('id')->all())
+            ->where('starts_on', '<=', $to)->where('ends_on', '>=', $from)->pluck('candidature_id')->all());
+
+        return $latest->filter(fn (Candidature $c) => isset($kept[$c->id]))->map(fn (Candidature $c) => $c->person_id)->all();
+    }
+
+    /**
      * Ids of the dossiers of a candidature (out of the trash) with a
      * contract, as a subquery.
      */

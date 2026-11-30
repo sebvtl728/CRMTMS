@@ -104,6 +104,29 @@ final class Paperwork
     }
 
     /**
+     * The same module tells, for a period, the dossiers whose alternance
+     * contract covers it (at least one day from $from to $to) and the
+     * apprentice of each, in a fixed number of queries (the automation and
+     * the quality measures of the company booklet).
+     *
+     * @param  \Closure(string, string): array<string, string>  $provider  from, to (Y-m-d) => [dossier id => person id]
+     */
+    public static function registerAlternanceCovering(\Closure $provider): void
+    {
+        app()->instance(self::class.'.alternance_covering', $provider);
+    }
+
+    /**
+     * @return array<string, string> dossier id => apprentice person id (none when no module declares them)
+     */
+    public static function alternanceCovering(string $from, string $to): array
+    {
+        $provider = app()->bound(self::class.'.alternance_covering') ? app(self::class.'.alternance_covering') : null;
+
+        return $provider instanceof \Closure ? $provider($from, $to) : [];
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public static function dossier(string $dossierId): ?array
