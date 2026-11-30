@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.40] - 2026-11-30
+
 ### Ajouté
 
 - **Livret de stage** : chaque stagiaire (hors alternant) d'une session avec des périodes de stage a une page par stage, à ses propres dates. Le tuteur se choisit (ou se crée) dans le stage du stagiaire. Le stagiaire décrit ses activités et signe par un lien reçu par e-mail ; le lien du tuteur part alors tout seul (appréciation, grille côté stage, signature). Sous-onglet **Stage** du livret (envois, « signé sur papier », colonnes de stage dans la grille), PDF du livret de stage, et compteur dans Formation › Livrets.
