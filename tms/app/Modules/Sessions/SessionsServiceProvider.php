@@ -33,6 +33,8 @@ use App\Modules\Sessions\Attendance\Signing\SignedSheet;
 use App\Modules\Sessions\Attendance\Signing\SignSlot;
 use App\Modules\Sessions\Automation\DayBeforeMailTemplates;
 use App\Modules\Sessions\Automation\DayBeforeReminders;
+use App\Modules\Sessions\Booklets\FollowUpEvaluation;
+use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Dashboard\Retention;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Dossiers\DossierFromQuote;
@@ -122,6 +124,8 @@ class SessionsServiceProvider extends ServiceProvider
             EnrolmentAdjustment::MORPH_ALIAS => EnrolmentAdjustment::class,
             PlacementPeriod::MORPH_ALIAS => PlacementPeriod::class,
             PlacementPeriodHost::MORPH_ALIAS => PlacementPeriodHost::class,
+            FollowUpPage::MORPH_ALIAS => FollowUpPage::class,
+            FollowUpEvaluation::MORPH_ALIAS => FollowUpEvaluation::class,
             Attendance::MORPH_ALIAS => Attendance::class,
             MonthlyHour::MORPH_ALIAS => MonthlyHour::class,
             AttendanceClosure::MORPH_ALIAS => AttendanceClosure::class,
