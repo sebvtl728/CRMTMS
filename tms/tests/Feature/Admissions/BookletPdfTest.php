@@ -91,9 +91,8 @@ it('prints what was typed: weeks, observations, visa, marks and visits', functio
     $trainer = bookletTrainerUser('Cauret');
     $page = BookletMonths::page($c, '2027-01', 'company');
     $page->forceFill(['apprentice_entries' => ['w1' => 'Mise en place du buffet'], 'observations' => ['w1' => 'Très investie']])->save();
-    $centre = BookletMonths::page($c, '2027-01', 'centre');
-    BookletMonths::saveObservations($centre, ['w2' => 'Bonne technique'], $trainer);
-    BookletMonths::visa($centre, $trainer);
+    BookletMonths::centreObservations($c, '2027-01', ['w2' => 'Bonne technique'], $trainer);
+    BookletMonths::centreVisa($c, '2027-01', $trainer);
     $grid = app(BookletGrid::class);
     $key = $grid->tree($c)['types'][0]['competences'][0]['skills'][0]['key'];
     $grid->set($c, $key, 'centre', 'ECA', $trainer);

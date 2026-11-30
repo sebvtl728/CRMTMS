@@ -109,4 +109,27 @@ final class BookletLinks
         return BookletLink::query()->where('candidature_id', $candidature->id)->where('month', $month.'-01')
             ->where('signer', $signer)->whereNull('closed_at')->where('expires_at', '>', now())->first();
     }
+
+    /**
+     * The centre page of $month was signed on site: the apprentice's open
+     * link of that month closes when nothing is left for it to sign (no
+     * company page, or signed already); otherwise it stays for the company
+     * page only. After the on-site commit (never under the page's lock): the
+     * link and the company page are read again here.
+     */
+    public static function centreSignedOnSite(string $dossierId, string $personId, string $month): void
+    {
+        $candidatures = Candidature::query()->where('dossier_id', $dossierId)->where('person_id', $personId)->get();
+        foreach ($candidatures as $candidature) {
+            $link = self::openFor($candidature, $month, BookletLink::APPRENTICE);
+            if ($link === null) {
+                continue;
+            }
+            $left = array_filter(BookletMonths::placesOf($candidature, $month), fn (string $place) => $place !== BookletMonth::CENTRE
+                && ! (BookletMonth::query()->where('candidature_id', $candidature->id)->where('month', $month.'-01')->where('place', $place)->first()?->signedBy(BookletLink::APPRENTICE) ?? false));
+            if ($left === []) {
+                BookletLink::query()->whereKey($link->id)->whereNull('closed_at')->update(['closed_at' => now(), 'code_hash' => null]);
+            }
+        }
+    }
 }

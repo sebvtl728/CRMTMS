@@ -36,6 +36,7 @@ use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\FicheBlocks;
 use App\Modules\Crm\Public\FicheLinks;
 use App\Modules\Sessions\Public\DossierBlocks;
+use App\Modules\Sessions\Public\FollowUpBooklets;
 use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -98,6 +99,13 @@ class AdmissionsServiceProvider extends ServiceProvider
         DailyAutomations::register('booklet', fn (CarbonImmutable $today): int => app(BookletAutomation::class)->run($today));
         // The documents of a dossier know its alternance contract (convention d'apprentissage / de professionnalisation).
         Paperwork::registerAlternance(fn (string $dossierId): ?array => AlternanceFacts::forDossier($dossierId));
+        Paperwork::registerAlternanceApprentices(fn (array $dossierIds): array => AlternanceFacts::apprentices($dossierIds));
+        FollowUpBooklets::registerDrawingsInUse(fn (array $paths): array => Booklet\BookletAnonymisation::drawingsInUse($paths));
+        // A centre page signed on site closes the apprentice's link of the month when nothing is left for it to sign.
+        FollowUpBooklets::registerOnSiteSigned(fn (string $dossierId, string $personId, string $month) => Booklet\BookletLinks::centreSignedOnSite($dossierId, $personId, $month));
+        Paperwork::registerAlternanceDossiers(fn () => AlternanceFacts::dossierIds());
+        // The follow-up booklet of an apprentice (Sessions) shows the company months of his apprenticeship booklet.
+        FollowUpBooklets::registerCompanyPart(fn (string $dossierId, string $personId, User $viewer, bool $withMonths): ?array => Booklet\CompanyPart::for($dossierId, $personId, $viewer, $withMonths));
 
         // A test sent to a candidate stays downloadable from the history once trashed in the library.
         Brochures::registerSentCheck('admissions.positioning', fn (string $versionId): bool => DB::table('positioning_sending_versions')->where('brochure_version_id', $versionId)->exists());

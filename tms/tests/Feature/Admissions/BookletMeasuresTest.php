@@ -47,7 +47,7 @@ it('lists the booklets with pages not visaed for over 30 days', function () {
     expect($count($trainer))->toBe(1); // January ended 43 days ago, February 15 days ago
 
     BookletMonths::visa(BookletMonths::page($this->c, '2027-01', 'company'), $trainer);
-    BookletMonths::visa(BookletMonths::page($this->c, '2027-01', 'centre'), $trainer);
+    BookletMonths::centreVisa($this->c, '2027-01', $trainer);
     expect($count($trainer))->toBe(0)
         ->and($count(bookletTrainerUser('Autre')))->toBe(0);
 });

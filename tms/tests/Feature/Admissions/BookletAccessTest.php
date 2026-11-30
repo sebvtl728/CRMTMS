@@ -7,6 +7,9 @@ use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Access\Role;
 use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Companies\Company;
+use App\Modules\Sessions\Booklets\BookletProfile;
+use App\Modules\Sessions\Public\Paperwork;
+use Illuminate\Support\Str;
 
 require_once __DIR__.'/Support/admissions.php';
 require_once __DIR__.'/Support/booklet.php';
@@ -49,4 +52,12 @@ it('closes the booklet of an anonymised apprentice', function () {
 
     expect(BookletAccess::allows(admin(), $c->fresh()))->toBeFalse();
     $this->actingAs(admin(twoFactor: true))->get("/admissions/livret/{$c->id}")->assertNotFound();
+});
+
+it('tells Sessions the apprentice of the contract of a dossier, in one batch', function () {
+    $c = bookletApprentice();
+
+    expect(Paperwork::alternanceApprentices([$c->dossier_id, (string) Str::uuid7()]))->toBe([$c->dossier_id => $c->person_id])
+        ->and(BookletProfile::of($c->dossier_id, $c->person_id)['company'])->toBeTrue()
+        ->and(BookletProfile::of($c->dossier_id, (string) Str::uuid7())['company'])->toBeFalse();
 });

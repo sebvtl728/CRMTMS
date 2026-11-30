@@ -3,6 +3,7 @@
 namespace App\Modules\Admissions\Alternance;
 
 use App\Modules\Admissions\Candidatures\Candidature;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Str;
 
 /**
@@ -24,6 +25,36 @@ final class AlternanceFacts
         $contract = $candidature === null ? null : AlternanceContract::query()->where('candidature_id', $candidature->id)->first();
 
         return $candidature === null || $contract === null ? null : self::of($candidature, $contract);
+    }
+
+    /**
+     * The apprentice of the contract of each dossier, as forDossier() tells
+     * it (the most recent candidature of the dossier, with a contract), in
+     * two queries.
+     *
+     * @param  list<string>  $dossierIds
+     * @return array<string, string> dossier id => person id
+     */
+    public static function apprentices(array $dossierIds): array
+    {
+        $ids = array_values(array_filter($dossierIds, fn (string $id) => Str::isUuid($id)));
+        if ($ids === []) {
+            return [];
+        }
+        $latest = Candidature::query()->whereIn('dossier_id', $ids)->orderBy('created_at')->get(['id', 'dossier_id', 'person_id'])->keyBy('dossier_id');
+        $withContract = array_flip(AlternanceContract::query()->whereIn('candidature_id', $latest->pluck('id')->all())->pluck('candidature_id')->all());
+
+        return $latest->filter(fn (Candidature $c) => isset($withContract[$c->id]))->map(fn (Candidature $c) => $c->person_id)->all();
+    }
+
+    /**
+     * Ids of the dossiers of a candidature (out of the trash) with a
+     * contract, as a subquery.
+     */
+    public static function dossierIds(): QueryBuilder
+    {
+        return Candidature::query()->whereNotNull('dossier_id')
+            ->whereIn('id', AlternanceContract::query()->select('candidature_id'))->select('dossier_id')->toBase();
     }
 
     /**
