@@ -12,6 +12,7 @@ use App\Modules\Sessions\Booklets\PlacementAutomation;
 use App\Modules\Sessions\Booklets\PlacementPages;
 use App\Modules\Sessions\Booklets\SendFollowUpLink;
 use App\Modules\Sessions\Dossiers\Dossier;
+use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Planning\PlacementPeriod;
 use App\Modules\Sessions\Planning\PlacementPeriods;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -158,5 +159,39 @@ it('counts in « À traiter » the placements without tutor and without the trai
 
     // A placement far away is not to deal with yet.
     paAt('2026-09-01 10:00');
+    expect(collect(TodoSources::for(admin(true)))->keyBy('key')['sessions.placement_no_tutor']['count'])->toBe(0);
+});
+
+it('reminds the current tutor only, counting from the first link sent to him', function () {
+    AutomationSettings::save(['placement_booklet' => true]);
+    [$period, $trainees] = paPlacement(['Léa' => [null]]);
+    [$dossier, $person] = $trainees['Léa'];
+    paAt('2026-09-25 10:00');
+    $page = PlacementPages::page($period->id, $dossier->id, $person->id);
+    $page->forceFill(['trainee_paper' => true])->save();
+    app(FollowUpLinks::class)->send($page, 'tutor', null);
+
+    // The tutor changes: the former tutor's open link is dead, nobody is reminded.
+    $anne = Person::query()->create(['first_name' => 'Anne', 'last_name' => 'Bernard', 'email' => 'anne@example.test']);
+    $enrolment = Enrolment::query()->where('dossier_id', $dossier->id)->sole();
+    PlacementPeriods::setHost($period, $enrolment, ['tutor_person_id' => $anne->id]);
+    expect(app(PlacementAutomation::class)->run(paAt('2026-10-02 07:15')))->toBe(0);
+
+    // The new tutor's first link: J+7 from it.
+    app(FollowUpLinks::class)->send($page->refresh(), 'tutor', null);
+    expect(app(PlacementAutomation::class)->run(paAt('2026-10-08 07:15')))->toBe(0)
+        ->and(app(PlacementAutomation::class)->run(paAt('2026-10-09 07:15')))->toBe(1)
+        ->and(paLinks($anne, 'tutor'))->toBe(2);
+});
+
+it('leaves anonymised or trashed trainees out of « À traiter »', function () {
+    paAt('2026-09-20 10:00');
+    [, $trainees] = paPlacement(['Léa' => [null], 'Hugo' => [null, null]], tutor: false);
+    $trainees['Hugo'][1]->forceFill(['anonymised_at' => now()])->save();
+    $rows = collect(TodoSources::for(admin(true)))->keyBy('key');
+    expect($rows['sessions.placement_no_tutor']['count'])->toBe(1)
+        ->and($rows['sessions.placement_no_trainee_email']['count'])->toBe(0);
+
+    $trainees['Léa'][1]->delete();
     expect(collect(TodoSources::for(admin(true)))->keyBy('key')['sessions.placement_no_tutor']['count'])->toBe(0);
 });

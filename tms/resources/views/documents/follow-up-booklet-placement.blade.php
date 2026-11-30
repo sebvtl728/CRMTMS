@@ -82,7 +82,7 @@
                     @endif
                     <div class="state small">
                         @if ($p[$key]['at'])
-                            Signé en ligne le {{ $p[$key]['at'] }}
+                            Signé en ligne {{ $p[$key]['name'] ? 'par '.$p[$key]['name'].' ' : '' }}le {{ $p[$key]['at'] }}
                         @elseif ($p[$key]['paper'])
                             Signé sur papier
                         @endif

@@ -80,7 +80,8 @@ final class SessionsTodo
      * The placements to deal with of the parcours the user follows (the
      * Formation › Livrets list on its « Stage » part): with the placement
      * profile (never an apprentice), ending within PLACEMENT_HORIZON_DAYS
-     * or ended, not signed by both.
+     * or ended, not signed by both; never a trainee in the trash or
+     * anonymised (the list keeps them).
      *
      * @return array<string, non-empty-list<array<string, mixed>>> by 'dossier|person'
      */
@@ -90,7 +91,13 @@ final class SessionsTodo
             ->whereIn('enrolments.training_session_id', PlacementPeriod::query()->select('training_session_id'))->get();
         $pairs = $parcours->map(fn (Enrolment $e) => ['dossier_id' => $e->dossier_id, 'person_id' => $e->person_id])->values()->all();
         $profiles = BookletProfile::forMany($pairs);
-        $pairs = array_values(array_filter($pairs, fn (array $p) => $profiles[BookletProfile::key($p['dossier_id'], $p['person_id'])]['placement'] ?? false));
+        // Never a trainee in the trash or anonymised (the automation skips them too).
+        $personIds = array_values(array_unique(array_column($pairs, 'person_id')));
+        $fiches = app(Fiches::class);
+        $people = $fiches->personLabels($personIds);
+        $anonymised = array_flip($fiches->anonymisedIds($personIds));
+        $pairs = array_values(array_filter($pairs, fn (array $p) => ($profiles[BookletProfile::key($p['dossier_id'], $p['person_id'])]['placement'] ?? false)
+            && ! ($people[$p['person_id']]['trashed'] ?? true) && ! isset($anonymised[$p['person_id']])));
         $horizon = CentrePages::today()->addDays(self::PLACEMENT_HORIZON_DAYS)->toDateString();
         $out = [];
         foreach (PlacementPages::ofMany($pairs) as $key => $rows) {

@@ -27,7 +27,8 @@ use Throwable;
  * Sends the link of a follow-up booklet page to the trainee or the tutor
  * (templates placement_booklet_trainee / placement_booklet_tutor; the plain
  * token travels in the encrypted payload only). Reads the current row: a
- * closed or expired link sends nothing. Three tries, then « failed » with a
+ * link no longer usable (closed, expired, tutor replaced: FollowUpLinks::usable)
+ * sends nothing. Three tries, then « failed » with a
  * fixed code, never the server's text.
  */
 class SendFollowUpLink implements ShouldBeEncrypted, ShouldQueue
@@ -50,7 +51,7 @@ class SendFollowUpLink implements ShouldBeEncrypted, ShouldQueue
     public function handle(): void
     {
         $link = FollowUpLink::query()->find($this->linkId);
-        if ($link === null || $link->email_status !== 'pending' || ! $link->isOpen()) {
+        if ($link === null || $link->email_status !== 'pending' || ! FollowUpLinks::usable($link)) {
             return;
         }
         if ($link->email === null) {

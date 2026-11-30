@@ -111,12 +111,16 @@ final class PlacementAnswering
             if (array_key_exists('appreciation', $data)) {
                 $page->forceFill(['observations' => [...($page->observations ?? []), 'appreciation' => PlacementPages::cleanText($data['appreciation'], 'appreciation')]])->save();
             }
+            // The last mark of each skill; unknown skills ignored, the grid read once (setPlacementMarks).
+            $levels = [];
             foreach (is_array($data['marks'] ?? null) ? $data['marks'] : [] as $mark) {
                 if (! is_array($mark) || ! is_string($mark['key'] ?? null)) {
                     throw ValidationException::withMessages(['marks' => 'Évaluation invalide.']);
                 }
-                $level = is_string($mark['level'] ?? null) && $mark['level'] !== '' ? $mark['level'] : null;
-                $this->grid->setPlacement($page->dossier_id, $page->person_id, (string) $page->placement_period_id, $mark['key'], $level, null);
+                $levels[$mark['key']] = is_string($mark['level'] ?? null) && $mark['level'] !== '' ? $mark['level'] : null;
+            }
+            if ($levels !== []) {
+                $this->grid->setPlacementMarks($page->dossier_id, $page->person_id, (string) $page->placement_period_id, $levels);
             }
         });
     }

@@ -28,6 +28,8 @@ final class PlacementPeriods
 
     public const UNKNOWN_PERSON = 'Personne introuvable.';
 
+    public const TUTOR_SIGNED = 'Le tuteur a signé le livret de ce stage : l\'entreprise et le tuteur ne changent plus.';
+
     /**
      * @param  array<string, mixed>  $data  starts_on, ends_on, label
      *
@@ -135,6 +137,9 @@ final class PlacementPeriods
         $validator->validate();
 
         return DB::transaction(function () use ($period, $enrolment, $data, $current): PlacementPeriodHost {
+            if ($data['organisation_id'] !== $current?->organisation_id || $data['tutor_person_id'] !== $current?->tutor_person_id) {
+                self::assertTutorUnsigned($period, $enrolment);
+            }
             $host = $current ?? new PlacementPeriodHost(['placement_period_id' => $period->id, 'enrolment_id' => $enrolment->id]);
             $host->fill([
                 'organisation_id' => $data['organisation_id'], 'tutor_person_id' => $data['tutor_person_id'],
@@ -148,8 +153,27 @@ final class PlacementPeriods
     public static function removeHost(PlacementPeriod $period, Enrolment $enrolment): void
     {
         self::assertOpen($period);
-        DB::transaction(fn () => PlacementPeriodHost::query()->where('placement_period_id', $period->id)
-            ->where('enrolment_id', $enrolment->id)->get()->each(fn (PlacementPeriodHost $h) => $h->delete()));
+        DB::transaction(function () use ($period, $enrolment): void {
+            self::assertTutorUnsigned($period, $enrolment);
+            PlacementPeriodHost::query()->where('placement_period_id', $period->id)
+                ->where('enrolment_id', $enrolment->id)->get()->each(fn (PlacementPeriodHost $h) => $h->delete());
+        });
+    }
+
+    /**
+     * Once the tutor signed the trainee's page of this placement (online or
+     * on paper), its entreprise and tutor are those of the signed booklet:
+     * 409. The page is locked, serialised with its signature.
+     */
+    private static function assertTutorUnsigned(PlacementPeriod $period, Enrolment $enrolment): void
+    {
+        $signed = FollowUpPage::query()->where('part', FollowUpPage::PLACEMENT)->where('placement_period_id', $period->id)
+            ->where('dossier_id', $enrolment->dossier_id)->where('person_id', $enrolment->person_id)
+            ->lockForUpdate()->get()
+            ->contains(fn (FollowUpPage $p) => $p->tutor_signed_at !== null || $p->tutor_paper);
+        if ($signed) {
+            throw new UserFacingHttpException(409, self::TUTOR_SIGNED);
+        }
     }
 
     /**

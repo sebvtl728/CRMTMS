@@ -7,6 +7,7 @@ use App\Modules\Crm\People\Person;
 use App\Modules\Sessions\Booklets\BookletProfile;
 use App\Modules\Sessions\Booklets\FollowUpGrid;
 use App\Modules\Sessions\Booklets\FollowUpLink;
+use App\Modules\Sessions\Booklets\FollowUpLinks;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Booklets\PlacementPages;
 use App\Modules\Sessions\Enrolments\Enrolment;
@@ -240,4 +241,46 @@ it('keeps the list with placements in a number of queries independent of its row
     }
 
     expect($count())->toBe($few);
+});
+
+it('prints and shows the names frozen at signing next to the signatures, never the current tutor', function () {
+    config(['documents.gotenberg_url' => 'http://gotenberg:3000']);
+    $html = [];
+    Http::fake(['gotenberg:3000/*' => function (HttpRequest $request) use (&$html) {
+        foreach ($request->data() as $part) {
+            if (($part['filename'] ?? null) === 'index.html') {
+                $html[] = $part['contents'];
+            }
+        }
+
+        return Http::response('%PDF-1.7 stage', 200, ['Content-Type' => 'application/pdf']);
+    }]);
+    [$lea, , $second] = ptTrainee();
+    PlacementPages::page($second->id, $lea->dossier_id, $lea->person_id)->forceFill([
+        'trainee_signed_at' => now(), 'trainee_signer_name' => 'Léa DURAND',
+        'tutor_signed_at' => now(), 'tutor_signer_name' => 'Jeanne SIGNATAIRE',
+    ])->save();
+
+    $this->actingAs(admin(true))->get('/livrets/'.ptIds($lea).'/stage.pdf')->assertOk();
+    expect(implode('', $html))->toContain('Signé en ligne par Léa DURAND le 15/10/2026')
+        ->toContain('Signé en ligne par Jeanne SIGNATAIRE le 15/10/2026');
+
+    $this->get(ptFollowUp($lea).'?onglet=livret&partie=stage')->assertInertia(fn (Assert $p) => $p
+        ->where('booklet.placements.1.trainee.name', 'Léa DURAND')
+        ->where('booklet.placements.1.tutor_signature.name', 'Jeanne SIGNATAIRE')
+        ->where('booklet.placements.0.tutor_signature.name', null));
+});
+
+it('never shows a former tutor\'s link as pending', function () {
+    Queue::fake();
+    [$lea, , $second] = ptTrainee();
+    $page = PlacementPages::page($second->id, $lea->dossier_id, $lea->person_id);
+    $page->forceFill(['trainee_paper' => true])->save();
+    app(FollowUpLinks::class)->send($page, 'tutor', admin(true));
+    $back = ptFollowUp($lea).'?onglet=livret&partie=stage';
+    $this->actingAs(admin(true))->get($back)->assertInertia(fn (Assert $p) => $p->where('booklet.placements.1.links.tutor.email_status', 'pending'));
+
+    $other = Person::query()->create(['first_name' => 'Anne', 'last_name' => 'Bernard', 'email' => 'anne@example.test']);
+    PlacementPeriods::setHost($second, $lea, ['tutor_person_id' => $other->id]);
+    $this->get($back)->assertInertia(fn (Assert $p) => $p->where('booklet.placements.1.links.tutor', null));
 });

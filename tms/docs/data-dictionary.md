@@ -881,7 +881,7 @@ Colonnes ajoutées (lot 1e) : `organisations` et `people` : `future_needs` (text
 occurrence = date du lendemain ; `signature_reminder` : sujet = demande de signature, occurrence = numéro de relance ;
 `certificate` : sujet = inscription, occurrence `completion` ou `realisation` ; `convention` ; `booklet`,
 `booklet_reminder` (livret d'apprentissage) ; `placement_booklet` : sujet = page de stage (`follow_up_pages`),
-occurrence `trainee` ; `placement_booklet_reminder` : sujet = page de stage, occurrence `<signataire>:<n>`) ·
+occurrence `trainee` ; `placement_booklet_reminder` : sujet = premier lien envoyé au signataire actuel (`follow_up_links`), occurrence `<signataire>:<n>`) ·
 `subject_id` · `occurrence` · `sent_at`. Unique (`kind`, `subject_id`, `occurrence`) : un envoi automatique ne part
 qu'une fois, même si la tâche est relancée. Aucune donnée personnelle.
 

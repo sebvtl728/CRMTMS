@@ -67,6 +67,8 @@ final class PlacementPdf
                 'at' => $page === null ? null : $at($page->{$signer.'_signed_at'}),
                 'paper' => $page !== null && $page->{$signer.'_paper'},
                 'drawing' => $page === null ? null : $drawing($page->{$signer.'_signature_path'}),
+                // The name frozen at the online signature, never the current tutor.
+                'name' => $page?->{$signer.'_signed_at'} === null ? null : $page->{$signer.'_signer_name'},
             ];
 
             return [

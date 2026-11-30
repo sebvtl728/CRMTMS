@@ -159,3 +159,15 @@ it('cleans the activities and the appreciation (5 000 characters at most)', func
         ->and(fn () => PlacementPages::cleanText(str_repeat('a', 5001), 'activities'))->toThrow(ValidationException::class)
         ->and(fn () => PlacementPages::cleanText(['x'], 'activities'))->toThrow(ValidationException::class);
 });
+
+it('locks the placement period while opening its page, and 404s when it is gone', function () {
+    [$dossier, $person, , $first] = ppTrainee();
+    DB::enableQueryLog();
+    PlacementPages::page($first->id, $dossier->id, $person->id);
+    $sql = collect(DB::getQueryLog())->pluck('query')->implode("\n");
+    DB::disableQueryLog();
+    expect($sql)->toMatch('/from "placement_periods" where "placement_periods"\."id" = \? .*for update/');
+
+    $first->delete();
+    expect(fn () => PlacementPages::page($first->id, $dossier->id, $person->id))->toThrow(UserFacingHttpException::class, 'Stage introuvable.');
+});
