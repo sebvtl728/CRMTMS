@@ -95,6 +95,10 @@ final class BookletAnswering
                 'entries' => $place === BookletMonth::CENTRE
                     ? BookletMonths::centreEntries($candidature, $month)
                     : self::weeks($rows->get($place)?->apprentice_entries),
+                // A centre page signed already (on site, on paper) is shown read only.
+                'signed' => $place === BookletMonth::CENTRE && $candidature->dossier_id !== null
+                    ? FollowUpBooklets::centreSignature((string) $candidature->dossier_id, $candidature->person_id, $month)
+                    : null,
                 'observations' => $isTutor ? self::weeks($rows->get($place)?->observations) : null,
             ], $places),
             'grid' => $isTutor ? array_map(fn (array $at) => [

@@ -6,6 +6,7 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;
 use App\Modules\Sessions\Planning\IndividualPlanning;
+use App\Modules\Sessions\Public\FollowUpBooklets;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -323,6 +324,7 @@ final class CentrePages
                     'signed_at' => CarbonImmutable::now(), 'signature_path' => $path, 'signer_name' => $signerName,
                     'ip' => $ip, 'agent' => $agent, 'link_id' => null,
                 ]);
+                FollowUpBooklets::centreSignedOnSite($dossierId, $personId, $month);
             });
         } catch (\Throwable $e) {
             Storage::disk(TenantStorage::DISK)->delete($path);

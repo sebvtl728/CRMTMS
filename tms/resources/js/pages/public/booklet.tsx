@@ -14,6 +14,8 @@ interface PublicPage {
     place: Place;
     entries: Weeks;
     observations: Weeks | null;
+    /** « Signé sur place le … » when the page was signed already: read only. */
+    signed?: string | null;
 }
 
 interface GridType {
@@ -61,14 +63,29 @@ export default function PublicBooklet(props: Props) {
     if (props.state !== 'open') {
         return (
             <Shell title="Livret d'apprentissage">
-                <p className="rounded-md border p-4 text-sm">Ce lien n'est pas valable : il a expiré, la page a déjà été signée ou le lien a été renouvelé.</p>
+                <p className="rounded-md border p-4 text-sm">
+                    Ce lien n'est pas valable : il a expiré, la page a déjà été signée ou le lien a été renouvelé.
+                </p>
             </Shell>
         );
     }
     return <OpenBooklet {...props} />;
 }
 
-function OpenBooklet({ signer, month_label, organisme, apprentice, employer, training, expires_on, pages = [], grid, save_url, code_url, sign_url }: Props) {
+function OpenBooklet({
+    signer,
+    month_label,
+    organisme,
+    apprentice,
+    employer,
+    training,
+    expires_on,
+    pages = [],
+    grid,
+    save_url,
+    code_url,
+    sign_url,
+}: Props) {
     const isTutor = signer === 'tutor';
     const [entries, setEntries] = useState<Record<string, Weeks>>(Object.fromEntries(pages.map((p) => [p.place, p.entries])));
     const [observations, setObservations] = useState<Weeks | null>(pages[0]?.observations ?? null);
@@ -232,14 +249,26 @@ function OpenBooklet({ signer, month_label, organisme, apprentice, employer, tra
 
             {pages.map((page) => (
                 <section key={page.place} className="flex flex-col gap-3 rounded-md border p-4">
-                    <h2 className="font-semibold">Travaux effectués {PLACE_LABEL[page.place].toLowerCase()}</h2>
+                    <h2 className="font-semibold">
+                        Travaux effectués {PLACE_LABEL[page.place].toLowerCase()}
+                        {page.signed && <span className="text-muted-foreground text-sm font-normal"> - {page.signed}</span>}
+                    </h2>
                     {WEEKS.map((w) => (
                         <div key={w.key} className="grid gap-2">
-                            {isTutor ? (
+                            {!isTutor && page.signed ? (
+                                <p className="text-sm">
+                                    <span className="font-medium">{w.label} : </span>
+                                    <span className="whitespace-pre-line">
+                                        {page.entries[w.key] ?? <span className="text-muted-foreground">rien de saisi</span>}
+                                    </span>
+                                </p>
+                            ) : isTutor ? (
                                 <>
                                     <p className="text-sm">
                                         <span className="font-medium">{w.label} - apprenti : </span>
-                                        <span className="whitespace-pre-line">{page.entries[w.key] ?? <span className="text-muted-foreground">rien de saisi</span>}</span>
+                                        <span className="whitespace-pre-line">
+                                            {page.entries[w.key] ?? <span className="text-muted-foreground">rien de saisi</span>}
+                                        </span>
                                     </p>
                                     <Label htmlFor={`obs-${w.key}`}>Vos observations - {w.label}</Label>
                                     <textarea
@@ -322,7 +351,13 @@ function OpenBooklet({ signer, month_label, organisme, apprentice, employer, tra
             )}
 
             <p className="text-muted-foreground text-xs" aria-live="polite">
-                {saved === 'saving' ? 'Enregistrement…' : saved === 'saved' ? 'Enregistré.' : saved === 'error' ? "L'enregistrement a échoué : votre texte est gardé et sera renvoyé." : ''}
+                {saved === 'saving'
+                    ? 'Enregistrement…'
+                    : saved === 'saved'
+                      ? 'Enregistré.'
+                      : saved === 'error'
+                        ? "L'enregistrement a échoué : votre texte est gardé et sera renvoyé."
+                        : ''}
             </p>
 
             <section className="flex flex-col gap-4 rounded-md border p-4">
@@ -333,11 +368,20 @@ function OpenBooklet({ signer, month_label, organisme, apprentice, employer, tra
                     <Button variant="outline" className="justify-self-start" disabled={busy} onClick={askCode}>
                         {codeSent ? 'Recevoir un nouveau code' : 'Recevoir mon code'}
                     </Button>
-                    {codeSent && <p className="text-muted-foreground text-xs">Un code à 6 chiffres vous a été envoyé par e-mail (valable 10 minutes).</p>}
+                    {codeSent && (
+                        <p className="text-muted-foreground text-xs">Un code à 6 chiffres vous a été envoyé par e-mail (valable 10 minutes).</p>
+                    )}
                 </div>
                 <div className="grid max-w-48 gap-1">
                     <Label htmlFor="code">Code reçu par e-mail</Label>
-                    <Input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} />
+                    <Input
+                        id="code"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        value={code}
+                        onChange={(e) => setCode(e.target.value)}
+                    />
                     <InputError message={errors.code} />
                 </div>
                 <InputError message={errors.general} />

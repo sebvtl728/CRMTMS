@@ -209,3 +209,28 @@ it('still refuses to sign the company page twice by a link', function () {
     $this->postJson("/livret/{$token}/sign", ['code' => $code, 'drawing' => sigDrawing()])
         ->assertStatus(409)->assertJson(['message' => BookletAnswering::SIGNED]);
 });
+
+it('shows the centre page read only on the link once signed on site, the link staying open for the company page', function () {
+    $token = bookletToken($this->c, 'apprentice');
+    $base = "/livrets/{$this->c->dossier_id}/{$this->c->person_id}/mois/2027-01/apprenant";
+    $this->actingAs(admin(true))->post("{$base}/signature", ['entries' => ['w1' => 'Saisi sur place'], 'drawing' => sigDrawing()])->assertRedirect()->assertSessionHasNoErrors();
+    auth()->logout();
+
+    $this->get("/livret/{$token}")->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('state', 'open')
+        ->where('pages.0.place', 'company')->where('pages.0.signed', null)
+        ->where('pages.1.place', 'centre')->where('pages.1.signed', 'Signé sur place le 15/02/2027')
+        ->where('pages.1.entries.w1', 'Saisi sur place'));
+    expect(BookletLink::query()->where('signer', 'apprentice')->value('closed_at'))->toBeNull();
+});
+
+it('closes the apprentice\'s link at the on-site signature when nothing is left for it to sign', function () {
+    $token = bookletToken($this->c, 'apprentice');
+    BookletMonths::page($this->c, '2027-01', 'company')->forceFill(['apprentice_paper' => true])->save();
+    $tutor = bookletToken($this->c, 'tutor');
+    $this->actingAs(admin(true))->post("/livrets/{$this->c->dossier_id}/{$this->c->person_id}/mois/2027-01/apprenant/signature", ['drawing' => sigDrawing()])->assertRedirect();
+    auth()->logout();
+
+    $this->get("/livret/{$token}")->assertNotFound()->assertInertia(fn (Assert $page) => $page->where('state', 'invalid'));
+    $this->get("/livret/{$tutor}")->assertOk();
+});
