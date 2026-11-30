@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.31] - 2026-11-30
+
 ### Corrigé
 
 - **Nom de l'application sur un serveur installé** : l'installateur écrit `APP_NAME=` vide dans le `.env` ; le nom affiché (titres, expéditeur des e-mails, double authentification) était alors vide. Il vaut désormais « Octopus-ERP » quand `APP_NAME` est vide ou absent.
