@@ -103,7 +103,7 @@ function Item({ label, children }: { label: string; children: React.ReactNode })
     return (
         <div>
             <dt className="text-muted-foreground text-xs">{label}</dt>
-            <dd className="text-sm break-words">{children || '-'}</dd>
+            <dd className="break-words">{children || '-'}</dd>
         </div>
     );
 }
@@ -157,7 +157,7 @@ export default function PersonShow({
     const affiliation = (a: AffiliationRow) => (
         <li key={a.id} className="rounded-lg border p-3">
             <div className="flex flex-wrap items-center gap-2">
-                <Link href={route('crm.organisations.show', a.organisation.id)} className="font-medium hover:underline">
+                <Link href={route('crm.organisations.show', a.organisation.id)} className="text-primary font-semibold hover:underline">
                     {a.organisation.name}
                 </Link>
                 {a.is_referent && <Badge>Référent</Badge>}
@@ -183,7 +183,7 @@ export default function PersonShow({
             <div className="flex flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="space-y-1">
-                        <h1 className="text-xl font-semibold tracking-tight">
+                        <h1 className="text-3xl font-semibold">
                             {p.civility ? `${p.civility} ` : ''}
                             {p.name}
                         </h1>
@@ -262,8 +262,8 @@ export default function PersonShow({
                     hidden={tab !== 'Informations'}
                     className="grid gap-4 lg:grid-cols-2"
                 >
-                    <section className="rounded-xl border p-4">
-                        <h2 className="mb-3 text-sm font-semibold">Contact</h2>
+                    <section className="bg-muted rounded-lg p-6">
+                        <h2 className="mb-3 text-xl font-semibold">Contact</h2>
                         <dl className="grid gap-3 sm:grid-cols-2">
                             <Item label="E-mail">{mail(p.email)}</Item>
                             <Item label="E-mail secondaire">{mail(p.email_secondary)}</Item>
@@ -274,8 +274,8 @@ export default function PersonShow({
                         </dl>
                     </section>
 
-                    <section className="rounded-xl border p-4">
-                        <h2 className="mb-3 text-sm font-semibold">Profil</h2>
+                    <section className="bg-muted rounded-lg p-6">
+                        <h2 className="mb-3 text-xl font-semibold">Profil</h2>
                         <dl className="grid gap-3 sm:grid-cols-2">
                             <Item label="Situation professionnelle">{p.professional_situation?.label}</Item>
                             <Item label="Niveau de diplôme">{p.education_level?.label}</Item>
@@ -286,8 +286,8 @@ export default function PersonShow({
                         {p.project && <p className="mt-3 text-sm whitespace-pre-line">{p.project}</p>}
                     </section>
 
-                    <section className="rounded-xl border p-4 lg:col-span-2">
-                        <h2 className="mb-3 text-sm font-semibold">Entreprises</h2>
+                    <section className="bg-muted rounded-lg p-6 lg:col-span-2">
+                        <h2 className="mb-3 text-xl font-semibold">Entreprises</h2>
                         {active.length === 0 && former.length === 0 ? (
                             <p className="text-muted-foreground text-sm">Aucun rattachement à une entreprise.</p>
                         ) : (
@@ -322,8 +322,8 @@ export default function PersonShow({
                         can={can}
                     />
 
-                    <section className="rounded-xl border p-4 lg:col-span-2">
-                        <h2 className="mb-3 text-sm font-semibold">Suivi</h2>
+                    <section className="bg-muted rounded-lg p-6 lg:col-span-2">
+                        <h2 className="mb-3 text-xl font-semibold">Suivi</h2>
                         <dl className="grid gap-3 sm:grid-cols-3">
                             <Item label="Dernier contact">{p.last_contact_at ? formatDate(p.last_contact_at) : null}</Item>
                             <Item label="Créée le">{formatDateTime(p.created_at)}</Item>

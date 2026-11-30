@@ -183,7 +183,7 @@ export default function QuotesIndex({ quotes, filters, options, success_rate, ca
                     {can.export && <QuoteExportButton filters={filters} />}
                 </div>
 
-                <section aria-label="Filtres" className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-4">
+                <section aria-label="Filtres" className="bg-muted grid gap-3 rounded-lg p-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="grid gap-1 sm:col-span-2 lg:col-span-4">
                         <Label htmlFor="q" className="text-xs">
                             Recherche (numéro, opportunité, entreprise ou personne)
@@ -248,40 +248,40 @@ export default function QuotesIndex({ quotes, filters, options, success_rate, ca
                 <p className="text-sm">{quotes.total} devis</p>
 
                 {quotes.data.length === 0 ? (
-                    <div className="text-muted-foreground rounded-xl border p-8 text-center text-sm">
+                    <div className="text-muted-foreground bg-muted rounded-lg p-8 text-center text-sm">
                         {filtered ? 'Aucun devis ne correspond à ces filtres.' : 'Aucun devis pour le moment : créez-en un depuis une opportunité.'}
                     </div>
                 ) : (
                     <>
-                        <div className="hidden overflow-x-auto rounded-xl border md:block">
+                        <div className="hidden overflow-x-auto rounded-lg border md:block">
                             <table className="w-full text-sm">
-                                <thead className="bg-muted/50 text-left">
+                                <thead className="text-muted-foreground text-left">
                                     <tr>
                                         {sortHeader('number', 'Numéro')}
                                         {sortHeader('issued_on', 'Date')}
-                                        <th className="px-3 py-2 font-medium">Compte</th>
-                                        <th className="px-3 py-2 font-medium">Opportunité</th>
-                                        <th className="px-3 py-2 font-medium">Statut</th>
+                                        <th className="px-3 py-2.5 font-semibold">Compte</th>
+                                        <th className="px-3 py-2.5 font-semibold">Opportunité</th>
+                                        <th className="px-3 py-2.5 font-semibold">Statut</th>
                                         {sortHeader('total', 'Total HT', 'text-right')}
-                                        <th className="px-3 py-2 text-right font-medium">Total TTC</th>
+                                        <th className="px-3 py-2.5 text-right font-semibold">Total TTC</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {quotes.data.map((q) => (
-                                        <tr key={q.id} className="hover:bg-muted/30 border-t">
-                                            <td className="px-3 py-2 whitespace-nowrap">
-                                                <Link href={route('crm.quotes.show', q.id)} className="font-medium underline">
+                                        <tr key={q.id} className="hover:bg-muted/60 border-t">
+                                            <td className="px-3 py-2.5 whitespace-nowrap">
+                                                <Link href={route('crm.quotes.show', q.id)} className="text-primary font-semibold hover:underline">
                                                     {q.number}
                                                 </Link>
                                             </td>
-                                            <td className="px-3 py-2 whitespace-nowrap">{formatDay(q.issued_on)}</td>
-                                            <td className="px-3 py-2">{q.account.name ?? '-'}</td>
-                                            <td className="px-3 py-2">{q.opportunity.title ?? '-'}</td>
-                                            <td className="px-3 py-2">
+                                            <td className="px-3 py-2.5 whitespace-nowrap">{formatDay(q.issued_on)}</td>
+                                            <td className="px-3 py-2.5">{q.account.name ?? '-'}</td>
+                                            <td className="px-3 py-2.5">{q.opportunity.title ?? '-'}</td>
+                                            <td className="px-3 py-2.5">
                                                 <QuoteStatusBadge status={q.status} />
                                             </td>
-                                            <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">{formatAmount(q.total_ht)}</td>
-                                            <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">{formatAmount(q.total_ttc)}</td>
+                                            <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">{formatAmount(q.total_ht)}</td>
+                                            <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">{formatAmount(q.total_ttc)}</td>
                                         </tr>
                                     ))}
                                 </tbody>

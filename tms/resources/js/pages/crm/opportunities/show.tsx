@@ -81,7 +81,7 @@ export default function OpportunityShow({
             <div className="flex flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="space-y-1">
-                        <h1 className="text-xl font-semibold tracking-tight">{o.title}</h1>
+                        <h1 className="text-3xl font-semibold">{o.title}</h1>
                         <div className="flex flex-wrap items-center gap-2">
                             <StageBadge stage={o.stage} />
                             <Badge variant="outline">{o.target === 'individual' ? 'Particulier' : 'Entreprise'}</Badge>
