@@ -1,5 +1,4 @@
 import InputError from '@/components/input-error';
-import { IndividualPlanningDialog } from '@/components/sessions/individual-planning';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -97,10 +96,9 @@ function weekday(day: string): string {
 /** Planning, attendance and signatures of an admitted trainee (the keys sent follow the user's rights). */
 export function TrainingFollowUp({
     followUp,
-    name,
 }: {
     followUp: TrainingFollowUpProps;
-    /** The trainee, shown in the « Planning individuel » title. */ name?: string;
+    /** The trainee (kept for the callers; the planning opens on his « Suivi » page). */ name?: string;
 }) {
     const { session, seances, hours, signatures } = followUp;
     const withAttendance = hours !== undefined;
@@ -113,7 +111,6 @@ export function TrainingFollowUp({
     const shown = showPast ? [...past, ...shownUpcoming] : shownUpcoming;
     const [action, setAction] = useState<Action | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
-    const [planningOpen, setPlanningOpen] = useState(false);
 
     const confirmCatchUp = async (signature: FollowUpSignature) => {
         if (!signature.id || !confirm(`Confirmer le rattrapage du ${formatDay(signature.date)} (${signature.half_label.toLowerCase()}) ?`)) return;
@@ -163,9 +160,12 @@ export function TrainingFollowUp({
                     <h3 className="text-sm font-medium">Planning</h3>
                     <div className="flex flex-wrap gap-4">
                         {followUp.planning_enrolment_id && (
-                            <button type="button" className="text-sm underline" onClick={() => setPlanningOpen(true)}>
+                            <Link
+                                className="text-primary text-sm hover:underline"
+                                href={`/sessions/${followUp.session.id}/stagiaires/${followUp.planning_enrolment_id}/suivi?onglet=agenda`}
+                            >
                                 Planning individuel
-                            </button>
+                            </Link>
                         )}
                         {past.length > 0 && (
                             <button type="button" className="text-primary text-sm hover:underline" onClick={() => setShowPast((v) => !v)}>
@@ -367,16 +367,6 @@ export function TrainingFollowUp({
                     onDone={(message) => {
                         setAction(null);
                         setNotice(message);
-                        router.reload({ only: ['follow_up'] });
-                    }}
-                />
-            )}
-            {planningOpen && followUp.planning_enrolment_id && (
-                <IndividualPlanningDialog
-                    enrolmentId={followUp.planning_enrolment_id}
-                    name={name ?? 'ce stagiaire'}
-                    onClose={() => {
-                        setPlanningOpen(false);
                         router.reload({ only: ['follow_up'] });
                     }}
                 />
