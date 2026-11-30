@@ -1,22 +1,22 @@
 <?php
 
 use App\Modules\Admissions\Booklet\BookletEvaluation;
-use App\Modules\Admissions\Booklet\BookletGrid;
+use App\Modules\Admissions\Booklet\BookletLink;
 use App\Modules\Admissions\Booklet\BookletMonth;
-use App\Modules\Admissions\Booklet\BookletMonths;
 use App\Modules\Admissions\Booklet\BookletTakeOver;
+use App\Modules\Admissions\Booklet\BookletVisit;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Catalogue\Training;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Core\Tenancy\Tenant;
 use App\Modules\Core\Tenancy\TenantContext;
+use App\Modules\Sessions\Booklets\CentrePages;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
+use App\Modules\Sessions\Booklets\FollowUpGrid;
 use App\Modules\Sessions\Booklets\FollowUpPage;
-use App\Modules\Sessions\Public\FollowUpBooklets;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 require_once __DIR__.'/Support/admissions.php';
 require_once __DIR__.'/Support/booklet.php';
@@ -50,7 +50,7 @@ function legacyCentreMark(Candidature $c, string $key, string $level, string $up
 it('takes the centre pages and marks over, then shows them in the apprenticeship booklet', function () {
     $c = bookletApprentice(followUpBooklet: false);
     $trainer = bookletTrainerUser('Cauret');
-    $key = app(BookletGrid::class)->tree($c)['types'][0]['competences'][0]['skills'][0]['key'];
+    $key = bookletSkillKey();
     legacyCentrePage($c, '2027-01-01', [
         'apprentice_entries' => ['w2' => 'Cours de sauces'], 'observations' => ['w1' => 'Bonne technique'],
         'apprentice_signed_at' => '2027-02-02 18:00:00', 'apprentice_signature_path' => 'tenants/x/booklet_signatures/a.png',
@@ -58,7 +58,7 @@ it('takes the centre pages and marks over, then shows them in the apprenticeship
         'visa_by' => $trainer->id, 'visa_at' => '2027-02-03 09:00:00', 'updated_by' => $trainer->id,
     ], '2027-02-03 09:00:00');
     legacyCentreMark($c, $key, 'ECA', '2027-02-03 09:00:00');
-    BookletMonths::page($c, '2027-01', 'company')->forceFill(['observations' => ['w1' => 'Très investie']])->save();
+    tkRow('booklet_months', $c, ['month' => '2027-01-01', 'place' => 'company', 'observations' => ['w1' => 'Très investie']]);
 
     $this->artisan('tms:booklets:migrate')->assertSuccessful();
 
@@ -77,28 +77,22 @@ it('takes the centre pages and marks over, then shows them in the apprenticeship
         ->and(BookletMonth::query()->where('candidature_id', $c->id)->count())->toBe(2)
         ->and(Training::query()->findOrFail($c->training_id)->follow_up_booklet)->toBeTrue();
 
-    $january = BookletMonths::months($c)[1];
-    expect($january['places'])->toBe(['company', 'centre'])
-        ->and($january['pages']['centre']['observations']['w1'])->toBe('Bonne technique')
-        ->and($january['pages']['centre']['entries']['w2'])->toBe('Cours de sauces')
-        ->and($january['pages']['centre']['apprentice']['status'])->toBe('signed')
-        ->and($january['pages']['centre']['visa']['at'])->toBe('03/02/2027')
-        ->and($january['pages']['company']['observations']['w1'])->toBe('Très investie')
-        ->and(app(BookletGrid::class)->tree($c)['types'][0]['competences'][0]['skills'][0]['centre'])->toBe('ECA');
+    expect(FollowUpPage::query()->where('part', 'company')->sole()->observations['w1'])->toBe('Très investie')
+        ->and(app(FollowUpGrid::class)->tree($c->dossier_id, $c->person_id, ['centre'])['types'][0]['competences'][0]['skills'][0]['centre'])->toBe('ECA');
 });
 
 it('runs twice without duplicates, the most recently updated row winning', function () {
     $c = bookletApprentice();
-    $key = app(BookletGrid::class)->tree($c)['types'][0]['competences'][0]['skills'][0]['key'];
+    $key = bookletSkillKey();
     legacyCentrePage($c, '2027-01-01', ['observations' => ['w1' => 'Ancienne']], '2027-02-01 09:00:00');
     legacyCentrePage($c, '2027-02-01', ['observations' => ['w1' => 'Plus récente que le socle'], 'apprentice_paper' => true], '2027-02-10 09:00:00');
     legacyCentreMark($c, $key, 'NA', '2027-02-01 09:00:00');
 
     // Already in the base, typed after the old rows (January) or before (February).
-    FollowUpBooklets::saveCentreObservations($c->dossier_id, $c->person_id, '2027-01', ['w1' => 'Saisie dans le socle'], admin());
-    FollowUpBooklets::signCentre($c->dossier_id, $c->person_id, '2027-02', ['signed_at' => now(), 'signature_path' => 's.png', 'signer_name' => 'Léa', 'ip' => '1.1.1.1', 'agent' => 'x', 'link_id' => null]);
+    CentrePages::saveObservations($c->dossier_id, $c->person_id, '2027-01', ['w1' => 'Saisie dans le socle'], admin());
+    CentrePages::signTrainee($c->dossier_id, $c->person_id, '2027-02', ['signed_at' => now(), 'signature_path' => 's.png', 'signer_name' => 'Léa', 'ip' => '1.1.1.1', 'agent' => 'x', 'link_id' => null]);
     FollowUpPage::query()->where('month', '2027-02-01')->toBase()->update(['updated_at' => '2027-02-05 09:00:00']);
-    FollowUpBooklets::setGrid($c->dossier_id, $c->person_id, $key, 'A', admin());
+    app(FollowUpGrid::class)->set($c->dossier_id, $c->person_id, $key, 'centre', 'A', admin());
 
     Artisan::call('tms:booklets:migrate');
     Artisan::call('tms:booklets:migrate');
@@ -126,46 +120,36 @@ it('leaves the rows of a candidature without dossier and reports it', function (
         ->and(Training::query()->findOrFail($c->training_id)->follow_up_booklet)->toBeFalse();
 });
 
-it('never writes a centre row in the apprenticeship booklet any more', function () {
+it('never writes a row of the apprenticeship booklet through its models any more', function () {
     $c = bookletApprentice();
+    $month = BookletMonth::query()->findOrFail(tkRow('booklet_months', $c, ['month' => '2027-01-01', 'place' => 'company']));
+    $link = BookletLink::query()->findOrFail(tkLink($c, '2027-01-01', 'apprentice'));
+    $visit = BookletVisit::query()->findOrFail(tkRow('booklet_visits', $c, ['visited_on' => '2027-01-20', 'points' => 'Accueil']));
 
-    expect(fn () => BookletMonth::query()->create(['candidature_id' => $c->id, 'month' => '2027-01-01', 'place' => 'centre']))->toThrow(LogicException::class)
-        ->and(fn () => BookletEvaluation::query()->create(['candidature_id' => $c->id, 'skill_key' => str_repeat('a', 64), 'side' => 'centre', 'level' => 'A']))->toThrow(LogicException::class);
-
-    $trainer = bookletTrainerUser('Cauret');
-    BookletMonths::centreObservations($c, '2027-01', ['w1' => 'Bien'], $trainer);
-    BookletMonths::centreVisa($c, '2027-01', $trainer);
-    BookletMonths::markPaper($c, '2027-02', 'apprentice', $trainer);
-    app(BookletGrid::class)->set($c, app(BookletGrid::class)->tree($c)['types'][0]['competences'][0]['skills'][0]['key'], 'centre', 'A', $trainer);
-
-    expect(BookletMonth::query()->where('place', 'centre')->count())->toBe(0)
-        ->and(BookletEvaluation::query()->where('side', 'centre')->count())->toBe(0)
-        ->and(FollowUpPage::query()->where('part', 'centre')->orderBy('month')->get()->map(fn ($p) => [$p->month->format('Y-m'), $p->visa_at !== null, $p->trainee_paper])->all())
-        ->toBe([['2027-01', true, false], ['2027-02', false, true]])
-        ->and(FollowUpEvaluation::query()->sole()->level)->toBe('A');
-});
-
-it('shows no centre page for a training without « Livret de suivi », nor writes one', function () {
-    $c = bookletApprentice(followUpBooklet: false);
-
-    expect(BookletMonths::months($c)[1]['places'])->toBe(['company'])
-        ->and(fn () => BookletMonths::centreObservations($c, '2027-01', ['w1' => 'Bien'], bookletTrainerUser('Cauret')))->toThrow(ValidationException::class);
+    expect(fn () => BookletMonth::query()->create(['candidature_id' => $c->id, 'month' => '2027-02-01', 'place' => 'company']))->toThrow(LogicException::class)
+        ->and(fn () => BookletEvaluation::query()->create(['candidature_id' => $c->id, 'skill_key' => str_repeat('a', 64), 'side' => 'company', 'level' => 'A']))->toThrow(LogicException::class)
+        ->and(fn () => $month->forceFill(['observations' => ['w1' => 'x']])->save())->toThrow(LogicException::class)
+        ->and(fn () => $link->forceFill(['email' => 'x@example.test'])->save())->toThrow(LogicException::class)
+        ->and(fn () => $visit->delete())->toThrow(LogicException::class)
+        ->and(fn () => $month->delete())->toThrow(LogicException::class)
+        ->and(BookletVisit::query()->count())->toBe(1)
+        ->and(BookletMonth::query()->sole()->observations)->toBeNull();
 });
 
 it('keeps a week or a visa that only the losing row holds, and takes a newer old mark', function () {
     $c = bookletApprentice();
     $trainer = bookletTrainerUser('Cauret');
-    $key = app(BookletGrid::class)->tree($c)['types'][0]['competences'][0]['skills'][0]['key'];
+    $key = bookletSkillKey();
     // January: the base is newer (no visa, w1), the old row holds w2 and the visa.
     legacyCentrePage($c, '2027-01-01', ['observations' => ['w2' => 'Ancienne semaine 2'], 'visa_by' => $trainer->id, 'visa_at' => '2027-02-01 09:00:00'], '2027-02-01 09:00:00');
-    FollowUpBooklets::saveCentreObservations($c->dossier_id, $c->person_id, '2027-01', ['w1' => 'Socle'], admin());
+    CentrePages::saveObservations($c->dossier_id, $c->person_id, '2027-01', ['w1' => 'Socle'], admin());
     // February: the old row is newer (w1, no visa), the base holds w3 and the visa.
-    FollowUpBooklets::saveCentreObservations($c->dossier_id, $c->person_id, '2027-02', ['w1' => 'Socle', 'w3' => 'Socle semaine 3'], admin());
-    FollowUpBooklets::centreVisa($c->dossier_id, $c->person_id, '2027-02', $trainer);
+    CentrePages::saveObservations($c->dossier_id, $c->person_id, '2027-02', ['w1' => 'Socle', 'w3' => 'Socle semaine 3'], admin());
+    CentrePages::visa($c->dossier_id, $c->person_id, '2027-02', $trainer);
     FollowUpPage::query()->where('month', '2027-02-01')->toBase()->update(['updated_at' => '2027-02-10 09:00:00']);
     legacyCentrePage($c, '2027-02-01', ['observations' => ['w1' => 'Plus récente']], '2027-02-12 09:00:00');
     // The mark of the base is older than the old one.
-    FollowUpBooklets::setGrid($c->dossier_id, $c->person_id, $key, 'A', admin());
+    app(FollowUpGrid::class)->set($c->dossier_id, $c->person_id, $key, 'centre', 'A', admin());
     FollowUpEvaluation::query()->toBase()->update(['updated_at' => '2027-02-10 09:00:00']);
     legacyCentreMark($c, $key, 'NA', '2027-02-12 09:00:00');
 
@@ -185,7 +169,7 @@ it('keeps a week or a visa that only the losing row holds, and takes a newer old
 it('takes each old row over once: a visa removed, a week cleared or a mark cleared later stay so', function () {
     $c = bookletApprentice();
     $trainer = bookletTrainerUser('Cauret');
-    $key = app(BookletGrid::class)->tree($c)['types'][0]['competences'][0]['skills'][0]['key'];
+    $key = bookletSkillKey();
     legacyCentrePage($c, '2027-01-01', ['observations' => ['w1' => 'Bonne', 'w2' => 'Ancienne semaine 2'], 'visa_by' => $trainer->id, 'visa_at' => '2027-02-01 09:00:00'], '2027-02-01 09:00:00');
     legacyCentreMark($c, $key, 'NA', '2027-02-01 09:00:00');
 
@@ -194,9 +178,9 @@ it('takes each old row over once: a visa removed, a week cleared or a mark clear
         ->and(BookletMonth::query()->where('place', 'centre')->whereNull('taken_over_at')->count())->toBe(0)
         ->and(BookletEvaluation::query()->where('side', 'centre')->whereNull('taken_over_at')->count())->toBe(0);
 
-    FollowUpBooklets::centreUnvisa($c->dossier_id, $c->person_id, '2027-01', $trainer);
-    FollowUpBooklets::saveCentreObservations($c->dossier_id, $c->person_id, '2027-01', ['w1' => 'Bonne'], $trainer);
-    FollowUpBooklets::setGrid($c->dossier_id, $c->person_id, $key, null, $trainer);
+    CentrePages::unvisa($c->dossier_id, $c->person_id, '2027-01', $trainer);
+    CentrePages::saveObservations($c->dossier_id, $c->person_id, '2027-01', ['w1' => 'Bonne'], $trainer);
+    app(FollowUpGrid::class)->set($c->dossier_id, $c->person_id, $key, 'centre', null, $trainer);
     // Even an old row touched later (its date newer than the base) is not taken over again.
     BookletMonth::query()->where('place', 'centre')->toBase()->update(['updated_at' => '2027-03-01 09:00:00']);
     BookletEvaluation::query()->where('side', 'centre')->toBase()->update(['updated_at' => '2027-03-01 09:00:00']);

@@ -1,5 +1,5 @@
-import { textareaClass } from '@/components/admissions/booklet-types';
 import InputError from '@/components/input-error';
+import { textareaClass } from '@/components/sessions/booklet-types';
 import SignaturePad from '@/components/signature-pad';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

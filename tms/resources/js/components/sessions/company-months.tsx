@@ -1,5 +1,5 @@
-import { textareaClass, WEEKS, type Weeks } from '@/components/admissions/booklet-types';
 import InputError from '@/components/input-error';
+import { textareaClass, WEEKS, type Weeks } from '@/components/sessions/booklet-types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { router, usePage } from '@inertiajs/react';

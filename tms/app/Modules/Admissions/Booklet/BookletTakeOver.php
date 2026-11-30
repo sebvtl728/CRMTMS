@@ -110,8 +110,8 @@ class BookletTakeOver
         }
         $centrePages = $months->where('place', BookletMonth::CENTRE)->values();
         $companyPages = $months->where('place', BookletMonth::COMPANY)->values();
-        $centreMarks = $marks->where('side', BookletGrid::CENTRE)->values();
-        $companyMarks = $marks->where('side', BookletGrid::COMPANY)->values();
+        $centreMarks = $marks->where('side', BookletMonth::CENTRE)->values();
+        $companyMarks = $marks->where('side', BookletMonth::COMPANY)->values();
         $centre = $centrePages->isNotEmpty() || $centreMarks->isNotEmpty();
 
         if ($candidature->dossier_id === null) {

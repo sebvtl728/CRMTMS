@@ -1,10 +1,7 @@
 <?php
 
-use App\Modules\Admissions\Alternance\AlternanceContract;
 use App\Modules\Admissions\Booklet\ApprenticeshipHeader;
 use App\Modules\Admissions\Booklet\BookletController;
-use App\Modules\Admissions\Booklet\BookletGrid;
-use App\Modules\Admissions\Booklet\BookletPdf;
 use App\Modules\Admissions\Booklet\BookletSettings;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Core\Tenancy\TenantStorage;
@@ -137,7 +134,7 @@ it('prints the drawing and the time of an online signature, or « Signé sur pap
     CarbonImmutable::setTestNow();
 });
 
-it('gives the template the same data as before the switch, for a booklet taken over', function () {
+it('gives the template what the apprenticeship booklet held, for a booklet taken over', function () {
     CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-02-15 10:00', 'Europe/Paris'));
     BookletSettings::save(['team' => [['role' => 'Responsable de formation', 'name' => 'Franck Gardie-Rondeau', 'phone' => null, 'email' => null]], 'director_note' => 'Fabrice Robert']);
     $c = bookletApprentice();
@@ -152,29 +149,19 @@ it('gives the template the same data as before the switch, for a booklet taken o
         'apprentice_signed_at' => '2027-02-02 18:00:00', 'apprentice_signature_path' => $path, 'apprentice_signer_name' => 'Léa DURAND',
         'tutor_paper' => true, 'visa_by' => $trainer->id, 'visa_at' => '2027-02-05 09:00:00']);
     $row('booklet_months', ['month' => '2027-02-01', 'place' => 'company', 'apprentice_entries' => ['w2' => 'Desserts']]);
-    $key = app(BookletGrid::class)->tree($c)['types'][0]['competences'][0]['skills'][0]['key'];
+    $key = bookletSkillKey();
     $row('booklet_evaluations', ['skill_key' => $key, 'side' => 'company', 'level' => 'ECA']);
     $row('booklet_visits', ['visited_on' => '2027-01-20', 'points' => 'Bonne intégration', 'trainer_user_id' => $trainer->id, 'created_by' => $trainer->id]);
     CentrePages::saveObservations($d, $p, '2027-01', ['w2' => 'Bonne technique'], $trainer);
-    $contract = AlternanceContract::query()->where('candidature_id', $c->id)->firstOrFail();
-    $before = (fn () => $this->data($c, $contract))->call(app(BookletPdf::class));
-
     Artisan::call('tms:booklets:migrate');
 
     $after = app(CompanyPdf::class)->data($d, $p, FollowUpBooklets::companyPdfHeader($d, $p)['data']);
-    // What « zéro papier » added since (the legal representative's box, how each part was signed,
-    // the visit signatures) is left out of the comparison: the data of before is all there, unchanged.
-    $after['months'] = array_map(fn (array $m) => [...$m, 'pages' => array_map(fn (array $page) => array_map(
-        fn ($v) => is_array($v) && array_key_exists('on_site', $v) ? array_diff_key($v, ['on_site' => 1]) : $v,
-        array_diff_key($page, ['legal' => 1]),
-    ), $m['pages'])], $after['months']);
-    $after['visits'] = array_map(fn (array $v) => array_diff_key($v, ['signed' => 1, 'tutor' => 1, 'trainee' => 1]), $after['visits']);
-    expect(array_keys($after))->toEqualCanonicalizing(array_keys($before))
-        ->and($after['months'])->toEqual($before['months'])
-        ->and($after['grid'])->toEqual($before['grid'])
-        ->and($after['visits'])->toEqual($before['visits'])
-        ->and(array_diff_key($after, ['months' => 1, 'grid' => 1, 'visits' => 1]))->toEqual(array_diff_key($before, ['months' => 1, 'grid' => 1, 'visits' => 1]))
-        ->and($after['months'][0]['pages']['company']['apprentice']['status'])->toBe('signed')
-        ->and($after['grid'][0]['competences'][0]['skills'][0]['company'])->toBe('ECA');
+    $january = $after['months'][0]['pages'];
+    expect($january['company']['apprentice']['status'])->toBe('signed')
+        ->and($january['company']['tutor']['status'])->toBe('paper')
+        ->and($january['company']['visa'])->not->toBeNull()
+        ->and($january['centre']['observations']['w2'])->toBe('Bonne technique')
+        ->and($after['grid'][0]['competences'][0]['skills'][0]['company'])->toBe('ECA')
+        ->and(array_column($after['visits'], 'points'))->toBe(['Bonne intégration']);
     CarbonImmutable::setTestNow();
 });

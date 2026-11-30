@@ -1,6 +1,6 @@
-import { textareaClass } from '@/components/admissions/booklet-types';
 import InputError from '@/components/input-error';
 import { CodeSignature } from '@/components/public/code-signature';
+import { textareaClass } from '@/components/sessions/booklet-types';
 import { PublicBookletShell as Shell } from '@/components/sessions/public-booklet-shell';
 import { PublicCompanyBooklet, type CompanyBookletProps } from '@/components/sessions/public-company-booklet';
 import { Button } from '@/components/ui/button';

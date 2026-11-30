@@ -1,5 +1,5 @@
-import { textareaClass, WEEKS, type Grid, type GridSkill, type Weeks } from '@/components/admissions/booklet-types';
 import InputError from '@/components/input-error';
+import { textareaClass, WEEKS, type Grid, type GridSkill, type Weeks } from '@/components/sessions/booklet-types';
 import { BookletVisits, type BookletVisit } from '@/components/sessions/booklet-visits';
 import { CompanyMonths, type CompanyPart } from '@/components/sessions/company-months';
 import SignaturePad from '@/components/signature-pad';

@@ -1,6 +1,6 @@
-import { PLACE_LABEL, WEEKS, textareaClass, type Place, type Weeks } from '@/components/admissions/booklet-types';
 import InputError from '@/components/input-error';
 import { CodeSignature } from '@/components/public/code-signature';
+import { PLACE_LABEL, WEEKS, textareaClass, type Place, type Weeks } from '@/components/sessions/booklet-types';
 import { PublicBookletShell as Shell } from '@/components/sessions/public-booklet-shell';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';

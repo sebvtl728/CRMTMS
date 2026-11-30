@@ -5,6 +5,7 @@ use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Crm\Gdpr\Anonymiser;
 use App\Modules\Crm\People\Person;
 use App\Modules\Crm\Public\FicheLinks;
+use App\Modules\Sessions\Booklets\CentrePages;
 use App\Modules\Sessions\Booklets\CompanyPages;
 use App\Modules\Sessions\Booklets\FollowUpLink;
 use App\Modules\Sessions\Booklets\FollowUpLinks;
@@ -52,7 +53,7 @@ beforeEach(function () {
         'tutor_link_id' => $this->tutorLink->id, 'visa_by' => admin()->id, 'visa_at' => now(),
     ])->save();
     FollowUpLinks::close($this->page, FollowUpLink::TUTOR);
-    FollowUpBooklets::signCentre($this->dossier->id, $this->apprentice->id, '2026-09', [
+    CentrePages::signTrainee($this->dossier->id, $this->apprentice->id, '2026-09', [
         'signed_at' => now(), 'signature_path' => $this->drawing, 'signer_name' => 'Léa DURAND', 'ip' => '10.0.0.1', 'agent' => 'test', 'link_id' => null,
     ]);
     // October: the apprentice's link left open.

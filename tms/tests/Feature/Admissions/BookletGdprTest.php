@@ -3,11 +3,9 @@
 use App\Modules\Admissions\Alternance\AlternanceContract;
 use App\Modules\Admissions\Booklet\BookletAnonymisation;
 use App\Modules\Admissions\Booklet\BookletLink;
-use App\Modules\Admissions\Booklet\BookletLinks;
 use App\Modules\Admissions\Booklet\BookletMonth;
-use App\Modules\Admissions\Booklet\BookletMonths;
 use App\Modules\Admissions\Booklet\BookletTakeOver;
-use App\Modules\Admissions\Booklet\BookletVisits;
+use App\Modules\Admissions\Booklet\BookletVisit;
 use App\Modules\Admissions\Crm\CandidatureLinks;
 use App\Modules\Admissions\Gdpr\CandidatureAnonymisation;
 use App\Modules\Admissions\Gdpr\PersonCandidaturesExport;
@@ -33,13 +31,16 @@ beforeEach(function () {
     $this->c = bookletApprentice();
     $this->path = TenantStorage::path('booklet_signatures', 'x.png');
     Storage::disk(TenantStorage::DISK)->put($this->path, 'png');
-    $this->link = app(BookletLinks::class)->send($this->c, '2027-01', 'tutor', admin());
-    BookletMonths::page($this->c, '2027-01', 'company')->forceFill([
+    // As written by the apprenticeship booklet before the switch.
+    $this->link = BookletLink::query()->findOrFail(tkLink($this->c, '2027-01-01', 'tutor', [
+        'person_id' => AlternanceContract::query()->value('tutor_person_id'), 'email' => 'paul.martin@example.test', 'sent_at' => null, 'email_status' => 'pending',
+    ]));
+    tkRow('booklet_months', $this->c, ['month' => '2027-01-01', 'place' => 'company',
         'apprentice_entries' => ['w1' => 'Mise en place du buffet'], 'observations' => ['w1' => 'Très investie'],
         'apprentice_signed_at' => now(), 'apprentice_signature_path' => $this->path, 'apprentice_signer_name' => 'Léa DURAND', 'apprentice_ip' => '10.0.0.1',
         'tutor_signed_at' => now(), 'tutor_signer_name' => 'Paul MARTIN', 'tutor_link_id' => $this->link->id, 'tutor_ip' => '10.0.0.2',
-    ])->save();
-    BookletVisits::create($this->c, ['visited_on' => '2027-02-10', 'points' => 'hygiène'], admin());
+    ]);
+    tkRow('booklet_visits', $this->c, ['visited_on' => '2027-02-10', 'points' => 'hygiène']);
 });
 
 afterEach(fn () => CarbonImmutable::setTestNow());
@@ -57,7 +58,7 @@ it('erases texts, drawings, names and e-mails when the apprentice is anonymised'
     expect($page->apprentice_entries)->toBeNull()->and($page->observations)->toBeNull()
         ->and($page->apprentice_signer_name)->toBeNull()->and($page->apprentice_ip)->toBeNull()
         ->and($page->apprentice_signed_at)->not->toBeNull()
-        ->and(BookletVisits::list($this->c)[0]['points'])->toBe('')
+        ->and(BookletVisit::query()->sole()->points)->toBeNull()
         ->and($this->link->fresh()->email)->toBeNull()
         ->and($this->link->fresh()->closed_at)->not->toBeNull();
     Storage::disk(TenantStorage::DISK)->assertMissing($this->path);

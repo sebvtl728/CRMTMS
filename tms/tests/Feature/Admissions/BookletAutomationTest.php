@@ -1,7 +1,7 @@
 <?php
 
+use App\Modules\Admissions\Alternance\AlternanceContract;
 use App\Modules\Admissions\Booklet\BookletLink;
-use App\Modules\Admissions\Booklet\BookletLinks;
 use App\Modules\Admissions\Booklet\BookletTakeOver;
 use App\Modules\Core\Automation\AutomationSends;
 use App\Modules\Core\Automation\AutomationSettings;
@@ -11,6 +11,7 @@ use App\Modules\Crm\People\Person;
 use App\Modules\Sessions\Booklets\FollowUpLink;
 use App\Modules\Sessions\Booklets\SendFollowUpLink;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
@@ -47,7 +48,12 @@ function abFormerSend(string $day, string $kind, string $occurrence, string $mon
 {
     CarbonImmutable::setTestNow(CarbonImmutable::parse($day.' 07:15', 'Europe/Paris'));
     AutomationSends::claim($kind, test()->c->id, $occurrence);
-    app(BookletLinks::class)->send(test()->c, $month, $signer, null);
+    // A new link closed the open one of the month and signer.
+    DB::table('booklet_links')->where('candidature_id', test()->c->id)->where('month', $month.'-01')->where('signer', $signer)
+        ->whereNull('closed_at')->update(['closed_at' => now()]);
+    tkLink(test()->c, $month.'-01', $signer, ['created_at' => now(), 'sent_at' => now(), 'expires_at' => now()->addDays(30),
+        'email' => $signer === 'apprentice' ? 'lea.durand@example.test' : 'paul.martin@example.test',
+        'person_id' => $signer === 'apprentice' ? test()->c->person_id : AlternanceContract::query()->value('tutor_person_id')]);
 }
 
 it('never sends again the monthly link the former automation sent', function () {
