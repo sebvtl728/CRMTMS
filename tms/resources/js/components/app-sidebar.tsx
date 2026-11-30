@@ -79,7 +79,7 @@ const trainingNavItems: (NavItem & { permission: string })[] = [
     { title: 'Sessions', url: '/sessions', icon: CalendarDays, permission: 'sessions.sessions.view' },
     { title: 'Planning des séances', url: '/sessions/planning', icon: CalendarRange, permission: 'sessions.seances.view' },
     { title: 'Formateurs', url: '/trainers', icon: GraduationCap, permission: 'sessions.trainers.manage' },
-    { title: 'Livrets d\'apprentissage', url: '/admissions/livret', icon: BookOpenCheck, permission: 'admissions.booklet.manage' },
+    { title: 'Livrets', url: '/livrets', icon: BookOpenCheck, permission: 'sessions.booklets.manage' },
     { title: 'Tests en ligne', url: '/admissions/online-tests', icon: ClipboardCheck, permission: 'catalogue.manage' },
 ];
 
@@ -186,7 +186,7 @@ export function AppSidebar() {
                     <NavMain
                         items={[
                             myPlanningItem,
-                            ...trainingItems.filter((item) => item.url === '/admissions/livret'),
+                            ...trainingItems.filter((item) => item.url === '/livrets'),
                             ...commercialItems.filter((item) => item.url === '/crm/todo'),
                         ]}
                         label="Navigation"

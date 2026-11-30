@@ -10,7 +10,7 @@ export function BookletGrid({ candidatureId, grid }: { candidatureId: string; gr
         router.put(route('admissions.booklet.grid', candidatureId), { key, level: level ?? '' }, { preserveScroll: true, only: ['grid'] });
 
     if (grid.types.length === 0) {
-        return <p className="text-muted-foreground text-sm">La formation n'a pas de grille de compétences (onglet « Compétences » de la fiche formation).</p>;
+        return <p className="text-muted-foreground text-sm">La formation n'a pas de grille de compétences (Catalogue › la formation › Modifier, section « Compétences »).</p>;
     }
 
     return (

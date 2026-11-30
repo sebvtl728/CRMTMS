@@ -3,6 +3,7 @@
 namespace App\Modules\Catalogue;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -94,6 +95,34 @@ final class Trainings
         $training = Str::isUuid($id) ? Training::query()->find($id) : null;
 
         return $training === null ? [] : ($training->competences ?? []);
+    }
+
+    /**
+     * Ids of the trainings (active or not) with the « Livret de suivi »
+     * switch, as a subquery for whereIn() (the follow-up booklets of
+     * Sessions), never naming the table outside the catalogue.
+     */
+    public function withFollowUpBooklet(): QueryBuilder
+    {
+        return Training::query()->where('trainings.follow_up_booklet', true)->select('trainings.id')->toBase();
+    }
+
+    /**
+     * Ticks « Livret de suivi » on these trainings (active or not, archived
+     * included), audited one by one; returns how many were changed.
+     *
+     * @param  list<string>  $ids
+     */
+    public function enableFollowUpBooklet(array $ids): int
+    {
+        $ids = array_values(array_unique(array_filter($ids, fn (string $id) => Str::isUuid($id))));
+        $changed = 0;
+        foreach (Training::withTrashed()->whereIn('trainings.id', $ids)->where('trainings.follow_up_booklet', false)->get() as $training) {
+            $training->update(['follow_up_booklet' => true]);
+            $changed++;
+        }
+
+        return $changed;
     }
 
     /**

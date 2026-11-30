@@ -9,6 +9,7 @@ use App\Modules\Sessions\Attendance\Signing\PublicSigningController;
 use App\Modules\Sessions\Attendance\Signing\SignatureDrawingController;
 use App\Modules\Sessions\Attendance\Signing\SignedSheetController;
 use App\Modules\Sessions\Attendance\Signing\SigningController;
+use App\Modules\Sessions\Booklets\FollowUpBookletController;
 use App\Modules\Sessions\Dossiers\DossierController;
 use App\Modules\Sessions\Dossiers\DossierFromQuoteController;
 use App\Modules\Sessions\Enrolments\EnrolmentController;
@@ -240,3 +241,17 @@ Route::middleware(['auth'])->prefix('mon-planning')->name('my-planning.')->group
     Route::post('unavailabilities', [MyPlanningController::class, 'storeUnavailability'])->name('unavailabilities.store');
     Route::delete('unavailabilities/{unavailability}', [MyPlanningController::class, 'destroyUnavailability'])->name('unavailabilities.destroy');
 });
+
+// « Livrets »: follow-up booklets (centre pages, grid); BookletAccess answers 404 out of the user's scope.
+Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->name('sessions.booklets.')
+    ->whereUuid(['dossierId', 'personId'])->group(function () {
+        Route::get('/', [FollowUpBookletController::class, 'index'])->name('index');
+        Route::get('{dossierId}/{personId}', [FollowUpBookletController::class, 'show'])->name('show');
+        Route::get('{dossierId}/{personId}/centre.pdf', [FollowUpBookletController::class, 'pdf'])->name('pdf');
+        Route::put('{dossierId}/{personId}/grille', [FollowUpBookletController::class, 'grid'])->name('grid');
+        Route::put('{dossierId}/{personId}/mois/{month}/observations', [FollowUpBookletController::class, 'observations'])->where('month', '\d{4}-\d{2}')->name('observations');
+        Route::post('{dossierId}/{personId}/mois/{month}/visa', [FollowUpBookletController::class, 'visa'])->where('month', '\d{4}-\d{2}')->name('visa');
+        Route::delete('{dossierId}/{personId}/mois/{month}/visa', [FollowUpBookletController::class, 'unvisa'])->where('month', '\d{4}-\d{2}')->name('unvisa');
+        Route::put('{dossierId}/{personId}/mois/{month}/apprenant', [FollowUpBookletController::class, 'learnerEntries'])->where('month', '\d{4}-\d{2}')->name('learner');
+        Route::post('{dossierId}/{personId}/mois/{month}/apprenant/signature', [FollowUpBookletController::class, 'learnerSignature'])->where('month', '\d{4}-\d{2}')->name('learner.sign');
+    });
