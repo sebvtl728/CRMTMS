@@ -8,6 +8,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 ### Modifié
 
 - **Générer les séances** : quand il n'y a rien à créer (heures du module déjà planifiées ou aucun créneau libre), l'assistant le dit et rappelle qu'il ne modifie pas les séances existantes : pour leur donner un formateur, une salle ou d'autres horaires, cochez-les puis « Modifier la sélection ».
+- **Alertes des séances condensées** : au-delà de trois alertes après l'enregistrement de séances (formateur ou salle déjà pris, férié…), le message les regroupe par type et par personne ou salle (« severine a déjà une séance aux mêmes heures : 106 séances du 01/12/2026 au 22/02/2027 (S-2026-0004). ») au lieu de les lister une à une ; le détail reste sur chaque séance du planning.
 
 ## [0.15.35] - 2026-11-30
 
