@@ -23,8 +23,8 @@ function otType(string $label): ReferenceItem
 it('seeds the organisation types of an organisme, OPCO and public funders marking funders', function () {
     expect(ReferenceItem::query()->where('list', ReferenceList::OrganisationType)->orderBy('position')->pluck('label')->all())
         ->toBe(['Entreprise cliente', 'OPCO', 'Financeur public', 'Sous-traitant', 'Co-traitant', 'Prescripteur'])
-        ->and(otType('OPCO')->meta)->toBe(['funder' => true])
-        ->and(otType('Financeur public')->meta)->toBe(['funder' => true])
+        ->and(otType('OPCO')->meta)->toBe(['funder' => true, 'funder_kind' => 'opco'])
+        ->and(otType('Financeur public')->meta)->toBe(['funder' => true, 'funder_kind' => 'public'])
         ->and(otType('Sous-traitant')->meta)->toBeNull();
 });
 

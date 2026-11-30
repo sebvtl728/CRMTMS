@@ -83,7 +83,7 @@ it('does not overwrite the matrix of an existing role when seeding again', funct
             'crm.revenue.view', 'crm.revenue.manage', 'crm.export', 'crm.gdpr', 'crm.dashboards.view', 'catalogue.view', 'catalogue.manage', 'catalogue.delete',
             'sessions.dossiers.view', 'sessions.sessions.view', 'sessions.seances.view', 'sessions.seances.manage', 'sessions.attendance.manage',
             'sessions.attendance.close', 'sessions.attendance.advance_entry', 'sessions.trainers.manage', 'sessions.rooms.manage',
-            'finance.invoices.view', 'finance.invoices.manage', 'finance.invoices.validate', 'finance.payments.manage',
+            'finance.invoices.view', 'finance.invoices.manage', 'finance.invoices.validate', 'finance.payments.manage', 'finance.funders.view', 'finance.funders.manage',
             'admissions.candidatures.view', 'admissions.sensitive.view', 'qualite.view', 'qualite.manage', 'documents.view', 'documents.manage', 'questionnaires.view', 'questionnaires.manage']);
 });
 
