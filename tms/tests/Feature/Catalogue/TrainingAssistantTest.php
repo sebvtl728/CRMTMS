@@ -420,3 +420,57 @@ it('sends a training sheet schema Anthropic accepts (at most 16 union and 24 opt
         ->and(AiSchema::optionalCount($sent))->toBeLessThanOrEqual(AnthropicClient::MAX_OPTIONAL_PARAMETERS)
         ->and(AiSchema::unsupported($sent))->toBe([]);
 });
+
+/**
+ * A stand-in for the Anthropic API that, like it, answers 400 to a structured
+ * output schema with more than 16 union parameters (anyOf or a list of types)
+ * or an object without additionalProperties false. Counted here, independently
+ * of the connector's own code.
+ */
+function strictAnthropic(array $answer): void
+{
+    $check = function (mixed $node, int &$unions, bool &$open) use (&$check): void {
+        if (! is_array($node)) {
+            return;
+        }
+        if (isset($node['anyOf']) || is_array($node['type'] ?? null)) {
+            $unions++;
+        }
+        if (($node['type'] ?? null) === 'object' && ($node['additionalProperties'] ?? null) !== false) {
+            $open = true;
+        }
+        foreach (['properties', 'anyOf', 'allOf'] as $key) {
+            foreach (is_array($node[$key] ?? null) ? $node[$key] : [] as $child) {
+                $check($child, $unions, $open);
+            }
+        }
+        $check($node['items'] ?? null, $unions, $open);
+    };
+
+    Http::swap((new Factory)->preventStrayRequests());
+    Http::fake(['api.anthropic.com/v1/messages' => function (Request $r) use ($check, $answer) {
+        [$unions, $open] = [0, false];
+        $check($r->data()['output_config']['format']['schema'] ?? null, $unions, $open);
+        if ($unions > 16 || $open) {
+            return Http::response(['type' => 'error', 'error' => ['type' => 'invalid_request_error',
+                'message' => 'output_config.format.schema: too many parameters with union types ('.$unions.' > 16)']], 400);
+        }
+
+        return Http::response($answer);
+    }]);
+}
+
+it('proposes a sheet when « Proposer » is clicked, with an Anthropic API that enforces its schema limits', function (string $url, Closure $payload) {
+    assistantConnector();
+    strictAnthropic(assistantAnswer(['accessibility' => '', 'access_terms' => '', 'results' => '']));
+    $this->actingAs(admin(twoFactor: true));
+
+    $response = $this->postJson($url, $payload())->assertOk();
+
+    expect($response->json('proposal.title'))->toBe('Excel perfectionnement')
+        ->and($response->json('proposal.accessibility'))->toBeNull()
+        ->and($response->json('proposal.modules'))->toHaveCount(2);
+})->with([
+    'from a request' => ['/catalogue/assistant/prompt', fn () => ['prompt' => 'Une formation Excel perfectionnement de deux jours']],
+    'from a programme' => ['/catalogue/assistant/pdf', fn () => ['file' => programmePdf()]],
+]);
