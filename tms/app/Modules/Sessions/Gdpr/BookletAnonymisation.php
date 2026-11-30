@@ -57,8 +57,10 @@ final class BookletAnonymisation
                 'travaux_stagiaire' => $p->entries,
                 'observations' => $p->observations,
                 'signe_par_stagiaire_le' => $p->trainee_signed_at?->toIso8601String(),
+                'nom_signature_stagiaire' => $p->trainee_signer_name,
                 'signe_sur_papier_stagiaire' => $p->trainee_paper,
                 'signe_par_tuteur_le' => $p->tutor_signed_at?->toIso8601String(),
+                'nom_signature_tuteur' => $p->tutor_signer_name,
                 'signe_sur_papier_tuteur' => $p->tutor_paper,
                 'vise_le' => $p->visa_at?->toIso8601String(),
             ])->values()->all();

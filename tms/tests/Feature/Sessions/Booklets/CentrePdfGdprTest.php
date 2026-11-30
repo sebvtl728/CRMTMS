@@ -1,14 +1,19 @@
 <?php
 
+use App\Modules\Catalogue\Training;
 use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Core\Tenancy\TenantStorage;
+use App\Modules\Crm\Gdpr\Anonymiser;
 use App\Modules\Crm\People\Person;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpPage;
+use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Gdpr\BookletAnonymisation;
+use App\Modules\Sessions\Gdpr\FicheReferences;
 use App\Modules\Sessions\Gdpr\PersonSessionsExport;
 use App\Modules\Sessions\Permissions;
+use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
@@ -73,6 +78,11 @@ it('escapes what is typed and refuses a booklet without centre part or out of sc
     $this->actingAs(admin(true))->get("/livrets/{$this->dossier->id}/{$this->person->id}/centre.pdf")->assertOk();
     expect(implode('', $this->html))->not->toContain('<script>alert')->toContain('&lt;script&gt;');
 
+    // A booklet without centre part (switch off, nothing entered): 409.
+    Training::query()->update(['follow_up_booklet' => false]);
+    Paperwork::registerAlternanceDossiers(fn () => Dossier::query()->whereKey($this->dossier->id)->select('id')->toBase());
+    $this->get("/livrets/{$this->dossier->id}/{$this->person->id}/centre.pdf")->assertStatus(409);
+
     $this->get("/livrets/{$this->dossier->id}/".Str::uuid7().'/centre.pdf')->assertNotFound();
     $this->actingAs(l2User([Permissions::SESSIONS_VIEW => AccessScope::All]))->get("/livrets/{$this->dossier->id}/{$this->person->id}/centre.pdf")->assertForbidden();
 });
@@ -108,5 +118,54 @@ it('exports the pages in the sessions export', function () {
         ->and($export[0]['mois'])->toBe('2026-09')->and($export[0]['partie'])->toBe('centre')
         ->and($export[0]['travaux_stagiaire']['w1'])->toBe('Accueil de la clientèle')
         ->and($export[0]['observations']['w1'])->toBe('Très bon mois')
+        ->and($export[0]['nom_signature_stagiaire'])->toBe('Léa Durand')->and($export[0]['signe_par_stagiaire_le'])->not->toBeNull()
+        ->and($export[0])->not->toHaveKeys(['trainee_ip', 'ip', 'trainee_agent'])
         ->and($export[0]['vise_le'])->not->toBeNull();
+});
+
+it('scrubs the pages when the person is anonymised through the CRM', function () {
+    app(Anonymiser::class)->anonymise($this->person, 'manual');
+
+    expect($this->page->fresh()->entries)->toBeNull()->and($this->page->fresh()->trainee_signer_name)->toBeNull();
+    Storage::disk(TenantStorage::DISK)->assertMissing($this->path);
+});
+
+it('sees the booklet as linked data of a person', function () {
+    expect(FicheReferences::linked('person', $this->person->id))->toBeTrue();
+});
+
+it('moves the pages and marks to the kept person on a merge, without collision', function () {
+    $keep = Person::query()->create(['first_name' => 'Léa', 'last_name' => 'Durand-Martin']);
+    FollowUpEvaluation::query()->create(['dossier_id' => $this->dossier->id, 'person_id' => $this->person->id, 'skill_key' => str_repeat('a', 64), 'side' => 'centre', 'level' => 'A']);
+
+    FicheReferences::merge('person', $keep->id, $this->person->id);
+
+    expect(FollowUpPage::query()->where('person_id', $keep->id)->count())->toBe(1)
+        ->and(FollowUpPage::query()->where('person_id', $this->person->id)->count())->toBe(0)
+        ->and(FollowUpEvaluation::query()->where('person_id', $keep->id)->count())->toBe(1);
+});
+
+it('merges colliding pages without losing a week, a visa or a signature, and marks keep the kept person', function () {
+    $keep = Person::query()->create(['first_name' => 'Léa', 'last_name' => 'Durand-Martin']);
+    $other = FollowUpPage::query()->create([
+        'dossier_id' => $this->dossier->id, 'person_id' => $keep->id, 'part' => FollowUpPage::CENTRE, 'month' => '2026-09-01',
+        'entries' => ['w2' => 'Semaine deux'], 'trainee_paper' => true,
+    ]);
+    $key = str_repeat('b', 64);
+    foreach ([[$keep->id, 'ECA'], [$this->person->id, 'A']] as [$who, $level]) {
+        FollowUpEvaluation::query()->create(['dossier_id' => $this->dossier->id, 'person_id' => $who, 'skill_key' => $key, 'side' => 'centre', 'level' => $level]);
+    }
+
+    FicheReferences::merge('person', $keep->id, $this->person->id);
+
+    $page = FollowUpPage::query()->where('person_id', $keep->id)->sole();
+    expect($page->id)->toBe($other->id)
+        ->and($page->entries)->toEqual(['w2' => 'Semaine deux', 'w1' => 'Accueil de la clientèle'])
+        ->and($page->observations['w1'])->toBe('Très bon mois')
+        ->and($page->visa_at)->not->toBeNull()
+        ->and($page->trainee_signed_at)->not->toBeNull()->and($page->trainee_signature_path)->toBe($this->path)
+        ->and(FollowUpPage::query()->where('person_id', $this->person->id)->count())->toBe(0)
+        ->and(FollowUpEvaluation::query()->where('person_id', $keep->id)->sole()->level)->toBe('ECA')
+        ->and(FollowUpEvaluation::query()->where('person_id', $this->person->id)->count())->toBe(0);
+    Storage::disk(TenantStorage::DISK)->assertExists($this->path);
 });
