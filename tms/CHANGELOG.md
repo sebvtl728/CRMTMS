@@ -9,6 +9,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 - **Code RS sur la fiche formation** : nouveau champ **Code RS (Répertoire spécifique)** à côté du code RNCP. À la saisie, le même encadré affiche la fiche officielle de France compétences (intitulé, état, fin d'enregistrement ; vert, orange ou rouge) et **Reprendre du RS** remplit, s'ils sont vides, l'objectif BPF (« Certification ou habilitation enregistrée au répertoire spécifique (RS) »), la spécialité NSF et la grille de compétences. « À traiter » et le filtre du catalogue signalent aussi les codes RS inactifs, inconnus ou finissant dans 6 mois. Le répertoire est chargé par la même commande `tms:rncp:sync`, qui garde désormais les fiches RS de l'export.
 
+## [0.15.31] - 2026-11-30
+
+### Corrigé
+
+- **Nom de l'application sur un serveur installé** : l'installateur écrit `APP_NAME=` vide dans le `.env` ; le nom affiché (titres, expéditeur des e-mails, double authentification) était alors vide. Il vaut désormais « Octopus-ERP » quand `APP_NAME` est vide ou absent.
+
 ## [0.15.30] - 2026-11-29
 
 ### Modifié
