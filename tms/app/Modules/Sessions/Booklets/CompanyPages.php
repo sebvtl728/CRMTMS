@@ -108,6 +108,12 @@ final class CompanyPages
         return $wholeContract ? $months : array_reverse($months);
     }
 
+    /** Whether a company page of the person has content (shown, read only, once the contract is gone). */
+    public static function hasSaved(string $dossierId, string $personId): bool
+    {
+        return Str::isUuid($dossierId) && Str::isUuid($personId) && self::pages($dossierId, $personId)->contains(fn (FollowUpPage $p) => $p->hasContent());
+    }
+
     /**
      * Parts still to sign (neither online nor on paper) of the company pages
      * of the months before the current month of Paris: the apprentice's and

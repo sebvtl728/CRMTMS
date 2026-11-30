@@ -2,10 +2,13 @@
 
 namespace App\Modules\Sessions\Public;
 
+use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;
+use App\Modules\Sessions\Booklets\BookletAccess;
 use App\Modules\Sessions\Booklets\CentrePages;
 use App\Modules\Sessions\Booklets\ClaimImport;
+use App\Modules\Sessions\Booklets\CompanyPdf;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpGrid;
 use App\Modules\Sessions\Booklets\FollowUpPage;
@@ -13,6 +16,7 @@ use App\Modules\Sessions\Booklets\LinkImport;
 use App\Modules\Sessions\Booklets\PageImport;
 use App\Modules\Sessions\Booklets\VisitImport;
 use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -22,16 +26,16 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The follow-up booklet seen from the other modules (Admissions: the centre
- * part of the apprenticeship booklet lives here since spec 2026-11-30 § 6),
- * and the company part of the apprenticeship booklet (module Admissions)
- * shown in the booklet screens of Sessions: Admissions registers a closure
- * returning it (or null) for a dossier, a person and the viewer. Access to
- * the follow-up booklet is the caller's: nothing here checks a right.
+ * and company parts of the apprenticeship booklet live here since spec
+ * 2026-11-30 § 6): the module of the contracts registers what the
+ * apprenticeship booklet PDF takes from the candidature. Access to the
+ * follow-up booklet is the caller's (url() aside): nothing else here checks
+ * a right.
  */
 final class FollowUpBooklets
 {
-    /** @var Closure(string, string, User, bool): ?array<string, mixed>|null */
-    private ?Closure $companyPart = null;
+    /** @var (Closure(string, string): ?array{file_name: string, data: array<string, mixed>, annexes: list<string>})|null */
+    private ?Closure $companyPdfHeader = null;
 
     /** @var list<Closure(list<string>): list<string>> */
     private array $drawingChecks = [];
@@ -54,28 +58,52 @@ final class FollowUpBooklets
     }
 
     /**
-     * Admissions tells what the « Entreprise » sub-tab of a trainee's booklet
-     * shows (the company months of his apprenticeship booklet: candidature
-     * header, months, links, PDF), or null when the viewer may not follow
-     * it (Admissions' access rules). Asked for the apprentice of an
-     * alternance dossier only; $withMonths false when the sub-tab is not
-     * the one shown (months may then be left empty).
+     * The module of the alternance contracts (Admissions) tells what the
+     * apprenticeship booklet PDF takes from the candidature (cover,
+     * partners, contract, modules and exemptions, planning, team,
+     * director's note, annexes as PDF bytes) and its file name; null when
+     * the person is not the apprentice of a contract of the dossier.
      *
-     * @param  Closure(string, string, User, bool): ?array<string, mixed>  $part  dossier id, person id, viewer, with months
+     * @param  Closure(string, string): ?array{file_name: string, data: array<string, mixed>, annexes: list<string>}  $header  dossier id, person id
      */
-    public static function registerCompanyPart(Closure $part): void
+    public static function registerCompanyPdfHeader(Closure $header): void
     {
-        self::registry()->companyPart = $part;
+        self::registry()->companyPdfHeader = $header;
     }
 
     /**
-     * @return array<string, mixed>|null
+     * @return array{file_name: string, data: array<string, mixed>, annexes: list<string>}|null
      */
-    public static function companyPart(string $dossierId, string $personId, User $viewer, bool $withMonths = true): ?array
+    public static function companyPdfHeader(string $dossierId, string $personId): ?array
     {
-        $part = self::registry()->companyPart;
+        $header = self::registry()->companyPdfHeader;
 
-        return $part === null ? null : $part($dossierId, $personId, $viewer, $withMonths);
+        return $header === null ? null : $header($dossierId, $personId);
+    }
+
+    /**
+     * The apprenticeship booklet PDF of the apprentice of the dossier (the
+     * caller checks the right).
+     *
+     * @throws UserFacingHttpException 409 without an alternance contract of this apprentice
+     */
+    public static function companyPdf(string $dossierId, string $personId): string
+    {
+        return app(CompanyPdf::class)->render($dossierId, $personId)['pdf'];
+    }
+
+    /**
+     * The address of the « Entreprise » part of the person's booklet when
+     * $user may follow it (sessions.booklets.manage on its scope), else null.
+     */
+    public static function url(User $user, string $dossierId, string $personId): ?string
+    {
+        if (! Str::isUuid($dossierId) || ! Str::isUuid($personId)
+            || ! $user->can(Permissions::BOOKLETS_MANAGE) || ! BookletAccess::allows($user, $dossierId, $personId)) {
+            return null;
+        }
+
+        return route('sessions.booklets.show', [$dossierId, $personId, 'partie' => 'entreprise'], false);
     }
 
     /**

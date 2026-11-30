@@ -1,16 +1,28 @@
 <?php
 
+use App\Modules\Admissions\Alternance\AlternanceContract;
+use App\Modules\Admissions\Booklet\ApprenticeshipHeader;
+use App\Modules\Admissions\Booklet\BookletController;
 use App\Modules\Admissions\Booklet\BookletGrid;
-use App\Modules\Admissions\Booklet\BookletMonths;
+use App\Modules\Admissions\Booklet\BookletPdf;
 use App\Modules\Admissions\Booklet\BookletSettings;
-use App\Modules\Admissions\Booklet\BookletVisits;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Core\Tenancy\TenantStorage;
+use App\Modules\Sessions\Booklets\CentrePages;
+use App\Modules\Sessions\Booklets\CompanyPages;
+use App\Modules\Sessions\Booklets\CompanyPdf;
+use App\Modules\Sessions\Booklets\FollowUpGrid;
+use App\Modules\Sessions\Booklets\FollowUpPage;
+use App\Modules\Sessions\Booklets\FollowUpVisits;
+use App\Modules\Sessions\Public\FollowUpBooklets;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 require_once __DIR__.'/Support/admissions.php';
 require_once __DIR__.'/Support/booklet.php';
@@ -77,10 +89,10 @@ it('merges the annexes of the organisme after the pathway and before the monthly
         ->and($this->html[1])->toContain('Travaux effectués en entreprise');
 });
 
-it('needs a contract and the right to see the candidature', function () {
+it('needs a dossier and the right to see the candidature', function () {
     $c = adCandidature();
     $this->actingAs(admin(twoFactor: true))->get("/admissions/candidatures/{$c->id}/livret.pdf")
-        ->assertStatus(409);
+        ->assertStatus(409)->assertSee(BookletController::NO_DOSSIER);
     $this->actingAs(adUser(['crm.opportunities.view' => null]))->get("/admissions/candidatures/{$c->id}/livret.pdf")->assertNotFound();
 });
 
@@ -89,16 +101,17 @@ it('prints what was typed: weeks, observations, visa, marks and visits', functio
     $c = bookletApprentice();
     $this->html = []; // the alternance convention issued with the dossier is not the booklet
     $trainer = bookletTrainerUser('Cauret');
-    $page = BookletMonths::page($c, '2027-01', 'company');
-    $page->forceFill(['apprentice_entries' => ['w1' => 'Mise en place du buffet'], 'observations' => ['w1' => 'Très investie']])->save();
-    BookletMonths::centreObservations($c, '2027-01', ['w2' => 'Bonne technique'], $trainer);
-    BookletMonths::centreVisa($c, '2027-01', $trainer);
-    $grid = app(BookletGrid::class);
-    $key = $grid->tree($c)['types'][0]['competences'][0]['skills'][0]['key'];
-    $grid->set($c, $key, 'centre', 'ECA', $trainer);
-    BookletVisits::create($c, ['visited_on' => '2027-02-10', 'points' => 'Points abordés : hygiène'], $trainer);
+    [$d, $p] = [(string) $c->dossier_id, $c->person_id];
+    CompanyPages::page($d, $p, '2027-01')->forceFill(['entries' => ['w1' => 'Mise en place du buffet'], 'observations' => ['w1' => 'Très investie']])->save();
+    CentrePages::saveObservations($d, $p, '2027-01', ['w2' => 'Bonne technique'], $trainer);
+    CentrePages::visa($d, $p, '2027-01', $trainer);
+    $grid = app(FollowUpGrid::class);
+    $key = $grid->tree($d, $p, [FollowUpPage::CENTRE])['types'][0]['competences'][0]['skills'][0]['key'];
+    $grid->set($d, $p, $key, FollowUpPage::CENTRE, 'ECA', $trainer);
+    FollowUpVisits::create($d, $p, ['visited_on' => '2027-02-10', 'points' => 'Points abordés : hygiène'], $trainer);
 
-    $this->actingAs(admin(twoFactor: true))->get("/admissions/candidatures/{$c->id}/livret.pdf")->assertOk();
+    $this->actingAs($trainer)->get("/livrets/{$d}/{$p}/apprentissage.pdf")->assertOk()
+        ->assertHeader('Content-Disposition', 'inline; filename="'.ApprenticeshipHeader::fileName($c).'"');
     $html = $this->html[0];
     expect($html)->toContain('Mise en place du buffet')->toContain('Très investie')->toContain('Bonne technique')
         ->toContain('Visé par '.e($trainer->name).' le 15/02/2027')
@@ -113,13 +126,48 @@ it('prints the drawing and the time of an online signature, or « Signé sur pap
     $this->html = []; // the alternance convention issued with the dossier is not the booklet
     $path = TenantStorage::path('booklet_signatures', 'test.png');
     Storage::disk(TenantStorage::DISK)->put($path, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
-    BookletMonths::page($c, '2027-01', 'company')->forceFill([
-        'apprentice_signed_at' => '2027-02-01 09:30:00+01', 'apprentice_signature_path' => $path, 'apprentice_signer_name' => 'Léa DURAND', 'tutor_paper' => true,
+    CompanyPages::page((string) $c->dossier_id, $c->person_id, '2027-01')->forceFill([
+        'trainee_signed_at' => '2027-02-01 09:30:00+01', 'trainee_signature_path' => $path, 'trainee_signer_name' => 'Léa DURAND', 'tutor_paper' => true,
     ])->save();
 
     $this->actingAs(admin(twoFactor: true))->get("/admissions/candidatures/{$c->id}/livret.pdf")->assertOk();
     expect($this->html[0])->toContain('data:image/png;base64,iVBOR')
         ->toContain('Signé en ligne le 01/02/2027 à 09:30')
         ->toContain('Signé sur papier');
+    CarbonImmutable::setTestNow();
+});
+
+it('gives the template the same data as before the switch, for a booklet taken over', function () {
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-02-15 10:00', 'Europe/Paris'));
+    BookletSettings::save(['team' => [['role' => 'Responsable de formation', 'name' => 'Franck Gardie-Rondeau', 'phone' => null, 'email' => null]], 'director_note' => 'Fabrice Robert']);
+    $c = bookletApprentice();
+    $trainer = bookletTrainerUser('Cauret');
+    [$d, $p] = [(string) $c->dossier_id, $c->person_id];
+    $path = TenantStorage::path('booklet_signatures', 'old.png');
+    Storage::disk(TenantStorage::DISK)->put($path, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
+    $row = fn (string $table, array $values) => DB::table($table)->insert(['id' => (string) Str::uuid7(), 'tenant_id' => $c->tenant_id, 'candidature_id' => $c->id,
+        'created_at' => '2027-01-31 09:00:00', 'updated_at' => '2027-02-05 09:00:00', ...array_map(fn ($v) => is_array($v) ? json_encode($v) : $v, $values)]);
+    // As written by the apprenticeship booklet before the switch.
+    $row('booklet_months', ['month' => '2027-01-01', 'place' => 'company', 'apprentice_entries' => ['w1' => 'Mise en place'], 'observations' => ['w1' => 'Très investie'],
+        'apprentice_signed_at' => '2027-02-02 18:00:00', 'apprentice_signature_path' => $path, 'apprentice_signer_name' => 'Léa DURAND',
+        'tutor_paper' => true, 'visa_by' => $trainer->id, 'visa_at' => '2027-02-05 09:00:00']);
+    $row('booklet_months', ['month' => '2027-02-01', 'place' => 'company', 'apprentice_entries' => ['w2' => 'Desserts']]);
+    $key = app(BookletGrid::class)->tree($c)['types'][0]['competences'][0]['skills'][0]['key'];
+    $row('booklet_evaluations', ['skill_key' => $key, 'side' => 'company', 'level' => 'ECA']);
+    $row('booklet_visits', ['visited_on' => '2027-01-20', 'points' => 'Bonne intégration', 'trainer_user_id' => $trainer->id, 'created_by' => $trainer->id]);
+    CentrePages::saveObservations($d, $p, '2027-01', ['w2' => 'Bonne technique'], $trainer);
+    $contract = AlternanceContract::query()->where('candidature_id', $c->id)->firstOrFail();
+    $before = (fn () => $this->data($c, $contract))->call(app(BookletPdf::class));
+
+    Artisan::call('tms:booklets:migrate');
+
+    $after = app(CompanyPdf::class)->data($d, $p, FollowUpBooklets::companyPdfHeader($d, $p)['data']);
+    expect(array_keys($after))->toEqualCanonicalizing(array_keys($before))
+        ->and($after['months'])->toEqual($before['months'])
+        ->and($after['grid'])->toEqual($before['grid'])
+        ->and($after['visits'])->toEqual($before['visits'])
+        ->and(array_diff_key($after, ['months' => 1, 'grid' => 1, 'visits' => 1]))->toEqual(array_diff_key($before, ['months' => 1, 'grid' => 1, 'visits' => 1]))
+        ->and($after['months'][0]['pages']['company']['apprentice']['status'])->toBe('signed')
+        ->and($after['grid'][0]['competences'][0]['skills'][0]['company'])->toBe('ECA');
     CarbonImmutable::setTestNow();
 });

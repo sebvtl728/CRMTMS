@@ -3,12 +3,7 @@
 use App\Modules\Admissions\Alternance\AlternanceController;
 use App\Modules\Admissions\Alternance\AlternanceConventionController;
 use App\Modules\Admissions\Booklet\BookletController;
-use App\Modules\Admissions\Booklet\BookletGridController;
-use App\Modules\Admissions\Booklet\BookletLinkController;
-use App\Modules\Admissions\Booklet\BookletMonthController;
-use App\Modules\Admissions\Booklet\BookletPageController;
 use App\Modules\Admissions\Booklet\BookletSettingsController;
-use App\Modules\Admissions\Booklet\BookletVisitController;
 use App\Modules\Admissions\Booklet\DispensesController;
 use App\Modules\Admissions\Candidatures\CandidatureController;
 use App\Modules\Admissions\Candidatures\CandidatureFileController;
@@ -58,20 +53,11 @@ Route::middleware(['auth'])->prefix('admissions/candidatures')->name('admissions
     Route::post('{candidature}/restore', [CandidatureController::class, 'restore'])->middleware('can:admissions.candidatures.delete')->name('restore');
 });
 
-// Online follow-up of the apprenticeship booklet (trainers: « Ses séances »).
+// The former screens of the apprenticeship booklet: redirected to Formation › Livrets (404 out of the scope).
 Route::middleware(['auth', 'can:admissions.booklet.manage'])->prefix('admissions/livret')->name('admissions.booklet.')->group(function () {
-    Route::get('/', [BookletPageController::class, 'index'])->name('index');
-    Route::get('{bookletCandidature}', [BookletPageController::class, 'show'])->name('show');
-    Route::get('{bookletCandidature}/livret.pdf', [BookletPageController::class, 'pdf'])->middleware('throttle:admissions-booklet')->name('pdf');
-    Route::put('{bookletCandidature}/grille', [BookletGridController::class, 'update'])->name('grid');
-    Route::put('{bookletCandidature}/mois/{month}/{place}/observations', [BookletMonthController::class, 'observations'])->where(['month' => '\d{4}-\d{2}', 'place' => 'company|centre'])->name('months.observations');
-    Route::post('{bookletCandidature}/mois/{month}/{place}/visa', [BookletMonthController::class, 'visa'])->where(['month' => '\d{4}-\d{2}', 'place' => 'company|centre'])->name('months.visa');
-    Route::delete('{bookletCandidature}/mois/{month}/{place}/visa', [BookletMonthController::class, 'unvisa'])->where(['month' => '\d{4}-\d{2}', 'place' => 'company|centre'])->name('months.unvisa');
-    Route::post('{bookletCandidature}/mois/{month}/envoyer/{signer}', [BookletLinkController::class, 'send'])->where(['month' => '\d{4}-\d{2}', 'signer' => 'apprentice|tutor'])->middleware('throttle:positioning-send')->name('months.send');
-    Route::post('{bookletCandidature}/mois/{month}/papier/{signer}', [BookletMonthController::class, 'paper'])->where(['month' => '\d{4}-\d{2}', 'signer' => 'apprentice|tutor'])->name('months.paper');
-    Route::post('{bookletCandidature}/visites', [BookletVisitController::class, 'store'])->name('visits.store');
-    Route::put('{bookletCandidature}/visites/{visit}', [BookletVisitController::class, 'update'])->whereUuid('visit')->name('visits.update');
-    Route::delete('{bookletCandidature}/visites/{visit}', [BookletVisitController::class, 'destroy'])->whereUuid('visit')->name('visits.destroy');
+    Route::get('/', [BookletController::class, 'redirectIndex'])->name('index');
+    Route::get('{bookletCandidature}', [BookletController::class, 'redirectShow'])->name('show');
+    Route::get('{bookletCandidature}/livret.pdf', [BookletController::class, 'redirectPdf'])->name('pdf');
 });
 
 Route::middleware(['auth', 'can:settings.manage'])->prefix('admin/livret-apprentissage')->name('admin.booklet.')->group(function () {

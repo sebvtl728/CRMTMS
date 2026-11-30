@@ -16,6 +16,7 @@ use App\Modules\Sessions\Public\FollowUpBooklets;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 require_once __DIR__.'/Support/admissions.php';
 require_once __DIR__.'/Support/booklet.php';
@@ -132,8 +133,8 @@ it('never writes a centre row in the apprenticeship booklet any more', function 
         ->and(fn () => BookletEvaluation::query()->create(['candidature_id' => $c->id, 'skill_key' => str_repeat('a', 64), 'side' => 'centre', 'level' => 'A']))->toThrow(LogicException::class);
 
     $trainer = bookletTrainerUser('Cauret');
-    $this->actingAs($trainer)->put("/admissions/livret/{$c->id}/mois/2027-01/centre/observations", ['observations' => ['w1' => 'Bien']])->assertRedirect();
-    $this->actingAs($trainer)->post("/admissions/livret/{$c->id}/mois/2027-01/centre/visa")->assertRedirect();
+    BookletMonths::centreObservations($c, '2027-01', ['w1' => 'Bien'], $trainer);
+    BookletMonths::centreVisa($c, '2027-01', $trainer);
     BookletMonths::markPaper($c, '2027-02', 'apprentice', $trainer);
     app(BookletGrid::class)->set($c, app(BookletGrid::class)->tree($c)['types'][0]['competences'][0]['skills'][0]['key'], 'centre', 'A', $trainer);
 
@@ -147,9 +148,8 @@ it('never writes a centre row in the apprenticeship booklet any more', function 
 it('shows no centre page for a training without « Livret de suivi », nor writes one', function () {
     $c = bookletApprentice(followUpBooklet: false);
 
-    expect(BookletMonths::months($c)[1]['places'])->toBe(['company']);
-    $this->actingAs(bookletTrainerUser('Cauret'))->put("/admissions/livret/{$c->id}/mois/2027-01/centre/observations", ['observations' => ['w1' => 'Bien']])
-        ->assertSessionHasErrors('month');
+    expect(BookletMonths::months($c)[1]['places'])->toBe(['company'])
+        ->and(fn () => BookletMonths::centreObservations($c, '2027-01', ['w1' => 'Bien'], bookletTrainerUser('Cauret')))->toThrow(ValidationException::class);
 });
 
 it('keeps a week or a visa that only the losing row holds, and takes a newer old mark', function () {

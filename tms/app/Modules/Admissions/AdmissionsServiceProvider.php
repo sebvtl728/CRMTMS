@@ -101,8 +101,8 @@ class AdmissionsServiceProvider extends ServiceProvider
         FollowUpBooklets::registerDrawingsInUse(fn (array $paths): array => Booklet\BookletAnonymisation::drawingsInUse($paths));
         Paperwork::registerAlternanceDossiers(fn () => AlternanceFacts::dossierIds());
         Paperwork::registerAlternanceCovering(fn (string $from, string $to): array => AlternanceFacts::covering($from, $to));
-        // The follow-up booklet of an apprentice (Sessions) shows the company months of his apprenticeship booklet.
-        FollowUpBooklets::registerCompanyPart(fn (string $dossierId, string $personId, User $viewer, bool $withMonths): ?array => Booklet\CompanyPart::for($dossierId, $personId, $viewer, $withMonths));
+        // The apprenticeship booklet PDF (Sessions) takes its cover, partners, contract, modules and annexes from the candidature.
+        FollowUpBooklets::registerCompanyPdfHeader(fn (string $dossierId, string $personId): ?array => app(Booklet\ApprenticeshipHeader::class)->for($dossierId, $personId));
 
         // A test sent to a candidate stays downloadable from the history once trashed in the library.
         Brochures::registerSentCheck('admissions.positioning', fn (string $versionId): bool => DB::table('positioning_sending_versions')->where('brochure_version_id', $versionId)->exists());

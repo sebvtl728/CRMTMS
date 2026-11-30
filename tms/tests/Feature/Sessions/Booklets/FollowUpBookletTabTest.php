@@ -3,7 +3,6 @@
 use App\Modules\Crm\People\Person;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
-use App\Modules\Sessions\Public\FollowUpBooklets;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -74,41 +73,22 @@ it('opens the sub-tab of the URL, the grid included', function () {
 it('adds the company part of the apprentice only, from the registry of Admissions', function () {
     $lea = ftEnrolment();
     fbAlternance($lea->dossier()->firstOrFail(), $lea->person_id);
-    $calls = [];
-    FollowUpBooklets::registerCompanyPart(function (string $dossierId, string $personId) use (&$calls): ?array {
-        $calls[] = $personId;
-
-        return ['candidature' => ['id' => 'c-1'], 'months' => [], 'pdf_url' => '/admissions/livret/c-1/livret.pdf'];
-    });
     $this->actingAs(admin(true));
 
     $this->get(ftUrl($lea).'?onglet=livret&partie=entreprise')->assertInertia(fn (Assert $page) => $page
         ->where('booklet.parts.company', true)
-        ->where('booklet.tabs', ['centre', 'entreprise', 'grille'])
+        ->where('booklet.tabs', ['centre', 'entreprise', 'visites', 'grille'])
         ->where('booklet.tab', 'entreprise')
         ->where('booklet.months', [])
-        ->where('booklet.company.candidature.id', 'c-1')
-        ->where('booklet.company.pdf_url', '/admissions/livret/c-1/livret.pdf'));
-    expect($calls)->toBe([$lea->person_id]);
+        ->where('booklet.company.editable', true)
+        ->has('booklet.company.months')
+        ->where('booklet.company.pdf_url', "/livrets/{$lea->dossier_id}/{$lea->person_id}/apprentissage.pdf"));
 
-    // Another trainee of the dossier is not the apprentice: no company part, the registry is not asked.
+    // Another trainee of the dossier is not the apprentice: no company part.
     $paul = l2Enrol($lea->dossier()->firstOrFail(), $lea->session()->firstOrFail(), Person::query()->create(['first_name' => 'Paul', 'last_name' => 'Petit']));
     $this->get(ftUrl($paul))->assertInertia(fn (Assert $page) => $page
         ->where('booklet.company', null)
         ->where('booklet.tabs', ['centre', 'grille']));
-    expect($calls)->toBe([$lea->person_id]);
-});
-
-it('has no company sub-tab when Admissions does not let the viewer follow it', function () {
-    $lea = ftEnrolment();
-    fbAlternance($lea->dossier()->firstOrFail(), $lea->person_id);
-    FollowUpBooklets::registerCompanyPart(fn (): ?array => null);
-
-    $this->actingAs(admin(true))->get(ftUrl($lea).'?onglet=livret&partie=entreprise')->assertInertia(fn (Assert $page) => $page
-        ->where('booklet.parts.company', true)
-        ->where('booklet.company', null)
-        ->where('booklet.tabs', ['centre', 'grille'])
-        ->where('booklet.tab', 'centre'));
 });
 
 it('brings a visa posted from the tab back to the same tab and sub-tab', function () {

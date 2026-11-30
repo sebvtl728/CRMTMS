@@ -1,7 +1,7 @@
-import { BookletMonths } from '@/components/admissions/booklet-months';
-import { SendButtons } from '@/components/admissions/booklet-send-buttons';
-import { textareaClass, WEEKS, type BookletMonthRow, type Grid, type GridSkill, type Weeks } from '@/components/admissions/booklet-types';
+import { textareaClass, WEEKS, type Grid, type GridSkill, type Weeks } from '@/components/admissions/booklet-types';
 import InputError from '@/components/input-error';
+import { BookletVisits, type BookletVisit } from '@/components/sessions/booklet-visits';
+import { CompanyMonths, type CompanyPart } from '@/components/sessions/company-months';
 import SignaturePad from '@/components/signature-pad';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { FileDown } from 'lucide-react';
 import { useState } from 'react';
 
-export type BookletTab = 'centre' | 'entreprise' | 'stage' | 'grille';
+export type BookletTab = 'centre' | 'entreprise' | 'visites' | 'stage' | 'grille';
 
 interface CentreMonth {
     month: string;
@@ -20,20 +20,6 @@ interface CentreMonth {
     to_visa: boolean;
     page: { observations: Weeks; visa: { by: string | null; at: string } | null };
     learner: { entries: Weeks; signed: 'on_site' | 'online' | 'paper' | null; at: string | null };
-}
-
-/** The company months of the apprenticeship booklet (module Admissions), for an apprentice the viewer follows. */
-interface CompanyPart {
-    candidature: {
-        id: string;
-        apprentice: string;
-        apprentice_email: string | null;
-        tutor: string | null;
-        tutor_email: string | null;
-        employer: string | null;
-    };
-    months: BookletMonthRow[];
-    pdf_url: string;
 }
 
 interface PlacementSignature {
@@ -85,10 +71,19 @@ export interface FollowUpBookletData {
     upcoming?: { month: string; label: string; opens_on: string; first_seance: string } | null;
     placements: PlacementCard[];
     grid: BookletGrid | null;
+    /** The « Entreprise » part (apprenticeship booklet): its months only on that sub-tab. */
     company: CompanyPart | null;
+    /** The company visits (« Visites » sub-tab only). */
+    visits: BookletVisit[];
 }
 
-const TAB_LABEL: Record<BookletTab, string> = { centre: 'Centre', entreprise: 'Entreprise', stage: 'Stage', grille: 'Grille de compétences' };
+const TAB_LABEL: Record<BookletTab, string> = {
+    centre: 'Centre',
+    entreprise: 'Entreprise',
+    visites: 'Visites',
+    stage: 'Stage',
+    grille: 'Grille de compétences',
+};
 
 const STATE_LABEL: Record<PlacementCard['state'], string> = {
     upcoming: 'À venir',
@@ -359,13 +354,14 @@ function PlacementCardView({ ids, p }: { ids: [string, string]; p: PlacementCard
 function GridTable({
     ids,
     grid,
-    parts,
+    company,
     centre,
     only,
 }: {
     ids: [string, string];
     grid: BookletGrid;
-    parts: FollowUpBookletData['parts'];
+    /** Whether the grid shows the company column (read only: the tutor fills it). */
+    company: boolean;
     centre: FollowUpBookletData['centre'];
     only: string[];
 }) {
@@ -380,12 +376,12 @@ function GridTable({
         );
     }
     const placements = grid.placements ?? [];
-    const cols = 1 + (centre.shown ? 1 : 0) + (parts.company ? 1 : 0) + placements.length;
+    const cols = 1 + (centre.shown ? 1 : 0) + (company ? 1 : 0) + placements.length;
 
     return (
         <div className="flex flex-col gap-4">
             <p className="text-muted-foreground text-sm">
-                A : acquis - ECA : en cours d'acquisition - NA : non acquis.{parts.company && ' La colonne entreprise est remplie par le tuteur.'}
+                A : acquis - ECA : en cours d'acquisition - NA : non acquis.{company && ' La colonne entreprise est remplie par le tuteur.'}
                 {placements.length > 0 && ' Les colonnes de stage sont remplies par le tuteur de chaque stage.'}
             </p>
             {grid.orphans > 0 && (
@@ -397,7 +393,7 @@ function GridTable({
                         <tr>
                             <th className="px-3 py-2 font-medium">Savoir-faire</th>
                             {centre.shown && <th className="px-3 py-2 font-medium">Centre</th>}
-                            {parts.company && <th className="px-3 py-2 font-medium">Entreprise</th>}
+                            {company && <th className="px-3 py-2 font-medium">Entreprise</th>}
                             {placements.map((p) => (
                                 <th key={p.id} className="px-3 py-2 font-medium">
                                     Stage : {p.label}
@@ -442,7 +438,7 @@ function GridTable({
                                                 </div>
                                             </td>
                                         )}
-                                        {parts.company && (
+                                        {company && (
                                             <td className="px-3 py-2">{skill.company ?? <span className="text-muted-foreground">-</span>}</td>
                                         )}
                                         {placements.map((p) => (
@@ -525,21 +521,8 @@ export function FollowUpBooklet({
                         ))}
                     </div>
                 ))}
-            {tab === 'entreprise' && company && (
-                <div className="flex flex-col gap-3">
-                    <p className="text-muted-foreground text-sm">
-                        {[
-                            company.candidature.employer,
-                            company.candidature.tutor ? `tuteur : ${company.candidature.tutor}` : 'tuteur à indiquer dans le contrat',
-                        ]
-                            .filter(Boolean)
-                            .join(' - ')}
-                    </p>
-                    <BookletMonths candidatureId={company.candidature.id} months={company.months}>
-                        {(m) => <SendButtons candidature={company.candidature} month={m} />}
-                    </BookletMonths>
-                </div>
-            )}
+            {tab === 'entreprise' && company && <CompanyMonths ids={ids} company={company} />}
+            {tab === 'visites' && <BookletVisits ids={ids} visits={booklet.visits} editable={booklet.parts.company} />}
             {tab === 'stage' && (
                 <div className="flex flex-col gap-4">
                     {booklet.placements.map((p) => (
@@ -547,7 +530,7 @@ export function FollowUpBooklet({
                     ))}
                 </div>
             )}
-            {tab === 'grille' && booklet.grid && <GridTable ids={ids} grid={booklet.grid} parts={booklet.parts} centre={centre} only={only} />}
+            {tab === 'grille' && booklet.grid && <GridTable ids={ids} grid={booklet.grid} company={company !== null} centre={centre} only={only} />}
 
             {(centre.shown || company || booklet.tabs.includes('stage')) && (
                 <div className="flex flex-wrap justify-end gap-2">
@@ -567,7 +550,7 @@ export function FollowUpBooklet({
                             </a>
                         </Button>
                     )}
-                    {company && (
+                    {company?.pdf_url && (
                         <Button variant="outline" size="sm" asChild>
                             <a href={company.pdf_url} target="_blank" rel="noreferrer">
                                 <FileDown className="h-4 w-4" />

@@ -258,6 +258,18 @@ Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->
         Route::delete('{dossierId}/{personId}/mois/{month}/visa', [FollowUpBookletController::class, 'unvisa'])->where('month', '\d{4}-\d{2}')->name('unvisa');
         Route::put('{dossierId}/{personId}/mois/{month}/apprenant', [FollowUpBookletController::class, 'learnerEntries'])->where('month', '\d{4}-\d{2}')->name('learner');
         Route::post('{dossierId}/{personId}/mois/{month}/apprenant/signature', [FollowUpBookletController::class, 'learnerSignature'])->where('month', '\d{4}-\d{2}')->name('learner.sign');
+        // Company part (apprenticeship booklet): the PDF, visa, tutor's observations, links, « Signé sur papier », visits.
+        Route::get('{dossierId}/{personId}/apprentissage.pdf', [FollowUpBookletController::class, 'companyPdf'])->middleware('throttle:admissions-booklet')->name('company.pdf');
+        Route::put('{dossierId}/{personId}/mois/{month}/entreprise/observations', [FollowUpBookletController::class, 'companyObservations'])->where('month', '\d{4}-\d{2}')->name('company.observations');
+        Route::post('{dossierId}/{personId}/mois/{month}/entreprise/visa', [FollowUpBookletController::class, 'companyVisa'])->where('month', '\d{4}-\d{2}')->name('company.visa');
+        Route::delete('{dossierId}/{personId}/mois/{month}/entreprise/visa', [FollowUpBookletController::class, 'companyUnvisa'])->where('month', '\d{4}-\d{2}')->name('company.unvisa');
+        Route::post('{dossierId}/{personId}/mois/{month}/entreprise/envoyer/{signer}', [FollowUpBookletController::class, 'companySend'])
+            ->where(['month' => '\d{4}-\d{2}', 'signer' => 'trainee|tutor'])->middleware('throttle:positioning-send')->name('company.send');
+        Route::post('{dossierId}/{personId}/mois/{month}/entreprise/papier/{signer}', [FollowUpBookletController::class, 'companyPaper'])
+            ->where(['month' => '\d{4}-\d{2}', 'signer' => 'trainee|tutor'])->name('company.paper');
+        Route::post('{dossierId}/{personId}/visites', [FollowUpBookletController::class, 'storeVisit'])->name('company.visits.store');
+        Route::put('{dossierId}/{personId}/visites/{visitId}', [FollowUpBookletController::class, 'updateVisit'])->whereUuid('visitId')->name('company.visits.update');
+        Route::delete('{dossierId}/{personId}/visites/{visitId}', [FollowUpBookletController::class, 'destroyVisit'])->whereUuid('visitId')->name('company.visits.destroy');
         // Placement part: the PDF, the links to the trainee and the tutor, « Signé sur papier ».
         Route::get('{dossierId}/{personId}/stage.pdf', [FollowUpBookletController::class, 'placementPdf'])->name('placement.pdf');
         Route::post('{dossierId}/{personId}/stages/{periodId}/envoyer/{signer}', [FollowUpBookletController::class, 'placementSend'])
