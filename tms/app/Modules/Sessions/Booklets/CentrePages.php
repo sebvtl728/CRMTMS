@@ -1,0 +1,215 @@
+<?php
+
+namespace App\Modules\Sessions\Booklets;
+
+use App\Exceptions\UserFacingHttpException;
+use App\Modules\Core\Users\User;
+use App\Modules\Sessions\Planning\IndividualPlanning;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * The « centre » pages of the follow-up booklet: one per month of Paris in
+ * which the trainee has séances (all his live enrolments of the dossier whose
+ * training has the booklet switch, his own hours) or once a page was saved,
+ * up to the current month; the trainer's observations and his visa.
+ */
+final class CentrePages
+{
+    public const WEEKS = ['w1' => 'Semaine 1', 'w2' => 'Semaine 2', 'w3' => 'Semaine 3', 'w45' => 'Semaine 4-5'];
+
+    public const MAX_ENTRY = 2000;
+
+    public const VISA_FIRST = 'Retirez d\'abord le visa.';
+
+    private const MONTHS = [1 => 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+
+    public static function label(CarbonImmutable $month): string
+    {
+        return self::MONTHS[(int) $month->format('n')].' '.$month->format('Y');
+    }
+
+    public static function today(): CarbonImmutable
+    {
+        return CarbonImmutable::now('Europe/Paris')->startOfDay();
+    }
+
+    /**
+     * Most recent first on screen (up to the current month of Paris), oldest
+     * first with $whole (the PDF: every month, future ones included).
+     *
+     * @return list<array{month: string, label: string, minutes: int, page: array{observations: array<string, ?string>, visa: ?array{by: ?string, at: string}}}>
+     */
+    public static function months(string $dossierId, string $personId, bool $whole = false): array
+    {
+        if (! Str::isUuid($dossierId) || ! Str::isUuid($personId)) {
+            return [];
+        }
+        $minutes = self::minutes($dossierId, $personId);
+        $pages = self::pages($dossierId, $personId)->keyBy(fn (FollowUpPage $p) => $p->month->format('Y-m'));
+        $keys = array_unique([...array_keys($minutes), ...$pages->keys()->all()]);
+        if (! $whole) {
+            $current = self::today()->format('Y-m');
+            $keys = array_filter($keys, fn (string $k) => $k <= $current);
+        }
+        sort($keys);
+        $names = User::query()->whereIn('id', $pages->pluck('visa_by')->filter()->unique()->values()->all())->pluck('name', 'id');
+
+        $months = array_map(function (string $key) use ($minutes, $pages, $names): array {
+            $page = $pages->get($key);
+
+            return [
+                'month' => $key,
+                'label' => self::label(CarbonImmutable::createFromFormat('!Y-m', $key, 'Europe/Paris')),
+                'minutes' => (int) ($minutes[$key] ?? 0),
+                'page' => [
+                    'observations' => self::weeks($page?->observations),
+                    'visa' => $page?->visa_at === null ? null : [
+                        'by' => $page->visa_by === null ? null : ($names[$page->visa_by] ?? null),
+                        'at' => $page->visa_at->setTimezone('Europe/Paris')->format('d/m/Y'),
+                    ],
+                ],
+            ];
+        }, $keys);
+
+        return $whole ? $months : array_reverse($months);
+    }
+
+    /**
+     * The trainer's observations of a month (not once visaed).
+     *
+     * @param  array<string, mixed>  $weeks  w1, w2, w3, w45
+     *
+     * @throws ValidationException
+     */
+    public static function saveObservations(string $dossierId, string $personId, string $month, array $weeks, User $by): void
+    {
+        $clean = self::cleanWeeks($weeks, 'observations');
+        $first = self::listed($dossierId, $personId, $month);
+        DB::transaction(function () use ($dossierId, $personId, $first, $clean, $by): void {
+            $page = self::lockedPage($dossierId, $personId, $first);
+            if ($page->visa_at !== null) {
+                throw new UserFacingHttpException(409, self::VISA_FIRST);
+            }
+            $page->forceFill(['observations' => $clean, 'updated_by' => $by->id])->save();
+        });
+    }
+
+    public static function visa(string $dossierId, string $personId, string $month, User $by): void
+    {
+        $first = self::listed($dossierId, $personId, $month);
+        DB::transaction(function () use ($dossierId, $personId, $first, $by): void {
+            $page = self::lockedPage($dossierId, $personId, $first);
+            if ($page->visa_at === null) {
+                $page->forceFill(['visa_by' => $by->id, 'visa_at' => now(), 'updated_by' => $by->id])->save();
+            }
+        });
+    }
+
+    public static function unvisa(string $dossierId, string $personId, string $month, User $by): void
+    {
+        $first = self::listed($dossierId, $personId, $month);
+        DB::transaction(function () use ($dossierId, $personId, $first, $by): void {
+            $page = self::lockedPage($dossierId, $personId, $first);
+            if ($page->visa_at !== null) {
+                $page->forceFill(['visa_by' => null, 'visa_at' => null, 'updated_by' => $by->id])->save();
+            }
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $weeks
+     * @return array<string, ?string>
+     *
+     * @throws ValidationException
+     */
+    public static function cleanWeeks(array $weeks, string $field): array
+    {
+        $clean = [];
+        foreach (array_keys(self::WEEKS) as $week) {
+            $value = $weeks[$week] ?? null;
+            if ($value !== null && ! is_string($value)) {
+                throw ValidationException::withMessages(["{$field}.{$week}" => 'Texte invalide.']);
+            }
+            $value = $value === null ? null : trim($value);
+            if ($value !== null && mb_strlen($value) > self::MAX_ENTRY) {
+                throw ValidationException::withMessages(["{$field}.{$week}" => '2 000 caractères au plus.']);
+            }
+            $clean[$week] = $value === '' ? null : $value;
+        }
+
+        return $clean;
+    }
+
+    /**
+     * The first day of $month ('Y-m') when it is in the on-screen list.
+     *
+     * @throws ValidationException 422 otherwise (unknown, no séance and no page, or to come)
+     */
+    private static function listed(string $dossierId, string $personId, string $month): CarbonImmutable
+    {
+        foreach (self::months($dossierId, $personId) as $row) {
+            if ($row['month'] === $month) {
+                return CarbonImmutable::createFromFormat('!Y-m', $month, 'Europe/Paris');
+            }
+        }
+
+        throw ValidationException::withMessages(['month' => 'Ce mois n\'est pas dans le livret.']);
+    }
+
+    private static function lockedPage(string $dossierId, string $personId, CarbonImmutable $first): FollowUpPage
+    {
+        FollowUpPage::query()->firstOrCreate([
+            'dossier_id' => $dossierId, 'person_id' => $personId, 'part' => FollowUpPage::CENTRE, 'month' => $first->toDateString(),
+        ]);
+
+        return FollowUpPage::query()->lockForUpdate()
+            ->where('dossier_id', $dossierId)->where('person_id', $personId)
+            ->where('part', FollowUpPage::CENTRE)->where('month', $first->toDateString())->firstOrFail();
+    }
+
+    /**
+     * @return Collection<int, FollowUpPage>
+     */
+    private static function pages(string $dossierId, string $personId): Collection
+    {
+        return FollowUpPage::query()->where('dossier_id', $dossierId)->where('person_id', $personId)
+            ->where('part', FollowUpPage::CENTRE)->get();
+    }
+
+    /**
+     * Minutes of séances by month 'Y-m' of Paris, from the individual planning.
+     *
+     * @return array<string, int>
+     */
+    private static function minutes(string $dossierId, string $personId): array
+    {
+        $enrolments = collect(BookletProfile::centreEnrolments($dossierId, $personId));
+        $minutes = [];
+        foreach (IndividualPlanning::seancesOf($enrolments) as $planned) {
+            foreach ($planned as $seance) {
+                $key = $seance->seance->date->format('Y-m');
+                $minutes[$key] = ($minutes[$key] ?? 0) + $seance->minutes;
+            }
+        }
+
+        return $minutes;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $weeks
+     * @return array<string, ?string>
+     */
+    private static function weeks(?array $weeks): array
+    {
+        $out = [];
+        foreach (array_keys(self::WEEKS) as $week) {
+            $out[$week] = is_string($weeks[$week] ?? null) ? $weeks[$week] : null;
+        }
+
+        return $out;
+    }
+}
