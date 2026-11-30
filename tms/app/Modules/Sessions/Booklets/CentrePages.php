@@ -186,7 +186,7 @@ final class CentrePages
      * What the trainee typed on the centre pages and his signature, by month
      * 'Y-m' (the apprentice's part of the apprenticeship booklet).
      *
-     * @return array<string, array{entries: array<string, ?string>, signed_at: ?CarbonImmutable, signer_name: ?string, signature_path: ?string, paper: bool}>
+     * @return array<string, array{entries: array<string, ?string>, signed_at: ?CarbonImmutable, signer_name: ?string, signature_path: ?string, paper: bool, on_site: bool}>
      */
     public static function traineeParts(string $dossierId, string $personId): array
     {
@@ -200,6 +200,7 @@ final class CentrePages
             'signer_name' => $p->trainee_signer_name,
             'signature_path' => $p->trainee_signature_path,
             'paper' => $p->trainee_paper,
+            'on_site' => $p->trainee_signed_at !== null && $p->trainee_link_id === null,
         ]])->all();
     }
 

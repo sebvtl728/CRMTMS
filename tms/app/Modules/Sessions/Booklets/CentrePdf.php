@@ -2,11 +2,15 @@
 
 namespace App\Modules\Sessions\Booklets;
 
+use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Companies\Brand;
 use App\Modules\Core\Companies\CompanyBranding;
 use App\Modules\Core\Documents\PdfRenderer;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Dossiers\Dossier;
+use App\Modules\Sessions\Sessions\TrainingSession;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -62,13 +66,34 @@ final class CentrePdf
                 'entries' => $own['entries'] ?? [],
                 'trainee_signed_at' => ($own['signed_at'] ?? null)?->setTimezone('Europe/Paris')->format('d/m/Y'),
                 'trainee_paper' => $own['paper'] ?? false,
+                'trainee_on_site' => $own['on_site'] ?? false,
                 'trainee_drawing' => $drawing($own['signature_path'] ?? null),
             ];
         }, CentrePages::months($dossierId, $personId, whole: true));
 
+        $sessions = TrainingSession::withTrashed()
+            ->whereKey(array_map(fn ($e) => $e->training_session_id, BookletProfile::centreEnrolments($dossierId, $personId)))
+            ->orderBy('starts_on')->get();
+        $titles = app(Trainings::class)->findMany($sessions->pluck('training_id')->unique()->values()->all());
+
         return view('documents.follow-up-booklet-centre', [
-            'company' => $company === null ? null : ['name' => $company->name, 'logo' => $this->branding->logoDataUri($company)],
+            // The shared header of the training documents (documents/partials/training-header).
+            'title' => 'Livret de suivi',
+            'number' => null,
+            'issued_on' => CarbonImmutable::now('Europe/Paris')->format('d/m/Y'),
+            'dossier_number' => Dossier::withTrashed()->whereKey($dossierId)->value('number'),
+            'company' => [
+                'name' => $company?->name ?? '',
+                'logo' => $company === null ? null : $this->branding->logoDataUri($company),
+                'address' => $company === null ? [] : array_values(array_filter([$company->address_line1, $company->address_line2,
+                    trim(($company->address_postal_code ?? '').' '.($company->address_city ?? ''))], fn (?string $l) => $l !== null && trim($l) !== '')),
+                'nda_number' => $company?->nda_number,
+            ],
             'trainee' => $name,
+            'sessions' => $sessions->map(fn (TrainingSession $s) => [
+                'label' => $s->label($titles[$s->training_id]->title ?? null),
+                'dates' => $s->starts_on->format('d/m/Y').' au '.$s->ends_on->format('d/m/Y'),
+            ])->values()->all(),
             'weeks' => CentrePages::WEEKS,
             'months' => $months,
             'grid' => $this->grid->tree($dossierId, $personId, [FollowUpPage::CENTRE]),

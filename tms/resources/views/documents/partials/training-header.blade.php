@@ -13,9 +13,9 @@
     <div class="title">
         <h1>{{ $title }}</h1>
         <table>
-            <tr><td class="muted">N°</td><td><strong>{{ $number }}</strong></td></tr>
+            @if (! empty($number))<tr><td class="muted">N°</td><td><strong>{{ $number }}</strong></td></tr>@endif
             <tr><td class="muted">Date</td><td>{{ $issued_on }}</td></tr>
-            <tr><td class="muted">Dossier</td><td>{{ $dossier_number }}</td></tr>
+            @if (! empty($dossier_number))<tr><td class="muted">Dossier</td><td>{{ $dossier_number }}</td></tr>@endif
         </table>
     </div>
 </header>
