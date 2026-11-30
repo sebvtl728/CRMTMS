@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Reads the RNCP certifications (rncp_certifications): a fiche, its state
+ * Reads the RNCP and RS certifications (rncp_certifications): a fiche, its state
  * for the training (active, ending within ENDING_MONTHS, inactive) and what
  * it suggests for the training sheet (BPF objective, NSF group, a competence
  * grid with one activity type per block).
@@ -18,13 +18,16 @@ final class RncpDirectory
 {
     public const ENDING_MONTHS = 6;
 
+    /** An RNCP code (« RNCP36004 ») or an RS code (« RS5000 », Répertoire spécifique). */
+    public const CODE = '/^(RNCP|RS)\d{1,6}$/';
+
     /**
      * @return array{code: string, title: string, level: ?int, active: bool, end_on: ?string, nsf_codes: list<string>, blocks: list<array{code: string, label: string}>}|null
      */
     public function find(string $code): ?array
     {
         $code = mb_strtoupper(trim($code));
-        if (preg_match('/^RNCP\d{1,6}$/', $code) !== 1) {
+        if (preg_match(self::CODE, $code) !== 1) {
             return null;
         }
         $row = DB::table('rncp_certifications')->where('code', $code)->first();
@@ -64,12 +67,12 @@ final class RncpDirectory
     }
 
     /**
-     * @param  array{level: ?int, nsf_codes: list<string>, blocks: list<array{code: string, label: string}>}  $fiche
+     * @param  array{code: string, level: ?int, nsf_codes: list<string>, blocks: list<array{code: string, label: string}>}  $fiche
      * @return array{bpf_objective: ?string, nsf_code: ?string, competences_text: string}
      */
     public static function suggestion(array $fiche): array
     {
-        $objective = match ($fiche['level']) {
+        $objective = str_starts_with($fiche['code'], 'RS') ? BpfObjective::Rs : match ($fiche['level']) {
             6, 7, 8 => BpfObjective::Rncp68,
             5 => BpfObjective::Rncp5,
             4 => BpfObjective::Rncp4,

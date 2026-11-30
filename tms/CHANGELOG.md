@@ -11,6 +11,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 - **Planning individuel en agenda** : la page « Suivi » d'un stagiaire s'ouvre sur un onglet **Agenda** (mois ou semaine) qui montre ses séances, ses dispenses, ses rattrapages, ses horaires et, pour un alternant, ses jours en entreprise. Un clic sur une séance permet de changer ses horaires ou de le dispenser de la séance, de la journée ou de la semaine (les séances verrouillées sont ignorées et signalées), et d'annuler de la même façon. La fenêtre « Planning individuel » est remplacée par cet agenda.
 
+## [0.15.34] - 2026-11-30
+
+### Ajouté
+
+- **Code RS sur la fiche formation** : nouveau champ **Code RS (Répertoire spécifique)** à côté du code RNCP. À la saisie, le même encadré affiche la fiche officielle de France compétences (intitulé, état, fin d'enregistrement ; vert, orange ou rouge) et **Reprendre du RS** remplit, s'ils sont vides, l'objectif BPF (« Certification ou habilitation enregistrée au répertoire spécifique (RS) »), la spécialité NSF et la grille de compétences. « À traiter » et le filtre du catalogue signalent aussi les codes RS inactifs, inconnus ou finissant dans 6 mois. Le répertoire est chargé par la même commande `tms:rncp:sync`, qui garde désormais les fiches RS de l'export.
+
 ## [0.15.33] - 2026-11-30
 
 ### Corrigé
