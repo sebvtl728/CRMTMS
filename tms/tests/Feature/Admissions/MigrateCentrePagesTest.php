@@ -182,6 +182,57 @@ it('keeps a week or a visa that only the losing row holds, and takes a newer old
         ->and(FollowUpEvaluation::query()->sole()->level)->toBe('NA');
 });
 
+it('takes each old row over once: a visa removed, a week cleared or a mark cleared later stay so', function () {
+    $c = bookletApprentice();
+    $trainer = bookletTrainerUser('Cauret');
+    $key = app(BookletGrid::class)->tree($c)['types'][0]['competences'][0]['skills'][0]['key'];
+    legacyCentrePage($c, '2027-01-01', ['observations' => ['w1' => 'Bonne', 'w2' => 'Ancienne semaine 2'], 'visa_by' => $trainer->id, 'visa_at' => '2027-02-01 09:00:00'], '2027-02-01 09:00:00');
+    legacyCentreMark($c, $key, 'NA', '2027-02-01 09:00:00');
+
+    Artisan::call('tms:booklets:migrate');
+    expect(FollowUpPage::query()->sole()->visa_at)->not->toBeNull()
+        ->and(BookletMonth::query()->where('place', 'centre')->whereNull('taken_over_at')->count())->toBe(0)
+        ->and(BookletEvaluation::query()->where('side', 'centre')->whereNull('taken_over_at')->count())->toBe(0);
+
+    FollowUpBooklets::centreUnvisa($c->dossier_id, $c->person_id, '2027-01', $trainer);
+    FollowUpBooklets::saveCentreObservations($c->dossier_id, $c->person_id, '2027-01', ['w1' => 'Bonne'], $trainer);
+    FollowUpBooklets::setGrid($c->dossier_id, $c->person_id, $key, null, $trainer);
+    // Even an old row touched later (its date newer than the base) is not taken over again.
+    BookletMonth::query()->where('place', 'centre')->toBase()->update(['updated_at' => '2027-03-01 09:00:00']);
+    BookletEvaluation::query()->where('side', 'centre')->toBase()->update(['updated_at' => '2027-03-01 09:00:00']);
+
+    Artisan::call('tms:booklets:migrate');
+    expect(Artisan::output())->toContain('0 page(s) centre et 0 évaluation(s) centre reprises');
+
+    $page = FollowUpPage::query()->sole();
+    expect($page->visa_at)->toBeNull()
+        ->and($page->observations)->toBe(['w1' => 'Bonne', 'w2' => null, 'w3' => null, 'w45' => null])
+        ->and(FollowUpEvaluation::query()->count())->toBe(0);
+});
+
+it('ticks « Livret de suivi » only for the booklets taken over for the first time', function () {
+    $c = bookletApprentice(followUpBooklet: false);
+    legacyCentrePage($c, '2027-01-01', ['observations' => ['w1' => 'Bonne']], '2027-02-01 09:00:00');
+
+    Artisan::call('tms:booklets:migrate');
+    expect(Training::query()->findOrFail($c->training_id)->follow_up_booklet)->toBeTrue();
+
+    // The organisme unticks the training after the take-over: the next update leaves it so.
+    Training::query()->whereKey($c->training_id)->update(['follow_up_booklet' => false]);
+    Artisan::call('tms:booklets:migrate');
+    expect(Artisan::output())->toContain('0 formation(s) cochées')
+        ->and(Training::query()->findOrFail($c->training_id)->follow_up_booklet)->toBeFalse();
+});
+
+it('ticks nothing for a contract without any old centre row', function () {
+    $c = bookletApprentice(followUpBooklet: false);
+
+    Artisan::call('tms:booklets:migrate');
+
+    expect(Artisan::output())->toContain('0 formation(s) cochées')
+        ->and(Training::query()->findOrFail($c->training_id)->follow_up_booklet)->toBeFalse();
+});
+
 it('leaves an anonymised candidature out', function () {
     $c = bookletApprentice();
     legacyCentrePage($c, '2027-01-01', ['apprentice_signature_path' => 'tenants/x/booklet_signatures/gone.png', 'apprentice_signed_at' => '2027-02-02 18:00:00'], '2027-02-03 09:00:00');
