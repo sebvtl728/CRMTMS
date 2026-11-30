@@ -169,7 +169,7 @@ export default function Booklet({ settings }: BookletProps) {
                 </form>
 
                 <section className="grid gap-3 rounded-xl border p-4">
-                    <h2 className="text-sm font-semibold">Annexes (PDF ajoutés tels quels)</h2>
+                    <h2 className="text-xl font-semibold">Annexes (PDF ajoutés tels quels)</h2>
                     <p className="text-muted-foreground text-xs">
                         Statut de l'apprenti, règlement intérieur, règlement du CFA, engagements réciproques… Ils s'insèrent après le planning, avant
                         les pages de suivi, dans l'ordre de cette liste. PDF de 20 Mo au plus.

@@ -629,11 +629,11 @@ it('is reserved to administrators', function () {
 it('tests the connection with a tiny structured request', function () {
     $this->actingAs(admin(twoFactor: true));
     aiConfig(['model' => 'claude-sonnet-5-5']);
-    aiHttp(['*' => Http::response(anthropicAnswer('{"ok":true}'))]);
+    aiHttp(['*' => Http::response(anthropicAnswer('{"ok":true,"label":null,"hours":null,"items":[]}'))]);
 
     $this->postJson('/admin/connectors/ai/test')->assertOk()
         ->assertJson(['ok' => true, 'message' => 'Intelligence artificielle joignable (modèle claude-sonnet-5-5).']);
-    Http::assertSent(fn (Request $r) => $r->data()['output_config']['format']['schema']['required'] === ['ok']);
+    Http::assertSent(fn (Request $r) => $r->data()['output_config']['format']['schema']['required'] === ['ok', 'label', 'hours', 'items']);
 });
 
 it('reports a failed connection test with a fixed French message', function () {
@@ -722,4 +722,103 @@ it('rewrites a nullable type keeping its other keywords on the non-null branch',
         ->and(AiSchema::sendable(['type' => ['string', 'null'], 'enum' => ['a', null]]))
         ->toBe(['anyOf' => [['type' => 'string', 'enum' => ['a']], ['type' => 'null']]])
         ->and(AiSchema::sendable(['type' => ['string']]))->toBe(['type' => ['string']]);
+});
+
+// --- Anthropic schema complexity limits (16 union parameters, 24 optional) ----
+
+/** A schema like the training sheet: more nullable fields than Anthropic accepts as unions. */
+function aiWideSchema(int $strings = 18, int $numbers = 4): array
+{
+    $properties = [];
+    for ($i = 1; $i <= $strings; $i++) {
+        $properties['text_'.$i] = ['type' => ['string', 'null'], 'maxLength' => 50];
+    }
+    for ($i = 1; $i <= $numbers; $i++) {
+        $properties['number_'.$i] = ['type' => ['number', 'null'], 'minimum' => 0];
+    }
+
+    return ['type' => 'object', 'properties' => $properties, 'required' => array_keys($properties), 'additionalProperties' => false];
+}
+
+it('keeps a wide schema within the 16 union parameters Anthropic accepts: nullable texts sent as plain strings, empty read as null', function () {
+    aiConfig();
+    $answer = ['text_1' => '', 'text_2' => 'Excel', 'number_1' => null];
+    for ($i = 3; $i <= 18; $i++) {
+        $answer['text_'.$i] = '';
+    }
+    for ($i = 2; $i <= 4; $i++) {
+        $answer['number_'.$i] = 7;
+    }
+    aiHttp(['api.anthropic.com/*' => Http::response(anthropicAnswer((string) json_encode($answer)))]);
+
+    $result = app(Ai::class)->structured('s', 'u', aiWideSchema(), 'test.wide');
+
+    expect($result['text_1'])->toBeNull()->and($result['text_2'])->toBe('Excel')->and($result['number_1'])->toBeNull();
+    Http::assertSent(function (Request $r) {
+        $sent = $r->data()['output_config']['format']['schema'];
+
+        return AiSchema::unionCount($sent) <= AnthropicClient::MAX_UNION_PARAMETERS
+            && $sent['properties']['text_1']['type'] === 'string'
+            && $sent['properties']['number_1'] === ['anyOf' => [['type' => 'number'], ['type' => 'null']]];
+    });
+});
+
+it('refuses a schema Anthropic would reject as too complex, without any request', function () {
+    aiConfig();
+    aiHttp([]);
+
+    expect(fn () => app(Ai::class)->structured('s', 'u', aiWideSchema(strings: 0, numbers: 17), 'test.wide'))
+        ->toThrow(AiUnavailable::class, AiUnavailable::SCHEMA_TOO_COMPLEX);
+    Http::assertNothingSent();
+});
+
+it('names a schema refused by Anthropic, never the provider text', function () {
+    aiConfig();
+    aiHttp(['*' => Http::response(['type' => 'error', 'error' => ['type' => 'invalid_request_error', 'message' => 'Schema is too complex for compilation.']], 400)]);
+
+    expect(fn () => aiCall())->toThrow(AiUnavailable::class, AiUnavailable::SCHEMA_TOO_COMPLEX);
+});
+
+it('tests the connection with nullable and nested fields, like a real request', function () {
+    $this->actingAs(admin(twoFactor: true));
+    aiConfig();
+    aiHttp(['*' => Http::response(anthropicAnswer('{"ok":true,"label":null,"hours":null,"items":[{"name":"a"}]}'))]);
+
+    $this->postJson('/admin/connectors/ai/test')->assertOk()->assertJson(['ok' => true]);
+    Http::assertSent(function (Request $r) {
+        $body = $r->data();
+        $schema = $body['output_config']['format']['schema'];
+
+        return $body['max_tokens'] === AnthropicClient::MAX_OUTPUT_TOKENS
+            && $body['output_config']['effort'] === AnthropicClient::EFFORT
+            && AiSchema::unionCount($schema) >= 2
+            && $schema['properties']['items']['items']['additionalProperties'] === false;
+    });
+});
+
+it('sends a list of types as one anyOf branch per type', function () {
+    expect(AiSchema::sendable(['type' => ['string', 'boolean', 'null']]))
+        ->toBe(['anyOf' => [['type' => 'string'], ['type' => 'boolean'], ['type' => 'null']]])
+        ->and(AiSchema::unsupported(AiSchema::sendable(['type' => ['string', 'boolean', 'null']])))->toBe([]);
+});
+
+it('refuses, without any request, a schema using what Anthropic does not accept', function (array $schema) {
+    aiConfig();
+    aiHttp([]);
+
+    expect(fn () => app(Ai::class)->structured('s', 'u', $schema, 'test.unsupported'))
+        ->toThrow(AiUnavailable::class, AiUnavailable::SCHEMA_TOO_COMPLEX);
+    Http::assertNothingSent();
+})->with([
+    'object without additionalProperties false' => [['type' => 'object', 'properties' => ['a' => ['type' => 'string']], 'required' => ['a']]],
+    'oneOf' => [['type' => 'object', 'properties' => ['a' => ['oneOf' => [['type' => 'string'], ['type' => 'number']]]], 'required' => ['a'], 'additionalProperties' => false]],
+]);
+
+it('sends a connection test schema Anthropic accepts', function () {
+    $this->actingAs(admin(twoFactor: true));
+    aiConfig();
+    aiHttp(['*' => Http::response(anthropicAnswer('{"ok":true,"label":null,"hours":null,"items":[]}'))]);
+
+    $this->postJson('/admin/connectors/ai/test')->assertOk()->assertJson(['ok' => true]);
+    Http::assertSent(fn (Request $r) => AiSchema::unsupported($r->data()['output_config']['format']['schema']) === []);
 });

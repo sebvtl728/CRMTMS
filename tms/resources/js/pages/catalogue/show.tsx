@@ -64,7 +64,7 @@ const euros = (value: string | null) => (value ? `${value} €` : '-');
 
 function Tile({ label, value }: { label: string; value: number | string }) {
     return (
-        <div className="rounded-xl border p-3">
+        <div className="bg-muted rounded-lg p-4">
             <div className="text-2xl font-semibold">{value}</div>
             <div className="text-muted-foreground text-xs">{label}</div>
         </div>
@@ -75,7 +75,7 @@ function SessionsBlock({ data }: { data: SessionsBlockData }) {
     return (
         <section aria-label="Sessions" className="grid gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold">Sessions</h2>
+                <h2 className="text-xl font-semibold">Sessions</h2>
                 {data.can_create && (
                     <Button asChild size="sm">
                         <Link href={data.create_href}>
@@ -98,7 +98,7 @@ function SessionsBlock({ data }: { data: SessionsBlockData }) {
                     {data.sessions.map((s) => (
                         <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
                             <div className="grid gap-0.5">
-                                <Link className="font-medium hover:underline" href={s.href}>
+                                <Link className="text-primary font-semibold hover:underline" href={s.href}>
                                     {s.label}
                                 </Link>
                                 <span className="text-muted-foreground text-xs">
@@ -167,7 +167,7 @@ export default function TrainingShowPage({ training, brochures, blocks, can }: S
                     </div>
                 </div>
 
-                <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                <dl className="bg-muted grid gap-x-6 gap-y-3 rounded-lg p-6 text-sm sm:grid-cols-2 lg:grid-cols-3">
                     {facts.map(([label, value], i) => (
                         <div key={i}>
                             <dt className="text-muted-foreground text-xs">{label}</dt>
@@ -179,7 +179,7 @@ export default function TrainingShowPage({ training, brochures, blocks, can }: S
                 {blocks.map((b) => (b.key === 'sessions' ? <SessionsBlock key={b.key} data={b.data as unknown as SessionsBlockData} /> : null))}
 
                 <section aria-label="Plaquettes" className="grid gap-2 rounded-xl border p-4">
-                    <h2 className="text-sm font-semibold">Plaquettes ({brochures.length})</h2>
+                    <h2 className="text-xl font-semibold">Plaquettes ({brochures.length})</h2>
                     {brochures.length === 0 ? (
                         <p className="text-muted-foreground text-sm">Aucune plaquette rattachée à cette formation ni à son DAS.</p>
                     ) : (

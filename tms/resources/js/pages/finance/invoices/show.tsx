@@ -104,33 +104,33 @@ const COMPONENT_LABELS: Record<string, string> = {
 
 function LinesTable({ invoice }: { invoice: InvoicePage }) {
     return (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left">
+                <thead className="text-muted-foreground text-left">
                     <tr>
-                        <th className="px-3 py-2 font-medium">Désignation</th>
-                        <th className="px-3 py-2 text-right font-medium">Quantité</th>
-                        <th className="px-3 py-2 text-right font-medium">Prix unitaire HT</th>
-                        <th className="px-3 py-2 text-right font-medium">TVA</th>
-                        <th className="px-3 py-2 text-right font-medium">Total HT</th>
+                        <th className="px-3 py-2.5 font-semibold">Désignation</th>
+                        <th className="px-3 py-2.5 text-right font-semibold">Quantité</th>
+                        <th className="px-3 py-2.5 text-right font-semibold">Prix unitaire HT</th>
+                        <th className="px-3 py-2.5 text-right font-semibold">TVA</th>
+                        <th className="px-3 py-2.5 text-right font-semibold">Total HT</th>
                     </tr>
                 </thead>
                 <tbody>
                     {invoice.lines.map((line) => (
                         <tr key={line.id} className="border-t align-top">
-                            <td className="px-3 py-2">
+                            <td className="px-3 py-2.5">
                                 {line.label}
                                 {line.description && <span className="text-muted-foreground block text-xs">{line.description}</span>}
                                 {line.cotraitant_label && (
                                     <span className="text-muted-foreground block text-xs">Réalisé par {line.cotraitant_label} (co-traitant)</span>
                                 )}
                             </td>
-                            <td className="px-3 py-2 text-right whitespace-nowrap">
+                            <td className="px-3 py-2.5 text-right whitespace-nowrap">
                                 {line.quantity} {line.unit}
                             </td>
-                            <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">{formatCents(line.unit_price_cents)}</td>
-                            <td className="px-3 py-2 text-right whitespace-nowrap">{line.vat_rate.replace('.', ',')} %</td>
-                            <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">{formatCents(line.total_ht_cents)}</td>
+                            <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">{formatCents(line.unit_price_cents)}</td>
+                            <td className="px-3 py-2.5 text-right whitespace-nowrap">{line.vat_rate.replace('.', ',')} %</td>
+                            <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">{formatCents(line.total_ht_cents)}</td>
                         </tr>
                     ))}
                 </tbody>
@@ -507,7 +507,7 @@ function EmailPanel({ invoice, email, canSend }: { invoice: InvoicePage; email: 
     return (
         <section aria-label="Envoi par e-mail" className="grid gap-2 rounded-xl border p-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-medium">Envoi par e-mail</h2>
+                <h2 className="text-xl font-semibold">Envoi par e-mail</h2>
                 {canSend && email.defaults && (
                     <div className="flex flex-wrap gap-2">
                         {email.status === 'failed' && (
@@ -603,7 +603,7 @@ export default function InvoiceShow({ invoice, options, can, email, balance, pay
                     {can.credit_note && <CreditNotePanel invoice={invoice} />}
                 </div>
 
-                <dl className="grid gap-x-6 gap-y-2 rounded-xl border p-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                <dl className="bg-muted grid gap-x-6 gap-y-3 rounded-lg p-6 sm:grid-cols-2 lg:grid-cols-3">
                     <div>
                         <dt className="text-muted-foreground text-xs">Dossier</dt>
                         <dd>

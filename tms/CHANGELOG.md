@@ -5,9 +5,23 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.34] - 2026-11-30
+
 ### Ajouté
 
 - **Code RS sur la fiche formation** : nouveau champ **Code RS (Répertoire spécifique)** à côté du code RNCP. À la saisie, le même encadré affiche la fiche officielle de France compétences (intitulé, état, fin d'enregistrement ; vert, orange ou rouge) et **Reprendre du RS** remplit, s'ils sont vides, l'objectif BPF (« Certification ou habilitation enregistrée au répertoire spécifique (RS) »), la spécialité NSF et la grille de compétences. « À traiter » et le filtre du catalogue signalent aussi les codes RS inactifs, inconnus ou finissant dans 6 mois. Le répertoire est chargé par la même commande `tms:rncp:sync`, qui garde désormais les fiches RS de l'export.
+
+## [0.15.33] - 2026-11-30
+
+### Corrigé
+
+- **IA Anthropic refusée à chaque utilisation** : la proposition d'une fiche formation par l'IA affichait « L'intelligence artificielle a refusé la demande (modèle ou paramètres incorrects) » alors que le test du connecteur réussissait. L'API Anthropic refuse une sortie structurée de plus de 16 champs à type union (`["string", "null"]`) et la fiche formation en comptait 20. Quand la limite serait dépassée, les textes facultatifs partent désormais comme de simples textes (texte vide = non renseigné) ; un schéma encore trop complexe est refusé avant tout appel, avec un message dédié (« format de réponse demandé trop complexe pour ce fournisseur », le connecteur n'est pas en cause), qui sert aussi quand Anthropic refuse le schéma. Le test du connecteur envoie maintenant des champs nullables et imbriqués, comme une vraie demande. Le test en ligne tiré d'un PDF envoyait aussi une liste de types (`["string", "boolean", "null"]`) dans un `anyOf`, que l'API peut refuser : chaque type a désormais sa propre branche, et tout mot-clé refusé par Anthropic (`oneOf`, objet sans `additionalProperties: false`…) est signalé avant l'appel.
+
+## [0.15.32] - 2026-11-30
+
+### Modifié
+
+- **Thème visuel étendu** : fiches entreprise et personne, devis, factures, catalogue et administration suivent le nouveau thème (titres plus grands, panneaux d'informations sur fond parchemin, tableaux et liens harmonisés).
 
 ## [0.15.31] - 2026-11-30
 

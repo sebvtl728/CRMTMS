@@ -713,7 +713,7 @@ export default function TrainingFormPage({ training, options, assistant, brochur
 
                         {editing && (
                             <section aria-label="Plaquettes" className="grid gap-2 rounded-xl border p-4">
-                                <h2 className="text-sm font-semibold">Plaquettes</h2>
+                                <h2 className="text-xl font-semibold">Plaquettes</h2>
                                 {brochures.length === 0 ? (
                                     <p className="text-muted-foreground text-sm">Aucune plaquette rattachée à cette formation ni à son DAS.</p>
                                 ) : (
