@@ -93,7 +93,7 @@ Dès qu'un contrat d'alternance est saisi, la carte **Alternance** propose **Liv
 5. **Planning** mois par mois du contrat (heures en centre), puis les périodes en entreprise.
 6. **Annexes** de l'organisme (PDF déposés une fois : statut de l'apprenti, règlements…), insérées telles quelles.
 7. **Pages de suivi mensuel** déjà titrées : une page « entreprise » chaque mois, plus une page « centre de formation » les mois où il y a des séances.
-8. **Grilles d'évaluation** : la grille de compétences de la formation (catalogue, onglet Compétences), colonnes A / ECA / NA centre et entreprise.
+8. **Grilles d'évaluation** : la grille de compétences de la formation (Catalogue › la formation › Modifier, section « Compétences »), colonnes A / ECA / NA centre et entreprise.
 9. **Suivis en entreprise** : le tableau des visites.
 
 Les pages de suivi, les grilles et les visites reprennent ce qui a été saisi en ligne (ci-dessous) ; le reste se remplit à la main. Le livret est généré à chaque clic, jamais stocké, et suit donc les dernières données.
