@@ -129,3 +129,25 @@ it('has no booklet without the right, nor for a training without booklet', funct
     $this->actingAs(admin(true))->get(ftUrl($paul))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('booklet', null));
 });
+
+it('announces the next month with séances when nothing is open yet', function () {
+    $training = l2Training();
+    $training->forceFill(['follow_up_booklet' => true])->save();
+    $session = plSession('2026-12-01', '2027-01-31');
+    $module = plModule($session);
+    plSeance($module, '2026-12-07', '09:00', '12:00');
+    plSeance($module, '2027-01-11', '09:00', '12:00');
+    $lea = l2Enrol(l2Dossier(null, $training), $session, Person::query()->create(['first_name' => 'Léa', 'last_name' => 'Durand']));
+
+    $this->actingAs(admin(true))->get(ftUrl($lea).'?onglet=livret')->assertInertia(fn (Assert $page) => $page
+        ->where('booklet.months', [])
+        ->where('booklet.upcoming', ['month' => '2026-12', 'label' => 'Décembre 2026', 'opens_on' => '01/12/2026', 'first_seance' => '07/12/2026']));
+});
+
+it('announces the next month after the open ones', function () {
+    $lea = ftEnrolment();
+
+    $this->actingAs(admin(true))->get(ftUrl($lea).'?onglet=livret')->assertInertia(fn (Assert $page) => $page
+        ->has('booklet.months', 2)
+        ->where('booklet.upcoming', null));
+});
