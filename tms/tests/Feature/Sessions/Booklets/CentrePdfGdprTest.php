@@ -199,3 +199,9 @@ it('merges colliding pages without losing a week, a visa or a signature, and mar
         ->and(FollowUpEvaluation::query()->where('person_id', $this->person->id)->count())->toBe(0);
     Storage::disk(TenantStorage::DISK)->assertExists($this->path);
 });
+
+it('renders the PDF for a month with séances and nothing typed yet', function () {
+    $this->page->delete();
+
+    $this->actingAs(admin(true))->get("/livrets/{$this->dossier->id}/{$this->person->id}/centre.pdf")->assertOk();
+});
