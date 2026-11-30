@@ -45,8 +45,8 @@ final class CapFormationReferenceSeeder
     /** Funding types paid by the OPCO of the contractant's collective agreement (meta.opco), by code. */
     private const OPCO_FUNDED = ['opco'];
 
-    /** Organisation types that fund dossiers (meta.funder), by code. */
-    private const FUNDERS = ['opco', 'financeur-public'];
+    /** Organisation types that fund dossiers (meta.funder) and their kind (meta.funder_kind, Finance › Financeurs), by code. */
+    private const FUNDERS = ['opco' => 'opco', 'financeur-public' => 'public'];
 
     /** Organisation types showing the commercial status (meta.client), by code. */
     private const CLIENTS = ['entreprise-cliente'];
@@ -114,8 +114,8 @@ final class CapFormationReferenceSeeder
                     if ($list === ReferenceList::FundingType->value && in_array($code, self::OPCO_FUNDED, true)) {
                         $meta = [...$meta ?? [], 'opco' => true];
                     }
-                    if ($list === ReferenceList::OrganisationType->value && in_array($code, self::FUNDERS, true)) {
-                        $meta = ['funder' => true];
+                    if ($list === ReferenceList::OrganisationType->value && isset(self::FUNDERS[$code])) {
+                        $meta = ['funder' => true, 'funder_kind' => self::FUNDERS[$code]];
                     }
                     if ($list === ReferenceList::OrganisationType->value && in_array($code, self::CLIENTS, true)) {
                         $meta = ['client' => true];

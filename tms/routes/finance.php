@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Finance\Funders\FunderController;
 use App\Modules\Finance\Invoices\InvoiceController;
 use App\Modules\Finance\Invoices\ToInvoiceController;
 use App\Modules\Finance\Payments\PaymentController;
@@ -81,4 +82,16 @@ Route::middleware(['auth', 'can:finance.payments.manage'])->prefix('finance')->n
     Route::post('payouts', [PayoutController::class, 'store'])->name('store');
     Route::delete('payouts/{payoutId}', [PayoutController::class, 'destroy'])->name('destroy');
     Route::get('payouts-export', [PayoutController::class, 'export'])->middleware('throttle:finance-export')->name('export');
+});
+
+// Finance › Financeurs: the directory of the funders, their billing rules and what each owes (2026-11-30).
+Route::middleware(['auth', 'can:finance.funders.view'])->prefix('finance')->name('finance.funders.')->group(function () {
+    Route::get('funders', [FunderController::class, 'index'])->name('index');
+    Route::get('funders/{organisationId}', [FunderController::class, 'show'])->name('show');
+});
+Route::middleware(['auth', 'can:finance.funders.manage'])->prefix('finance')->name('finance.funders.')->group(function () {
+    Route::get('funders-lookup', [FunderController::class, 'lookup'])->middleware('throttle:finance-lookup')->name('lookup');
+    Route::post('funders', [FunderController::class, 'store'])->name('store');
+    Route::post('funders-catalogue', [FunderController::class, 'prefill'])->name('prefill');
+    Route::put('funders/{organisationId}', [FunderController::class, 'update'])->name('update');
 });

@@ -9,6 +9,8 @@ use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\FicheLinks;
+use App\Modules\Finance\Funders\FunderProfile;
+use App\Modules\Finance\Funders\FunderProfiles;
 use App\Modules\Finance\Invoices\FinanceMailTemplates;
 use App\Modules\Finance\Invoices\FreeInvoices;
 use App\Modules\Finance\Invoices\Invoice;
@@ -28,6 +30,7 @@ use App\Modules\Finance\Settings\FinanceSettings;
 use App\Modules\Finance\Todo\FinanceTodo;
 use App\Modules\Sessions\Public\BillingGuards;
 use App\Modules\Sessions\Public\DossierBlocks;
+use App\Modules\Sessions\Public\FunderDefaults;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -57,6 +60,7 @@ class FinanceServiceProvider extends ServiceProvider
             PaymentAllocation::MORPH_ALIAS => PaymentAllocation::class,
             CotraitantPayout::MORPH_ALIAS => CotraitantPayout::class,
             ReminderPause::MORPH_ALIAS => ReminderPause::class,
+            FunderProfile::MORPH_ALIAS => FunderProfile::class,
         ]);
 
         FinanceMailTemplates::register();
@@ -69,6 +73,9 @@ class FinanceServiceProvider extends ServiceProvider
         FinanceTodo::register();
         // A payment method in use is never deleted.
         ReferenceUsage::register(ReferenceList::PaymentMethod, 'payments', 'method_id');
+
+        // A new funding takes « pays directly » from its funder's billing rules (Finance › Financeurs).
+        FunderDefaults::register('finance.funders', fn (?array $ids) => FunderProfiles::fundingDefaults($ids));
 
         // « Facturation » block of the dossier page.
         DossierBlocks::register('finance.billing', fn (string $dossierId, User $viewer) => BillingBlock::for($dossierId, $viewer), 30);
