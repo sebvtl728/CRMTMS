@@ -165,7 +165,7 @@ final class OnlineAttempts
 
         /** @var Candidature $candidature */
         $candidature = Candidature::query()->lockForUpdate()->findOrFail($attempt->candidature_id);
-        $changes = ['positioning_result' => self::result($attempt, $grade['pending'] !== [])];
+        $changes = ['positioning_result' => self::result((int) $attempt->max_score, $grade)];
         if ($candidature->positioning_received_on === null) {
             $changes['positioning_received_on'] = CarbonImmutable::now('Europe/Paris')->toDateString();
         }
@@ -179,12 +179,14 @@ final class OnlineAttempts
         return $attempt;
     }
 
-    /** « 12 / 20 », or « 8 / 20 (réponses rédigées à corriger) » while hand-graded questions are left. */
-    public static function result(OnlineAttempt $attempt, bool $pending): string
+    /**
+     * « 12 / 20 », or the score given so far « 8 / 20 (réponses rédigées à corriger) » while hand-graded questions are left.
+     *
+     * @param  array{graded: int, pending: list<string>, score: int|null}  $grade
+     */
+    public static function result(int $maxScore, array $grade): string
     {
-        $score = $pending ? (int) $attempt->auto_score : (int) $attempt->score;
-
-        return $score.' / '.$attempt->max_score.($pending ? ' (réponses rédigées à corriger)' : '');
+        return ($grade['score'] ?? $grade['graded']).' / '.$maxScore.($grade['pending'] !== [] ? ' (réponses rédigées à corriger)' : '');
     }
 
     /**

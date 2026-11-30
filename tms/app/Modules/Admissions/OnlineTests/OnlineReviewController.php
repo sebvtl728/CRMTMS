@@ -35,10 +35,10 @@ class OnlineReviewController extends Controller
         abort_unless(Str::isUuid($attempt), 404);
         $scores = $request->input('scores');
         abort_unless(is_array($scores), 422);
-        $graded = $review->grade($candidature, OnlineAttempt::query()->findOrFail($attempt), $scores, $user);
+        $g = $review->grade($candidature, OnlineAttempt::query()->findOrFail($attempt), $scores, $user);
 
-        return back()->with('status', $graded->score === null
-            ? 'Correction enregistrée : il reste des réponses à noter.'
-            : "Correction enregistrée : {$graded->score} / {$graded->max_score}.");
+        return back()->with('status', $g['score'] === null
+            ? "Correction enregistrée : {$g['graded']} / {$g['max']} pour l'instant, {$g['pending']} réponse".($g['pending'] > 1 ? 's' : '').' à noter.'
+            : "Correction enregistrée : {$g['score']} / {$g['max']}.");
     }
 }

@@ -17,7 +17,7 @@ import { type BreadcrumbItem } from '@/types';
 import { type AdmissionOptions, type Candidature, type CustomField, STAGE_RANK, stageVariant } from '@/types/admissions';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { AlertTriangle, ExternalLink } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 interface ShowProps {
     candidature: Candidature;
@@ -138,6 +138,9 @@ export default function CandidatureShow({
         positioning_received_on: c.positioning_received_on,
         positioning_result: c.positioning_result,
     });
+    // The hand grading of the online test rewrites the result on the server: follow it.
+    const setPositioning = positioning.set;
+    useEffect(() => setPositioning('positioning_result', c.positioning_result), [c.positioning_result]); // eslint-disable-line react-hooks/exhaustive-deps
     const interview = useCard(c.id, {
         interview_at: c.interview_at,
         interviewer_user_id: c.interviewer_user_id,

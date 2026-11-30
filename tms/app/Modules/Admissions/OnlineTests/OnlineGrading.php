@@ -54,12 +54,41 @@ final class OnlineGrading
     }
 
     /**
-     * Automatic score, hand-graded questions left, final score when none is left.
+     * Whether an answer is empty (nothing to grade by hand: it earns 0).
+     */
+    public static function blank(mixed $given): bool
+    {
+        return $given === null || $given === [] || (is_string($given) && trim($given) === '');
+    }
+
+    /**
+     * Points earned so far on a question: automatic, given by hand, 0 for an
+     * unanswered hand-graded one; null while it waits for the grader.
+     *
+     * @param  array<string, mixed>  $question
+     * @param  array<string, int>  $manualScores
+     */
+    public static function earned(array $question, mixed $given, array $manualScores): ?int
+    {
+        $points = self::points($question, $given);
+        if ($points !== null || ! self::manual($question)) {
+            return $points;
+        }
+        if (array_key_exists($question['id'], $manualScores)) {
+            return (int) $manualScores[$question['id']];
+        }
+
+        return self::blank($given) ? 0 : null;
+    }
+
+    /**
+     * Automatic score, score given so far (automatic + by hand), hand-graded
+     * questions left, final score when none is left.
      *
      * @param  array<string, mixed>  $content
      * @param  array<string, mixed>  $answers
      * @param  array<string, int>  $manualScores
-     * @return array{auto: int, pending: list<string>, score: int|null}
+     * @return array{auto: int, graded: int, pending: list<string>, score: int|null}
      */
     public static function grade(array $content, array $answers, array $manualScores): array
     {
@@ -68,20 +97,22 @@ final class OnlineGrading
         $pending = [];
         foreach ($content['sections'] ?? [] as $section) {
             foreach ($section['questions'] ?? [] as $question) {
-                $points = self::points($question, $answers[$question['id']] ?? null);
+                $given = $answers[$question['id']] ?? null;
+                $points = self::points($question, $given);
                 if ($points !== null) {
                     $auto += $points;
                 } elseif (self::manual($question)) {
-                    if (array_key_exists($question['id'], $manualScores)) {
-                        $manual += (int) $manualScores[$question['id']];
-                    } else {
+                    $earned = self::earned($question, $given, $manualScores);
+                    if ($earned === null) {
                         $pending[] = (string) $question['id'];
+                    } else {
+                        $manual += $earned;
                     }
                 }
             }
         }
 
-        return ['auto' => $auto, 'pending' => $pending, 'score' => $pending === [] ? $auto + $manual : null];
+        return ['auto' => $auto, 'graded' => $auto + $manual, 'pending' => $pending, 'score' => $pending === [] ? $auto + $manual : null];
     }
 
     /**
