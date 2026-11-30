@@ -59,7 +59,7 @@ interface Available {
 }
 
 /** « Ajouter des séances » of another session (catch-up, personalised path). */
-function AddSeances({ enrolmentId, busy, onAdd }: { enrolmentId: string; busy: boolean; onAdd: (ids: string[], reason: string) => void }) {
+export function AddSeances({ enrolmentId, busy, onAdd }: { enrolmentId: string; busy: boolean; onAdd: (ids: string[], reason: string) => void }) {
     const [q, setQ] = useState('');
     const [session, setSession] = useState('');
     const [found, setFound] = useState<Available>({ sessions: [], seances: [] });
