@@ -9,7 +9,8 @@ import { X } from 'lucide-react';
 import { useState } from 'react';
 
 const LOCKED: Record<string, string> = {
-    attendance: 'Présence ou signature déjà saisie : effacez-la d’abord pour changer son planning.',
+    attendance:
+        'Présence ou signature déjà saisie : effacez-la d’abord pour le dispenser. Ses horaires restent modifiables (sa présence passera « à revoir »).',
     closed: 'Mois clôturé : son planning ne change plus.',
     cancelled: 'Séance annulée.',
 };
@@ -56,6 +57,8 @@ export function SeancePanel({
     const week = isoWeek(seance.date);
     const locked = state.locked;
     const editable = canEdit && locked === null;
+    // His hours change over an entered attendance (it goes « à revoir »), never in a closed month nor on a cancelled séance.
+    const hoursEditable = canEdit && (locked === null || locked === 'attendance') && state.kind !== 'exempted';
 
     return (
         <aside aria-label="Séance" className="grid content-start gap-3 rounded-xl border p-4 text-sm">
@@ -118,7 +121,7 @@ export function SeancePanel({
 
             {canEdit && locked && <p className="text-muted-foreground">{LOCKED[locked]}</p>}
 
-            {editable && hours && (
+            {hoursEditable && hours && (
                 <div className="grid gap-2 rounded-lg border p-3">
                     <p className="font-medium">Ses horaires (dans ceux de la séance)</p>
                     <div className="grid grid-cols-3 gap-2">
@@ -156,7 +159,7 @@ export function SeancePanel({
                 </div>
             )}
 
-            {editable && !hours && state.kind !== 'exempted' && (
+            {hoursEditable && !hours && (
                 <div className="grid gap-2">
                     <Button
                         variant="outline"
@@ -171,25 +174,28 @@ export function SeancePanel({
                             Revenir aux horaires de la séance
                         </Button>
                     )}
-                    {state.kind === 'added' ? (
+                    {editable && state.kind === 'added' && (
                         <Button variant="outline" className="justify-start" disabled={busy} onClick={() => onAct({ kind: 'remove_added' })}>
                             Retirer ce rattrapage
                         </Button>
-                    ) : (
+                    )}
+                    {state.kind === 'normal' && (
                         <>
                             <div className="grid gap-1">
                                 <Label htmlFor="exempt_reason">Motif de la dispense (facultatif)</Label>
                                 <Input id="exempt_reason" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
                                 <InputError message={errors.reason} />
                             </div>
-                            <Button
-                                variant="outline"
-                                className="justify-start"
-                                disabled={busy}
-                                onClick={() => onAct({ kind: 'exempt', span: 'seance', reason })}
-                            >
-                                Dispenser de cette séance
-                            </Button>
+                            {editable && (
+                                <Button
+                                    variant="outline"
+                                    className="justify-start"
+                                    disabled={busy}
+                                    onClick={() => onAct({ kind: 'exempt', span: 'seance', reason })}
+                                >
+                                    Dispenser de cette séance
+                                </Button>
+                            )}
                             <Button
                                 variant="outline"
                                 className="justify-start"

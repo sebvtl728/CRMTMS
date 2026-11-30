@@ -6,6 +6,9 @@ use App\Modules\Core\Users\User;
 use App\Modules\Sessions\Attendance\Attendance;
 use App\Modules\Sessions\Attendance\AttendanceClosure;
 use App\Modules\Sessions\Attendance\Months;
+use App\Modules\Sessions\Attendance\Signing\AttendanceSignature;
+use App\Modules\Sessions\Attendance\Signing\Halves;
+use App\Modules\Sessions\Attendance\Signing\SignSlot;
 use App\Modules\Sessions\Attendance\TraineeFollowUp;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Modules\SessionModule;
@@ -59,6 +62,11 @@ final class IndividualAgenda
         $modulesExempted = $adjustments->where('kind', EnrolmentAdjustment::EXEMPT_MODULE)->pluck('session_module_id')->flip();
         $marks = Attendance::query()->where('enrolment_id', $enrolment->id)->whereIn('seance_id', $seances->pluck('id')->all())
             ->pluck('status', 'seance_id');
+        // His online signatures over the period (one query): a signed half-day locks its séances as an attendance does.
+        $signed = SignSlot::query()->whereBetween('date', [$from, $to])
+            ->whereIn('id', AttendanceSignature::query()->where('enrolment_id', $enrolment->id)->select('slot_id'))
+            ->get(['training_session_id', 'date', 'half'])
+            ->mapWithKeys(fn (SignSlot $slot) => [$slot->training_session_id.'|'.$slot->date->toDateString().'|'.$slot->half => true]);
         $closed = AttendanceClosure::query()->whereIn('training_session_id', $seances->pluck('training_session_id')->unique()->values()->all())
             ->whereNotNull('closed_at')->get(['training_session_id', 'month'])
             ->mapWithKeys(fn (AttendanceClosure $c) => [$c->training_session_id.'|'.Months::key($c->month) => true]);
@@ -66,7 +74,7 @@ final class IndividualAgenda
             ->whereKey($seances->pluck('training_session_id')->unique()->reject(fn ($id) => $id === $session->id)->values()->all())->get());
 
         $rows = collect(PlanningRows::rows(new \Illuminate\Database\Eloquent\Collection($seances->all()), $user, false))->keyBy('id');
-        $out = $seances->map(function (Seance $s) use ($rows, $his, $bySeance, $modulesExempted, $marks, $closed, $labels, $canEdit, $canAttendance): array {
+        $out = $seances->map(function (Seance $s) use ($rows, $his, $bySeance, $modulesExempted, $marks, $signed, $closed, $labels, $canEdit, $canAttendance): array {
             $planned = $his->get($s->id);
             $adjustment = $bySeance->get($s->id);
             $kind = $planned === null ? 'exempted' : ($planned->added ? 'added' : 'normal');
@@ -74,7 +82,8 @@ final class IndividualAgenda
             $locked = match (true) {
                 $s->isCancelled() => 'cancelled',
                 isset($closed[$s->training_session_id.'|'.$s->date->format('Y-m')]) => 'closed',
-                $mark !== null => 'attendance',
+                $mark !== null, collect(Halves::of($s->start(), $s->end()))
+                    ->contains(fn (string $half) => isset($signed[$s->training_session_id.'|'.$s->date->toDateString().'|'.$half])) => 'attendance',
                 default => null,
             };
 
