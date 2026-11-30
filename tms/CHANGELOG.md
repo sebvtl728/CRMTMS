@@ -5,9 +5,17 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.35] - 2026-11-30
+
 ### Modifié
 
 - **Planning individuel en agenda** : la page « Suivi » d'un stagiaire s'ouvre sur un onglet **Agenda** (mois ou semaine) qui montre ses séances, ses dispenses, ses rattrapages, ses horaires et, pour un alternant, ses jours en entreprise. Un clic sur une séance permet de changer ses horaires ou de le dispenser de la séance, de la journée ou de la semaine (les séances verrouillées sont ignorées et signalées), et d'annuler de la même façon. La fenêtre « Planning individuel » est remplacée par cet agenda.
+
+## [0.15.33] - 2026-11-30
+
+### Corrigé
+
+- **IA Anthropic refusée à chaque utilisation** : la proposition d'une fiche formation par l'IA affichait « L'intelligence artificielle a refusé la demande (modèle ou paramètres incorrects) » alors que le test du connecteur réussissait. L'API Anthropic refuse une sortie structurée de plus de 16 champs à type union (`["string", "null"]`) et la fiche formation en comptait 20. Quand la limite serait dépassée, les textes facultatifs partent désormais comme de simples textes (texte vide = non renseigné) ; un schéma encore trop complexe est refusé avant tout appel, avec un message dédié (« format de réponse demandé trop complexe pour ce fournisseur », le connecteur n'est pas en cause), qui sert aussi quand Anthropic refuse le schéma. Le test du connecteur envoie maintenant des champs nullables et imbriqués, comme une vraie demande. Le test en ligne tiré d'un PDF envoyait aussi une liste de types (`["string", "boolean", "null"]`) dans un `anyOf`, que l'API peut refuser : chaque type a désormais sa propre branche, et tout mot-clé refusé par Anthropic (`oneOf`, objet sans `additionalProperties: false`…) est signalé avant l'appel.
 
 ## [0.15.32] - 2026-11-30
 
