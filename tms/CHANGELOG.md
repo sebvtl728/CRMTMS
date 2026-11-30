@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.37] - 2026-11-30
+
 ### Ajouté
 
 - **Livret de suivi (partie centre)** : nouvelle case **Livret de suivi (centre)** sur la fiche formation et nouveau menu **Livrets** (droit « Suivre les livrets », à périmètre « Ses fiches », « Ses DAS », « Ses séances » ou « Tout »). Pour chaque stagiaire, une page par mois de séances : observations du formateur par semaine, visa, grille de compétences (A, ECA, NA), et un bouton **PDF** qui imprime la partie centre. L'anonymisation d'une personne efface ses travaux, observations, noms de signature et dessins, et son export RGPD contient une section « livrets ». Le **livret d'apprentissage** d'un alternant lit désormais sa partie centre dans ce livret : les pages, signatures et visas déjà saisis y sont repris sans perte. Guide : `sessions.md` § 13.
