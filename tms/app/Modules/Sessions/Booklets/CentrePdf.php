@@ -83,7 +83,7 @@ final class CentrePdf
             'issued_on' => CarbonImmutable::now('Europe/Paris')->format('d/m/Y'),
             'dossier_number' => Dossier::withTrashed()->whereKey($dossierId)->value('number'),
             'company' => [
-                'name' => $company?->name ?? '',
+                'name' => $company === null ? '' : $company->name,
                 'logo' => $company === null ? null : $this->branding->logoDataUri($company),
                 'address' => $company === null ? [] : array_values(array_filter([$company->address_line1, $company->address_line2,
                     trim(($company->address_postal_code ?? '').' '.($company->address_city ?? ''))], fn (?string $l) => $l !== null && trim($l) !== '')),
