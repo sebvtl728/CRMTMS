@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Émargement ouvert automatiquement** : chaque matin, l'émargement en ligne de chaque demi-journée qui a une séance s'ouvre tout seul (Administration › Automatismes, activé par défaut). Le formateur n'a plus qu'à afficher le QR code ; un oubli d'ouverture ne laisse plus une journée sans signatures. Une demi-journée déjà ouverte n'est pas touchée.
+
 ### Modifié
 
 - **Générer les séances** : quand il n'y a rien à créer (heures du module déjà planifiées ou aucun créneau libre), l'assistant le dit et rappelle qu'il ne modifie pas les séances existantes : pour leur donner un formateur, une salle ou d'autres horaires, cochez-les puis « Modifier la sélection ».
