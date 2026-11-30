@@ -22,6 +22,7 @@ final class AutomationSettings
         'certificates' => false,
         'convention_on_quote' => false,
         'booklet' => false,
+        'placement_booklet' => false,
         'signing_open' => true,
     ];
 
@@ -65,6 +66,14 @@ final class AutomationSettings
         return is_bool($value) ? $value : self::DEFAULTS['booklet'];
     }
 
+    /** The placement booklet (Sessions): link to the trainee on his last day of placement at 13:30, reminders: off by default. */
+    public static function placementBooklet(): bool
+    {
+        $value = data_get(self::settings(), 'automation.placement_booklet');
+
+        return is_bool($value) ? $value : self::DEFAULTS['placement_booklet'];
+    }
+
     /** The online signing of each half-day with a séance opened every morning (2026-11-30): on by default. */
     public static function signingOpen(): bool
     {
@@ -83,7 +92,7 @@ final class AutomationSettings
         return self::int('signature_reminder_max', self::MAX_REMINDERS);
     }
 
-    /** @return array{convocation_days: int, day_before: bool, signature_reminder_days: int, signature_reminder_max: int, certificates: bool, convention_on_quote: bool, booklet: bool, signing_open: bool} */
+    /** @return array{convocation_days: int, day_before: bool, signature_reminder_days: int, signature_reminder_max: int, certificates: bool, convention_on_quote: bool, booklet: bool, placement_booklet: bool, signing_open: bool} */
     public static function all(): array
     {
         return [
@@ -94,6 +103,7 @@ final class AutomationSettings
             'certificates' => self::certificates(),
             'convention_on_quote' => self::conventionOnQuote(),
             'booklet' => self::booklet(),
+            'placement_booklet' => self::placementBooklet(),
             'signing_open' => self::signingOpen(),
         ];
     }
@@ -115,6 +125,7 @@ final class AutomationSettings
             'certificates' => ['sometimes', 'boolean'],
             'convention_on_quote' => ['sometimes', 'boolean'],
             'booklet' => ['sometimes', 'boolean'],
+            'placement_booklet' => ['sometimes', 'boolean'],
             'signing_open' => ['sometimes', 'boolean'],
         ], [
             '*.integer' => 'Indiquez un nombre entier.',

@@ -4,6 +4,7 @@ namespace App\Modules\Sessions\Gdpr;
 
 use App\Modules\Sessions\Booklets\CentreImport;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
+use App\Modules\Sessions\Booklets\FollowUpLink;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Public\FollowUpBooklets;
 
@@ -15,6 +16,9 @@ use App\Modules\Sessions\Public\FollowUpBooklets;
  * A mark both have: the kept person's wins. The absorbed rows are deleted,
  * and so are their drawings once no page (of this booklet or of the
  * apprenticeship booklet, FollowUpBooklets::deleteUnusedDrawings) refers to them.
+ * The links sent to the absorbed person (trainee or tutor) go to the kept
+ * one, so an open tutor's link still opens (the tutor of the placement is
+ * repointed by FicheReferences).
  */
 final class BookletMerge
 {
@@ -57,6 +61,8 @@ final class BookletMerge
                 $mark->forceFill(['person_id' => $keepId])->save();
             }
         }
+
+        FollowUpLink::query()->where('person_id', $dropId)->toBase()->update(['person_id' => $keepId, 'updated_at' => now()]);
 
         FollowUpBooklets::deleteUnusedDrawings($paths);
     }

@@ -19,7 +19,8 @@ use Illuminate\Validation\ValidationException;
  * A skill is keyed by the SHA-256 of its normalised path (activity type |
  * competence | skill), as in the apprenticeship booklet: marks on skills
  * later removed from the training are kept, neither shown nor printed, and
- * counted. The placement side (per period) comes with the placement pages.
+ * counted. The placement side is marked per placement period (by the tutor
+ * of that placement only): one column per period asked.
  */
 final class FollowUpGrid
 {
@@ -37,20 +38,29 @@ final class FollowUpGrid
 
     /**
      * @param  list<string>  $sides  among SIDES, one column each
-     * @return array{types: list<array{title: string, competences: list<array{title: string, skills: list<array<string, ?string>>}>}>, orphans: int}
+     * @param  list<string>  $periods  placement periods: a skill then carries `placement` => [period id => level]
+     * @return array{types: list<array{title: string, competences: list<array{title: string, skills: list<array<string, mixed>>}>}>, orphans: int}
      */
-    public function tree(string $dossierId, string $personId, array $sides): array
+    public function tree(string $dossierId, string $personId, array $sides, array $periods = []): array
     {
         $sides = array_values(array_intersect(self::SIDES, $sides));
         $trainingId = $this->trainingId($dossierId, $personId);
         $grid = $trainingId === null ? [] : $this->trainings->competences($trainingId);
 
         $marks = [];
-        if ($trainingId !== null && $sides !== []) {
+        $placement = [];
+        if ($trainingId !== null && ($sides !== [] || $periods !== [])) {
             $rows = FollowUpEvaluation::query()->where('dossier_id', $dossierId)->where('person_id', $personId)
-                ->whereNull('placement_period_id')->whereIn('side', $sides)->get(['skill_key', 'side', 'level']);
+                ->where(fn ($q) => $q
+                    ->where(fn ($side) => $side->whereNull('placement_period_id')->whereIn('side', $sides))
+                    ->orWhere(fn ($side) => $side->where('side', FollowUpPage::PLACEMENT)->whereIn('placement_period_id', $periods)))
+                ->get(['skill_key', 'side', 'placement_period_id', 'level']);
             foreach ($rows as $e) {
-                $marks[$e->skill_key][$e->side] = $e->level;
+                if ($e->side === FollowUpPage::PLACEMENT) {
+                    $placement[$e->skill_key][(string) $e->placement_period_id] = $e->level;
+                } else {
+                    $marks[$e->skill_key][$e->side] = $e->level;
+                }
             }
         }
 
@@ -67,6 +77,9 @@ final class FollowUpGrid
                     foreach ($sides as $side) {
                         $row[$side] = $marks[$key][$side] ?? null;
                     }
+                    if ($periods !== []) {
+                        $row['placement'] = array_combine($periods, array_map(fn (string $p) => $placement[$key][$p] ?? null, $periods));
+                    }
                     $skills[] = $row;
                 }
                 $competences[] = ['title' => $cp['title'], 'skills' => $skills];
@@ -74,7 +87,7 @@ final class FollowUpGrid
             $types[] = ['title' => $type['title'], 'competences' => $competences];
         }
 
-        return ['types' => $types, 'orphans' => count(array_diff_key($marks, $seen))];
+        return ['types' => $types, 'orphans' => count(array_diff_key($marks + $placement, $seen))];
     }
 
     /**
@@ -88,15 +101,67 @@ final class FollowUpGrid
         if (! in_array($side, self::SIDES, true)) {
             throw ValidationException::withMessages(['side' => 'Côté inconnu.']);
         }
-        if ($level !== null && ! in_array($level, FollowUpEvaluation::LEVELS, true)) {
-            throw ValidationException::withMessages(['level' => 'Choisissez A, ECA ou NA.']);
+        $this->write($dossierId, $personId, $key, $side, null, $level, $by);
+    }
+
+    /**
+     * Sets (or clears) the placement mark of a skill for one placement
+     * period (the tutor of that placement, by his link).
+     *
+     * @throws ValidationException
+     */
+    public function setPlacement(string $dossierId, string $personId, string $periodId, string $key, ?string $level, ?User $by): void
+    {
+        $this->write($dossierId, $personId, $key, FollowUpPage::PLACEMENT, $periodId, $level, $by);
+    }
+
+    /**
+     * Sets (or clears) many placement marks of one period at once (the
+     * tutor's save, by his link), the grid read once: a skill not in the
+     * grid is ignored, so at most one mark per skill of the grid is written.
+     *
+     * @param  array<string, ?string>  $levels  level (or null) by skill key
+     *
+     * @throws ValidationException
+     */
+    public function setPlacementMarks(string $dossierId, string $personId, string $periodId, array $levels): void
+    {
+        foreach ($levels as $level) {
+            self::assertLevel($level);
         }
+        $levels = array_intersect_key($levels, array_flip($this->keys($dossierId, $personId)));
+        foreach ($levels as $key => $level) {
+            $this->store($dossierId, $personId, (string) $key, FollowUpPage::PLACEMENT, $periodId, $level, null);
+        }
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private function write(string $dossierId, string $personId, string $key, string $side, ?string $periodId, ?string $level, ?User $by): void
+    {
+        self::assertLevel($level);
         if (! in_array($key, $this->keys($dossierId, $personId), true)) {
             throw ValidationException::withMessages(['key' => 'Savoir-faire inconnu.']);
         }
+        $this->store($dossierId, $personId, $key, $side, $periodId, $level, $by);
+    }
 
+    /**
+     * @throws ValidationException
+     */
+    private static function assertLevel(?string $level): void
+    {
+        if ($level !== null && ! in_array($level, FollowUpEvaluation::LEVELS, true)) {
+            throw ValidationException::withMessages(['level' => 'Choisissez A, ECA ou NA.']);
+        }
+    }
+
+    private function store(string $dossierId, string $personId, string $key, string $side, ?string $periodId, ?string $level, ?User $by): void
+    {
         $existing = FollowUpEvaluation::query()->where('dossier_id', $dossierId)->where('person_id', $personId)
-            ->where('skill_key', $key)->where('side', $side)->whereNull('placement_period_id')->first();
+            ->where('skill_key', $key)->where('side', $side)
+            ->when($periodId === null, fn ($q) => $q->whereNull('placement_period_id'), fn ($q) => $q->where('placement_period_id', $periodId))->first();
         if ($level === null) {
             $existing?->delete();
 
@@ -105,7 +170,7 @@ final class FollowUpGrid
         if ($existing === null) {
             FollowUpEvaluation::query()->create([
                 'dossier_id' => $dossierId, 'person_id' => $personId, 'skill_key' => $key, 'side' => $side,
-                'level' => $level, 'updated_by' => $by?->id,
+                'placement_period_id' => $periodId, 'level' => $level, 'updated_by' => $by?->id,
             ]);
         } elseif ($existing->level !== $level) {
             $existing->update(['level' => $level, 'updated_by' => $by?->id]);

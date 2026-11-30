@@ -47,6 +47,9 @@ class RateLimitServiceProvider extends ServiceProvider
         // Monthly link of the apprenticeship booklet (typing saved as typed; code and signature).
         'booklet-public' => 240,
         'booklet-public-post' => 30,
+        // Placement link of the follow-up booklet (trainee, tutor): as the apprenticeship booklet's.
+        'follow-up-booklet-public' => 240,
+        'follow-up-booklet-public-post' => 30,
         // Local sandbox reset (Administration › Bac à sable).
         'sandbox-reset' => 6,
     ];
@@ -102,6 +105,7 @@ class RateLimitServiceProvider extends ServiceProvider
             'calendar-feed' => 'feed:'.hash('sha256', $token),
             'attendance-signing', 'attendance-signing-post' => 'sign:'.hash('sha256', $token).'|'.$request->ip(),
             'booklet-public', 'booklet-public-post' => 'booklet:'.hash('sha256', $token).'|'.$request->ip(),
+            'follow-up-booklet-public', 'follow-up-booklet-public-post' => 'follow-up-booklet:'.hash('sha256', $token).'|'.$request->ip(),
             default => null,
         };
     }

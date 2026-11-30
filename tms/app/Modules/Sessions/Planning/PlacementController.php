@@ -3,7 +3,9 @@
 namespace App\Modules\Sessions\Planning;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Crm\Public\DuplicateTrainee;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Crm\Public\Trainees;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Illuminate\Http\JsonResponse;
@@ -12,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * Placement periods of the « Planning » tab of a session and the placement
- * of each trainee (host entreprise, own dates): sessions.seances.manage
+ * of each trainee (host entreprise, tutor, own dates): sessions.seances.manage
  * with its scope on the session; a period or an enrolment of another
  * session is a 404.
  */
@@ -80,6 +82,43 @@ class PlacementController extends Controller
 
         return response()->json(['entreprises' => is_string($q) && mb_strlen(trim($q)) >= 2 ? $fiches->searchOrganisations(mb_substr($q, 0, 100)) : []])
             ->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * People of the organisme to be a tutor (identity only, the employees of
+     * the host entreprise first), never cached.
+     */
+    public function people(Request $request, TrainingSession $trainingSession, Trainees $trainees): JsonResponse
+    {
+        SeanceController::authorizeManage($request, $trainingSession);
+        $q = $request->query('q');
+        $organisation = $request->query('organisation');
+
+        return response()->json(['personnes' => is_string($q) && mb_strlen(trim($q)) >= 2
+            ? $trainees->search(mb_substr($q, 0, 100), is_string($organisation) ? $organisation : null)
+            : []])->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * Quick creation of a tutor (an ordinary person of the CRM, employed by
+     * the host entreprise when given); a similar person is reported (409)
+     * unless confirmed.
+     */
+    public function storePerson(Request $request, TrainingSession $trainingSession, Trainees $trainees): JsonResponse
+    {
+        SeanceController::authorizeManage($request, $trainingSession);
+        $organisation = $request->input('organisation_id');
+        try {
+            $id = $trainees->create([
+                ...$request->only(['civility', 'first_name', 'last_name', 'email', 'phone', 'mobile']),
+                'organisation_id' => is_string($organisation) && $organisation !== '' ? $organisation : null,
+                'confirm_duplicate' => $request->boolean('confirm_duplicate'),
+            ]);
+        } catch (DuplicateTrainee $e) {
+            return response()->json(['message' => DuplicateTrainee::MESSAGE, 'duplicates' => $e->candidates], 409);
+        }
+
+        return response()->json(['id' => $id], 201);
     }
 
     private static function assertOf(TrainingSession $session, PlacementPeriod $period): void
