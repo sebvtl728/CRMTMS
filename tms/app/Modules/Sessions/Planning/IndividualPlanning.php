@@ -218,6 +218,17 @@ final class IndividualPlanning
     }
 
     /**
+     * The adjustments of one enrolment (his exemptions, own hours, added
+     * séances), for the screens that show them.
+     *
+     * @return Collection<int, EnrolmentAdjustment>
+     */
+    public static function adjustmentsOf(string $enrolmentId): Collection
+    {
+        return EnrolmentAdjustment::query()->where('enrolment_id', $enrolmentId)->get();
+    }
+
+    /**
      * The (trainee, séance) pairs exempted, as « enrolment id|séance id »
      * keys, the séance itself or its module (two queries).
      *
