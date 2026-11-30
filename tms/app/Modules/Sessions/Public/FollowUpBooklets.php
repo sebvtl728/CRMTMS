@@ -4,11 +4,14 @@ namespace App\Modules\Sessions\Public;
 
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;
-use App\Modules\Sessions\Booklets\CentreImport;
 use App\Modules\Sessions\Booklets\CentrePages;
+use App\Modules\Sessions\Booklets\ClaimImport;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpGrid;
 use App\Modules\Sessions\Booklets\FollowUpPage;
+use App\Modules\Sessions\Booklets\LinkImport;
+use App\Modules\Sessions\Booklets\PageImport;
+use App\Modules\Sessions\Booklets\VisitImport;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Carbon\CarbonImmutable;
@@ -200,7 +203,7 @@ final class FollowUpBooklets
 
     /**
      * Takes over the centre pages and marks of an older booklet (idempotent,
-     * see CentreImport).
+     * see PageImport).
      *
      * @param  list<array<string, mixed>>  $pages
      * @param  list<array{skill_key: string, level: string, updated_by: ?string, created_at: mixed, updated_at: mixed}>  $marks
@@ -208,7 +211,52 @@ final class FollowUpBooklets
      */
     public static function importCentre(string $dossierId, string $personId, array $pages, array $marks): array
     {
-        return CentreImport::run($dossierId, $personId, $pages, $marks);
+        return PageImport::run($dossierId, $personId, FollowUpPage::CENTRE, $pages, $marks);
+    }
+
+    /**
+     * Takes over the company pages and marks of the apprenticeship booklet
+     * (idempotent, see PageImport): `trainee_*` and `tutor_*` signatures.
+     *
+     * @param  list<array<string, mixed>>  $pages  month ('Y-m-d'), PageImport::PAGE_FIELDS, created_at, updated_at
+     * @param  list<array{skill_key: string, level: string, updated_by: ?string, created_at: mixed, updated_at: mixed}>  $marks
+     * @return array{pages: int, marks: int}
+     */
+    public static function importCompany(string $dossierId, string $personId, array $pages, array $marks): array
+    {
+        return PageImport::run($dossierId, $personId, FollowUpPage::COMPANY, $pages, $marks);
+    }
+
+    /**
+     * Takes over the links of the apprenticeship booklet, same ids and token
+     * hashes, on the company page of their month (see LinkImport).
+     *
+     * @param  list<array{id: string, month: string, signer: string, person_id: string, email: ?string, signer_name: ?string, token_hash: string, expires_at: mixed, sent_at: mixed, closed_at: mixed, email_status: string, code_hash: ?string, code_expires_at: mixed, code_sent_at: mixed, code_tries: int, created_by: ?string, created_at: mixed, updated_at: mixed}>  $links  signer `trainee` | `tutor`
+     */
+    public static function importLinks(string $dossierId, string $personId, array $links): int
+    {
+        return LinkImport::run($dossierId, $personId, $links);
+    }
+
+    /**
+     * Takes over the company visits, same ids (see VisitImport).
+     *
+     * @param  list<array{id: string, visited_on: string, points: ?string, trainer_user_id: ?string, created_by: ?string, updated_by: ?string, created_at: mixed, updated_at: mixed, deleted_at: mixed}>  $visits
+     */
+    public static function importVisits(string $dossierId, string $personId, array $visits): int
+    {
+        return VisitImport::run($dossierId, $personId, $visits);
+    }
+
+    /**
+     * Takes over the automatic sends claimed by the apprenticeship booklet
+     * under the company page of their month (see ClaimImport).
+     *
+     * @param  list<array{kind: string, month: string, occurrence: string, sent_at: mixed}>  $claims
+     */
+    public static function importClaims(string $dossierId, string $personId, array $claims): int
+    {
+        return ClaimImport::run($dossierId, $personId, $claims);
     }
 
     /**

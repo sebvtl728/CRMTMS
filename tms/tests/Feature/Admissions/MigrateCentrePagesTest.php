@@ -4,7 +4,7 @@ use App\Modules\Admissions\Booklet\BookletEvaluation;
 use App\Modules\Admissions\Booklet\BookletGrid;
 use App\Modules\Admissions\Booklet\BookletMonth;
 use App\Modules\Admissions\Booklet\BookletMonths;
-use App\Modules\Admissions\Booklet\CentreMigration;
+use App\Modules\Admissions\Booklet\BookletTakeOver;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Catalogue\Training;
 use App\Modules\Core\Companies\Company;
@@ -61,7 +61,7 @@ it('takes the centre pages and marks over, then shows them in the apprenticeship
 
     $this->artisan('tms:booklets:migrate')->assertSuccessful();
 
-    $page = FollowUpPage::query()->sole();
+    $page = FollowUpPage::query()->where('part', 'centre')->sole();
     expect($page->dossier_id)->toBe($c->dossier_id)->and($page->person_id)->toBe($c->person_id)
         ->and($page->part)->toBe('centre')->and($page->month->toDateString())->toBe('2027-01-01')
         ->and($page->observations)->toBe(['w1' => 'Bonne technique'])
@@ -245,10 +245,10 @@ it('leaves an anonymised candidature out', function () {
 
 it('reports an organisme that fails and still succeeds, the others taken over', function () {
     $other = Tenant::factory()->create();
-    $this->mock(CentreMigration::class, fn ($m) => $m->shouldReceive('run')->andReturnUsing(
+    $this->mock(BookletTakeOver::class, fn ($m) => $m->shouldReceive('run')->andReturnUsing(
         fn () => app(TenantContext::class)->current()->id === $other->id
             ? throw new RuntimeException('Léa Durand')
-            : ['pages' => 3, 'marks' => 0, 'ticked' => 0, 'without_dossier' => []],
+            : ['pages' => 3, 'marks' => 0, 'company_pages' => 0, 'company_marks' => 0, 'links' => 0, 'visits' => 0, 'claims' => 0, 'ticked' => 0, 'without_dossier' => []],
     ));
 
     $this->artisan('tms:booklets:migrate')

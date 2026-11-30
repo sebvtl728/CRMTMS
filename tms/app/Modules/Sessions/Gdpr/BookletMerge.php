@@ -2,16 +2,16 @@
 
 namespace App\Modules\Sessions\Gdpr;
 
-use App\Modules\Sessions\Booklets\CentreImport;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpLink;
 use App\Modules\Sessions\Booklets\FollowUpPage;
+use App\Modules\Sessions\Booklets\PageImport;
 use App\Modules\Sessions\Public\FollowUpBooklets;
 
 /**
  * Merge of two people (in the merge transaction): the booklet pages and
  * marks of the absorbed person go to the kept one. A centre page both have
- * for a month is merged by CentreImport's rules (no week or visa lost, the
+ * for a month is merged by PageImport's rules (no week or visa lost, the
  * best signature stays); another page both have keeps the kept person's.
  * A mark both have: the kept person's wins. The absorbed rows are deleted,
  * and so are their drawings once no page (of this booklet or of the
@@ -39,11 +39,11 @@ final class BookletMerge
                 continue;
             }
             if ($page->part === FollowUpPage::CENTRE) {
-                $row = array_intersect_key($page->getAttributes(), array_flip(CentreImport::PAGE_FIELDS));
+                $row = array_intersect_key($page->getAttributes(), array_flip(PageImport::PAGE_FIELDS));
                 foreach (['entries', 'observations'] as $json) {
                     $row[$json] = $page->{$json};
                 }
-                CentreImport::run($page->dossier_id, $keepId, [[
+                PageImport::run($page->dossier_id, $keepId, FollowUpPage::CENTRE, [[
                     ...$row, 'month' => $page->month->toDateString(), 'created_at' => $page->created_at, 'updated_at' => $page->updated_at,
                 ]], []);
             }
