@@ -6,7 +6,6 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;
 use App\Modules\Sessions\Planning\IndividualPlanning;
-use App\Modules\Sessions\Public\FollowUpBooklets;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -325,8 +324,8 @@ final class CentrePages
                     'signed_at' => CarbonImmutable::now(), 'signature_path' => $path, 'signer_name' => $signerName,
                     'ip' => $ip, 'agent' => $agent, 'link_id' => null,
                 ]);
-                // After commit: the listeners (Admissions' links) never lock their rows under this page's lock.
-                DB::afterCommit(fn () => FollowUpBooklets::centreSignedOnSite($dossierId, $personId, $month));
+                // After commit: the apprentice's link of the month is never locked under this page's lock.
+                DB::afterCommit(fn () => CompanyPages::centreSignedOnSite($dossierId, $personId, $month));
             });
         } catch (\Throwable $e) {
             Storage::disk(TenantStorage::DISK)->delete($path);

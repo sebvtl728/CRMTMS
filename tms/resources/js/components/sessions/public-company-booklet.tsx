@@ -1,11 +1,11 @@
 import { PLACE_LABEL, WEEKS, textareaClass, type Place, type Weeks } from '@/components/admissions/booklet-types';
-import AppLogoIcon from '@/components/app-logo-icon';
 import InputError from '@/components/input-error';
 import { CodeSignature } from '@/components/public/code-signature';
+import { PublicBookletShell as Shell } from '@/components/sessions/public-booklet-shell';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { sendJson } from '@/lib/sessions';
-import { Head, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { CheckCircle2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -22,9 +22,9 @@ interface GridType {
     competences: { title: string; skills: { key: string; title: string; level: string | null }[] }[];
 }
 
-interface Props {
+export interface CompanyBookletProps {
     state: 'open' | 'invalid';
-    signer?: 'apprentice' | 'tutor';
+    signer?: 'trainee' | 'tutor';
     month_label?: string;
     organisme?: string;
     apprentice?: string;
@@ -40,25 +40,14 @@ interface Props {
 
 const LEVELS = ['A', 'ECA', 'NA'] as const;
 
-function Shell({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
-    return (
-        <div className="bg-background min-h-svh px-4 py-6">
-            <Head title={title} />
-            <main className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-                <header className="flex items-center gap-3">
-                    <AppLogoIcon className="size-8 fill-current" />
-                    <div>
-                        <h1 className="text-xl font-semibold">{title}</h1>
-                        {subtitle && <p className="text-muted-foreground text-sm">{subtitle}</p>}
-                    </div>
-                </header>
-                {children}
-            </main>
-        </div>
-    );
-}
-
-export default function PublicBooklet(props: Props) {
+/**
+ * The monthly page of the apprenticeship booklet opened by a link (company
+ * part of the follow-up booklet): the apprentice types his weeks (company
+ * page, and centre page of the month when the centre lists it) and signs;
+ * the tutor reads them, writes his observations, marks the company column of
+ * the grid and signs. Any other signer reads the pages only.
+ */
+export function PublicCompanyBooklet(props: CompanyBookletProps) {
     if (props.state !== 'open') {
         return (
             <Shell title="Livret d'apprentissage">
@@ -84,8 +73,9 @@ function OpenBooklet({
     save_url,
     code_url,
     sign_url,
-}: Props) {
+}: CompanyBookletProps) {
     const isTutor = signer === 'tutor';
+    const writes = signer === 'trainee';
     const [entries, setEntries] = useState<Record<string, Weeks>>(Object.fromEntries(pages.map((p) => [p.place, p.entries])));
     const [observations, setObservations] = useState<Weeks | null>(pages[0]?.observations ?? null);
     const [marks, setMarks] = useState<Record<string, string | null>>(
@@ -254,7 +244,7 @@ function OpenBooklet({
                     </h2>
                     {WEEKS.map((w) => (
                         <div key={w.key} className="grid gap-2">
-                            {!isTutor && page.signed ? (
+                            {!isTutor && (page.signed || !writes) ? (
                                 <p className="text-sm">
                                     <span className="font-medium">{w.label} : </span>
                                     <span className="whitespace-pre-line">

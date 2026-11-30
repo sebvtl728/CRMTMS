@@ -36,28 +36,6 @@ final class FollowUpBooklets
     /** @var list<Closure(list<string>): list<string>> */
     private array $drawingChecks = [];
 
-    /** @var list<Closure(string, string, string): void> */
-    private array $onSiteSigned = [];
-
-    /**
-     * Called after commit when the trainee signs a centre page on the
-     * trainer's screen (Admissions closes the apprenticeship link of the
-     * month when nothing is left for it to sign).
-     *
-     * @param  Closure(string, string, string): void  $listener  dossier id, person id, month 'Y-m'
-     */
-    public static function registerOnSiteSigned(Closure $listener): void
-    {
-        self::registry()->onSiteSigned[] = $listener;
-    }
-
-    public static function centreSignedOnSite(string $dossierId, string $personId, string $month): void
-    {
-        foreach (self::registry()->onSiteSigned as $listener) {
-            $listener($dossierId, $personId, $month);
-        }
-    }
-
     /**
      * How the trainee signed the centre page of a month, as the trainer's
      * screen says it (« Signé sur place le … », « Signé en ligne le … »,

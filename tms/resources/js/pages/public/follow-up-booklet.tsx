@@ -1,11 +1,12 @@
 import { textareaClass } from '@/components/admissions/booklet-types';
-import AppLogoIcon from '@/components/app-logo-icon';
 import InputError from '@/components/input-error';
 import { CodeSignature } from '@/components/public/code-signature';
+import { PublicBookletShell as Shell } from '@/components/sessions/public-booklet-shell';
+import { PublicCompanyBooklet, type CompanyBookletProps } from '@/components/sessions/public-company-booklet';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { sendJson } from '@/lib/sessions';
-import { Head, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { CheckCircle2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -15,6 +16,7 @@ interface GridType {
 }
 
 interface Props {
+    part?: 'placement';
     state: 'open' | 'invalid';
     signer?: 'trainee' | 'tutor';
     /** « Votre stage chez … du … au … » (trainee), « Stage de Léa D. chez … » (tutor). */
@@ -42,25 +44,11 @@ interface Pending {
 const LEVELS = ['A', 'ECA', 'NA'] as const;
 const MAX_TEXT = 5000;
 
-function Shell({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
-    return (
-        <div className="bg-background min-h-svh px-4 py-6">
-            <Head title={title} />
-            <main className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-                <header className="flex items-center gap-3">
-                    <AppLogoIcon className="size-8 fill-current" />
-                    <div>
-                        <h1 className="text-xl font-semibold">{title}</h1>
-                        {subtitle && <p className="text-muted-foreground text-sm">{subtitle}</p>}
-                    </div>
-                </header>
-                {children}
-            </main>
-        </div>
-    );
-}
-
-export default function PublicFollowUpBooklet(props: Props) {
+/** The public page of a follow-up booklet link: a company page (apprenticeship booklet, livret/…) or a placement (livret-suivi/…). */
+export default function PublicFollowUpBooklet(props: Props | (CompanyBookletProps & { part: 'company' })) {
+    if (props.part === 'company') {
+        return <PublicCompanyBooklet {...props} />;
+    }
     if (props.state !== 'open') {
         return (
             <Shell title="Livret de stage">

@@ -32,6 +32,8 @@ final class CompanyPages
 
     public const SIGNED = 'Cette part est déjà signée.';
 
+    public const TUTOR_SIGNED = 'Le tuteur a déjà signé cette page : elle ne se modifie plus.';
+
     /** A contract never lists more months (as the apprenticeship booklet). */
     private const MAX_MONTHS = 48;
 
@@ -171,6 +173,61 @@ final class CompanyPages
         });
     }
 
+    /**
+     * The apprentice's weeks of a month (only the weeks sent are merged), by
+     * his link; 409 once he signed, or once the tutor signed (what the tutor
+     * read and signed never changes afterwards). $field names the errors.
+     *
+     * @param  array<string, mixed>  $weeks  w1, w2, w3, w45
+     *
+     * @throws ValidationException
+     */
+    public static function saveEntries(string $dossierId, string $personId, string $month, array $weeks, string $field = 'entries'): void
+    {
+        $clean = CentrePages::cleanWeeks($weeks, $field);
+        $first = self::checkMonth($dossierId, $personId, $month);
+        DB::transaction(function () use ($dossierId, $personId, $first, $weeks, $clean): void {
+            $page = self::lockedPage($dossierId, $personId, $first);
+            if (self::signedBy($page, FollowUpLink::TRAINEE)) {
+                throw new UserFacingHttpException(409, self::SIGNED);
+            }
+            if (self::signedBy($page, FollowUpLink::TUTOR)) {
+                throw new UserFacingHttpException(409, self::TUTOR_SIGNED);
+            }
+            $current = is_array($page->entries) ? $page->entries : [];
+            foreach (array_keys($weeks) as $week) {
+                if (array_key_exists($week, $clean)) {
+                    $current[$week] = $clean[$week];
+                }
+            }
+            $page->forceFill(['entries' => $current])->save();
+        });
+    }
+
+    /**
+     * Whether the centre part lists $month ('Y-m') for the person (the
+     * apprentice's link and « signé sur papier » cover it then).
+     */
+    public static function centreListed(string $dossierId, string $personId, string $month): bool
+    {
+        return in_array($month, array_column(CentrePages::months($dossierId, $personId), 'month'), true);
+    }
+
+    /**
+     * The centre page of $month was signed on site: the apprentice's open
+     * link of that month closes when nothing is left for it to sign (the
+     * company page signed already); otherwise it stays for the company page.
+     * After the on-site commit, never under the centre page's lock.
+     */
+    public static function centreSignedOnSite(string $dossierId, string $personId, string $month): void
+    {
+        $page = FollowUpPage::query()->where('dossier_id', $dossierId)->where('person_id', $personId)
+            ->where('part', FollowUpPage::COMPANY)->where('month', $month.'-01')->first();
+        if ($page !== null && self::signedBy($page, FollowUpLink::TRAINEE)) {
+            FollowUpLinks::close($page, FollowUpLink::TRAINEE);
+        }
+    }
+
     public static function visa(string $dossierId, string $personId, string $month, User $by): void
     {
         $first = self::checkMonth($dossierId, $personId, $month);
@@ -206,7 +263,7 @@ final class CompanyPages
             throw new UserFacingHttpException(404, 'Signataire inconnu.');
         }
         $first = self::checkMonth($dossierId, $personId, $month);
-        $centre = $signer === FollowUpLink::TRAINEE && in_array($month, array_column(CentrePages::months($dossierId, $personId), 'month'), true);
+        $centre = $signer === FollowUpLink::TRAINEE && self::centreListed($dossierId, $personId, $month);
 
         DB::transaction(function () use ($dossierId, $personId, $month, $first, $signer, $centre, $by): void {
             $page = self::lockedPage($dossierId, $personId, $first);

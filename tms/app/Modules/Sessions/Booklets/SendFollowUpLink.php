@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sessions\Booklets;
 
+use App\Modules\Catalogue\Trainings;
 use App\Modules\Connectors\Core\ConnectorRun;
 use App\Modules\Connectors\Core\PermanentDeliveryFailure;
 use App\Modules\Connectors\Smtp\SmtpHostRefused;
@@ -12,6 +13,7 @@ use App\Modules\Core\Tenancy\TenantAwareJob;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Planning\PlanningRows;
+use App\Modules\Sessions\Public\Paperwork;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -25,8 +27,9 @@ use Throwable;
 
 /**
  * Sends the link of a follow-up booklet page to the trainee or the tutor
- * (templates placement_booklet_trainee / placement_booklet_tutor; the plain
- * token travels in the encrypted payload only). Reads the current row: a
+ * (templates placement_booklet_trainee / placement_booklet_tutor for a
+ * placement, booklet_apprentice / booklet_tutor for a company page; the
+ * plain token travels in the encrypted payload only). Reads the current row: a
  * link no longer usable (closed, expired, tutor replaced: FollowUpLinks::usable)
  * sends nothing. Three tries, then « failed » with a
  * fixed code, never the server's text.
@@ -60,33 +63,14 @@ class SendFollowUpLink implements ShouldBeEncrypted, ShouldQueue
             return;
         }
         $page = FollowUpPage::query()->findOrFail($link->follow_up_page_id);
-        $placement = PlacementPages::placementOf($page);
-        if ($placement === null) {
+        $text = $page->part === FollowUpPage::COMPANY ? $this->companyText($link, $page) : $this->placementText($link, $page);
+        if ($text === null) {
             return;
         }
-        $fiches = app(Fiches::class);
-        $recipient = $fiches->contactCard('person', $link->person_id);
-        $trainee = $fiches->contactCard('person', $page->person_id);
-        $organisationId = $placement['host']?->organisation_id;
-        $host = $organisationId === null ? null : $fiches->contactCard('organisation', $organisationId);
-        $session = TrainingSession::withTrashed()->find($placement['period']->training_session_id);
-        $day = fn (string $date) => CarbonImmutable::createFromFormat('!Y-m-d', $date, 'Europe/Paris')->format('d/m/Y');
-        $text = app(MailTemplates::class)->render($link->signer === FollowUpLink::TUTOR ? FollowUpMail::PLACEMENT_TUTOR : FollowUpMail::PLACEMENT_TRAINEE, [
-            'prenom' => (string) ($recipient['first_name'] ?? ''),
-            'nom' => (string) ($recipient['last_name'] ?? ''),
-            'stagiaire' => (string) ($trainee['label'] ?? ''),
-            'stage' => $placement['period']->label,
-            'entreprise' => (string) ($host['label'] ?? 'votre entreprise d\'accueil'),
-            'du' => $day($placement['from']),
-            'au' => $day($placement['to']),
-            'formation' => $session === null ? '' : (string) (PlanningRows::sessionLabels([$session])[$session->id] ?? $session->number),
-            'lien' => FollowUpLinks::url($this->token),
-            'date_limite' => $link->expires_at->setTimezone('Europe/Paris')->format('d/m/Y'),
-            'organisme' => (string) (app(TenantContext::class)->current()->name ?? ''),
-        ]);
+        $done = $page->part === FollowUpPage::COMPANY ? 'Lien du livret d\'apprentissage envoyé par e-mail.' : 'Lien du livret de stage envoyé par e-mail.';
 
         $error = null;
-        $send = function () use ($link, $text, &$error): string {
+        $send = function () use ($link, $text, $done, &$error): string {
             try {
                 TenantMailer::for(null)->to((string) $link->email)->send(new FollowUpMail($text['subject'], $text['body']));
             } catch (Throwable $e) {
@@ -95,7 +79,7 @@ class SendFollowUpLink implements ShouldBeEncrypted, ShouldQueue
                 throw new RuntimeException(self::reason($e));
             }
 
-            return 'Lien du livret de stage envoyé par e-mail.';
+            return $done;
         };
         $config = TenantMailer::activeConfig(null);
         if ($config !== null) {
@@ -119,6 +103,69 @@ class SendFollowUpLink implements ShouldBeEncrypted, ShouldQueue
             throw new RuntimeException(self::reason($error));
         }
         FollowUpLink::query()->whereKey($link->id)->toBase()->update(['email_status' => 'sent', 'email_error_code' => null, 'sent_at' => now()]);
+    }
+
+    /**
+     * @return array{subject: string, body: string}|null
+     */
+    private function placementText(FollowUpLink $link, FollowUpPage $page): ?array
+    {
+        $placement = PlacementPages::placementOf($page);
+        if ($placement === null) {
+            return null;
+        }
+        $fiches = app(Fiches::class);
+        $recipient = $fiches->contactCard('person', $link->person_id);
+        $trainee = $fiches->contactCard('person', $page->person_id);
+        $organisationId = $placement['host']?->organisation_id;
+        $host = $organisationId === null ? null : $fiches->contactCard('organisation', $organisationId);
+        $session = TrainingSession::withTrashed()->find($placement['period']->training_session_id);
+        $day = fn (string $date) => CarbonImmutable::createFromFormat('!Y-m-d', $date, 'Europe/Paris')->format('d/m/Y');
+
+        return app(MailTemplates::class)->render($link->signer === FollowUpLink::TUTOR ? FollowUpMail::PLACEMENT_TUTOR : FollowUpMail::PLACEMENT_TRAINEE, [
+            'prenom' => (string) ($recipient['first_name'] ?? ''),
+            'nom' => (string) ($recipient['last_name'] ?? ''),
+            'stagiaire' => (string) ($trainee['label'] ?? ''),
+            'stage' => $placement['period']->label,
+            'entreprise' => (string) ($host['label'] ?? 'votre entreprise d\'accueil'),
+            'du' => $day($placement['from']),
+            'au' => $day($placement['to']),
+            'formation' => $session === null ? '' : (string) (PlanningRows::sessionLabels([$session])[$session->id] ?? $session->number),
+            'lien' => FollowUpLinks::url($this->token),
+            'date_limite' => $link->expires_at->setTimezone('Europe/Paris')->format('d/m/Y'),
+            'organisme' => (string) (app(TenantContext::class)->current()->name ?? ''),
+        ]);
+    }
+
+    /**
+     * The monthly link of the apprenticeship booklet (templates
+     * booklet_apprentice / booklet_tutor, the variables of before the switch).
+     *
+     * @return array{subject: string, body: string}|null
+     */
+    private function companyText(FollowUpLink $link, FollowUpPage $page): ?array
+    {
+        $contract = Paperwork::alternance($page->dossier_id);
+        if ($contract === null || $page->month === null) {
+            return null;
+        }
+        $fiches = app(Fiches::class);
+        $recipient = $fiches->contactCard('person', $link->person_id);
+        $apprentice = $fiches->contactCard('person', $page->person_id);
+        $employerId = $contract['employer_organisation_id'] ?? null;
+        $trainingId = $contract['training_id'] ?? null;
+
+        return app(MailTemplates::class)->render($link->signer === FollowUpLink::TUTOR ? FollowUpMail::COMPANY_TUTOR : FollowUpMail::COMPANY_TRAINEE, [
+            'prenom' => (string) ($recipient['first_name'] ?? ''),
+            'nom' => (string) ($recipient['last_name'] ?? ''),
+            'mois' => mb_strtolower(CentrePages::label($page->month)),
+            'apprenti' => (string) ($apprentice['label'] ?? ''),
+            'entreprise' => is_string($employerId) ? (string) ($fiches->contactCard('organisation', $employerId)['label'] ?? '') : '',
+            'formation' => is_string($trainingId) ? (string) app(Trainings::class)->find($trainingId)?->title : '',
+            'lien' => FollowUpLinks::url($this->token, FollowUpPage::COMPANY),
+            'date_limite' => $link->expires_at->setTimezone('Europe/Paris')->format('d/m/Y'),
+            'organisme' => (string) (app(TenantContext::class)->current()->name ?? ''),
+        ]);
     }
 
     public function failed(?Throwable $e): void

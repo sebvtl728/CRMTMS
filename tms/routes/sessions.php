@@ -266,10 +266,17 @@ Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->
             ->whereUuid('periodId')->where('signer', 'trainee|tutor')->name('placement.paper');
     });
 
-// Public page of a follow-up booklet link (trainee, tutor; no account). livret/{token} is the apprenticeship booklet's.
+// Public page of a follow-up booklet link (trainee, tutor; no account): livret-suivi/{token}, and livret/{token}
+// (the address of the apprenticeship booklet's monthly links, kept): any valid link opens by both.
 Route::prefix(FollowUpLinks::PUBLIC_PATH)->name('follow-up-booklet.public.')->where(['token' => '[A-Za-z0-9]{40}'])->group(function () {
     Route::get('{token}', [PublicFollowUpBookletController::class, 'show'])->middleware('throttle:follow-up-booklet-public')->name('show');
     Route::post('{token}/save', [PublicFollowUpBookletController::class, 'save'])->middleware('throttle:follow-up-booklet-public')->name('save');
     Route::post('{token}/code', [PublicFollowUpBookletController::class, 'code'])->middleware('throttle:follow-up-booklet-public-post')->name('code');
     Route::post('{token}/sign', [PublicFollowUpBookletController::class, 'sign'])->middleware('throttle:follow-up-booklet-public-post')->name('sign');
+});
+Route::prefix(FollowUpLinks::COMPANY_PATH)->name('booklet.public.')->where(['token' => '[A-Za-z0-9]{40}'])->group(function () {
+    Route::get('{token}', [PublicFollowUpBookletController::class, 'show'])->middleware('throttle:booklet-public')->name('show');
+    Route::post('{token}/save', [PublicFollowUpBookletController::class, 'save'])->middleware('throttle:booklet-public')->name('save');
+    Route::post('{token}/code', [PublicFollowUpBookletController::class, 'code'])->middleware('throttle:booklet-public-post')->name('code');
+    Route::post('{token}/sign', [PublicFollowUpBookletController::class, 'sign'])->middleware('throttle:booklet-public-post')->name('sign');
 });

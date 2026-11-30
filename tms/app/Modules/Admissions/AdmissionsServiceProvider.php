@@ -7,7 +7,6 @@ use App\Modules\Admissions\Alternance\AlternanceFacts;
 use App\Modules\Admissions\Booklet\BookletAccess;
 use App\Modules\Admissions\Booklet\BookletAutomation;
 use App\Modules\Admissions\Booklet\BookletEvaluation;
-use App\Modules\Admissions\Booklet\BookletMail;
 use App\Modules\Admissions\Booklet\BookletMonth;
 use App\Modules\Admissions\Booklet\BookletVisit;
 use App\Modules\Admissions\Candidatures\Candidature;
@@ -84,7 +83,6 @@ class AdmissionsServiceProvider extends ServiceProvider
         ]);
 
         PositioningSendings::registerTemplate();
-        BookletMail::registerTemplates();
     }
 
     public function boot(): void
@@ -101,8 +99,6 @@ class AdmissionsServiceProvider extends ServiceProvider
         Paperwork::registerAlternance(fn (string $dossierId): ?array => AlternanceFacts::forDossier($dossierId));
         Paperwork::registerAlternanceApprentices(fn (array $dossierIds): array => AlternanceFacts::apprentices($dossierIds));
         FollowUpBooklets::registerDrawingsInUse(fn (array $paths): array => Booklet\BookletAnonymisation::drawingsInUse($paths));
-        // A centre page signed on site closes the apprentice's link of the month when nothing is left for it to sign.
-        FollowUpBooklets::registerOnSiteSigned(fn (string $dossierId, string $personId, string $month) => Booklet\BookletLinks::centreSignedOnSite($dossierId, $personId, $month));
         Paperwork::registerAlternanceDossiers(fn () => AlternanceFacts::dossierIds());
         Paperwork::registerAlternanceCovering(fn (string $from, string $to): array => AlternanceFacts::covering($from, $to));
         // The follow-up booklet of an apprentice (Sessions) shows the company months of his apprenticeship booklet.
