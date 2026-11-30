@@ -179,3 +179,33 @@ it('refuses the apprentice a change on a page the tutor already signed', functio
     $this->postJson("/livret/{$apprentice}/save", ['entries' => ['centre' => ['w1' => 'Cours']]])->assertOk();
     expect(BookletMonths::months($this->c)[1]['pages']['company']['entries']['w1'])->toBeNull();
 });
+
+it('lets the apprentice sign the company page by his link once the centre page was signed on site', function () {
+    $token = bookletToken($this->c, 'apprentice');
+    $this->postJson("/livret/{$token}/save", ['entries' => ['company' => ['w1' => 'Buffet']]])->assertOk();
+    FollowUpBooklets::saveCentreEntries($this->c->dossier_id, $this->c->person_id, '2027-01', ['w1' => 'Saisi sur place']);
+    FollowUpBooklets::signCentre($this->c->dossier_id, $this->c->person_id, '2027-01', ['signed_at' => now()->subDay(), 'signature_path' => 'sur-place.png', 'signer_name' => 'Léa Durand', 'ip' => '1.1.1.1', 'agent' => 'Tablette', 'link_id' => null]);
+
+    $this->postJson("/livret/{$token}/save", ['entries' => ['centre' => ['w1' => 'Réécrit par le lien'], 'company' => ['w2' => 'Service']]])->assertOk();
+    $code = bookletCode($this, $token);
+    Queue::fake();
+    $this->postJson("/livret/{$token}/sign", ['code' => $code, 'drawing' => sigDrawing()])->assertCreated();
+
+    $january = BookletMonths::months($this->c)[1];
+    $centre = FollowUpBooklets::centreMonths($this->c->dossier_id, $this->c->person_id, whole: true);
+    $centre = collect($centre)->firstWhere('month', '2027-01')['page'];
+    expect($january['pages']['company']['apprentice']['status'])->toBe('signed')
+        ->and($january['pages']['company']['entries'])->toMatchArray(['w1' => 'Buffet', 'w2' => 'Service'])
+        ->and($centre['entries']['w1'])->toBe('Saisi sur place')
+        ->and($centre['trainee']['signature_path'])->toBe('sur-place.png')
+        ->and($centre['trainee']['signer_name'])->toBe('Léa Durand');
+});
+
+it('still refuses to sign the company page twice by a link', function () {
+    $token = bookletToken($this->c, 'apprentice');
+    BookletMonths::page($this->c, '2027-01', 'company')->forceFill(['apprentice_signed_at' => now(), 'apprentice_signer_name' => 'Léa'])->save();
+    $code = bookletCode($this, $token);
+
+    $this->postJson("/livret/{$token}/sign", ['code' => $code, 'drawing' => sigDrawing()])
+        ->assertStatus(409)->assertJson(['message' => BookletAnswering::SIGNED]);
+});

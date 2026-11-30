@@ -5,6 +5,7 @@ namespace App\Modules\Sessions\Booklets;
 use App\Exceptions\UserFacingHttpException;
 use App\Http\Controllers\Controller;
 use App\Modules\Catalogue\Trainings;
+use App\Modules\Core\Signatures\SignatureDrawing;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Attendance\Attendances;
@@ -134,7 +135,7 @@ final class FollowUpBookletController extends Controller
             'centre' => $centre,
             'tabs' => $tabs,
             'tab' => $tab,
-            'months' => $tab === 'centre' ? CentrePages::months($dossierId, $personId) : [],
+            'months' => $tab === 'centre' ? $this->centreMonths($dossierId, $personId) : [],
             'grid' => $tab === 'grille' ? $grid->tree($dossierId, $personId, $sides) : null,
             'apprenticeship_url' => $profile['company'] ? FollowUpBooklets::apprenticeshipLink($dossierId, $personId, $user) : null,
         ]);
@@ -181,6 +182,34 @@ final class FollowUpBookletController extends Controller
         return back();
     }
 
+    /** The learner's weeks typed with him on the trainer's screen (« Saisir avec l'apprenant »). */
+    public function learnerEntries(Request $request, string $dossierId, string $personId, string $month): RedirectResponse
+    {
+        $this->allowed($request, $dossierId, $personId);
+        $this->requireCentre($dossierId, $personId);
+        $weeks = $request->input('entries');
+        CentrePages::saveOnSite($dossierId, $personId, $month, is_array($weeks) ? $weeks : []);
+
+        return back();
+    }
+
+    /** The learner signs on the trainer's screen (no link: « signé sur place »). */
+    public function learnerSignature(Request $request, string $dossierId, string $personId, string $month, Fiches $fiches): RedirectResponse
+    {
+        $this->allowed($request, $dossierId, $personId);
+        $this->requireCentre($dossierId, $personId);
+        $drawing = $request->input('drawing');
+        $png = SignatureDrawing::decode(is_string($drawing) ? $drawing : '');
+        $weeks = $request->input('entries');
+        CentrePages::signOnSite(
+            $dossierId, $personId, $month, is_array($weeks) ? $weeks : [], $png,
+            $fiches->personLabels([$personId])[$personId]['label'] ?? 'Stagiaire',
+            (string) $request->ip(), (string) $request->userAgent(),
+        );
+
+        return back();
+    }
+
     public function grid(Request $request, string $dossierId, string $personId, FollowUpGrid $grid): RedirectResponse
     {
         $user = $this->allowed($request, $dossierId, $personId);
@@ -196,6 +225,19 @@ final class FollowUpBookletController extends Controller
         $grid->set($dossierId, $personId, $data['key'], FollowUpPage::CENTRE, $level !== null && $level !== '' ? $level : null, $user);
 
         return back();
+    }
+
+    /**
+     * The centre pages with what the learner typed and how he signed.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function centreMonths(string $dossierId, string $personId): array
+    {
+        $learner = CentrePages::learner($dossierId, $personId);
+        $empty = ['entries' => array_fill_keys(array_keys(CentrePages::WEEKS), null), 'signed' => null, 'at' => null];
+
+        return array_map(fn (array $m) => [...$m, 'learner' => $learner[$m['month']] ?? $empty], CentrePages::months($dossierId, $personId));
     }
 
     private function user(Request $request): User

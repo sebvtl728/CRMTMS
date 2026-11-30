@@ -3,11 +3,13 @@
 namespace App\Modules\Sessions\Booklets;
 
 use App\Exceptions\UserFacingHttpException;
+use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;
 use App\Modules\Sessions\Planning\IndividualPlanning;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -24,6 +26,15 @@ final class CentrePages
     public const MAX_ENTRY = 2000;
 
     public const VISA_FIRST = 'Retirez d\'abord le visa.';
+
+    public const TRAINEE_SIGNED = 'L\'apprenant a déjà signé cette page.';
+
+    /** How the trainee signed a page: on the trainer's screen (no link), by his link, on paper. */
+    public const ON_SITE = 'on_site';
+
+    public const ONLINE = 'online';
+
+    public const PAPER = 'paper';
 
     private const MONTHS = [1 => 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
@@ -247,6 +258,89 @@ final class CentrePages
 
             return true;
         });
+    }
+
+    /**
+     * The trainee's weeks and how he signed, by month 'Y-m' (the trainer's screen).
+     *
+     * @return array<string, array{entries: array<string, ?string>, signed: ?string, at: ?string}>
+     */
+    public static function learner(string $dossierId, string $personId): array
+    {
+        if (! Str::isUuid($dossierId) || ! Str::isUuid($personId)) {
+            return [];
+        }
+
+        return self::pages($dossierId, $personId)->mapWithKeys(fn (FollowUpPage $p) => [$p->month->format('Y-m') => [
+            'entries' => self::weeks($p->entries),
+            'signed' => match (true) {
+                $p->trainee_signed_at !== null => $p->trainee_link_id === null ? self::ON_SITE : self::ONLINE,
+                $p->trainee_paper => self::PAPER,
+                default => null,
+            },
+            'at' => $p->trainee_signed_at?->setTimezone('Europe/Paris')->format('d/m/Y'),
+        ]])->all();
+    }
+
+    /**
+     * The trainee's weeks typed with him on the trainer's screen (merged);
+     * 409 once the page is visaed or signed.
+     *
+     * @param  array<string, mixed>  $weeks
+     *
+     * @throws ValidationException
+     */
+    public static function saveOnSite(string $dossierId, string $personId, string $month, array $weeks): void
+    {
+        self::cleanWeeks($weeks, 'entries');
+        $first = self::listed($dossierId, $personId, $month);
+        DB::transaction(function () use ($dossierId, $personId, $month, $first, $weeks): void {
+            self::lockOnSite($dossierId, $personId, $first);
+            self::saveEntries($dossierId, $personId, $month, $weeks);
+        });
+    }
+
+    /**
+     * The trainee signs on the trainer's screen: his weeks saved, his
+     * drawing (PNG checked by SignatureDrawing) archived, no link; 409 once
+     * the page is visaed or signed (online or on paper).
+     *
+     * @param  array<string, mixed>  $weeks
+     *
+     * @throws ValidationException
+     */
+    public static function signOnSite(string $dossierId, string $personId, string $month, array $weeks, string $png, string $signerName, string $ip, string $agent): void
+    {
+        self::cleanWeeks($weeks, 'entries');
+        $first = self::listed($dossierId, $personId, $month);
+        $path = TenantStorage::path('booklet_signatures', Str::uuid7()->toString().'.png');
+        try {
+            DB::transaction(function () use ($dossierId, $personId, $month, $first, $weeks, $png, $path, $signerName, $ip, $agent): void {
+                self::lockOnSite($dossierId, $personId, $first);
+                self::saveEntries($dossierId, $personId, $month, $weeks);
+                Storage::disk(TenantStorage::DISK)->put($path, $png);
+                self::signTrainee($dossierId, $personId, $month, [
+                    'signed_at' => CarbonImmutable::now(), 'signature_path' => $path, 'signer_name' => $signerName,
+                    'ip' => $ip, 'agent' => $agent, 'link_id' => null,
+                ]);
+            });
+        } catch (\Throwable $e) {
+            Storage::disk(TenantStorage::DISK)->delete($path);
+
+            throw $e;
+        }
+    }
+
+    /** The page locked, neither visaed nor signed by the trainee; 409 otherwise. */
+    private static function lockOnSite(string $dossierId, string $personId, CarbonImmutable $first): void
+    {
+        $page = self::lockedPage($dossierId, $personId, $first);
+        if ($page->visa_at !== null) {
+            throw new UserFacingHttpException(409, self::VISA_FIRST);
+        }
+        if ($page->trainee_signed_at !== null || $page->trainee_paper) {
+            throw new UserFacingHttpException(409, self::TRAINEE_SIGNED);
+        }
     }
 
     /** « Signé sur papier » for the trainee's part; false when he signed online already. */

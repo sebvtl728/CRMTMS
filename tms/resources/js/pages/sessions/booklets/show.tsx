@@ -1,10 +1,12 @@
 import { textareaClass, WEEKS, type Grid, type Weeks } from '@/components/admissions/booklet-types';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import SignaturePad from '@/components/signature-pad';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 type Tab = 'centre' | 'grille';
@@ -14,6 +16,7 @@ interface CentreMonth {
     label: string;
     minutes: number;
     page: { observations: Weeks; visa: { by: string | null; at: string } | null };
+    learner: { entries: Weeks; signed: 'on_site' | 'online' | 'paper' | null; at: string | null };
 }
 
 interface Props {
@@ -39,7 +42,105 @@ function hours(minutes: number): string {
     return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`;
 }
 
-function MonthCard({ ids, m, editable }: { ids: [string, string]; m: CentreMonth; editable: boolean }) {
+function signedLabel(l: CentreMonth['learner']): string {
+    switch (l.signed) {
+        case 'on_site':
+            return `Signé sur place le ${l.at}`;
+        case 'online':
+            return `Signé en ligne le ${l.at}`;
+        case 'paper':
+            return 'Signé sur papier';
+        default:
+            return 'Non signé';
+    }
+}
+
+/** What the learner did during the month: typed with him on this screen and signed by hand, or read only. */
+function LearnerPart({ ids, m, trainee, editable }: { ids: [string, string]; m: CentreMonth; trainee: string; editable: boolean }) {
+    const l = m.learner;
+    const errors = usePage().props.errors as Record<string, string | undefined>;
+    const [open, setOpen] = useState(false);
+    const [values, setValues] = useState<Weeks>(l.entries);
+    const [drawing, setDrawing] = useState('');
+    const [busy, setBusy] = useState(false);
+    const writable = editable && m.page.visa === null && l.signed === null;
+    const typed = WEEKS.some((w) => l.entries[w.key]);
+    const options = { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) };
+
+    return (
+        <div className="flex flex-col gap-2 border-t pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-sm font-semibold">
+                    Travail de l'apprenant <span className="text-muted-foreground font-normal">- {signedLabel(l)}</span>
+                </h4>
+                {writable && !open && (
+                    <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+                        Saisir avec l'apprenant
+                    </Button>
+                )}
+            </div>
+            {!open &&
+                typed &&
+                WEEKS.map((w) => (
+                    <p key={w.key} className="text-sm whitespace-pre-line">
+                        <span className="text-muted-foreground text-xs">{w.label} : </span>
+                        {l.entries[w.key] ?? '-'}
+                    </p>
+                ))}
+            {open && writable && (
+                <div className="flex flex-col gap-3">
+                    {WEEKS.map((w) => (
+                        <div key={w.key} className="grid gap-1">
+                            <label htmlFor={`learner-${m.month}-${w.key}`} className="text-muted-foreground text-xs">
+                                Travail de l'apprenant - {w.label}
+                            </label>
+                            <textarea
+                                id={`learner-${m.month}-${w.key}`}
+                                rows={2}
+                                maxLength={2000}
+                                className={textareaClass}
+                                value={values[w.key] ?? ''}
+                                onChange={(e) => setValues({ ...values, [w.key]: e.target.value })}
+                            />
+                            <InputError message={errors[`entries.${w.key}`]} />
+                        </div>
+                    ))}
+                    <div className="grid gap-1">
+                        <label htmlFor={`learner-drawing-${m.month}`} className="text-sm font-medium">
+                            Signature de {trainee}
+                        </label>
+                        <SignaturePad id={`learner-drawing-${m.month}`} onChange={setDrawing} invalid={!!errors.drawing} />
+                        <InputError message={errors.drawing} />
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => router.put(route('sessions.booklets.learner', [...ids, m.month]), { entries: values }, options)}
+                        >
+                            Enregistrer
+                        </Button>
+                        <Button
+                            size="sm"
+                            disabled={busy || drawing === ''}
+                            onClick={() =>
+                                router.post(route('sessions.booklets.learner.sign', [...ids, m.month]), { entries: values, drawing }, options)
+                            }
+                        >
+                            Signer
+                        </Button>
+                        <Button size="sm" variant="ghost" disabled={busy} onClick={() => setOpen(false)}>
+                            Fermer
+                        </Button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function MonthCard({ ids, m, editable, trainee }: { ids: [string, string]; m: CentreMonth; editable: boolean; trainee: string }) {
     const [values, setValues] = useState<Weeks>(m.page.observations);
     const [saving, setSaving] = useState(false);
     const frozen = m.page.visa !== null || !editable;
@@ -99,6 +200,7 @@ function MonthCard({ ids, m, editable }: { ids: [string, string]; m: CentreMonth
                     </Button>
                 </div>
             )}
+            <LearnerPart key={`${m.learner.signed ?? ''}-${m.page.visa?.at ?? ''}`} ids={ids} m={m} trainee={trainee} editable={editable} />
         </section>
     );
 }
@@ -241,7 +343,7 @@ export default function BookletShow({ dossier_id, person_id, trainee, training, 
                     ) : (
                         <div className="flex flex-col gap-4">
                             {months.map((m) => (
-                                <MonthCard key={`${m.month}-${m.page.visa?.at ?? ''}`} ids={ids} m={m} editable={centre.editable} />
+                                <MonthCard key={`${m.month}-${m.page.visa?.at ?? ''}`} ids={ids} m={m} editable={centre.editable} trainee={trainee} />
                             ))}
                         </div>
                     ))}

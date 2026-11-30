@@ -27,7 +27,9 @@ use Throwable;
  * The apprentice's signature covers every page of the month and sends the
  * tutor his link; the tutor's covers the company page. A signature closes
  * the link. The tutor never sees the centre page nor the candidature. The
- * centre page is the follow-up booklet's (FollowUpBooklets).
+ * centre page is the follow-up booklet's (FollowUpBooklets): when it was
+ * signed first (on site with the trainer, on paper), the link skips it and
+ * still signs the company page.
  */
 final class BookletAnswering
 {
@@ -126,9 +128,8 @@ final class BookletAnswering
                         continue;
                     }
                     if ($place === BookletMonth::CENTRE) {
-                        if (! FollowUpBooklets::saveCentreEntries((string) $candidature->dossier_id, $candidature->person_id, $month, $entries[$place], "entries.{$place}")) {
-                            throw new UserFacingHttpException(409, self::SIGNED);
-                        }
+                        // Signed already (on site, with the trainer): the centre page is skipped, never rewritten.
+                        FollowUpBooklets::saveCentreEntries((string) $candidature->dossier_id, $candidature->person_id, $month, $entries[$place], "entries.{$place}");
 
                         continue;
                     }
@@ -214,18 +215,18 @@ final class BookletAnswering
             $path = TenantStorage::path('booklet_signatures', $locked->id.'.png');
             Storage::disk(TenantStorage::DISK)->put($path, $png);
             $places = $signer === BookletLink::TUTOR ? [BookletMonth::COMPANY] : BookletMonths::placesOf($candidature, $locked->month->format('Y-m'));
+            $any = false;
             foreach ($places as $place) {
                 if ($place === BookletMonth::CENTRE) {
-                    $signed = FollowUpBooklets::signCentre((string) $candidature->dossier_id, $candidature->person_id, $locked->month->format('Y-m'), [
+                    // The first signature wins: a centre page signed on site (or on paper) is skipped, never signed twice.
+                    $any = FollowUpBooklets::signCentre((string) $candidature->dossier_id, $candidature->person_id, $locked->month->format('Y-m'), [
                         'signed_at' => CarbonImmutable::now(), 'signature_path' => $path, 'signer_name' => $locked->signer_name,
                         'ip' => $ip, 'agent' => $agent, 'link_id' => $locked->id,
-                    ]);
-                    if (! $signed) {
-                        throw new UserFacingHttpException(409, self::SIGNED);
-                    }
+                    ]) || $any;
 
                     continue;
                 }
+                $any = true;
                 $page = BookletMonth::query()->lockForUpdate()->firstOrCreate(['candidature_id' => $candidature->id, 'month' => $locked->month->toDateString(), 'place' => $place]);
                 if ($page->signedBy($signer)) {
                     throw new UserFacingHttpException(409, self::SIGNED);
@@ -238,6 +239,9 @@ final class BookletAnswering
                     $signer.'_agent' => mb_substr($agent, 0, 500),
                     $signer.'_link_id' => $locked->id,
                 ])->save();
+            }
+            if (! $any) {
+                throw new UserFacingHttpException(409, self::SIGNED);
             }
             $locked->forceFill(['closed_at' => CarbonImmutable::now(), 'code_hash' => null])->save();
 
