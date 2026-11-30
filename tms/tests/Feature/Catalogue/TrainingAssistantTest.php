@@ -417,5 +417,6 @@ it('sends a training sheet schema Anthropic accepts (at most 16 union and 24 opt
     $sent = AnthropicClient::schema(TrainingDraft::schema());
 
     expect(AiSchema::unionCount($sent))->toBeLessThanOrEqual(AnthropicClient::MAX_UNION_PARAMETERS)
-        ->and(AiSchema::optionalCount($sent))->toBeLessThanOrEqual(AnthropicClient::MAX_OPTIONAL_PARAMETERS);
+        ->and(AiSchema::optionalCount($sent))->toBeLessThanOrEqual(AnthropicClient::MAX_OPTIONAL_PARAMETERS)
+        ->and(AiSchema::unsupported($sent))->toBe([]);
 });

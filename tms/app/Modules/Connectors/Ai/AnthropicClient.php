@@ -46,8 +46,8 @@ class AnthropicClient extends AiClient
     /**
      * The schema sent to Anthropic: sendable(), with nullable strings sent as
      * plain strings when there are more unions than the API accepts (it
-     * answers 400 otherwise). Still over the limits: AiUnavailable, nothing
-     * sent.
+     * answers 400 otherwise). Still over the limits, or using a keyword the
+     * API refuses (AiSchema::unsupported): AiUnavailable, nothing sent.
      *
      * @param  array<string, mixed>  $schema
      * @return array<string, mixed>
@@ -60,7 +60,8 @@ class AnthropicClient extends AiClient
         if (AiSchema::unionCount($sent) > self::MAX_UNION_PARAMETERS) {
             $sent = AiSchema::plainNullableStrings($sent);
         }
-        if (AiSchema::unionCount($sent) > self::MAX_UNION_PARAMETERS || AiSchema::optionalCount($sent) > self::MAX_OPTIONAL_PARAMETERS) {
+        if (AiSchema::unionCount($sent) > self::MAX_UNION_PARAMETERS || AiSchema::optionalCount($sent) > self::MAX_OPTIONAL_PARAMETERS
+            || AiSchema::unsupported($sent) !== []) {
             throw AiUnavailable::schemaTooComplex();
         }
 

@@ -62,14 +62,18 @@ final class AiSchema
             return $schema;
         }
 
-        $branch = $schema;
-        $branch['type'] = count($others) === 1 ? $others[0] : $others;
-        if (isset($branch['enum']) && is_array($branch['enum'])) {
-            $branch['enum'] = array_values(array_filter($branch['enum'], fn ($v) => $v !== null));
+        // One branch per type: a list of types is a union too, not accepted
+        // by every provider inside anyOf.
+        $branches = [];
+        foreach ($others as $type) {
+            $branch = ['type' => $type, ...array_diff_key($schema, ['type' => true])];
+            if (isset($branch['enum']) && is_array($branch['enum'])) {
+                $branch['enum'] = array_values(array_filter($branch['enum'], fn ($v) => $v !== null));
+            }
+            $branches[] = $branch;
         }
-        $branch = ['type' => $branch['type'], ...array_diff_key($branch, ['type' => true])];
 
-        return ['anyOf' => [$branch, ['type' => 'null']]];
+        return ['anyOf' => [...$branches, ['type' => 'null']]];
     }
 
     /**
@@ -127,6 +131,43 @@ final class AiSchema
         }
 
         return $schema;
+    }
+
+    /**
+     * What a sendable schema uses that Anthropic structured outputs refuse
+     * (400): a list of types, an object without `additionalProperties:
+     * false`, oneOf / not, a keyword sendable() should have removed.
+     *
+     * @param  array<string, mixed>  $schema
+     * @return list<string>
+     */
+    public static function unsupported(array $schema, string $path = '$'): array
+    {
+        $problems = [];
+        if (is_array($schema['type'] ?? null)) {
+            $problems[] = $path.' : liste de types';
+        }
+        if (($schema['type'] ?? null) === 'object' && ($schema['additionalProperties'] ?? null) !== false) {
+            $problems[] = $path.' : additionalProperties doit valoir false';
+        }
+        foreach (['oneOf', 'not', ...self::CHECKED_HERE] as $key) {
+            if (array_key_exists($key, $schema)) {
+                $problems[] = $path.' : '.$key;
+            }
+        }
+        foreach (is_array($schema['properties'] ?? null) ? $schema['properties'] : [] as $name => $child) {
+            $problems = [...$problems, ...(is_array($child) ? self::unsupported($child, $path.'.'.$name) : [])];
+        }
+        foreach (['anyOf', 'allOf'] as $key) {
+            foreach (is_array($schema[$key] ?? null) ? $schema[$key] : [] as $i => $child) {
+                $problems = [...$problems, ...(is_array($child) ? self::unsupported($child, $path.'.'.$key.'['.$i.']') : [])];
+            }
+        }
+        if (is_array($schema['items'] ?? null)) {
+            $problems = [...$problems, ...self::unsupported($schema['items'], $path.'[]')];
+        }
+
+        return $problems;
     }
 
     /**

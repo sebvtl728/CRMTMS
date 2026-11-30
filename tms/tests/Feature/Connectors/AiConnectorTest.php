@@ -795,3 +795,30 @@ it('tests the connection with nullable and nested fields, like a real request', 
             && $schema['properties']['items']['items']['additionalProperties'] === false;
     });
 });
+
+it('sends a list of types as one anyOf branch per type', function () {
+    expect(AiSchema::sendable(['type' => ['string', 'boolean', 'null']]))
+        ->toBe(['anyOf' => [['type' => 'string'], ['type' => 'boolean'], ['type' => 'null']]])
+        ->and(AiSchema::unsupported(AiSchema::sendable(['type' => ['string', 'boolean', 'null']])))->toBe([]);
+});
+
+it('refuses, without any request, a schema using what Anthropic does not accept', function (array $schema) {
+    aiConfig();
+    aiHttp([]);
+
+    expect(fn () => app(Ai::class)->structured('s', 'u', $schema, 'test.unsupported'))
+        ->toThrow(AiUnavailable::class, AiUnavailable::SCHEMA_TOO_COMPLEX);
+    Http::assertNothingSent();
+})->with([
+    'object without additionalProperties false' => [['type' => 'object', 'properties' => ['a' => ['type' => 'string']], 'required' => ['a']]],
+    'oneOf' => [['type' => 'object', 'properties' => ['a' => ['oneOf' => [['type' => 'string'], ['type' => 'number']]]], 'required' => ['a'], 'additionalProperties' => false]],
+]);
+
+it('sends a connection test schema Anthropic accepts', function () {
+    $this->actingAs(admin(twoFactor: true));
+    aiConfig();
+    aiHttp(['*' => Http::response(anthropicAnswer('{"ok":true,"label":null,"hours":null,"items":[]}'))]);
+
+    $this->postJson('/admin/connectors/ai/test')->assertOk()->assertJson(['ok' => true]);
+    Http::assertSent(fn (Request $r) => AiSchema::unsupported($r->data()['output_config']['format']['schema']) === []);
+});
