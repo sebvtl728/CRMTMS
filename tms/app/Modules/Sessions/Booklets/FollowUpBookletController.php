@@ -55,12 +55,18 @@ final class FollowUpBookletController extends Controller
             $parcours = $parcours->filter(fn (Enrolment $e) => str_contains(mb_strtolower($label($e->person_id)), $needle));
         }
         $pairs = fn ($rows) => $rows->map(fn (Enrolment $e) => ['dossier_id' => $e->dossier_id, 'person_id' => $e->person_id])->values()->all();
-        $profiles = BookletProfile::forMany($pairs($parcours));
+        $profiles = [];
         if ($part !== '') {
+            // The part filter needs the profile of every candidate (one batch).
+            $profiles = BookletProfile::forMany($pairs($parcours));
             $parcours = $parcours->filter(fn (Enrolment $e) => $profiles[BookletProfile::key($e->dossier_id, $e->person_id)][$part]);
         }
         $parcours = $parcours->sortBy(fn (Enrolment $e) => mb_strtolower($label($e->person_id)).$e->dossier_id)->values();
-        $page = $parcours->forPage(max(1, (int) $request->query('page', 1)), self::PER_PAGE)->values();
+        $total = $parcours->count();
+        $lastPage = max(1, (int) ceil($total / self::PER_PAGE));
+        $current = min(max(1, (int) $request->query('page', 1)), $lastPage);
+        $page = $parcours->forPage($current, self::PER_PAGE)->values();
+        $profiles = BookletProfile::forMany($pairs($page)) + $profiles;
         $titles = $this->trainingTitles($page, $trainings);
         $pending = CentrePages::pendingMany($pairs($page));
 
@@ -78,7 +84,9 @@ final class FollowUpBookletController extends Controller
                     'pending' => $profiles[$key]['centre'] ? $pending[$key] : 0,
                 ];
             })->all(),
-            'total' => $parcours->count(),
+            'total' => $total,
+            'page' => $current,
+            'last_page' => $lastPage,
             'q' => $q,
             'part' => $part,
             'session' => $sessionId,
@@ -160,8 +168,15 @@ final class FollowUpBookletController extends Controller
     {
         $user = $this->allowed($request, $dossierId, $personId);
         $this->requireCentre($dossierId, $personId);
-        $level = $request->input('level');
-        $grid->set($dossierId, $personId, (string) $request->input('key'), FollowUpPage::CENTRE, is_string($level) && $level !== '' ? $level : null, $user);
+        $data = $request->validate([
+            'key' => ['required', 'string', 'max:64'],
+            'level' => ['nullable', 'string', 'max:3'],
+        ], [
+            'key.required' => 'Savoir-faire inconnu.', 'key.string' => 'Savoir-faire inconnu.', 'key.max' => 'Savoir-faire inconnu.',
+            'level.string' => 'Choisissez A, ECA ou NA.', 'level.max' => 'Choisissez A, ECA ou NA.',
+        ]);
+        $level = $data['level'] ?? null;
+        $grid->set($dossierId, $personId, $data['key'], FollowUpPage::CENTRE, $level !== null && $level !== '' ? $level : null, $user);
 
         return back();
     }

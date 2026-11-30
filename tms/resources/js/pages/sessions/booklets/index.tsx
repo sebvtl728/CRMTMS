@@ -1,5 +1,6 @@
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
@@ -18,6 +19,8 @@ interface Row {
 interface Props {
     rows: Row[];
     total: number;
+    page: number;
+    last_page: number;
     q: string;
     part: string;
     session: string;
@@ -33,10 +36,11 @@ const PARTS: { key: keyof Row['parts']; label: string }[] = [
     { key: 'placement', label: 'Stage' },
 ];
 
-export default function BookletsIndex({ rows, total, q, part, session, parts_options, session_options }: Props) {
+export default function BookletsIndex({ rows, total, page, last_page, q, part, session, parts_options, session_options }: Props) {
     const [search, setSearch] = useState(q);
-    const go = (filters: { q?: string; partie?: string; session?: string }) => {
-        const query = Object.fromEntries(Object.entries({ q, partie: part, session, ...filters }).filter(([, v]) => v));
+    const go = (filters: { q?: string; partie?: string; session?: string; page?: number }) => {
+        // A new filter starts back on the first page.
+        const query = Object.fromEntries(Object.entries({ q, partie: part, session, page: undefined, ...filters }).filter(([, v]) => v));
         router.get(route('sessions.booklets.index'), query, { preserveState: true, replace: true });
     };
     const selectClass = 'border-input bg-background h-9 rounded-md border px-3 text-sm';
@@ -128,7 +132,19 @@ export default function BookletsIndex({ rows, total, q, part, session, parts_opt
                         </table>
                     </div>
                 )}
-                {total > rows.length && <p className="text-muted-foreground text-sm">{total} livrets au total : affinez la recherche.</p>}
+                {last_page > 1 && (
+                    <nav className="flex items-center gap-3 text-sm" aria-label="Pagination">
+                        <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => go({ page: page - 1 })}>
+                            Précédent
+                        </Button>
+                        <span className="text-muted-foreground">
+                            Page {page} sur {last_page} - {total} livrets
+                        </span>
+                        <Button variant="outline" size="sm" disabled={page >= last_page} onClick={() => go({ page: page + 1 })}>
+                            Suivant
+                        </Button>
+                    </nav>
+                )}
             </div>
         </AppLayout>
     );

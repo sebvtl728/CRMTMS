@@ -30,7 +30,7 @@ afterEach(fn () => CarbonImmutable::setTestNow());
 function fpTrainee(string $first = 'Léa', string $last = 'Durand', bool $seances = true): array
 {
     $training = l2Training();
-    $training->forceFill(['follow_up_booklet' => true])->save();
+    $training->forceFill(['follow_up_booklet' => true, 'competences' => [['title' => 'Accueil', 'competences' => [['title' => 'Recevoir le client', 'skills' => ['Saluer']]]]]])->save();
     $dossier = l2Dossier(null, $training);
     $person = Person::query()->create(['first_name' => $first, 'last_name' => $last]);
     $session = plSession('2026-09-01', '2026-09-30');
@@ -126,6 +126,7 @@ it('shows the company column and the apprenticeship link for an apprentice', fun
 
     $this->actingAs(admin(true))->get("/livrets/{$dossier->id}/{$person->id}?onglet=grille")->assertInertia(fn (Assert $page) => $page
         ->where('parts.company', true)
+        ->has('grid.types.0.competences.0.skills.0.company')
         ->where('apprenticeship_url', "/admissions/livret/{$dossier->id}"));
 });
 
@@ -144,13 +145,12 @@ it('saves observations, visas and grid marks of the centre side', function () {
     expect($page->fresh()->visa_at)->toBeNull();
     $this->put("{$base}/mois/2026-08/observations", ['observations' => []])->assertStatus(302)->assertSessionHasErrors('month');
 
-    $grid = $this->get("{$base}?onglet=grille")->viewData('page')['props']['grid'] ?? null;
-    expect($grid)->not->toBeNull();
-    if ($grid['types'] !== []) {
-        $key = $grid['types'][0]['competences'][0]['skills'][0]['key'];
-        $this->put("{$base}/grille", ['key' => $key, 'level' => 'ECA'])->assertRedirect();
-        expect(FollowUpEvaluation::query()->where('skill_key', $key)->value('level'))->toBe('ECA');
-    }
+    $grid = $this->get("{$base}?onglet=grille")->viewData('page')['props']['grid'];
+    $key = $grid['types'][0]['competences'][0]['skills'][0]['key'];
+    $this->put("{$base}/grille", ['key' => $key, 'level' => 'ECA'])->assertRedirect();
+    expect(FollowUpEvaluation::query()->where('skill_key', $key)->value('level'))->toBe('ECA');
+    $this->put("{$base}/grille", ['key' => ['x'], 'level' => 'A'])->assertSessionHasErrors('key');
+    $this->put("{$base}/grille", ['key' => $key, 'level' => ['A']])->assertSessionHasErrors('level');
 });
 
 it('answers 404 to a reader out of scope and 403 without the right', function () {
@@ -165,4 +165,15 @@ it('answers 404 to a reader out of scope and 403 without the right', function ()
 
     $this->actingAs(l2User([Permissions::SESSIONS_VIEW => AccessScope::All]))->get('/livrets')->assertForbidden();
     $this->actingAs(admin(true))->get('/livrets/not-a-uuid/'.$person->id)->assertNotFound();
+});
+
+it('pages the list and reads the second page', function () {
+    $this->actingAs(admin(true));
+    foreach (range(1, 26) as $i) {
+        fpTrainee('Zoé'.str_pad((string) $i, 2, '0', STR_PAD_LEFT), 'Page', seances: false);
+    }
+
+    $this->get('/livrets')->assertInertia(fn (Assert $page) => $page->has('rows', 25)->where('page', 1)->where('last_page', 2)->where('total', 26));
+    $this->get('/livrets?page=2')->assertInertia(fn (Assert $page) => $page->has('rows', 1)->where('page', 2)->where('rows.0.trainee', 'Zoé26 Page'));
+    $this->get('/livrets?page=9')->assertInertia(fn (Assert $page) => $page->where('page', 2));
 });

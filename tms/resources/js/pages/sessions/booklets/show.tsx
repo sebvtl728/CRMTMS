@@ -119,9 +119,7 @@ function GridTable({ ids, grid, parts }: { ids: [string, string]; grid: Grid; pa
                 A : acquis - ECA : en cours d'acquisition - NA : non acquis.{parts.company && ' La colonne entreprise est remplie par le tuteur.'}
             </p>
             {grid.orphans > 0 && (
-                <p className="text-sm text-amber-700 dark:text-amber-400">
-                    {grid.orphans} évaluation(s) portent sur des savoir-faire retirés de la formation.
-                </p>
+                <p className="text-muted-foreground text-sm">{grid.orphans} évaluation(s) portent sur des savoir-faire retirés de la formation.</p>
             )}
             <div className="overflow-x-auto rounded-md border">
                 <table className="w-full text-sm">
