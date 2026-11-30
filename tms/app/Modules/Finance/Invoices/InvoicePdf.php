@@ -8,6 +8,7 @@ use App\Modules\Core\Companies\LegalMentions;
 use App\Modules\Core\Documents\PdfRenderer;
 use App\Modules\Core\Documents\PdfRenderingFailed;
 use App\Modules\Core\Tenancy\TenantStorage;
+use App\Modules\Finance\Funders\PaymentTerms;
 use App\Rules\Iban;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -161,9 +162,9 @@ class InvoicePdf
                 'ttc' => self::money($invoice->total_ttc_cents),
             ],
             'payment' => $credit ? null : [
-                'terms' => $company->payment_terms_days === 0
+                'terms' => ($days = PaymentTerms::days($invoice, $company)) === 0
                     ? 'Paiement à réception de la facture.'
-                    : 'Paiement à '.$company->payment_terms_days.' jours'.($invoice->due_on !== null ? ', au plus tard le '.$invoice->due_on->format('d/m/Y') : '').'.',
+                    : 'Paiement à '.$days.' jours'.($invoice->due_on !== null ? ', au plus tard le '.$invoice->due_on->format('d/m/Y') : '').'.',
                 'no_discount' => self::NO_DISCOUNT,
                 // Late penalties and the 40 € indemnity concern professionals only (Code de commerce).
                 'penalties' => $invoice->recipient_type === 'organisation' ? self::PENALTIES : null,

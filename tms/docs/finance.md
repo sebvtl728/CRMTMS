@@ -183,3 +183,38 @@ Formevol.
   facturation est **« Tout »** la voient, la créent, la valident ou suivent ses reversements.
 - **Plus tard** : préremplissage des lignes depuis les heures réalisées des sessions d'un marché, dépôt automatique sur
   Chorus Pro (Factur-X), acomptes propres à chaque financeur.
+
+## 17. Les financeurs (Finance › Financeurs)
+
+L'annuaire des **OPCO** et des **financeurs publics**, leurs règles de facturation et ce que chacun doit. Droits
+« Consulter les financeurs » et « Gérer les financeurs » (sans périmètre : tout l'organisme ; par défaut administrateur et
+direction).
+
+- **Un financeur est une fiche entreprise du CRM** qui porte le type « OPCO » ou « Financeur public » (Administration ›
+  Listes › Types d'organisation). Aucune fiche n'est dupliquée : c'est la même fiche que celle choisie sur un financement.
+- **+ Ajouter › Depuis l'annuaire** : France Travail, Caisse des dépôts (Mon Compte Formation), Agefiph, FIPHFP,
+  Transitions Pro, État (DREETS), les régions (cochez les vôtres) et les 11 OPCO. Une fiche existante au même nom (ou, pour
+  un OPCO, à l'un de ses noms connus) est reprise et reçoit le type ; sinon elle est créée. Ceux déjà présents sont grisés.
+  Règles posées à l'ajout : paie l'organisme directement ; Chorus Pro pour l'État et les régions. Rien d'autre n'est
+  inventé : SIRET, code service, délai et pièces sont à compléter.
+- **+ Ajouter › Fiche existante** : une entreprise du CRM devient financeur (choix du type).
+- **Liste** : recherche (nom, SIRET), filtre Type, case « Avec encours » (reste dû > 0) ; colonnes Facturé, Reste dû,
+  Retard, et leurs totaux. Un clic ouvre le financeur.
+- **Page d'un financeur** : **Accordé** (HT, financements « Accordé » des dossiers ni annulés ni à la corbeille),
+  **Facturé** (TTC des factures émises, moins les avoirs validés), **Encaissé** (règlements affectés), **Reste dû**,
+  **En retard** (reste dû des factures dont l'échéance est passée) ; puis ses **financements** (lien vers le dossier) et
+  ses **factures et avoirs** émis (lien vers la facture). Toutes les factures adressées à la fiche comptent, de financeur
+  ou de contractant, de dossier ou libres.
+- **Règles de facturation** :
+  - **Paie directement l'organisme** (sinon il rembourse le client) : reprise sur chaque **nouveau** financement de ce
+    financeur (case « Paie directement l'organisme » cochée ou décochée au choix du financeur) ; un financement existant
+    ne change jamais.
+  - **Dépôt sur Chorus Pro** : SIRET et **code service** ; le brouillon d'une facture à ce financeur reprend le code service
+    et, comme n° d'engagement, le **n° de prise en charge** du financement.
+  - **Délai de paiement** : l'échéance de ses factures et la mention « Paiement à N jours » du PDF ; vide : celui de la
+    société.
+  - **Pièces à joindre** : rappelées sur la page de chaque facture à ce financeur.
+  - **Contact facturation** : son **e-mail** remplace celui de la fiche sur les factures (figé à la validation, adresse
+    proposée à l'envoi).
+- Une facture validée ne change jamais : une règle modifiée vaut pour les factures suivantes.
+- **Plus tard** : dépôt automatique sur Chorus Pro et EDOF (connecteurs).

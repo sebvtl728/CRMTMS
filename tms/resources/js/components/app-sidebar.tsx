@@ -32,6 +32,7 @@ import {
     Handshake,
     History,
     KeyRound,
+    Landmark,
     LayoutGrid,
     ListChecks,
     Mail,
@@ -89,6 +90,7 @@ const financeNavItems: (NavItem & { permission: string })[] = [
     { title: 'Factures', url: '/finance/invoices', icon: ReceiptEuro, permission: 'finance.invoices.view' },
     { title: 'À relancer', url: '/finance/reminders', icon: BellRing, permission: 'finance.invoices.manage' },
     { title: 'Règlements', url: '/finance/payments', icon: Banknote, permission: 'finance.payments.manage' },
+    { title: 'Financeurs', url: '/finance/funders', icon: Landmark, permission: 'finance.funders.view' },
     { title: 'À reverser', url: '/finance/payouts', icon: HandCoins, permission: 'finance.payments.manage' },
     { title: 'Réglages de facturation', url: '/finance/settings', icon: Settings2, permission: 'settings.manage' },
 ];

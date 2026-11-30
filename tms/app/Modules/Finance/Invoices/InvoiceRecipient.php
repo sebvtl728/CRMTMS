@@ -3,13 +3,15 @@
 namespace App\Modules\Finance\Invoices;
 
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Finance\Funders\FunderProfiles;
 use App\Modules\Sessions\Public\Billing;
 
 /**
  * Who an invoice is addressed to and what it refers to, as printed (spec
  * 0.9 § 4.4): the identity of the recipient (Crm\Public\Fiches: name,
  * address, SIRET / SIREN, VAT number, billing e-mail), the number of the
- * dossier and, for a funder, the agreement number of its funding. Copied
+ * dossier and, for a funder, the agreement number of its funding; the
+ * billing e-mail of a funder's rules replaces the fiche's (2026-11-30). Copied
  * into recipient_snapshot at validation (InvoiceValidator, part of the
  * hashed content); a validated invoice is then always printed from that
  * copy, a draft from the fiches as they are today.
@@ -42,6 +44,11 @@ final class InvoiceRecipient
     public static function current(Invoice $invoice): array
     {
         $identity = app(Fiches::class)->billingIdentity($invoice->recipient_type, $invoice->recipient_id) ?? ['name' => '-'];
+        // A funder's billing e-mail (Finance › Financeurs) takes the place of the fiche's.
+        $billingEmail = $invoice->recipient_type === 'organisation' ? FunderProfiles::of($invoice->recipient_id)?->billing_contact_email : null;
+        if ($billingEmail !== null && $billingEmail !== '') {
+            $identity['email'] = $billingEmail;
+        }
         $agreement = null;
         if ($invoice->funding_id !== null && $invoice->dossier_id !== null) {
             foreach (Billing::dossier($invoice->dossier_id)['fundings'] ?? [] as $funding) {

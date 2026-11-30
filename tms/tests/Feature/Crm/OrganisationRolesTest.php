@@ -19,7 +19,7 @@ function organisationType(string $code): ReferenceItem
 
 it('flags « Entreprise cliente » as the role that shows the commercial status', function () {
     expect(organisationType('entreprise-cliente')->meta)->toBe(['client' => true])
-        ->and(organisationType('opco')->meta)->toBe(['funder' => true])
+        ->and(organisationType('opco')->meta)->toBe(['funder' => true, 'funder_kind' => 'opco'])
         ->and(organisationType('sous-traitant')->meta)->toBeNull();
 });
 
@@ -46,7 +46,7 @@ it('lets an administrator choose which roles show the status', function () {
     // The funder flag is kept when the form changes the client flag.
     $opco = organisationType('opco');
     $this->put("/admin/references/organisation_type/{$opco->id}", ['label' => 'OPCO', 'meta' => ['client' => false]])->assertRedirect();
-    expect($opco->refresh()->meta)->toBe(['funder' => true]);
+    expect($opco->refresh()->meta)->toBe(['funder' => true, 'funder_kind' => 'opco']);
 });
 
 it('flags once, by migration, the « Entreprise cliente » role of each organisme', function () {
@@ -57,7 +57,7 @@ it('flags once, by migration, the « Entreprise cliente » role of each organism
     $migration->up();
     $migration->up();
     expect($item->refresh()->meta)->toBe(['client' => true])
-        ->and(organisationType('opco')->meta)->toBe(['funder' => true]);
+        ->and(organisationType('opco')->meta)->toBe(['funder' => true, 'funder_kind' => 'opco']);
 });
 
 it('shows the status on the fiche of a client or of an entreprise without role, not of an OPCO', function () {

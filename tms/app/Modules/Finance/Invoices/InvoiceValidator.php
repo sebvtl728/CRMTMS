@@ -9,6 +9,7 @@ use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Finance\Billing\Particulier;
+use App\Modules\Finance\Funders\PaymentTerms;
 use App\Modules\Finance\Integrity;
 use App\Modules\Finance\Plans\BillingPlans;
 use App\Modules\Sessions\Public\Billing;
@@ -126,7 +127,7 @@ final class InvoiceValidator
             $invoice->forceFill([
                 'number' => $number,
                 'issued_on' => $today->toDateString(),
-                'due_on' => $today->addDays($company->payment_terms_days)->toDateString(),
+                'due_on' => $today->addDays(PaymentTerms::days($invoice, $company))->toDateString(),
                 'recipient_snapshot' => InvoiceRecipient::current($invoice),
                 'validated_by' => $user->id,
                 'validated_at' => CarbonImmutable::now(),

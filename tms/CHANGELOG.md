@@ -16,6 +16,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - **Signature du représentant légal en ligne** : quand l'apprenti est mineur, son représentant légal reçoit après lui le lien du mois, lit la page et la signe (code par e-mail et signature dessinée) ; le lien du tuteur suit. Nouveau modèle d'e-mail « Livret d'apprentissage : suivi du mois (représentant légal) » ; « À traiter » signale un représentant légal sans e-mail.
 - **Visites en entreprise signées sur place** : le tuteur, et l'apprenti s'il est présent, signent la visite sur l'écran du formateur ; une visite signée ne se modifie plus.
 
+## [0.15.41] - 2026-11-30
+
+### Ajouté
+
+- **Finance › Financeurs** : l'annuaire des OPCO et financeurs publics (fiches entreprises du CRM de type « OPCO » ou « Financeur public », jamais dupliquées), avec ce que chacun doit (accordé, facturé, encaissé, reste dû, retard), ses financements et ses factures. **+ Ajouter** reprend ou crée France Travail, la Caisse des dépôts, l'Agefiph, le FIPHFP, Transitions Pro, l'État (DREETS), les régions cochées et les 11 OPCO, ou fait d'une entreprise existante un financeur.
+- **Règles de facturation d'un financeur** : paie directement l'organisme (repris sur chaque nouveau financement), dépôt Chorus Pro (code service et n° de prise en charge repris sur ses factures), délai de paiement (échéance et mention du PDF), pièces à joindre (rappelées sur la facture), contact et e-mail de facturation (adresse de ses factures). Nouveaux droits « Consulter les financeurs » et « Gérer les financeurs » (administrateur et direction).
+
 ## [0.15.40] - 2026-11-30
 
 ### Ajouté
