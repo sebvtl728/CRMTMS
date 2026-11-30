@@ -60,6 +60,8 @@ final class BookletView
             'tabs' => $tabs,
             'tab' => $tab,
             'months' => $tab === 'centre' ? self::centreMonths($dossierId, $personId) : [],
+            // The next month with séances, not open yet (« s'ouvre le 1er … »).
+            'upcoming' => $tab === 'centre' ? CentrePages::upcoming($dossierId, $personId) : null,
             'grid' => $tab === 'grille' ? app(FollowUpGrid::class)->tree($dossierId, $personId, $sides) : null,
             'company' => $company,
         ];

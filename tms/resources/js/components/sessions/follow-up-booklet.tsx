@@ -45,6 +45,8 @@ export interface FollowUpBookletData {
     tabs: BookletTab[];
     tab: BookletTab;
     months: CentreMonth[];
+    /** The next month with séances, not open yet. */
+    upcoming?: { month: string; label: string; opens_on: string; first_seance: string } | null;
     grid: Grid | null;
     company: CompanyPart | null;
 }
@@ -363,9 +365,17 @@ export function FollowUpBooklet({
                     Ce livret n'a plus de partie centre : les pages déjà saisies restent consultables, en lecture seule.
                 </p>
             )}
+            {tab === 'centre' && booklet.upcoming && (
+                <div className="bg-muted text-muted-foreground flex flex-wrap items-center justify-between gap-2 rounded-xl border p-4 text-sm">
+                    <span className="text-foreground font-medium">{booklet.upcoming.label}</span>
+                    <span>
+                        S’ouvre le {booklet.upcoming.opens_on} · première séance le {booklet.upcoming.first_seance}
+                    </span>
+                </div>
+            )}
             {tab === 'centre' &&
                 (booklet.months.length === 0 ? (
-                    <p className="text-muted-foreground text-sm">Aucune séance au centre pour le moment.</p>
+                    !booklet.upcoming && <p className="text-muted-foreground text-sm">Aucune séance au centre pour le moment.</p>
                 ) : (
                     <div className="flex flex-col gap-4">
                         {booklet.months.map((m) => (

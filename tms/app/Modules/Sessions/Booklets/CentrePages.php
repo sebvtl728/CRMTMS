@@ -427,6 +427,41 @@ final class CentrePages
      *
      * @return array<string, int>
      */
+    /**
+     * The next month with séances after the current one (Paris), not open
+     * yet: announced on the booklet so that an empty centre part says when
+     * it will open. Null when none.
+     *
+     * @return array{month: string, label: string, opens_on: string, first_seance: string}|null
+     */
+    public static function upcoming(string $dossierId, string $personId): ?array
+    {
+        if (! Str::isUuid($dossierId) || ! Str::isUuid($personId)) {
+            return null;
+        }
+        $after = self::today()->endOfMonth()->toDateString();
+        $first = null;
+        foreach (IndividualPlanning::seancesOf(collect(BookletProfile::centreEnrolments($dossierId, $personId)), $after) as $planned) {
+            foreach ($planned as $seance) {
+                $date = $seance->seance->date->toDateString();
+                if ($date > $after && ($first === null || $date < $first)) {
+                    $first = $date;
+                }
+            }
+        }
+        if ($first === null) {
+            return null;
+        }
+        $day = CarbonImmutable::createFromFormat('!Y-m-d', $first, 'Europe/Paris');
+
+        return [
+            'month' => $day->format('Y-m'),
+            'label' => self::label($day),
+            'opens_on' => $day->startOfMonth()->format('d/m/Y'),
+            'first_seance' => $day->format('d/m/Y'),
+        ];
+    }
+
     private static function minutes(string $dossierId, string $personId): array
     {
         $enrolments = collect(BookletProfile::centreEnrolments($dossierId, $personId));
