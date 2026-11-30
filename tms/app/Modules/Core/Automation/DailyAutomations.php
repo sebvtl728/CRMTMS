@@ -39,6 +39,12 @@ final class DailyAutomations
         return $done;
     }
 
+    /** @return list<string> the keys registered, in order */
+    public static function keys(): array
+    {
+        return array_keys(self::$automations);
+    }
+
     /** For the tests. */
     public static function flush(): void
     {

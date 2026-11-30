@@ -33,6 +33,7 @@ use App\Modules\Sessions\Attendance\Signing\SignedSheet;
 use App\Modules\Sessions\Attendance\Signing\SignSlot;
 use App\Modules\Sessions\Automation\DayBeforeMailTemplates;
 use App\Modules\Sessions\Automation\DayBeforeReminders;
+use App\Modules\Sessions\Automation\SigningAutoOpen;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Dashboard\Retention;
@@ -149,6 +150,7 @@ class SessionsServiceProvider extends ServiceProvider
         DayBeforeMailTemplates::register();
         SessionsTodo::register();
         DailyAutomations::register('day_before', fn (CarbonImmutable $today): int => app(DayBeforeReminders::class)->run($today));
+        DailyAutomations::register('signing_open', fn (CarbonImmutable $today): int => app(SigningAutoOpen::class)->run($today));
         self::registerReferenceUsage();
         self::registerTrainingUsage();
         self::registerFicheBlocks();

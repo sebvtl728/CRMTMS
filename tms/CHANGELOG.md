@@ -9,6 +9,17 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 - **Livret de suivi (partie centre)** : nouvelle case **Livret de suivi (centre)** sur la fiche formation et nouveau menu **Livrets** (droit « Suivre les livrets », à périmètre « Ses fiches », « Ses DAS », « Ses séances » ou « Tout »). Pour chaque stagiaire, une page par mois de séances : observations du formateur par semaine, visa, grille de compétences (A, ECA, NA), et un bouton **PDF** qui imprime la partie centre. L'anonymisation d'une personne efface ses travaux, observations, noms de signature et dessins, et son export RGPD contient une section « livrets ». Le **livret d'apprentissage** d'un alternant lit désormais sa partie centre dans ce livret : les pages, signatures et visas déjà saisis y sont repris sans perte. Guide : `sessions.md` § 13.
 
+## [0.15.36] - 2026-11-30
+
+### Ajouté
+
+- **Émargement ouvert automatiquement** : chaque matin, l'émargement en ligne de chaque demi-journée qui a une séance s'ouvre tout seul (Administration › Automatismes, activé par défaut). Le formateur n'a plus qu'à afficher le QR code ; un oubli d'ouverture ne laisse plus une journée sans signatures. Une demi-journée déjà ouverte n'est pas touchée.
+
+### Modifié
+
+- **Générer les séances** : quand il n'y a rien à créer (heures du module déjà planifiées ou aucun créneau libre), l'assistant le dit et rappelle qu'il ne modifie pas les séances existantes : pour leur donner un formateur, une salle ou d'autres horaires, cochez-les puis « Modifier la sélection ».
+- **Alertes des séances condensées** : au-delà de trois alertes après l'enregistrement de séances (formateur ou salle déjà pris, férié…), le message les regroupe par type et par personne ou salle (« severine a déjà une séance aux mêmes heures : 106 séances du 01/12/2026 au 22/02/2027 (S-2026-0004). ») au lieu de les lister une à une ; le détail reste sur chaque séance du planning.
+
 ## [0.15.35] - 2026-11-30
 
 ### Modifié

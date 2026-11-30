@@ -19,6 +19,7 @@ interface AutomationProps {
         certificates: boolean;
         convention_on_quote: boolean;
         booklet: boolean;
+        signing_open: boolean;
     };
     status?: string;
 }
@@ -35,6 +36,7 @@ export default function Automation({ settings }: AutomationProps) {
         certificates: settings.certificates,
         convention_on_quote: settings.convention_on_quote,
         booklet: settings.booklet,
+        signing_open: settings.signing_open,
     });
     const [running, setRunning] = useState(false);
     const number = (v: string) => (v === '' ? null : Number(v));
@@ -49,6 +51,7 @@ export default function Automation({ settings }: AutomationProps) {
             certificates: d.certificates,
             convention_on_quote: d.convention_on_quote,
             booklet: d.booklet,
+            signing_open: d.signing_open,
         }));
         put(route('admin.automation.update'), { preserveScroll: true });
     };
@@ -93,6 +96,19 @@ export default function Automation({ settings }: AutomationProps) {
                         </div>
                         <p className="text-muted-foreground text-xs">Horaires, module et lieu ; jamais de prix ni la liste des autres stagiaires.</p>
                         <InputError message={errors.day_before} />
+                    </section>
+
+                    <section className="grid gap-2 rounded-md border p-4">
+                        <h3 className="font-medium">Émargement en ligne</h3>
+                        <div className="flex items-center gap-2">
+                            <Checkbox id="signing_open" checked={data.signing_open} onCheckedChange={(v) => setData('signing_open', v === true)} />
+                            <Label htmlFor="signing_open">Ouvrir chaque matin l'émargement des demi-journées qui ont une séance</Label>
+                        </div>
+                        <p className="text-muted-foreground text-xs">
+                            Le formateur n'a plus qu'à afficher le QR code. Une demi-journée déjà ouverte n'est pas touchée ; un oubli se rattrape
+                            ensuite par « Faire un rattrapage » dans les présences de la séance.
+                        </p>
+                        <InputError message={errors.signing_open} />
                     </section>
 
                     <section className="grid gap-2 rounded-md border p-4">
