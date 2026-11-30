@@ -113,21 +113,24 @@ it('shows the centre tab and the grid of the booklet', function () {
         ->where('tab', 'centre')
         ->where('months.0.month', '2026-09')
         ->where('grid', null)
-        ->where('apprenticeship_url', null));
+        ->where('company', null));
 
-    $this->get("/livrets/{$dossier->id}/{$person->id}?onglet=grille")->assertInertia(fn (Assert $page) => $page
+    $this->get("/livrets/{$dossier->id}/{$person->id}?partie=grille")->assertInertia(fn (Assert $page) => $page
         ->where('tab', 'grille')->where('months', [])->has('grid.types'));
+    // Older links (?onglet=) still open their tab.
+    $this->get("/livrets/{$dossier->id}/{$person->id}?onglet=grille")->assertInertia(fn (Assert $page) => $page->where('tab', 'grille'));
 });
 
-it('shows the company column and the apprenticeship link for an apprentice', function () {
+it('shows the company column and the company sub-tab for an apprentice', function () {
     [$dossier, $person] = fpTrainee();
     fbAlternance($dossier, $person->id);
-    FollowUpBooklets::registerApprenticeshipLink(fn (string $d, string $p): ?string => "/admissions/livret/{$d}");
+    FollowUpBooklets::registerCompanyPart(fn (string $d, string $p): ?array => ['candidature' => ['id' => $d], 'months' => [], 'pdf_url' => "/admissions/livret/{$d}/livret.pdf"]);
 
-    $this->actingAs(admin(true))->get("/livrets/{$dossier->id}/{$person->id}?onglet=grille")->assertInertia(fn (Assert $page) => $page
+    $this->actingAs(admin(true))->get("/livrets/{$dossier->id}/{$person->id}?partie=grille")->assertInertia(fn (Assert $page) => $page
         ->where('parts.company', true)
+        ->where('tabs', ['centre', 'entreprise', 'grille'])
         ->has('grid.types.0.competences.0.skills.0.company')
-        ->where('apprenticeship_url', "/admissions/livret/{$dossier->id}"));
+        ->where('company.candidature.id', $dossier->id));
 });
 
 it('saves observations, visas and grid marks of the centre side', function () {

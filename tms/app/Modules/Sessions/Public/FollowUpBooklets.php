@@ -20,15 +20,15 @@ use Illuminate\Validation\ValidationException;
 /**
  * The follow-up booklet seen from the other modules (Admissions: the centre
  * part of the apprenticeship booklet lives here since spec 2026-11-30 § 6),
- * and where the apprenticeship booklet (company part, module Admissions) of
- * a trainee lives, for the « Livrets » screens of Sessions: Admissions
- * registers a closure telling the URL (or null) for a dossier, a person and
- * the viewer. Access is the caller's: nothing here checks a right.
+ * and the company part of the apprenticeship booklet (module Admissions)
+ * shown in the booklet screens of Sessions: Admissions registers a closure
+ * returning it (or null) for a dossier, a person and the viewer. Access to
+ * the follow-up booklet is the caller's: nothing here checks a right.
  */
 final class FollowUpBooklets
 {
-    /** @var Closure(string, string, User): ?string|null */
-    private ?Closure $apprenticeship = null;
+    /** @var Closure(string, string, User, bool): ?array<string, mixed>|null */
+    private ?Closure $companyPart = null;
 
     /** @var list<Closure(list<string>): list<string>> */
     private array $drawingChecks = [];
@@ -73,18 +73,28 @@ final class FollowUpBooklets
     }
 
     /**
-     * @param  Closure(string, string, User): ?string  $url  dossier id, person id, viewer => URL or null
+     * Admissions tells what the « Entreprise » sub-tab of a trainee's booklet
+     * shows (the company months of his apprenticeship booklet: candidature
+     * header, months, links, PDF), or null when the viewer may not follow
+     * it (Admissions' access rules). Asked for the apprentice of an
+     * alternance dossier only; $withMonths false when the sub-tab is not
+     * the one shown (months may then be left empty).
+     *
+     * @param  Closure(string, string, User, bool): ?array<string, mixed>  $part  dossier id, person id, viewer, with months
      */
-    public static function registerApprenticeshipLink(Closure $url): void
+    public static function registerCompanyPart(Closure $part): void
     {
-        self::registry()->apprenticeship = $url;
+        self::registry()->companyPart = $part;
     }
 
-    public static function apprenticeshipLink(string $dossierId, string $personId, User $viewer): ?string
+    /**
+     * @return array<string, mixed>|null
+     */
+    public static function companyPart(string $dossierId, string $personId, User $viewer, bool $withMonths = true): ?array
     {
-        $url = self::registry()->apprenticeship;
+        $part = self::registry()->companyPart;
 
-        return $url === null ? null : $url($dossierId, $personId, $viewer);
+        return $part === null ? null : $part($dossierId, $personId, $viewer, $withMonths);
     }
 
     /**

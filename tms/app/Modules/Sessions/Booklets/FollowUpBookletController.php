@@ -10,7 +10,6 @@ use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Attendance\Attendances;
 use App\Modules\Sessions\Enrolments\Enrolment;
-use App\Modules\Sessions\Public\FollowUpBooklets;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,14 +22,13 @@ use Inertia\Response as InertiaResponse;
 /**
  * « Livrets »: the trainees whose follow-up booklet the user follows
  * (sessions.booklets.manage on its scope, BookletAccess) and the booklet of
- * one of them: centre pages (observations, visa) and competence grid.
+ * one of them (BookletView, as the « Livret » tab of the « Suivi » page).
+ * Its writes redirect back: to this page or to the « Suivi » tab they came from.
  * Anything out of the user's reach is a 404.
  */
 final class FollowUpBookletController extends Controller
 {
     public const PER_PAGE = 25;
-
-    public const TABS = ['centre', 'grille'];
 
     public const PARTS = ['centre' => 'Centre', 'company' => 'Entreprise', 'placement' => 'Stage'];
 
@@ -112,32 +110,18 @@ final class FollowUpBookletController extends Controller
         return $sessions->map(fn (TrainingSession $s) => ['value' => $s->id, 'label' => $s->label($titles[$s->training_id]->title ?? null)])->all();
     }
 
-    public function show(Request $request, string $dossierId, string $personId, Fiches $fiches, Trainings $trainings, FollowUpGrid $grid): InertiaResponse
+    public function show(Request $request, string $dossierId, string $personId, Fiches $fiches, Trainings $trainings): InertiaResponse
     {
         $user = $this->allowed($request, $dossierId, $personId);
-        $profile = BookletProfile::of($dossierId, $personId);
-        $centre = ['shown' => $profile['centre'] || CentrePages::hasSaved($dossierId, $personId), 'editable' => $profile['centre']];
-        $tabs = array_values(array_filter(self::TABS, fn (string $t) => $t !== 'centre' || $centre['shown']));
-        $asked = $request->query('onglet');
-        $tab = is_string($asked) && in_array($asked, $tabs, true) ? $asked : $tabs[0];
-        $sides = array_values(array_filter([
-            $centre['shown'] ? FollowUpPage::CENTRE : null,
-            $profile['company'] ? FollowUpPage::COMPANY : null,
-        ]));
+        // ?partie= (?onglet= for older links): the same booklet as the « Livret » tab of the trainee's « Suivi » page.
+        $asked = $request->query('partie', $request->query('onglet'));
+        $view = BookletView::for($dossierId, $personId, $user, is_string($asked) ? $asked : null, requirePart: false);
+        abort_if($view === null, 404);
 
         return Inertia::render('sessions/booklets/show', [
-            'dossier_id' => $dossierId,
-            'person_id' => $personId,
+            ...$view,
             'trainee' => $fiches->personLabels([$personId])[$personId]['label'] ?? 'Stagiaire',
             'training' => $this->trainingTitles(collect([(object) ['dossier_id' => $dossierId, 'person_id' => $personId]]), $trainings)[$dossierId.'|'.$personId] ?? null,
-            'parts' => $profile,
-            // Saved centre pages stay visible, read only, once the profile has no centre part (§ 11 bis 3).
-            'centre' => $centre,
-            'tabs' => $tabs,
-            'tab' => $tab,
-            'months' => $tab === 'centre' ? $this->centreMonths($dossierId, $personId) : [],
-            'grid' => $tab === 'grille' ? $grid->tree($dossierId, $personId, $sides) : null,
-            'apprenticeship_url' => $profile['company'] ? FollowUpBooklets::apprenticeshipLink($dossierId, $personId, $user) : null,
         ]);
     }
 
@@ -225,19 +209,6 @@ final class FollowUpBookletController extends Controller
         $grid->set($dossierId, $personId, $data['key'], FollowUpPage::CENTRE, $level !== null && $level !== '' ? $level : null, $user);
 
         return back();
-    }
-
-    /**
-     * The centre pages with what the learner typed and how he signed.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function centreMonths(string $dossierId, string $personId): array
-    {
-        $learner = CentrePages::learner($dossierId, $personId);
-        $empty = ['entries' => array_fill_keys(array_keys(CentrePages::WEEKS), null), 'signed' => null, 'at' => null];
-
-        return array_map(fn (array $m) => [...$m, 'learner' => $learner[$m['month']] ?? $empty], CentrePages::months($dossierId, $personId));
     }
 
     private function user(Request $request): User
