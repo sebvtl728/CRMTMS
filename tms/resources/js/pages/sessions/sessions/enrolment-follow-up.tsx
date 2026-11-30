@@ -1,5 +1,6 @@
 import { TrainingFollowUp, type TrainingFollowUpProps } from '@/components/admissions/training-follow-up';
 import Heading from '@/components/heading';
+import { FollowUpBooklet, type BookletTab, type FollowUpBookletData } from '@/components/sessions/follow-up-booklet';
 import { IndividualAgenda, type AgendaProps } from '@/components/sessions/individual-agenda';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -14,9 +15,11 @@ interface EnrolmentFollowUpProps {
     back: string;
     follow_up: TrainingFollowUpProps;
     agenda: AgendaProps;
+    /** His follow-up booklet (BookletView, sub-tab of ?partie=); null: no « Livret » tab. */
+    booklet: FollowUpBookletData | null;
 }
 
-type Tab = 'agenda' | 'suivi';
+type Tab = 'agenda' | 'suivi' | 'livret';
 
 /** « 721 h », « 17 h 30 ». */
 function minutesLabel(minutes: number): string {
@@ -35,9 +38,13 @@ function Figure({ value, label }: { value: string; label: string }) {
     );
 }
 
-/** « Suivi » of a trainee: his agenda (individual planning) and his attendance and signatures. */
-export default function EnrolmentFollowUp({ trainee, back, follow_up: followUp, agenda }: EnrolmentFollowUpProps) {
-    const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get('onglet') === 'suivi' ? 'suivi' : 'agenda'));
+/** « Suivi » of a trainee: his agenda (individual planning), his attendance and signatures, and his follow-up booklet. */
+export default function EnrolmentFollowUp({ trainee, back, follow_up: followUp, agenda, booklet }: EnrolmentFollowUpProps) {
+    const [tab, setTab] = useState<Tab>(() => {
+        const asked = new URLSearchParams(window.location.search).get('onglet');
+
+        return asked === 'suivi' ? 'suivi' : asked === 'livret' && booklet ? 'livret' : 'agenda';
+    });
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Sessions', href: route('sessions.index') },
         { title: followUp.session.label, href: back },
@@ -45,6 +52,14 @@ export default function EnrolmentFollowUp({ trainee, back, follow_up: followUp, 
     ];
     const live = followUp.seances.filter((s) => !s.cancelled);
     const unsigned = followUp.signatures?.filter((s) => !s.signed && s.slot_status !== 'open').length;
+    // A sub-tab of the booklet keeps the page and its « Livret » tab (writes come back here by the same URL).
+    const bookletHref = (part: BookletTab) => {
+        const url = new URL(window.location.href);
+        url.searchParams.set('onglet', 'livret');
+        url.searchParams.set('partie', part);
+
+        return url.pathname + url.search;
+    };
     const choose = (next: Tab) => {
         setTab(next);
         const url = new URL(window.location.href);
@@ -77,10 +92,7 @@ export default function EnrolmentFollowUp({ trainee, back, follow_up: followUp, 
 
                 <div role="tablist" aria-label="Suivi" className="flex gap-5 border-b text-sm">
                     {(
-                        [
-                            ['agenda', 'Agenda'],
-                            ['suivi', 'Présences et émargement'],
-                        ] as const
+                        [['agenda', 'Agenda'], ['suivi', 'Présences et émargement'], ...(booklet ? ([['livret', 'Livret']] as const) : [])] as const
                     ).map(([key, label]) => (
                         <button
                             key={key}
@@ -95,7 +107,9 @@ export default function EnrolmentFollowUp({ trainee, back, follow_up: followUp, 
                     ))}
                 </div>
 
-                {tab === 'agenda' ? (
+                {tab === 'livret' && booklet ? (
+                    <FollowUpBooklet booklet={booklet} trainee={trainee.label} hrefFor={bookletHref} only={['booklet']} />
+                ) : tab === 'agenda' ? (
                     <IndividualAgenda agenda={agenda} name={trainee.label} />
                 ) : (
                     <TrainingFollowUp followUp={followUp} name={trainee.label} />

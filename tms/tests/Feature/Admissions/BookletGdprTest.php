@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Admissions\Alternance\AlternanceContract;
+use App\Modules\Admissions\Booklet\BookletAnonymisation;
 use App\Modules\Admissions\Booklet\BookletLink;
 use App\Modules\Admissions\Booklet\BookletLinks;
 use App\Modules\Admissions\Booklet\BookletMonth;
@@ -11,6 +12,8 @@ use App\Modules\Admissions\Gdpr\CandidatureAnonymisation;
 use App\Modules\Admissions\Gdpr\PersonCandidaturesExport;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Core\Tenancy\TenantStorage;
+use App\Modules\Sessions\Booklets\FollowUpPage;
+use App\Modules\Sessions\Gdpr\BookletMerge;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -68,4 +71,41 @@ it('erases the name and e-mails of an anonymised tutor, and moves his links on a
     $other = adPerson('Martin', ['first_name' => 'Paul', 'birth_date' => null]);
     CandidatureLinks::merge('person', $other->id, $tutorId);
     expect(BookletLink::query()->sole()->person_id)->toBe($other->id);
+});
+
+it('keeps a drawing the follow-up booklet still shows when the candidature alone is anonymised', function () {
+    // The apprentice's signature of the month covers the centre page too (same drawing).
+    FollowUpPage::query()->create([
+        'dossier_id' => $this->c->dossier_id, 'person_id' => $this->c->person_id, 'part' => FollowUpPage::CENTRE, 'month' => '2027-01-01',
+        'trainee_signed_at' => now(), 'trainee_signature_path' => $this->path,
+    ]);
+
+    BookletAnonymisation::forCandidature($this->c->id);
+
+    expect(BookletMonth::query()->sole()->apprentice_signature_path)->toBeNull();
+    Storage::disk(TenantStorage::DISK)->assertExists($this->path);
+
+    // Once no page shows it any more, the drawing goes.
+    FollowUpPage::query()->toBase()->update(['trainee_signature_path' => null]);
+    BookletMonth::query()->toBase()->update(['apprentice_signature_path' => $this->path]);
+    BookletAnonymisation::forCandidature($this->c->id);
+    Storage::disk(TenantStorage::DISK)->assertMissing($this->path);
+});
+
+it('keeps a drawing still on an apprenticeship booklet page when a merge drops the follow-up page', function () {
+    $keep = adPerson('Durand-Martin');
+    FollowUpPage::query()->create([
+        'dossier_id' => $this->c->dossier_id, 'person_id' => $keep->id, 'part' => FollowUpPage::CENTRE, 'month' => '2027-01-01',
+        'trainee_signed_at' => now(), 'trainee_signature_path' => TenantStorage::path('booklet_signatures', 'kept.png'),
+    ]);
+    FollowUpPage::query()->create([
+        'dossier_id' => $this->c->dossier_id, 'person_id' => $this->c->person_id, 'part' => FollowUpPage::CENTRE, 'month' => '2027-01-01',
+        'trainee_signed_at' => now()->subDay(), 'trainee_signature_path' => $this->path,
+    ]);
+
+    BookletMerge::merge($keep->id, $this->c->person_id);
+
+    expect(FollowUpPage::query()->where('trainee_signature_path', $this->path)->count())->toBe(0);
+    // The company page of the apprenticeship booklet still shows it.
+    Storage::disk(TenantStorage::DISK)->assertExists($this->path);
 });

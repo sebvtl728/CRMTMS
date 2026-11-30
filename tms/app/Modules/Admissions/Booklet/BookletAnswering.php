@@ -12,6 +12,7 @@ use App\Modules\Core\Signatures\SignatureDrawing;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Public\FollowUpBooklets;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -25,7 +26,10 @@ use Throwable;
  * e-mail (HMAC, 10 minutes, 5 tries, one a minute) and sign with a drawing.
  * The apprentice's signature covers every page of the month and sends the
  * tutor his link; the tutor's covers the company page. A signature closes
- * the link. The tutor never sees the centre page nor the candidature.
+ * the link. The tutor never sees the centre page nor the candidature. The
+ * centre page is the follow-up booklet's (FollowUpBooklets): when it was
+ * signed first (on site with the trainer, on paper), the link skips it and
+ * still signs the company page.
  */
 final class BookletAnswering
 {
@@ -70,7 +74,8 @@ final class BookletAnswering
         $employer = $this->fiches->contactCard('organisation', $contract->employer_organisation_id);
         $month = $link->month->format('Y-m');
         $isTutor = $link->signer === BookletLink::TUTOR;
-        $rows = BookletMonth::query()->where('candidature_id', $candidature->id)->where('month', $link->month->toDateString())->get()->keyBy('place');
+        $rows = BookletMonth::query()->where('candidature_id', $candidature->id)->where('month', $link->month->toDateString())
+            ->where('place', BookletMonth::COMPANY)->get()->keyBy('place');
         $places = $isTutor ? [BookletMonth::COMPANY] : BookletMonths::placesOf($candidature, $month);
         $initial = mb_substr((string) ($apprentice['last_name'] ?? ''), 0, 1);
 
@@ -87,7 +92,13 @@ final class BookletAnswering
             'expires_on' => $link->expires_at->setTimezone('Europe/Paris')->format('d/m/Y'),
             'pages' => array_map(fn (string $place) => [
                 'place' => $place,
-                'entries' => self::weeks($rows->get($place)?->apprentice_entries),
+                'entries' => $place === BookletMonth::CENTRE
+                    ? BookletMonths::centreEntries($candidature, $month)
+                    : self::weeks($rows->get($place)?->apprentice_entries),
+                // A centre page signed already (on site, on paper) is shown read only.
+                'signed' => $place === BookletMonth::CENTRE && $candidature->dossier_id !== null
+                    ? FollowUpBooklets::centreSignature((string) $candidature->dossier_id, $candidature->person_id, $month)
+                    : null,
                 'observations' => $isTutor ? self::weeks($rows->get($place)?->observations) : null,
             ], $places),
             'grid' => $isTutor ? array_map(fn (array $at) => [
@@ -115,10 +126,18 @@ final class BookletAnswering
             $locked = $this->lockOpen($link);
             if ($locked->signer === BookletLink::APPRENTICE) {
                 $entries = is_array($data['entries'] ?? null) ? $data['entries'] : [];
-                foreach (BookletMonths::placesOf($candidature, $locked->month->format('Y-m')) as $place) {
-                    if (is_array($entries[$place] ?? null)) {
-                        $this->merge($locked, $place, 'apprentice_entries', $entries[$place]);
+                $month = $locked->month->format('Y-m');
+                foreach (BookletMonths::placesOf($candidature, $month) as $place) {
+                    if (! is_array($entries[$place] ?? null)) {
+                        continue;
                     }
+                    if ($place === BookletMonth::CENTRE) {
+                        // Signed already (on site, with the trainer): the centre page is skipped, never rewritten.
+                        FollowUpBooklets::saveCentreEntries((string) $candidature->dossier_id, $candidature->person_id, $month, $entries[$place], "entries.{$place}");
+
+                        continue;
+                    }
+                    $this->merge($locked, $place, 'apprentice_entries', $entries[$place]);
                 }
 
                 return;
@@ -200,7 +219,18 @@ final class BookletAnswering
             $path = TenantStorage::path('booklet_signatures', $locked->id.'.png');
             Storage::disk(TenantStorage::DISK)->put($path, $png);
             $places = $signer === BookletLink::TUTOR ? [BookletMonth::COMPANY] : BookletMonths::placesOf($candidature, $locked->month->format('Y-m'));
+            $any = false;
             foreach ($places as $place) {
+                if ($place === BookletMonth::CENTRE) {
+                    // The first signature wins: a centre page signed on site (or on paper) is skipped, never signed twice.
+                    $any = FollowUpBooklets::signCentre((string) $candidature->dossier_id, $candidature->person_id, $locked->month->format('Y-m'), [
+                        'signed_at' => CarbonImmutable::now(), 'signature_path' => $path, 'signer_name' => $locked->signer_name,
+                        'ip' => $ip, 'agent' => $agent, 'link_id' => $locked->id,
+                    ]) || $any;
+
+                    continue;
+                }
+                $any = true;
                 $page = BookletMonth::query()->lockForUpdate()->firstOrCreate(['candidature_id' => $candidature->id, 'month' => $locked->month->toDateString(), 'place' => $place]);
                 if ($page->signedBy($signer)) {
                     throw new UserFacingHttpException(409, self::SIGNED);
@@ -213,6 +243,9 @@ final class BookletAnswering
                     $signer.'_agent' => mb_substr($agent, 0, 500),
                     $signer.'_link_id' => $locked->id,
                 ])->save();
+            }
+            if (! $any) {
+                throw new UserFacingHttpException(409, self::SIGNED);
             }
             $locked->forceFill(['closed_at' => CarbonImmutable::now(), 'code_hash' => null])->save();
 

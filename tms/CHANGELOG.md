@@ -5,11 +5,19 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
-## [0.15.37] - 2026-11-30
+## [0.15.38] - 2026-11-30
 
 ### Ajouté
 
 - **Tableaux de bord › Semaine** : « Voir le détail » sur **Appels faits** et **Rendez-vous fixés** ouvre la liste des actions qui composent le chiffre (même périmètre et mêmes filtres que la carte) ; pour un rendez-vous fixé, la date de création et la date prévue.
+
+## [0.15.37] - 2026-11-30
+
+### Ajouté
+
+- **Livret de suivi (partie centre)** : nouvelle case **Livret de suivi (centre)** sur la fiche formation et nouveau menu **Livrets** (droit « Suivre les livrets », à périmètre « Ses fiches », « Ses DAS », « Ses séances » ou « Tout »). Pour chaque stagiaire, une page par mois de séances : observations du formateur par semaine, visa, grille de compétences (A, ECA, NA), et un bouton **PDF** qui imprime la partie centre. L'anonymisation d'une personne efface ses travaux, observations, noms de signature et dessins, et son export RGPD contient une section « livrets ». Le **livret d'apprentissage** d'un alternant lit désormais sa partie centre dans ce livret : les pages, signatures et visas déjà saisis y sont repris sans perte. Guide : `sessions.md` § 13.
+- **Livret dans la page Suivi d'un stagiaire** : l'onglet **Livret** de sa page **Suivi** est le livret lui-même (même écran que Formation › Livrets), avec des sous-onglets selon son profil : **Centre**, **Entreprise** pour un alternant (mois entreprise du livret d'apprentissage : envoi des liens à l'apprenti et au tuteur, signé sur papier, visa) et **Grille de compétences**. Chaque enregistrement ramène au même sous-onglet ; **Télécharger le PDF** et, pour un alternant, **PDF du livret d'apprentissage**. Guide : `sessions.md` § 3 et § 13.
+- **Livret de suivi : saisie avec l'apprenant** : sur chaque mois de l'onglet Centre, **Saisir avec l'apprenant** permet au formateur de taper avec lui son travail semaine par semaine (**Enregistrer**) puis de le faire signer à l'écran (**Signer**) ; la page indique « Signé sur place », « Signé en ligne » ou « Signé sur papier ». Le lien du livret d'apprentissage reste : la première signature compte, le lien montre alors la page centre en lecture seule et l'apprenti n'y signe plus que sa page entreprise (le lien se ferme s'il n'a plus rien à signer). Guide : `sessions.md` § 13.
 
 ## [0.15.36] - 2026-11-30
 

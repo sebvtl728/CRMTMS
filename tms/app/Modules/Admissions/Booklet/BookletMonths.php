@@ -6,7 +6,7 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Admissions\Alternance\AlternanceContract;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Core\Users\User;
-use App\Modules\Sessions\Public\Admission;
+use App\Modules\Sessions\Public\FollowUpBooklets;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -14,9 +14,13 @@ use Illuminate\Validation\ValidationException;
 /**
  * The monthly pages of the booklet: the months of the contract (up to the
  * current month of Paris on screen, all of them in the PDF), a « company »
- * page each month and a « centre » page in the months with séances (or
- * once something was typed on it), with their state; the centre
- * observations and the visa of the trainer; « Signé sur papier ».
+ * page each month and a « centre » page in the months the follow-up booklet
+ * of the dossier lists (séances, or a page typed), with their state; the
+ * centre observations and the visa of the trainer; « Signé sur papier ».
+ * The centre pages live in the follow-up booklet of Sessions (spec
+ * 2026-11-30 § 6), read and written by FollowUpBooklets only: nothing writes
+ * a centre row here any more (BookletMonth refuses it). A candidature
+ * without dossier still shows its older centre rows, read only.
  */
 final class BookletMonths
 {
@@ -27,6 +31,8 @@ final class BookletMonths
     public const VISA_FIRST = 'Retirez d\'abord le visa.';
 
     public const SIGNED = 'Cette part est déjà signée.';
+
+    public const NO_DOSSIER = 'La partie centre du livret s\'ouvre à la création du dossier.';
 
     private const MONTHS = [1 => 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
@@ -52,15 +58,15 @@ final class BookletMonths
         if ($contract === null) {
             return [];
         }
-        $centre = self::centreMinutes($candidature);
+        $centre = self::centrePages($candidature);
         [$start, $end] = self::range($contract);
         if (! $wholeContract) {
             $current = self::today()->startOfMonth();
             $end = $end->lessThan($current) ? $end : $current;
         }
 
-        $rows = BookletMonth::query()->where('candidature_id', $candidature->id)->get()
-            ->keyBy(fn (BookletMonth $m) => $m->month->format('Y-m').'|'.$m->place);
+        $rows = BookletMonth::query()->where('candidature_id', $candidature->id)->where('place', BookletMonth::COMPANY)->get()
+            ->keyBy(fn (BookletMonth $m) => $m->month->format('Y-m'));
         $links = BookletLink::query()->where('candidature_id', $candidature->id)->orderBy('created_at')->get()
             ->keyBy(fn (BookletLink $l) => $l->month->format('Y-m').'|'.$l->signer);
         $visaNames = User::query()->whereIn('id', $rows->pluck('visa_by')->filter()->unique()->values())->pluck('name', 'id');
@@ -68,20 +74,23 @@ final class BookletMonths
         $months = [];
         for ($m = $start; $m <= $end && count($months) < 48; $m = $m->addMonth()) {
             $key = $m->format('Y-m');
-            $minutes = (int) ($centre[$key] ?? 0);
-            $places = [BookletMonth::COMPANY];
-            if ($minutes > 0 || $rows->has($key.'|'.BookletMonth::CENTRE)) {
-                $places[] = BookletMonth::CENTRE;
-            }
-            $pages = [];
-            foreach ($places as $place) {
-                $row = $rows->get($key.'|'.$place);
-                $pages[$place] = [
-                    'entries' => self::weeks($row?->apprentice_entries),
-                    'observations' => self::weeks($row?->observations),
-                    'apprentice' => self::state($row, BookletLink::APPRENTICE, $links->get($key.'|'.BookletLink::APPRENTICE)),
-                    'tutor' => $place === BookletMonth::COMPANY ? self::state($row, BookletLink::TUTOR, $links->get($key.'|'.BookletLink::TUTOR)) : null,
-                    'visa' => $row?->visa_at === null ? null : ['by' => $row->visa_by === null ? null : ($visaNames[$row->visa_by] ?? null), 'at' => $row->visa_at->setTimezone('Europe/Paris')->format('d/m/Y')],
+            $minutes = (int) ($centre[$key]['minutes'] ?? 0);
+            $places = isset($centre[$key]) ? [BookletMonth::COMPANY, BookletMonth::CENTRE] : [BookletMonth::COMPANY];
+            $row = $rows->get($key);
+            $pages = [BookletMonth::COMPANY => [
+                'entries' => self::weeks($row?->apprentice_entries),
+                'observations' => self::weeks($row?->observations),
+                'apprentice' => self::state(self::signature($row, BookletLink::APPRENTICE), $links->get($key.'|'.BookletLink::APPRENTICE)),
+                'tutor' => self::state(self::signature($row, BookletLink::TUTOR), $links->get($key.'|'.BookletLink::TUTOR)),
+                'visa' => $row?->visa_at === null ? null : ['by' => $row->visa_by === null ? null : ($visaNames[$row->visa_by] ?? null), 'at' => $row->visa_at->setTimezone('Europe/Paris')->format('d/m/Y')],
+            ]];
+            if (isset($centre[$key])) {
+                $pages[BookletMonth::CENTRE] = [
+                    'entries' => $centre[$key]['entries'],
+                    'observations' => $centre[$key]['observations'],
+                    'apprentice' => self::state($centre[$key]['trainee'], $links->get($key.'|'.BookletLink::APPRENTICE)),
+                    'tutor' => null,
+                    'visa' => $centre[$key]['visa'],
                 ];
             }
             $months[] = [
@@ -127,12 +136,13 @@ final class BookletMonths
     }
 
     /**
-     * The page of a month (created when missing); the month must be in the
-     * contract and started.
+     * The company page of a month (created when missing); the month must be
+     * in the contract and started. A centre page is the follow-up booklet's
+     * (centreObservations, centreVisa, centreUnvisa).
      */
     public static function page(Candidature $candidature, string $month, string $place): BookletMonth
     {
-        if (! in_array($place, BookletMonth::PLACES, true)) {
+        if ($place !== BookletMonth::COMPANY) {
             throw new UserFacingHttpException(404, 'Page inconnue.');
         }
         $first = self::checkMonth($candidature, $month);
@@ -185,6 +195,48 @@ final class BookletMonths
         });
     }
 
+    /**
+     * The trainer's observations of the centre page of a started month of
+     * the contract (follow-up booklet; not once visaed).
+     *
+     * @param  array<string, mixed>  $observations  w1, w2, w3, w45
+     *
+     * @throws ValidationException
+     */
+    public static function centreObservations(Candidature $candidature, string $month, array $observations, User $by): void
+    {
+        [$dossierId, $personId] = self::centreOf($candidature, $month);
+        FollowUpBooklets::saveCentreObservations($dossierId, $personId, $month, $observations, $by);
+    }
+
+    public static function centreVisa(Candidature $candidature, string $month, User $by): void
+    {
+        [$dossierId, $personId] = self::centreOf($candidature, $month);
+        FollowUpBooklets::centreVisa($dossierId, $personId, $month, $by);
+    }
+
+    public static function centreUnvisa(Candidature $candidature, string $month, User $by): void
+    {
+        [$dossierId, $personId] = self::centreOf($candidature, $month);
+        FollowUpBooklets::centreUnvisa($dossierId, $personId, $month, $by);
+    }
+
+    /**
+     * The dossier and the person of a centre page: a started month of the
+     * contract (409), a candidature with a dossier (409).
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function centreOf(Candidature $candidature, string $month): array
+    {
+        self::checkMonth($candidature, $month);
+        if ($candidature->dossier_id === null) {
+            throw new UserFacingHttpException(409, self::NO_DOSSIER);
+        }
+
+        return [$candidature->dossier_id, $candidature->person_id];
+    }
+
     public static function visa(BookletMonth $page, User $by): void
     {
         DB::transaction(function () use ($page, $by): void {
@@ -221,6 +273,13 @@ final class BookletMonths
         DB::transaction(function () use ($candidature, $first, $places, $signer, $by): void {
             Candidature::query()->whereKey($candidature->id)->lockForUpdate()->first();
             foreach ($places as $place) {
+                if ($place === BookletMonth::CENTRE) {
+                    if (! FollowUpBooklets::centrePaper((string) $candidature->dossier_id, $candidature->person_id, $first->format('Y-m'), $by)) {
+                        throw new UserFacingHttpException(409, self::SIGNED);
+                    }
+
+                    continue;
+                }
                 $page = BookletMonth::query()->lockForUpdate()->firstOrCreate(['candidature_id' => $candidature->id, 'month' => $first->toDateString(), 'place' => $place]);
                 if ($page->{$signer.'_signed_at'} !== null) {
                     throw new UserFacingHttpException(409, self::SIGNED);
@@ -233,12 +292,16 @@ final class BookletMonths
     }
 
     /**
-     * The places of a month of the contract (company, plus centre).
+     * The places of a month of the contract written by the apprentice
+     * (company, plus centre when the follow-up booklet lists it).
      *
      * @return list<string>
      */
     public static function placesOf(Candidature $candidature, string $month): array
     {
+        if ($candidature->dossier_id === null) {
+            return [BookletMonth::COMPANY];
+        }
         foreach (self::months($candidature) as $m) {
             if ($m['month'] === $month) {
                 return $m['places'];
@@ -292,31 +355,74 @@ final class BookletMonths
     }
 
     /**
+     * What the apprentice typed on the centre page of a month (empty weeks
+     * when there is none).
+     *
+     * @return array<string, ?string>
+     */
+    public static function centreEntries(Candidature $candidature, string $month): array
+    {
+        return self::centrePages($candidature)[$month]['entries'] ?? self::weeks(null);
+    }
+
+    /**
+     * @param  array{signed_at: ?CarbonImmutable, signer_name: ?string, signature_path: ?string, paper: bool}  $signature
      * @return array{status: string, at: ?string, name: ?string, drawing: ?string}
      */
-    private static function state(?BookletMonth $row, string $signer, ?BookletLink $link): array
+    private static function state(array $signature, ?BookletLink $link): array
     {
-        if ($row !== null && $row->{$signer.'_paper'}) {
+        if ($signature['paper']) {
             return ['status' => 'paper', 'at' => null, 'name' => null, 'drawing' => null];
         }
-        $at = $row?->{$signer.'_signed_at'};
-        if ($at instanceof CarbonImmutable) {
-            return ['status' => 'signed', 'at' => $at->setTimezone('Europe/Paris')->format('d/m/Y à H:i'), 'name' => $row->{$signer.'_signer_name'}, 'drawing' => $row->{$signer.'_signature_path'}];
+        if ($signature['signed_at'] instanceof CarbonImmutable) {
+            return ['status' => 'signed', 'at' => $signature['signed_at']->setTimezone('Europe/Paris')->format('d/m/Y à H:i'), 'name' => $signature['signer_name'], 'drawing' => $signature['signature_path']];
         }
 
         return ['status' => $link !== null && self::isOpen($link) ? 'sent' : 'none', 'at' => null, 'name' => null, 'drawing' => null];
     }
 
     /**
-     * @return array<string, int> minutes in centre by month 'Y-m'
+     * @return array{signed_at: ?CarbonImmutable, signer_name: ?string, signature_path: ?string, paper: bool}
      */
-    private static function centreMinutes(Candidature $candidature): array
+    private static function signature(?BookletMonth $row, string $signer): array
     {
-        if ($candidature->dossier_id === null) {
-            return [];
+        return [
+            'signed_at' => $row?->{$signer.'_signed_at'},
+            'signer_name' => $row?->{$signer.'_signer_name'},
+            'signature_path' => $row?->{$signer.'_signature_path'},
+            'paper' => (bool) $row?->{$signer.'_paper'},
+        ];
+    }
+
+    /**
+     * The centre pages by month 'Y-m': the follow-up booklet of the dossier,
+     * or, without dossier, the older centre rows kept here (read only).
+     *
+     * @return array<string, array{minutes: int, entries: array<string, ?string>, observations: array<string, ?string>, trainee: array{signed_at: ?CarbonImmutable, signer_name: ?string, signature_path: ?string, paper: bool}, visa: ?array{by: ?string, at: string}}>
+     */
+    private static function centrePages(Candidature $candidature): array
+    {
+        $out = [];
+        if ($candidature->dossier_id !== null) {
+            foreach (FollowUpBooklets::centreMonths($candidature->dossier_id, $candidature->person_id, whole: true) as $m) {
+                $out[$m['month']] = ['minutes' => $m['minutes'], 'entries' => $m['page']['entries'], 'observations' => $m['page']['observations'], 'trainee' => $m['page']['trainee'], 'visa' => $m['page']['visa']];
+            }
+
+            return $out;
+        }
+        $rows = BookletMonth::query()->where('candidature_id', $candidature->id)->where('place', BookletMonth::CENTRE)->get();
+        $names = User::query()->whereIn('id', $rows->pluck('visa_by')->filter()->unique()->values())->pluck('name', 'id');
+        foreach ($rows as $row) {
+            $out[$row->month->format('Y-m')] = [
+                'minutes' => 0,
+                'entries' => self::weeks($row->apprentice_entries),
+                'observations' => self::weeks($row->observations),
+                'trainee' => self::signature($row, BookletLink::APPRENTICE),
+                'visa' => $row->visa_at === null ? null : ['by' => $row->visa_by === null ? null : ($names[$row->visa_by] ?? null), 'at' => $row->visa_at->setTimezone('Europe/Paris')->format('d/m/Y')],
+            ];
         }
 
-        return Admission::booklet($candidature->dossier_id, $candidature->person_id)['months'] ?? [];
+        return $out;
     }
 
     /**
