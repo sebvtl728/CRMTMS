@@ -5,6 +5,7 @@ namespace App\Modules\Sessions\Booklets;
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Attendance\Attendances;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Planning\PlacementPeriod;
@@ -137,8 +138,8 @@ final class PlacementPages
     }
 
     /**
-     * « Signé sur papier » for the trainee's or the tutor's part; 409 when
-     * he signed online already.
+     * « Signé sur papier » for the trainee's or the tutor's part (his open
+     * link closes); 409 when he signed online already.
      */
     public static function markPaper(FollowUpPage $page, string $signer, User $by): void
     {
@@ -153,7 +154,37 @@ final class PlacementPages
             if (! $locked->{$signer.'_paper'}) {
                 $locked->forceFill([$signer.'_paper' => true, 'updated_by' => $by->id])->save();
             }
+            FollowUpLinks::close($locked, $signer);
         });
+    }
+
+    /**
+     * The placement of a page: its period, the trainee's enrolment of that
+     * session (a live one first), his host row (entreprise, tutor) and his
+     * dates; null when the period is gone.
+     *
+     * @return array{period: PlacementPeriod, enrolment: ?Enrolment, host: ?PlacementPeriodHost, from: string, to: string}|null
+     */
+    public static function placementOf(FollowUpPage $page): ?array
+    {
+        $period = $page->placement_period_id === null ? null : PlacementPeriod::query()->with('hosts')->find($page->placement_period_id);
+        if ($period === null) {
+            return null;
+        }
+        $enrolment = Enrolment::query()->where('dossier_id', $page->dossier_id)->where('person_id', $page->person_id)
+            ->where('training_session_id', $period->training_session_id)
+            ->orderByRaw('case when status in (?, ?, ?) then 0 else 1 end', Attendances::ATTENDING)->orderBy('created_at')->first();
+        $dates = $enrolment === null
+            ? ['from' => $period->starts_on->toDateString(), 'to' => $period->ends_on->toDateString()]
+            : PlacementPeriods::datesFor($period, $enrolment->id);
+
+        return [
+            'period' => $period,
+            'enrolment' => $enrolment,
+            'host' => $enrolment === null ? null : $period->hosts->firstWhere('enrolment_id', $enrolment->id),
+            'from' => $dates['from'],
+            'to' => $dates['to'],
+        ];
     }
 
     /** Whether the signer's part is signed (online or on paper). */

@@ -35,6 +35,8 @@ use App\Modules\Sessions\Automation\DayBeforeMailTemplates;
 use App\Modules\Sessions\Automation\DayBeforeReminders;
 use App\Modules\Sessions\Automation\SigningAutoOpen;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
+use App\Modules\Sessions\Booklets\FollowUpLink;
+use App\Modules\Sessions\Booklets\FollowUpMail;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Dashboard\Retention;
 use App\Modules\Sessions\Dossiers\Dossier;
@@ -128,6 +130,7 @@ class SessionsServiceProvider extends ServiceProvider
             PlacementPeriodHost::MORPH_ALIAS => PlacementPeriodHost::class,
             FollowUpPage::MORPH_ALIAS => FollowUpPage::class,
             FollowUpEvaluation::MORPH_ALIAS => FollowUpEvaluation::class,
+            FollowUpLink::MORPH_ALIAS => FollowUpLink::class,
             Attendance::MORPH_ALIAS => Attendance::class,
             MonthlyHour::MORPH_ALIAS => MonthlyHour::class,
             AttendanceClosure::MORPH_ALIAS => AttendanceClosure::class,
@@ -148,6 +151,7 @@ class SessionsServiceProvider extends ServiceProvider
         // E-mails of the remote signing catch-up (2026-11-21).
         CatchUpMailTemplates::register();
         DayBeforeMailTemplates::register();
+        FollowUpMail::registerTemplates();
         SessionsTodo::register();
         DailyAutomations::register('day_before', fn (CarbonImmutable $today): int => app(DayBeforeReminders::class)->run($today));
         DailyAutomations::register('signing_open', fn (CarbonImmutable $today): int => app(SigningAutoOpen::class)->run($today));
