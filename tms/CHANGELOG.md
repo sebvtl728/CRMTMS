@@ -11,6 +11,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - **Livret dans la page Suivi d'un stagiaire** : l'onglet **Livret** de sa page **Suivi** est le livret lui-même (même écran que Formation › Livrets), avec des sous-onglets selon son profil : **Centre**, **Entreprise** pour un alternant (mois entreprise du livret d'apprentissage : envoi des liens à l'apprenti et au tuteur, signé sur papier, visa) et **Grille de compétences**. Chaque enregistrement ramène au même sous-onglet ; **Télécharger le PDF** et, pour un alternant, **PDF du livret d'apprentissage**. Guide : `sessions.md` § 3 et § 13.
 - **Livret de suivi : saisie avec l'apprenant** : sur chaque mois de l'onglet Centre, **Saisir avec l'apprenant** permet au formateur de taper avec lui son travail semaine par semaine (**Enregistrer**) puis de le faire signer à l'écran (**Signer**) ; la page indique « Signé sur place », « Signé en ligne » ou « Signé sur papier ». Le lien du livret d'apprentissage reste : la première signature compte, le lien montre alors la page centre en lecture seule et l'apprenti n'y signe plus que sa page entreprise (le lien se ferme s'il n'a plus rien à signer). Guide : `sessions.md` § 13.
 - **Tableaux de bord › Semaine** : « Voir le détail » sur **Appels faits** et **Rendez-vous fixés** ouvre la liste des actions qui composent le chiffre (même périmètre et mêmes filtres que la carte) ; pour un rendez-vous fixé, la date de création et la date prévue.
+### Corrigé
+
+- **Correction d'un test en ligne** : les notes données à la main comptent tout de suite. La carte du candidat, « Score ou niveau » et le PDF affichent la note acquise jusqu'ici (« 17 / 30 (1 à noter) ») au lieu de la seule note automatique, qui restait à 0 pour un test sans corrigé automatique. Une question rédigée laissée sans réponse vaut 0 sans attendre la correction : « Corriger (N à noter) » ne compte plus que les réponses à lire.
 
 ## [0.15.36] - 2026-11-30
 

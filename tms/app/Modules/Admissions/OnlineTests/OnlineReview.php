@@ -50,6 +50,7 @@ final class OnlineReview
             'minutes' => $attempt->submitted_at === null ? null : (int) ceil($attempt->started_at->diffInSeconds($attempt->submitted_at) / 60),
             'auto_score' => $attempt->auto_score,
             'score' => $attempt->score,
+            'graded_score' => $grade['graded'],
             'max_score' => $attempt->max_score,
             'exits' => $events->where('type', 'blur')->count(),
             'blocked_pastes' => $events->where('type', 'paste_blocked')->count(),
@@ -64,7 +65,7 @@ final class OnlineReview
                     'points' => (int) $q['points'],
                     'given' => self::shown($q, $attempt->answers[$q['id']] ?? null),
                     'right' => OnlineGrading::automatic($q) ? self::shown($q, $q['answer']) : null,
-                    'earned' => OnlineGrading::points($q, $attempt->answers[$q['id']] ?? null) ?? ($attempt->manual_scores[$q['id']] ?? null),
+                    'earned' => OnlineGrading::earned($q, $attempt->answers[$q['id']] ?? null, $attempt->manual_scores),
                     'manual' => OnlineGrading::manual($q),
                 ], $section['questions']),
             ], $version->content['sections'] ?? []),
@@ -73,12 +74,13 @@ final class OnlineReview
 
     /**
      * @param  array<string, mixed>  $scores  question id => points
+     * @return array{graded: int, pending: int, score: int|null, max: int}
      */
-    public function grade(Candidature $candidature, OnlineAttempt $attempt, array $scores, User $by): OnlineAttempt
+    public function grade(Candidature $candidature, OnlineAttempt $attempt, array $scores, User $by): array
     {
         abort_if($attempt->candidature_id !== $candidature->id, 404);
 
-        return DB::transaction(function () use ($candidature, $attempt, $scores): OnlineAttempt {
+        return DB::transaction(function () use ($candidature, $attempt, $scores): array {
             /** @var OnlineAttempt $locked */
             $locked = OnlineAttempt::query()->lockForUpdate()->findOrFail($attempt->id);
             if ($locked->submitted_at === null) {
@@ -109,11 +111,11 @@ final class OnlineReview
             $grade = OnlineGrading::grade($version->content, $locked->answers, $manual);
             $locked->forceFill(['manual_scores' => $manual, 'score' => $grade['score']])->save();
 
-            $result = OnlineAttempts::result($locked, $grade['pending'] !== []);
+            $result = OnlineAttempts::result((int) $locked->max_score, $grade);
             Candidature::query()->lockForUpdate()->findOrFail($candidature->id)->forceFill(['positioning_result' => $result])->save();
             $this->audit->record('candidature.online_test_graded', $candidature, [], ['score' => $grade['score'], 'max' => $locked->max_score]);
 
-            return $locked;
+            return ['graded' => $grade['graded'], 'pending' => count($grade['pending']), 'score' => $grade['score'], 'max' => (int) $locked->max_score];
         });
     }
 

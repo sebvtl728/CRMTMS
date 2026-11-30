@@ -16,6 +16,8 @@ export interface OnlineAttemptView {
     minutes: number | null;
     auto_score: number | null;
     score: number | null;
+    /** Automatic points plus the scores given by hand so far. */
+    graded_score: number;
     max_score: number;
     exits: number;
     blocked_pastes: number;
@@ -64,7 +66,7 @@ export function OnlineAttemptPanel({ candidatureId, attempt }: { candidatureId: 
                 <span className="text-lg font-semibold">
                     {attempt.score !== null
                         ? `${attempt.score} / ${attempt.max_score}`
-                        : `${attempt.auto_score ?? 0} / ${attempt.max_score} (à compléter)`}
+                        : `${attempt.graded_score} / ${attempt.max_score} (${attempt.pending.length} à noter)`}
                 </span>
             </div>
             <p className="text-muted-foreground text-xs">

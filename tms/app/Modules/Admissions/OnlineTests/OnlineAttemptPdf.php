@@ -40,7 +40,7 @@ final class OnlineAttemptPdf
             'submitted' => $paris($view['submitted_at']),
             'score' => $view['score'] !== null
                 ? "{$view['score']} / {$view['max_score']}"
-                : ($view['auto_score'] ?? 0)." / {$view['max_score']} (réponses rédigées à corriger)",
+                : "{$view['graded_score']} / {$view['max_score']} (réponses rédigées à corriger)",
         ])->render();
     }
 }

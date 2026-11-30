@@ -68,6 +68,43 @@ it('grades the open questions by hand, then gives the final score', function () 
     $this->actingAs($reader)->put("/admissions/candidatures/{$c->id}/online-attempts/{$attempt->id}/grades", ['scores' => ['q-open' => 1]])->assertForbidden();
 });
 
+it('shows the score given so far while open questions are left to grade', function () {
+    $content = otContent();
+    $content['sections'][1]['questions'][] = ['id' => 'q-open2', 'type' => 'long_text', 'label' => 'Présentez-vous', 'points' => 5, 'required' => false];
+    $content['sections'][1]['questions'][] = ['id' => 'q-open3', 'type' => 'long_text', 'label' => 'Vos attentes', 'points' => 5, 'required' => false];
+    $test = otPublished(['content' => $content]);
+    $c = adCandidature();
+    $this->actingAs(admin(twoFactor: true));
+    $this->post("/admissions/candidatures/{$c->id}/positioning/link", ['online_test_id' => $test->id]);
+    $token = substr($this->get("/admissions/candidatures/{$c->id}")->original->getData()['page']['props']['positioning']['link']['url'], -64);
+    Auth::logout();
+    $this->flushSession();
+    $this->postJson("/test-positionnement/{$token}/start");
+    // q-open3 left empty: 0 without hand grading.
+    $this->putJson("/test-positionnement/{$token}/answers", ['answers' => ['q-tf' => true, 'q-num' => '38,50', 'q-one' => 'b', 'q-many' => ['x', 'z'], 'q-open' => 'Taxe sur la valeur ajoutée', 'q-open2' => 'Je suis Léa']]);
+    $this->postJson("/test-positionnement/{$token}/submit");
+    $attempt = OnlineAttempt::query()->sole();
+    $this->actingAs(admin(twoFactor: true));
+
+    $this->get("/admissions/candidatures/{$c->id}")->assertInertia(fn (Assert $p) => $p
+        ->where('positioning.attempt.graded_score', 8)
+        ->where('positioning.attempt.pending', ['q-open', 'q-open2'])
+        ->where('positioning.attempt.sections.1.questions.6.earned', 0));
+
+    $this->put("/admissions/candidatures/{$c->id}/online-attempts/{$attempt->id}/grades", ['scores' => ['q-open' => 9]])
+        ->assertRedirect()->assertSessionHas('status', 'Correction enregistrée : 17 / 30 pour l\'instant, 1 réponse à noter.');
+
+    $this->get("/admissions/candidatures/{$c->id}")->assertInertia(fn (Assert $p) => $p
+        ->where('positioning.attempt.graded_score', 17)
+        ->where('positioning.attempt.score', null)
+        ->where('positioning.attempt.pending', ['q-open2']));
+    expect($c->fresh()->positioning_result)->toBe('17 / 30 (réponses rédigées à corriger)');
+
+    $this->put("/admissions/candidatures/{$c->id}/online-attempts/{$attempt->id}/grades", ['scores' => ['q-open2' => 4]])
+        ->assertSessionHas('status', 'Correction enregistrée : 21 / 30.');
+    expect($attempt->fresh()->score)->toBe(21)->and($c->fresh()->positioning_result)->toBe('21 / 30');
+});
+
 it('anonymisation clears the answers and the traces of the attempts', function () {
     [$c, $attempt] = otSubmitted();
     app(CandidatureAnonymisation::class)->anonymise($c->fresh());
