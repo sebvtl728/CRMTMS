@@ -423,11 +423,6 @@ final class CentrePages
     }
 
     /**
-     * Minutes of séances by month 'Y-m' of Paris, from the individual planning.
-     *
-     * @return array<string, int>
-     */
-    /**
      * The next month with séances after the current one (Paris), not open
      * yet: announced on the booklet so that an empty centre part says when
      * it will open. Null when none.
@@ -462,6 +457,11 @@ final class CentrePages
         ];
     }
 
+    /**
+     * Minutes of séances by month 'Y-m' of Paris, from the individual planning.
+     *
+     * @return array<string, int>
+     */
     private static function minutes(string $dossierId, string $personId): array
     {
         $enrolments = collect(BookletProfile::centreEnrolments($dossierId, $personId));
