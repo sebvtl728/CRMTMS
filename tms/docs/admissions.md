@@ -125,7 +125,7 @@ Livret : le livret de suivi suit les règles de `sessions.md` § 13 (RGPD). Les 
 - Les données personnelles et sensibles ne figurent jamais en clair dans le journal d'audit.
 - L'**export RGPD** d'une personne contient ses candidatures (données sensibles et champs personnalisés compris) : il est réservé à qui voit tout l'organisme, candidatures et données sensibles comprises.
 - L'**anonymisation** d'une personne efface aussi les données personnelles, sensibles, personnalisées et les fichiers de ses candidatures (numéro, étape, formation et dates restent).
-- **Conservation** : une candidature **non retenue** ou **désistée** est anonymisée automatiquement **2 ans** après sa dernière modification (commande `tms:admissions:purge`, chaque nuit à 3 h 50). La fiche du CRM suit sa propre règle.
+- **Conservation** : une candidature **non retenue** ou **désistée** est anonymisée automatiquement **2 ans** après sa dernière modification (commande `tms:admissions:purge`, chaque nuit à 3 h 50). La partie entreprise de son livret d'apprentissage repris dans le livret de suivi est effacée avec elle (travaux, observations, noms, dessins et adresses des signatures, dont ceux du représentant légal ; adresses des liens, liens fermés ; points et signatures des visites) ; les dates, visas et cotes restent, la partie centre reste avec le dossier. La fiche du CRM suit sa propre règle.
 
 ## Pastille « Candidats » du responsable de DAS
 

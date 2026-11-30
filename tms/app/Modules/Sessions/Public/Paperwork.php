@@ -47,6 +47,8 @@ final class Paperwork
     public static function registerAlternance(\Closure $provider): void
     {
         app()->instance(self::class.'.alternance', $provider);
+        // The grouped reading must tell the same contracts: declared again after this one (registerAlternanceMany).
+        app()->forgetInstance(self::class.'.alternance_many');
     }
 
     /**
@@ -57,6 +59,47 @@ final class Paperwork
         $provider = app()->bound(self::class.'.alternance') ? app(self::class.'.alternance') : null;
 
         return $provider instanceof \Closure ? $provider($dossierId) : null;
+    }
+
+    /**
+     * The same module tells the contracts of many dossiers at once (as
+     * alternance()), in a fixed number of queries (« À traiter »); declared
+     * after registerAlternance(), which drops it.
+     *
+     * @param  \Closure(list<string>): array<string, array<string, mixed>>  $provider  dossier ids => [dossier id => contract]
+     */
+    public static function registerAlternanceMany(\Closure $provider): void
+    {
+        app()->instance(self::class.'.alternance_many', $provider);
+    }
+
+    /**
+     * The contracts of these dossiers (those with one only), as alternance()
+     * tells each; one call of alternance() per dossier when no module
+     * declares the grouped reading.
+     *
+     * @param  list<string>  $dossierIds
+     * @return array<string, array<string, mixed>> dossier id => contract
+     */
+    public static function alternanceMany(array $dossierIds): array
+    {
+        $dossierIds = array_values(array_unique($dossierIds));
+        if ($dossierIds === []) {
+            return [];
+        }
+        $provider = app()->bound(self::class.'.alternance_many') ? app(self::class.'.alternance_many') : null;
+        if ($provider instanceof \Closure) {
+            return $provider($dossierIds);
+        }
+        $out = [];
+        foreach ($dossierIds as $id) {
+            $contract = self::alternance($id);
+            if ($contract !== null) {
+                $out[$id] = $contract;
+            }
+        }
+
+        return $out;
     }
 
     /**

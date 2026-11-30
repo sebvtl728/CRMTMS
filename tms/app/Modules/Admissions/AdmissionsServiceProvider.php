@@ -90,6 +90,7 @@ class AdmissionsServiceProvider extends ServiceProvider
         Quality\AdmissionsMeasures::register();
         // The documents of a dossier know its alternance contract (convention d'apprentissage / de professionnalisation).
         Paperwork::registerAlternance(fn (string $dossierId): ?array => AlternanceFacts::forDossier($dossierId));
+        Paperwork::registerAlternanceMany(fn (array $dossierIds): array => AlternanceFacts::forDossiers($dossierIds));
         Paperwork::registerAlternanceApprentices(fn (array $dossierIds): array => AlternanceFacts::apprentices($dossierIds));
         FollowUpBooklets::registerDrawingsInUse(fn (array $paths): array => Booklet\BookletAnonymisation::drawingsInUse($paths));
         Paperwork::registerAlternanceDossiers(fn () => AlternanceFacts::dossierIds());

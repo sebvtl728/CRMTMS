@@ -9,6 +9,7 @@ use App\Modules\Sessions\Booklets\FollowUpMail;
 use App\Modules\Sessions\Booklets\SendFollowUpLink;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -64,6 +65,15 @@ it('takes the candidature over first when the job runs before tms:booklets:migra
 
     expect(FollowUpLink::query()->findOrFail($this->linkId)->email_status)->toBe('sent');
     Mail::assertSent(FollowUpMail::class);
+});
+
+it('ticks « Livret de suivi » on the training when the job takes a centre part over', function () {
+    DB::table('trainings')->where('id', $this->c->training_id)->update(['follow_up_booklet' => false]);
+    tkRow('booklet_months', $this->c, ['month' => '2027-01-01', 'place' => 'centre', 'apprentice_entries' => ['w1' => 'Cours de cuisine']]);
+
+    app()->call([new SendBookletLink($this->linkId, $this->token), 'handle']);
+
+    expect((bool) DB::table('trainings')->where('id', $this->c->training_id)->value('follow_up_booklet'))->toBeTrue();
 });
 
 it('sends nothing and does not fail for a link that cannot be taken over', function () {

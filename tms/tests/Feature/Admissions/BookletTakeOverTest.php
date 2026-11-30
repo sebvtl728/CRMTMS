@@ -244,6 +244,37 @@ it('leaves the booklet of a candidature without dossier, reports it, and takes i
         ->and(BookletMonth::query()->where('place', 'company')->whereNull('taken_over_at')->count())->toBe(0);
 });
 
+it('ticks « Livret de suivi » on the training when the centre part is taken over at the dossier creation', function () {
+    $c = bookletApprentice(followUpBooklet: false);
+    Candidature::query()->whereKey($c->id)->toBase()->update(['dossier_id' => null]);
+    tkRow('booklet_months', $c, ['month' => '2027-01-01', 'place' => 'centre', 'apprentice_entries' => ['w1' => 'Cours de cuisine']]);
+
+    $c = $c->fresh();
+    $defaults = app(DossierCreation::class)->defaults($c);
+    $dossierId = app(DossierCreation::class)->create($c, [...$defaults, 'session_id' => null, 'funding' => [...$defaults['funding'], 'funding_type_id' => crmItem(ReferenceList::FundingType, 'OPCO')->id, 'amount' => '6000.00']], admin());
+
+    expect(FollowUpPage::query()->where('part', 'centre')->where('dossier_id', $dossierId)->count())->toBe(1)
+        ->and((bool) DB::table('trainings')->where('id', $c->training_id)->value('follow_up_booklet'))->toBeTrue();
+});
+
+it('reports a candidature in the trash as not taken over, until restored, never once taken over', function () {
+    ['c' => $c] = tkBooklet();
+    FollowUpPage::query()->delete();
+    $c->delete();
+
+    $this->artisan('tms:booklets:migrate')
+        ->expectsOutputToContain("candidature {$c->number} à la corbeille : 0 page(s) et 0 évaluation(s) centre, 2 page(s) et 1 évaluation(s) entreprise, 4 lien(s) et 2 visite(s) non repris")
+        ->assertSuccessful();
+    expect(FollowUpLink::query()->count())->toBe(0);
+
+    $c->restore();
+    $this->artisan('tms:booklets:migrate')->assertSuccessful();
+    expect(FollowUpLink::query()->count())->toBe(4);
+
+    $c->delete();
+    $this->artisan('tms:booklets:migrate')->doesntExpectOutputToContain('à la corbeille')->assertSuccessful();
+});
+
 it('leaves an anonymised candidature out', function () {
     ['c' => $c] = tkBooklet();
     FollowUpPage::query()->delete();

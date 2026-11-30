@@ -74,6 +74,38 @@ final class BookletAnonymisation
     }
 
     /**
+     * The company part of one parcours (FollowUpBooklets::anonymiseCompanyPart):
+     * its pages, their links (trainee, tutor, legal representative) and its
+     * visits, as scrub() wipes them for a person.
+     */
+    public static function scrubCompanyPart(string $dossierId, string $personId): void
+    {
+        $pages = FollowUpPage::query()->where('dossier_id', $dossierId)->where('person_id', $personId)->where('part', FollowUpPage::COMPANY);
+        $paths = [];
+        foreach ((clone $pages)->get(['trainee_signature_path', 'tutor_signature_path', 'legal_signature_path']) as $page) {
+            $paths = [...$paths, $page->trainee_signature_path, $page->tutor_signature_path, $page->legal_signature_path];
+        }
+        (clone $pages)->toBase()->update([
+            'entries' => null, 'observations' => null,
+            'trainee_signature_path' => null, 'trainee_signer_name' => null, 'trainee_ip' => null, 'trainee_agent' => null,
+            'tutor_signature_path' => null, 'tutor_signer_name' => null, 'tutor_ip' => null, 'tutor_agent' => null,
+            'legal_signature_path' => null, 'legal_signer_name' => null, 'legal_ip' => null, 'legal_agent' => null,
+            'updated_at' => now(),
+        ]);
+        $links = FollowUpLink::query()->whereIn('follow_up_page_id', (clone $pages)->select('id'));
+        (clone $links)->toBase()->update(['email' => null, 'signer_name' => null, 'code_hash' => null, 'updated_at' => now()]);
+        (clone $links)->whereNull('closed_at')->toBase()->update(['closed_at' => now()]);
+        $visits = FollowUpVisit::withTrashed()->where('dossier_id', $dossierId)->where('person_id', $personId);
+        $paths = [...$paths, ...(clone $visits)->pluck('tutor_signature_path')->all(), ...(clone $visits)->pluck('trainee_signature_path')->all()];
+        $visits->toBase()->update([
+            'points' => null, 'tutor_signature_path' => null, 'tutor_signer_name' => null,
+            'trainee_signature_path' => null, 'trainee_signer_name' => null, 'updated_at' => now(),
+        ]);
+        // A drawing the centre page of the month shares stays with it.
+        FollowUpBooklets::deleteUnusedDrawings(array_values(array_filter($paths)));
+    }
+
+    /**
      * What the booklets keep of a person, for the RGPD export.
      *
      * @return list<array<string, mixed>>
@@ -126,7 +158,9 @@ final class BookletAnonymisation
     /**
      * The links of the booklets sent to a person (trainee or tutor; the
      * legal representative's of an apprentice carry the apprentice's id), for
-     * the RGPD export: address, dates, never the token or the code.
+     * the RGPD export: address, dates, never the token or the code. The
+     * legal representative is a third party: his name and dates only, never
+     * his address.
      *
      * @return list<array<string, mixed>>
      */
@@ -139,7 +173,7 @@ final class BookletAnonymisation
                     FollowUpLink::LEGAL => 'representant_legal',
                     default => 'stagiaire',
                 },
-                'email' => $l->email,
+                ...($l->signer === FollowUpLink::LEGAL ? [] : ['email' => $l->email]),
                 'nom' => $l->signer_name,
                 'cree_le' => $l->created_at?->toIso8601String(),
                 'envoye_le' => $l->sent_at?->toIso8601String(),

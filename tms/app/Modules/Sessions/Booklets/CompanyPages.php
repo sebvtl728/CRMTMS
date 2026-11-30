@@ -18,7 +18,8 @@ use Illuminate\Validation\ValidationException;
  * contract of the dossier (Paperwork::alternance, for its apprentice only),
  * up to the current month of Paris on screen, the whole contract in the
  * PDF; plus every month whose company page is typed (§ 11 bis 3: a typed
- * page never goes, read only out of the contract). The apprentice writes his
+ * page never goes, read only out of the contract, only its visa given or
+ * taken back). The apprentice writes his
  * weeks, the tutor his observations; both sign (online or on paper), and
  * so does the legal representative of an apprentice minor on the last day
  * of the month (without a birth date on the fiche: when the candidature
@@ -151,18 +152,39 @@ final class CompanyPages
      */
     public static function unvisaedBefore(string $dossierId, string $personId, string $before): int
     {
-        if (! Str::isUuid($dossierId) || ! Str::isUuid($personId)) {
-            return 0;
+        return self::unvisaedBeforeMany([['dossier_id' => $dossierId, 'person_id' => $personId]], $before)[BookletProfile::key($dossierId, $personId)] ?? 0;
+    }
+
+    /**
+     * unvisaedBefore() for many parcours, in a fixed number of queries.
+     *
+     * @param  list<array{dossier_id: string, person_id: string}>  $pairs
+     * @return array<string, int> by BookletProfile::key
+     */
+    public static function unvisaedBeforeMany(array $pairs, string $before): array
+    {
+        $pairs = array_values(array_filter($pairs, fn (array $p) => Str::isUuid($p['dossier_id']) && Str::isUuid($p['person_id'])));
+        if ($pairs === []) {
+            return [];
         }
-        $pages = self::pages($dossierId, $personId)->keyBy(fn (FollowUpPage $p) => $p->month->format('Y-m'));
-        $keys = self::contractMonths($dossierId, $personId);
-        foreach ($pages as $key => $page) {
-            if ($page->hasContent()) {
-                $keys[] = (string) $key;
+        $dossierIds = array_values(array_unique(array_column($pairs, 'dossier_id')));
+        $contracts = Paperwork::alternanceMany($dossierIds);
+        $pages = FollowUpPage::query()->whereIn('dossier_id', $dossierIds)->where('part', FollowUpPage::COMPANY)->get()
+            ->groupBy(fn (FollowUpPage $p) => BookletProfile::key($p->dossier_id, $p->person_id));
+        $out = [];
+        foreach ($pairs as $p) {
+            $key = BookletProfile::key($p['dossier_id'], $p['person_id']);
+            $mine = ($pages->get($key) ?? collect())->keyBy(fn (FollowUpPage $page) => $page->month->format('Y-m'));
+            $keys = self::monthsOf($contracts[$p['dossier_id']] ?? null, $p['person_id']);
+            foreach ($mine as $month => $page) {
+                if ($page->hasContent()) {
+                    $keys[] = (string) $month;
+                }
             }
+            $out[$key] = count(array_filter(array_unique($keys), fn (string $k) => $k < $before && $mine->get($k)?->visa_at === null));
         }
 
-        return count(array_filter(array_unique($keys), fn (string $k) => $k < $before && $pages->get($k)?->visa_at === null));
+        return $out;
     }
 
     /**
@@ -266,7 +288,7 @@ final class CompanyPages
 
     public static function visa(string $dossierId, string $personId, string $month, User $by): void
     {
-        $first = self::checkMonth($dossierId, $personId, $month);
+        $first = self::visaMonth($dossierId, $personId, $month);
         DB::transaction(function () use ($dossierId, $personId, $first, $by): void {
             $page = self::lockedPage($dossierId, $personId, $first);
             if ($page->visa_at === null) {
@@ -277,7 +299,7 @@ final class CompanyPages
 
     public static function unvisa(string $dossierId, string $personId, string $month, User $by): void
     {
-        $first = self::checkMonth($dossierId, $personId, $month);
+        $first = self::visaMonth($dossierId, $personId, $month);
         DB::transaction(function () use ($dossierId, $personId, $first, $by): void {
             $page = self::lockedPage($dossierId, $personId, $first);
             if ($page->visa_at !== null) {
@@ -337,10 +359,39 @@ final class CompanyPages
      */
     public static function legal(string $dossierId, string $personId): array
     {
-        $contract = Str::isUuid($dossierId) ? (Paperwork::alternance($dossierId) ?? []) : [];
+        $contract = Str::isUuid($dossierId) ? Paperwork::alternance($dossierId) : null;
+        $birth = Str::isUuid($personId) ? (app(Fiches::class)->contactCard('person', $personId)['birth_date'] ?? null) : null;
+
+        return self::legalOf($contract, $birth);
+    }
+
+    /**
+     * legal() for many parcours, in a fixed number of queries.
+     *
+     * @param  list<array{dossier_id: string, person_id: string}>  $pairs
+     * @return array<string, array{adult_on: ?CarbonImmutable, name: ?string, first_name: ?string, last_name: ?string, email: ?string, recorded: bool}> by BookletProfile::key
+     */
+    public static function legalMany(array $pairs): array
+    {
+        $contracts = Paperwork::alternanceMany(array_values(array_filter(array_column($pairs, 'dossier_id'), fn (string $id) => Str::isUuid($id))));
+        $births = app(Fiches::class)->birthDates(array_column($pairs, 'person_id'));
+        $out = [];
+        foreach ($pairs as $p) {
+            $out[BookletProfile::key($p['dossier_id'], $p['person_id'])] = self::legalOf($contracts[$p['dossier_id']] ?? null, $births[$p['person_id']] ?? null);
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $contract  Paperwork::alternance()
+     * @return array{adult_on: ?CarbonImmutable, name: ?string, first_name: ?string, last_name: ?string, email: ?string, recorded: bool}
+     */
+    private static function legalOf(?array $contract, ?string $birth): array
+    {
+        $contract ??= [];
         $text = fn (string $key): ?string => is_string($contract[$key] ?? null) && trim($contract[$key]) !== '' ? trim($contract[$key]) : null;
         [$firstName, $lastName, $email] = [$text('legal_first_name'), $text('legal_last_name'), $text('legal_email')];
-        $birth = Str::isUuid($personId) ? (app(Fiches::class)->contactCard('person', $personId)['birth_date'] ?? null) : null;
         $name = trim(($firstName ?? '').' '.mb_strtoupper($lastName ?? ''));
 
         return [
@@ -384,7 +435,16 @@ final class CompanyPages
      */
     private static function contractMonths(string $dossierId, string $personId): array
     {
-        $range = self::range($dossierId, $personId);
+        return self::monthsOf(Paperwork::alternance($dossierId), $personId);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $contract  Paperwork::alternance()
+     * @return list<string>
+     */
+    private static function monthsOf(?array $contract, string $personId): array
+    {
+        $range = self::rangeOf($contract, $personId);
         if ($range === null) {
             return [];
         }
@@ -401,7 +461,15 @@ final class CompanyPages
      */
     private static function range(string $dossierId, string $personId): ?array
     {
-        $contract = Paperwork::alternance($dossierId);
+        return self::rangeOf(Paperwork::alternance($dossierId), $personId);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $contract
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}|null
+     */
+    private static function rangeOf(?array $contract, string $personId): ?array
+    {
         if (($contract['apprentice_person_id'] ?? null) !== $personId
             || ! is_string($contract['starts_on'] ?? null) || ! is_string($contract['ends_on'] ?? null)) {
             return null;
@@ -431,6 +499,30 @@ final class CompanyPages
         }
 
         return $first;
+    }
+
+    /**
+     * The month a visa may be given or taken back: a started month of the
+     * contract, or a month whose page is typed and kept out of it (§ 11 bis 3:
+     * listed read only, counted in « À traiter » until visaed).
+     *
+     * @throws ValidationException
+     */
+    private static function visaMonth(string $dossierId, string $personId, string $month): CarbonImmutable
+    {
+        try {
+            return self::checkMonth($dossierId, $personId, $month);
+        } catch (ValidationException $e) {
+            $kept = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) === 1 && Str::isUuid($dossierId) && Str::isUuid($personId)
+                ? FollowUpPage::query()->where('dossier_id', $dossierId)->where('person_id', $personId)
+                    ->where('part', FollowUpPage::COMPANY)->where('month', $month.'-01')->first()
+                : null;
+            if ($kept === null || ! $kept->hasContent()) {
+                throw $e;
+            }
+
+            return $kept->month->setTimezone('Europe/Paris')->startOfMonth();
+        }
     }
 
     private static function lockedPage(string $dossierId, string $personId, CarbonImmutable $first): FollowUpPage

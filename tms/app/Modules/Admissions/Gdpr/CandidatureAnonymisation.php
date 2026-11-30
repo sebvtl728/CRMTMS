@@ -7,6 +7,7 @@ use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureFiles;
 use App\Modules\Admissions\OnlineTests\OnlineAttempt;
 use App\Modules\Admissions\Positioning\PositioningSending;
+use App\Modules\Sessions\Public\FollowUpBooklets;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -26,6 +27,10 @@ final class CandidatureAnonymisation
             app(CandidatureFiles::class)->purge($candidature);
             // The booklet follow-up: texts, drawings, names and e-mails go; the marks stay.
             BookletAnonymisation::forCandidature($candidature->id);
+            // Its company part taken over by the follow-up booklet (pages, links, visits, legal representative) goes too.
+            if ($candidature->dossier_id !== null) {
+                FollowUpBooklets::anonymiseCompanyPart((string) $candidature->dossier_id, $candidature->person_id);
+            }
             // The answers and traces of the online tests go.
             OnlineAttempt::query()->where('candidature_id', $candidature->id)->toBase()
                 ->update(['answers' => '{}', 'events' => '[]', 'updated_at' => now()]);

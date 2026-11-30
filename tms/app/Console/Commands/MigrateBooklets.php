@@ -42,6 +42,10 @@ class MigrateBooklets extends Command
                 $this->warn("{$tenant->slug} : candidature {$c['number']} sans dossier, {$c['pages']} page(s) et {$c['marks']} évaluation(s) centre gardées, "
                     ."{$c['company_pages']} page(s) et {$c['company_marks']} évaluation(s) entreprise, {$c['links']} lien(s) et {$c['visits']} visite(s) gardés dans le livret d'apprentissage.");
             }
+            foreach ($done['trashed'] as $c) {
+                $this->warn("{$tenant->slug} : candidature {$c['number']} à la corbeille : {$c['pages']} page(s) et {$c['marks']} évaluation(s) centre, "
+                    ."{$c['company_pages']} page(s) et {$c['company_marks']} évaluation(s) entreprise, {$c['links']} lien(s) et {$c['visits']} visite(s) non repris (restaurez-la : ils le seront à la prochaine mise à jour).");
+            }
         }, includeSuspended: true);
 
         foreach ($errors as $tenantId => $class) {
