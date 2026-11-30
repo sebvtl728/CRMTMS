@@ -264,7 +264,7 @@ export function Timeline({ kind, subjectId, canEdit }: Props) {
             )}
 
             {!failed && !loading && entries.length === 0 && (
-                <p className="text-muted-foreground rounded-xl border p-8 text-center text-sm">Aucun événement pour le moment.</p>
+                <p className="text-muted-foreground bg-muted rounded-lg p-8 text-center text-sm">Aucun événement pour le moment.</p>
             )}
 
             {entries.length > 0 && (

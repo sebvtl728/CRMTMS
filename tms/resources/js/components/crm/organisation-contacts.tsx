@@ -484,7 +484,7 @@ export function OrganisationContacts({ organisationId, affiliations, former, dec
         );
 
     const personLink = (a: AffiliationRow) => (
-        <Link href={route('crm.people.show', a.person.id)} className="font-medium hover:underline">
+        <Link href={route('crm.people.show', a.person.id)} className="text-primary font-semibold hover:underline">
             {a.person.civility ? `${a.person.civility} ` : ''}
             {a.person.name}
         </Link>
@@ -493,7 +493,7 @@ export function OrganisationContacts({ organisationId, affiliations, former, dec
     return (
         <div role="tabpanel" id="panel-Interlocuteurs" aria-labelledby="tab-Interlocuteurs" className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold">
+                <h2 className="text-xl font-semibold">
                     Interlocuteurs actifs <span className="text-muted-foreground font-normal">({affiliations.length})</span>
                 </h2>
                 {can.affiliate && (
@@ -505,33 +505,33 @@ export function OrganisationContacts({ organisationId, affiliations, former, dec
             </div>
 
             {affiliations.length === 0 ? (
-                <p className="text-muted-foreground rounded-xl border p-8 text-center text-sm">Aucun interlocuteur pour le moment.</p>
+                <p className="text-muted-foreground bg-muted rounded-lg p-8 text-center text-sm">Aucun interlocuteur pour le moment.</p>
             ) : (
                 <>
                     {/* Table from 768 px */}
-                    <div className="hidden overflow-x-auto rounded-xl border md:block">
+                    <div className="hidden overflow-x-auto rounded-lg border md:block">
                         <table className="w-full text-sm">
-                            <thead className="bg-muted/50 text-left">
+                            <thead className="text-muted-foreground text-left">
                                 <tr>
-                                    <th className="px-4 py-2 font-medium">Nom</th>
-                                    <th className="px-4 py-2 font-medium">Fonction</th>
-                                    <th className="px-4 py-2 font-medium">Rôle dans la décision</th>
-                                    <th className="px-4 py-2 font-medium">Coordonnées</th>
+                                    <th className="px-4 py-2.5 font-semibold">Nom</th>
+                                    <th className="px-4 py-2.5 font-semibold">Fonction</th>
+                                    <th className="px-4 py-2.5 font-semibold">Rôle dans la décision</th>
+                                    <th className="px-4 py-2.5 font-semibold">Coordonnées</th>
                                     <th className="px-4 py-2" />
                                 </tr>
                             </thead>
                             <tbody>
                                 {affiliations.map((a) => (
                                     <tr key={a.id} className="border-t align-top">
-                                        <td className="px-4 py-2">
+                                        <td className="px-4 py-2.5">
                                             {personLink(a)} {a.is_referent && <Badge className="ml-1">Référent</Badge>}
                                         </td>
-                                        <td className="px-4 py-2">{a.job_title ?? '-'}</td>
-                                        <td className="px-4 py-2">{a.decision_role?.label ?? '-'}</td>
-                                        <td className="px-4 py-2">
+                                        <td className="px-4 py-2.5">{a.job_title ?? '-'}</td>
+                                        <td className="px-4 py-2.5">{a.decision_role?.label ?? '-'}</td>
+                                        <td className="px-4 py-2.5">
                                             <ContactLinks email={a.work_email} phone={a.work_phone} mobile={a.mobile} />
                                         </td>
-                                        <td className="px-4 py-2">{actions(a)}</td>
+                                        <td className="px-4 py-2.5">{actions(a)}</td>
                                     </tr>
                                 ))}
                             </tbody>

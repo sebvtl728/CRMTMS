@@ -28,7 +28,7 @@ export interface FicheBlock {
 /** The rows of a block (or its empty text), each a card, a link when it has one. */
 export function BlockRows({ block }: { block: FicheBlock }) {
     if (block.rows.length === 0) {
-        return <div className="text-muted-foreground rounded-xl border p-6 text-center text-sm">{block.empty}</div>;
+        return <div className="text-muted-foreground bg-muted rounded-lg p-6 text-center text-sm">{block.empty}</div>;
     }
 
     return (

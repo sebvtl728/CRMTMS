@@ -11,6 +11,7 @@ use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Modules\SessionModule;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use App\Modules\Sessions\SessionsVisibility;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,6 +39,13 @@ class IndividualPlanningController extends Controller
     public function exempt(Request $request, Enrolment $enrolment): RedirectResponse
     {
         Gate::authorize('update', $enrolment);
+        if ($request->has('span')) {
+            [$from, $to] = self::range($request);
+            $reason = $request->input('reason');
+            $result = $this->writer->exemptRange($enrolment, $from, $to, is_string($reason) ? $reason : null);
+
+            return back()->with('status', $result->message(['séance dispensée', 'séances dispensées'], 'Aucune séance à dispenser.'));
+        }
         $data = Validator::make($request->all(), [
             'seance_ids' => ['required_without:module_id', 'array', 'max:500'],
             'seance_ids.*' => ['string'],
@@ -57,6 +65,44 @@ class IndividualPlanningController extends Controller
         }
 
         return back()->with('status', 'Dispense enregistrée.');
+    }
+
+    /**
+     * « Annuler la dispense » of a day or a week of the agenda.
+     */
+    public function unexempt(Request $request, Enrolment $enrolment): RedirectResponse
+    {
+        Gate::authorize('update', $enrolment);
+        [$from, $to] = self::range($request);
+        $result = $this->writer->unexemptRange($enrolment, $from, $to);
+
+        return back()->with('status', $result->message(['dispense annulée', 'dispenses annulées'], 'Aucune dispense à annuler.'));
+    }
+
+    /**
+     * The days of ?span=day|week&date=Y-m-d: that day, or its ISO week
+     * (Monday to Sunday).
+     *
+     * @return array{0: string, 1: string}
+     *
+     * @throws ValidationException
+     */
+    private static function range(Request $request): array
+    {
+        $data = Validator::make($request->all(), [
+            'span' => ['required', 'in:day,week'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'reason' => ['nullable', 'string', 'max:300'],
+        ], [
+            'span.in' => 'Choisissez un jour ou une semaine.',
+            'date.date_format' => 'Date invalide.',
+            'reason.max' => 'Le motif ne doit pas dépasser 300 caractères.',
+        ])->validate();
+        $day = WorkingDays::day((string) $data['date']);
+
+        return $data['span'] === 'week'
+            ? [$day->startOfWeek(CarbonImmutable::MONDAY)->toDateString(), $day->endOfWeek(CarbonImmutable::SUNDAY)->toDateString()]
+            : [$day->toDateString(), $day->toDateString()];
     }
 
     /**

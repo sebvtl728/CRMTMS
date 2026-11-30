@@ -93,7 +93,7 @@ export default function InvoicesIndex({ invoices, filters, options, can }: Invoi
                     </div>
                 )}
 
-                <section aria-label="Filtres" className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-4">
+                <section aria-label="Filtres" className="bg-muted grid gap-3 rounded-lg p-4 sm:grid-cols-2 lg:grid-cols-4">
                     <FilterSelect label="État" value={filters.status} options={options.status} onChange={(v) => visit({ status: v })} />
                     <FilterSelect label="Type" value={filters.kind} options={options.kind} onChange={(v) => visit({ kind: v })} />
                     <FilterSelect label="Société" value={filters.company} options={options.company} onChange={(v) => visit({ company: v })} />
@@ -112,54 +112,54 @@ export default function InvoicesIndex({ invoices, filters, options, can }: Invoi
                 </p>
 
                 {invoices.data.length === 0 ? (
-                    <div className="text-muted-foreground rounded-xl border p-8 text-center text-sm">
+                    <div className="text-muted-foreground bg-muted rounded-lg p-8 text-center text-sm">
                         {filtered ? 'Aucune facture ne correspond à ces filtres.' : 'Aucune facture pour le moment.'}
                     </div>
                 ) : (
                     <>
-                        <div className="overflow-x-auto rounded-xl border">
+                        <div className="overflow-x-auto rounded-lg border">
                             <table className="w-full text-sm">
-                                <thead className="bg-muted/50 text-left">
+                                <thead className="text-muted-foreground text-left">
                                     <tr>
-                                        <th className="px-3 py-2 font-medium">Numéro</th>
-                                        <th className="px-3 py-2 font-medium">Date</th>
-                                        <th className="px-3 py-2 font-medium">Destinataire</th>
-                                        <th className="px-3 py-2 font-medium">Dossier</th>
-                                        <th className="px-3 py-2 text-right font-medium">HT</th>
-                                        <th className="px-3 py-2 text-right font-medium">TTC</th>
-                                        <th className="px-3 py-2 text-right font-medium">Reste dû</th>
-                                        <th className="px-3 py-2 font-medium">État</th>
+                                        <th className="px-3 py-2.5 font-semibold">Numéro</th>
+                                        <th className="px-3 py-2.5 font-semibold">Date</th>
+                                        <th className="px-3 py-2.5 font-semibold">Destinataire</th>
+                                        <th className="px-3 py-2.5 font-semibold">Dossier</th>
+                                        <th className="px-3 py-2.5 text-right font-semibold">HT</th>
+                                        <th className="px-3 py-2.5 text-right font-semibold">TTC</th>
+                                        <th className="px-3 py-2.5 text-right font-semibold">Reste dû</th>
+                                        <th className="px-3 py-2.5 font-semibold">État</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {invoices.data.map((invoice) => (
-                                        <tr key={invoice.id} className="hover:bg-muted/30 border-t">
-                                            <td className="px-3 py-2 whitespace-nowrap">
-                                                <Link href={invoice.url} className="font-medium underline">
+                                        <tr key={invoice.id} className="hover:bg-muted/60 border-t">
+                                            <td className="px-3 py-2.5 whitespace-nowrap">
+                                                <Link href={invoice.url} className="text-primary font-semibold hover:underline">
                                                     {invoice.title}
                                                 </Link>
                                             </td>
-                                            <td className="px-3 py-2 whitespace-nowrap">{formatDay(invoice.issued_on ?? invoice.created_on)}</td>
-                                            <td className="px-3 py-2">{invoice.recipient}</td>
-                                            <td className="px-3 py-2 whitespace-nowrap">
+                                            <td className="px-3 py-2.5 whitespace-nowrap">{formatDay(invoice.issued_on ?? invoice.created_on)}</td>
+                                            <td className="px-3 py-2.5">{invoice.recipient}</td>
+                                            <td className="px-3 py-2.5 whitespace-nowrap">
                                                 {invoice.dossier ? (
-                                                    <Link href={invoice.dossier.url} className="underline">
+                                                    <Link href={invoice.dossier.url} className="text-primary hover:underline">
                                                         {invoice.dossier.number}
                                                     </Link>
                                                 ) : (
                                                     <span className="text-muted-foreground">Facture libre</span>
                                                 )}
                                             </td>
-                                            <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
+                                            <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
                                                 {formatCents(invoice.total_ht_cents)}
                                             </td>
-                                            <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
+                                            <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
                                                 {formatCents(invoice.total_ttc_cents)}
                                             </td>
-                                            <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
+                                            <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
                                                 {invoice.remaining_cents === null ? '-' : formatCents(Math.max(0, invoice.remaining_cents))}
                                             </td>
-                                            <td className="px-3 py-2">
+                                            <td className="px-3 py-2.5">
                                                 <div className="flex flex-wrap gap-1">
                                                     <Badge variant={invoiceStatusVariant(invoice.status)}>{invoice.status_label}</Badge>
                                                     {invoice.payment_status && (

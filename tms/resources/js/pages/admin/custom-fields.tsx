@@ -144,7 +144,7 @@ function EntityFields({ entity, entity_info, entities, fields, types }: Props) {
                 )}
 
                 <section className="grid gap-3 rounded-xl border p-4">
-                    <h2 className="text-sm font-semibold">Nouveau champ</h2>
+                    <h2 className="text-xl font-semibold">Nouveau champ</h2>
                     {editing === null && form(draft, setDraft, false)}
                     <div>
                         <Button
@@ -164,7 +164,7 @@ function EntityFields({ entity, entity_info, entities, fields, types }: Props) {
                 </section>
 
                 {fields.length === 0 ? (
-                    <div className="text-muted-foreground rounded-xl border p-8 text-center text-sm">Aucun champ personnalisé pour le moment.</div>
+                    <div className="text-muted-foreground bg-muted rounded-lg p-8 text-center text-sm">Aucun champ personnalisé pour le moment.</div>
                 ) : (
                     <ul className="grid gap-2">
                         {fields.map((f, i) => (

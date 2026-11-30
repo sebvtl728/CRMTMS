@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { formatDay } from '@/lib/crm';
 import { addDays, dayShade, isoWeekday, monthGrid, WEEKDAYS_SHORT, type ClosureRow } from '@/lib/sessions';
 import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, type CSSProperties, type ReactNode } from 'react';
 
 /** A séance of a planning page (PlanningRows). */
 export interface PlanningSeance {
@@ -25,7 +25,39 @@ export interface PlanningSeance {
     cancel_reason?: string | null;
     note?: string | null;
     alerts?: Alert[];
+    /** A trainee's agenda (IndividualAgenda): his state at this séance. */
+    individual?: IndividualState;
 }
+
+/** A trainee's state at a séance of his agenda, as IndividualAgenda sends it. */
+export interface IndividualState {
+    kind: 'normal' | 'exempted' | 'added';
+    own_hours: boolean;
+    start: string;
+    end: string;
+    module_exempted: boolean;
+    adjustment_id: string | null;
+    /** Only to who may change the enrolment. */
+    reason: string | null;
+    /** Only to who may read attendance. */
+    attendance: 'present' | 'partial' | 'absent' | 'excused' | null;
+    locked: 'attendance' | 'closed' | 'cancelled' | null;
+    session_label: string | null;
+}
+
+export const ATTENDANCE_LABELS: Record<NonNullable<IndividualState['attendance']>, string> = {
+    present: 'Présent',
+    partial: 'Partiel',
+    absent: 'Absent',
+    excused: 'Excusé',
+};
+
+const ATTENDANCE_DOT: Record<NonNullable<IndividualState['attendance']>, string> = {
+    present: 'bg-primary',
+    partial: 'bg-muted-foreground',
+    absent: 'bg-destructive',
+    excused: 'border border-muted-foreground',
+};
 
 /** The period of a planning page (PlanningPeriod). */
 export interface PlanningPeriodData {
@@ -47,17 +79,80 @@ export function seancePlace(s: PlanningSeance): string | null {
     return s.place_text;
 }
 
+/** A séance of a trainee's agenda: his state, never the session's colour. */
+function IndividualButton({
+    seance,
+    state,
+    tall,
+    selected,
+    onOpen,
+}: {
+    seance: PlanningSeance;
+    state: IndividualState;
+    tall: boolean;
+    selected: boolean;
+    onOpen: (s: PlanningSeance) => void;
+}) {
+    const cancelled = seance.status === 'cancelled' || seance.session.cancelled;
+    const title = state.kind === 'added' ? `Rattrapage ${state.session_label ?? ''}`.trim() : seance.module;
+    const tone =
+        state.kind === 'exempted'
+            ? 'bg-muted text-muted-foreground border-l-muted-foreground/40 line-through'
+            : state.kind === 'added'
+              ? 'border border-dashed border-primary border-l-4 bg-background'
+              : 'bg-primary/10 border-l-primary';
+
+    return (
+        <button
+            type="button"
+            onClick={() => onOpen(seance)}
+            aria-pressed={selected}
+            title={[
+                `${state.start}–${state.end}${state.own_hours ? ` (séance ${seance.start}–${seance.end})` : ''}`,
+                title,
+                state.kind === 'exempted' ? (state.module_exempted ? 'Dispensé du module' : 'Dispensé') : null,
+                state.attendance ? ATTENDANCE_LABELS[state.attendance] : null,
+                cancelled ? 'Annulée' : null,
+            ]
+                .filter(Boolean)
+                .join('\n')}
+            className={`grid w-full grid-cols-[minmax(0,1fr)] overflow-hidden rounded border-l-4 px-1 text-left text-xs hover:brightness-95 ${tone} ${cancelled ? 'line-through opacity-60' : ''} ${selected ? 'ring-primary ring-2' : ''}`}
+        >
+            <span className="flex min-w-0 items-center gap-1">
+                {state.attendance && (
+                    <span
+                        className={`h-2 w-2 shrink-0 rounded-full ${ATTENDANCE_DOT[state.attendance]}`}
+                        aria-label={ATTENDANCE_LABELS[state.attendance]}
+                    />
+                )}
+                <span className="truncate">
+                    {state.start}
+                    {tall ? `–${state.end}` : ''} {title}
+                </span>
+            </span>
+            {(tall || state.own_hours) && (
+                <span className="text-muted-foreground block truncate">
+                    {[state.own_hours ? 'ses horaires' : null, tall ? seancePlace(seance) : null].filter(Boolean).join(' · ')}
+                </span>
+            )}
+        </button>
+    );
+}
+
 function SeanceButton({
     seance,
     tall,
     showTrainer,
+    selected = false,
     onOpen,
 }: {
     seance: PlanningSeance;
     tall: boolean;
     showTrainer: boolean;
+    selected?: boolean;
     onOpen: (s: PlanningSeance) => void;
 }) {
+    if (seance.individual) return <IndividualButton seance={seance} state={seance.individual} tall={tall} selected={selected} onOpen={onOpen} />;
     const cancelled = seance.status === 'cancelled' || seance.session.cancelled;
     const alerts = seance.alerts ?? [];
 
@@ -93,6 +188,11 @@ function SeanceButton({
     );
 }
 
+/** A company or placement day of a trainee's agenda: hatched with the muted token. */
+export const HATCHED: CSSProperties = {
+    backgroundImage: 'repeating-linear-gradient(135deg, transparent 0 6px, var(--muted) 6px 12px)',
+};
+
 /**
  * The séances of a period as a month or week grid (weekends, public holidays
  * and closures shaded and labelled), a list of days on a phone. The period
@@ -106,6 +206,11 @@ export function PlanningBoard({
     showTrainer,
     onNavigate,
     onOpen,
+    companyDays = [],
+    placements = [],
+    selectedId = null,
+    toolbar,
+    legend,
 }: {
     period: PlanningPeriodData;
     seances: PlanningSeance[];
@@ -114,7 +219,23 @@ export function PlanningBoard({
     showTrainer: boolean;
     onNavigate: (view: 'month' | 'week', date: string) => void;
     onOpen: (s: PlanningSeance) => void;
+    /** A trainee's agenda: his days in the company (hatched). */
+    companyDays?: string[];
+    /** A trainee's agenda: the placements of his session, at his dates. */
+    placements?: { from: string; to: string; label: string }[];
+    selectedId?: string | null;
+    /** Beside the view switch (a trainee's agenda: its actions). */
+    toolbar?: ReactNode;
+    /** Replaces the default legend line. */
+    legend?: ReactNode;
 }) {
+    const company = useMemo(() => new Set(companyDays), [companyDays]);
+    const dayNote = (day: string): string | null => {
+        const placement = placements.find((p) => p.from <= day && p.to >= day);
+        if (placement) return `Stage : ${placement.label}`;
+
+        return company.has(day) ? 'Entreprise' : null;
+    };
     const byDay = useMemo(() => {
         const days: Record<string, PlanningSeance[]> = {};
         seances.forEach((s) => (days[s.date] ??= []).push(s));
@@ -133,26 +254,28 @@ export function PlanningBoard({
 
     const cell = (day: string, inMonth: boolean, tall: boolean) => {
         const shade = dayShade(day, holidays, closures);
+        const note = shade.label ? null : dayNote(day);
 
         return (
             <td
                 key={day}
                 className={`overflow-hidden border-l p-1 align-top first:border-l-0 ${tall ? 'h-56' : 'h-28'} ${shade.off || !inMonth ? 'bg-muted/40' : ''} ${inMonth ? '' : 'text-muted-foreground'}`}
+                style={note && inMonth && !shade.off ? HATCHED : undefined}
             >
                 <div className="mb-1 flex min-w-0 items-start justify-between gap-1 text-xs">
                     <span className={day === period.today ? 'bg-primary text-primary-foreground rounded px-1 font-semibold' : ''}>
                         {tall ? `${WEEKDAYS_SHORT[isoWeekday(day) - 1]} ${formatDay(day)}` : Number(day.slice(8))}
                     </span>
-                    {shade.label && (
-                        <span className="text-muted-foreground min-w-0 truncate text-[10px] italic" title={shade.label}>
-                            {shade.label}
+                    {(shade.label ?? note) && (
+                        <span className="text-muted-foreground min-w-0 truncate text-[10px] italic" title={shade.label ?? note ?? undefined}>
+                            {shade.label ?? note}
                         </span>
                     )}
                 </div>
                 <ul className="grid min-w-0 gap-1">
                     {(byDay[day] ?? []).map((s) => (
                         <li key={s.id} className="min-w-0">
-                            <SeanceButton seance={s} tall={tall} showTrainer={showTrainer} onOpen={onOpen} />
+                            <SeanceButton seance={s} tall={tall} showTrainer={showTrainer} selected={s.id === selectedId} onOpen={onOpen} />
                         </li>
                     ))}
                 </ul>
@@ -177,23 +300,26 @@ export function PlanningBoard({
                         </Button>
                     )}
                 </div>
-                <div className="flex gap-1" role="group" aria-label="Vue">
-                    <Button
-                        size="sm"
-                        variant={period.view === 'month' ? 'default' : 'outline'}
-                        aria-pressed={period.view === 'month'}
-                        onClick={() => onNavigate('month', period.date)}
-                    >
-                        Mois
-                    </Button>
-                    <Button
-                        size="sm"
-                        variant={period.view === 'week' ? 'default' : 'outline'}
-                        aria-pressed={period.view === 'week'}
-                        onClick={() => onNavigate('week', period.date)}
-                    >
-                        Semaine
-                    </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                    {toolbar}
+                    <div className="flex gap-1" role="group" aria-label="Vue">
+                        <Button
+                            size="sm"
+                            variant={period.view === 'month' ? 'default' : 'outline'}
+                            aria-pressed={period.view === 'month'}
+                            onClick={() => onNavigate('month', period.date)}
+                        >
+                            Mois
+                        </Button>
+                        <Button
+                            size="sm"
+                            variant={period.view === 'week' ? 'default' : 'outline'}
+                            aria-pressed={period.view === 'week'}
+                            onClick={() => onNavigate('week', period.date)}
+                        >
+                            Semaine
+                        </Button>
+                    </div>
                 </div>
             </div>
 
@@ -239,7 +365,7 @@ export function PlanningBoard({
                                 <ul className="grid gap-2">
                                     {(byDay[day] ?? []).map((s) => (
                                         <li key={s.id} className="min-w-0">
-                                            <SeanceButton seance={s} tall showTrainer={showTrainer} onOpen={onOpen} />
+                                            <SeanceButton seance={s} tall showTrainer={showTrainer} selected={s.id === selectedId} onOpen={onOpen} />
                                         </li>
                                     ))}
                                 </ul>
@@ -248,7 +374,7 @@ export function PlanningBoard({
                     })
                 )}
             </div>
-            <p className="text-muted-foreground text-xs">Fond grisé : week-end, jour férié ou fermeture · barré : séance annulée.</p>
+            {legend ?? <p className="text-muted-foreground text-xs">Fond grisé : week-end, jour férié ou fermeture · barré : séance annulée.</p>}
         </section>
     );
 }

@@ -172,7 +172,7 @@ export default function MailTemplateEdit({ template: t }: { template: TemplateDa
                             )}
                         </form>
                         <aside className="grid content-start gap-2">
-                            <h2 className="text-sm font-semibold">Variables</h2>
+                            <h2 className="text-xl font-semibold">Variables</h2>
                             <p className="text-muted-foreground text-xs">
                                 Cliquez pour insérer à l'endroit du curseur. Elles sont remplacées par leur valeur à l'envoi.
                             </p>

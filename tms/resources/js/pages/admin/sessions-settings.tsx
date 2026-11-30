@@ -198,25 +198,25 @@ export default function SessionsSettings({ rooms, closures }: Props) {
                     ) : (
                         <div className="overflow-x-auto rounded-md border">
                             <table className="w-full text-sm">
-                                <thead className="bg-muted/50 text-left">
+                                <thead className="text-muted-foreground text-left">
                                     <tr>
-                                        <th className="px-3 py-2 font-medium">Nom</th>
-                                        <th className="px-3 py-2 font-medium">Capacité</th>
-                                        <th className="px-3 py-2 font-medium">Adresse</th>
-                                        <th className="px-3 py-2 font-medium">État</th>
+                                        <th className="px-3 py-2.5 font-semibold">Nom</th>
+                                        <th className="px-3 py-2.5 font-semibold">Capacité</th>
+                                        <th className="px-3 py-2.5 font-semibold">Adresse</th>
+                                        <th className="px-3 py-2.5 font-semibold">État</th>
                                         <th className="px-3 py-2" />
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {rooms.map((r) => (
                                         <tr key={r.id} className="border-t">
-                                            <td className="px-3 py-2 font-medium">{r.name}</td>
-                                            <td className="px-3 py-2">{r.capacity === null ? '-' : `${r.capacity} places`}</td>
-                                            <td className="px-3 py-2">{r.address ?? '-'}</td>
-                                            <td className="px-3 py-2">
+                                            <td className="px-3 py-2.5 font-medium">{r.name}</td>
+                                            <td className="px-3 py-2.5">{r.capacity === null ? '-' : `${r.capacity} places`}</td>
+                                            <td className="px-3 py-2.5">{r.address ?? '-'}</td>
+                                            <td className="px-3 py-2.5">
                                                 {r.active ? <Badge variant="secondary">Active</Badge> : <Badge variant="outline">Inactive</Badge>}
                                             </td>
-                                            <td className="px-3 py-2 text-right whitespace-nowrap">
+                                            <td className="px-3 py-2.5 text-right whitespace-nowrap">
                                                 <Button variant="ghost" size="icon" aria-label={`Modifier ${r.name}`} onClick={() => setRoom(r)}>
                                                     <Pencil className="h-4 w-4" />
                                                 </Button>
@@ -247,21 +247,21 @@ export default function SessionsSettings({ rooms, closures }: Props) {
                     ) : (
                         <div className="overflow-x-auto rounded-md border">
                             <table className="w-full text-sm">
-                                <thead className="bg-muted/50 text-left">
+                                <thead className="text-muted-foreground text-left">
                                     <tr>
-                                        <th className="px-3 py-2 font-medium">Intitulé</th>
-                                        <th className="px-3 py-2 font-medium">Du</th>
-                                        <th className="px-3 py-2 font-medium">Au</th>
+                                        <th className="px-3 py-2.5 font-semibold">Intitulé</th>
+                                        <th className="px-3 py-2.5 font-semibold">Du</th>
+                                        <th className="px-3 py-2.5 font-semibold">Au</th>
                                         <th className="px-3 py-2" />
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {closures.map((c) => (
                                         <tr key={c.id} className="border-t">
-                                            <td className="px-3 py-2 font-medium">{c.label}</td>
-                                            <td className="px-3 py-2">{formatDay(c.starts_on)}</td>
-                                            <td className="px-3 py-2">{formatDay(c.ends_on)}</td>
-                                            <td className="px-3 py-2 text-right whitespace-nowrap">
+                                            <td className="px-3 py-2.5 font-medium">{c.label}</td>
+                                            <td className="px-3 py-2.5">{formatDay(c.starts_on)}</td>
+                                            <td className="px-3 py-2.5">{formatDay(c.ends_on)}</td>
+                                            <td className="px-3 py-2.5 text-right whitespace-nowrap">
                                                 <Button variant="ghost" size="icon" aria-label={`Modifier ${c.label}`} onClick={() => setClosure(c)}>
                                                     <Pencil className="h-4 w-4" />
                                                 </Button>

@@ -89,7 +89,7 @@ function Item({ label, children }: { label: string; children: React.ReactNode })
     return (
         <div>
             <dt className="text-muted-foreground text-xs">{label}</dt>
-            <dd className="text-sm break-words">{children || '-'}</dd>
+            <dd className="break-words">{children || '-'}</dd>
         </div>
     );
 }
@@ -144,7 +144,7 @@ export default function OrganisationShow({
             <div className="flex flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="space-y-1">
-                        <h1 className="text-xl font-semibold tracking-tight">{o.name}</h1>
+                        <h1 className="text-3xl font-semibold">{o.name}</h1>
                         <div className="flex flex-wrap items-center gap-2">
                             {o.shows_status && <Badge variant={statusVariant(o.status.value)}>{o.status.label}</Badge>}
                             {o.deleted && <Badge variant="destructive">Supprimée</Badge>}
@@ -228,8 +228,8 @@ export default function OrganisationShow({
 
                 {tab === 'Informations' && (
                     <div role="tabpanel" id="panel-Informations" aria-labelledby="tab-Informations" className="grid gap-4 lg:grid-cols-2">
-                        <section className="rounded-xl border p-4">
-                            <h2 className="mb-3 text-sm font-semibold">Identité</h2>
+                        <section className="bg-muted rounded-lg p-6">
+                            <h2 className="mb-3 text-xl font-semibold">Identité</h2>
                             <dl className="grid gap-3 sm:grid-cols-2">
                                 <Item label="SIRET">{o.siret ? formatSiret(o.siret) : null}</Item>
                                 <Item label="Code NAF">{o.naf_code}</Item>
@@ -243,8 +243,8 @@ export default function OrganisationShow({
                                 <Item label="Responsable">{o.responsible?.name}</Item>
                             </dl>
                         </section>
-                        <section className="rounded-xl border p-4">
-                            <h2 className="mb-3 text-sm font-semibold">Contact</h2>
+                        <section className="bg-muted rounded-lg p-6">
+                            <h2 className="mb-3 text-xl font-semibold">Contact</h2>
                             <dl className="grid gap-3 sm:grid-cols-2">
                                 <Item label="E-mail">
                                     {o.email && (
@@ -266,8 +266,8 @@ export default function OrganisationShow({
                             canUpdate={can.update}
                         />
                         <FutureNeeds needs={o.future_needs} updateUrl={route('crm.organisations.future-needs', o.id)} canUpdate={can.update} />
-                        <section className="rounded-xl border p-4 lg:col-span-2">
-                            <h2 className="mb-3 text-sm font-semibold">Suivi</h2>
+                        <section className="bg-muted rounded-lg p-6 lg:col-span-2">
+                            <h2 className="mb-3 text-xl font-semibold">Suivi</h2>
                             <dl className="grid gap-3 sm:grid-cols-3">
                                 <Item label="Dernier contact">{o.last_contact_at ? formatDate(o.last_contact_at) : null}</Item>
                                 <Item label="Créée le">{formatDateTime(o.created_at)}</Item>

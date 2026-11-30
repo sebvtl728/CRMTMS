@@ -56,7 +56,7 @@ export function FicheQuotes({ rows }: { rows: QuoteRow[] }) {
         <div role="tabpanel" id="panel-Devis" aria-labelledby="tab-Devis" className="grid gap-3">
             <p className="text-muted-foreground text-sm">Un devis se crée depuis l'une des opportunités de la fiche.</p>
             {rows.length === 0 ? (
-                <div className="text-muted-foreground rounded-xl border p-6 text-center text-sm">Aucun devis pour cette fiche.</div>
+                <div className="text-muted-foreground bg-muted rounded-lg p-6 text-center text-sm">Aucun devis pour cette fiche.</div>
             ) : (
                 <QuoteCards rows={rows} />
             )}

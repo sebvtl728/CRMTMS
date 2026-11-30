@@ -208,16 +208,16 @@ export default function AuditIndex({ logs, filters, users, events, types }: Audi
                     </div>
                 </form>
 
-                <section className="overflow-x-auto rounded-xl border">
+                <section className="overflow-x-auto rounded-lg border">
                     <table className="w-full text-sm">
-                        <thead className="bg-muted/50 text-left">
+                        <thead className="text-muted-foreground text-left">
                             <tr>
-                                <th className="px-4 py-2 font-medium">Date</th>
-                                <th className="px-4 py-2 font-medium">Utilisateur</th>
-                                <th className="px-4 py-2 font-medium">Évènement</th>
-                                <th className="px-4 py-2 font-medium">Objet</th>
-                                <th className="px-4 py-2 font-medium">Détail</th>
-                                <th className="px-4 py-2 font-medium">Adresse IP</th>
+                                <th className="px-4 py-2.5 font-semibold">Date</th>
+                                <th className="px-4 py-2.5 font-semibold">Utilisateur</th>
+                                <th className="px-4 py-2.5 font-semibold">Évènement</th>
+                                <th className="px-4 py-2.5 font-semibold">Objet</th>
+                                <th className="px-4 py-2.5 font-semibold">Détail</th>
+                                <th className="px-4 py-2.5 font-semibold">Adresse IP</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -230,17 +230,17 @@ export default function AuditIndex({ logs, filters, users, events, types }: Audi
                             )}
                             {logs.data.map((log) => (
                                 <tr key={log.id} className="border-t align-top">
-                                    <td className="px-4 py-2 whitespace-nowrap">{dateTime.format(new Date(log.created_at))}</td>
-                                    <td className="px-4 py-2">{log.user ?? '-'}</td>
-                                    <td className="px-4 py-2">{eventLabel(log.event)}</td>
-                                    <td className="px-4 py-2">
+                                    <td className="px-4 py-2.5 whitespace-nowrap">{dateTime.format(new Date(log.created_at))}</td>
+                                    <td className="px-4 py-2.5">{log.user ?? '-'}</td>
+                                    <td className="px-4 py-2.5">{eventLabel(log.event)}</td>
+                                    <td className="px-4 py-2.5">
                                         {typeLabel(log.auditable_type)}
                                         {log.auditable_id && <div className="text-muted-foreground text-xs break-all">{log.auditable_id}</div>}
                                     </td>
-                                    <td className="px-4 py-2">
+                                    <td className="px-4 py-2.5">
                                         <Values old={log.old_values} current={log.new_values} />
                                     </td>
-                                    <td className="px-4 py-2">{log.ip ?? '-'}</td>
+                                    <td className="px-4 py-2.5">{log.ip ?? '-'}</td>
                                 </tr>
                             ))}
                         </tbody>
