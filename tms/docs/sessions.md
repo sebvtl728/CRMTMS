@@ -171,12 +171,23 @@ Quand une session inter est complète (inscrits et confirmés au nombre de place
 
 ### Planning individuel d'un stagiaire
 
-Par défaut, un stagiaire suit toutes les séances de sa session entre ses dates d'entrée et de sortie. **Planning individuel** (liste des inscrits de la session ou du dossier, et bloc *Suivi de formation* de la fiche candidature ; droit « Créer et modifier les sessions et inscriptions » sur sa session) adapte son parcours, à lui seul :
+Par défaut, un stagiaire suit toutes les séances de sa session entre ses dates d'entrée et de sortie. Son planning se lit et s'adapte dans l'onglet **Agenda** de sa page **Suivi** (bouton **Planning individuel** de la liste des inscrits de la session ou du dossier, et du bloc *Suivi de formation* de la fiche candidature ; page ouverte avec le droit « Consulter les sessions », changements avec le droit « Créer et modifier les sessions et inscriptions » sur sa session).
 
-- **Dispenser de séances** : cochez les séances, un motif facultatif (donnée personnelle, effacée par l'anonymisation), **Dispenser**. Il n'est plus attendu à ces séances : ni présence, ni émargement, ni convocation, ni rappel de la veille.
-- **Dispenser du module** : tout le module, y compris les séances créées plus tard ; pour un module « période », ses heures du mois ne se saisissent plus.
-- **Ajouter des séances d'une autre session** (rattrapage, parcours personnalisé) : recherchez la session (celles que vous voyez, non annulées), cochez ses séances (dans ses dates, mois ouvert ; un chevauchement avec une de ses séances est signalé, pas refusé). Il apparaît dans les présences et l'émargement de la session d'accueil avec la mention « Rattrapage (D-…) », sans compter dans ses inscrits, ses places, ses heures, sa facturation ni ses questionnaires. Ses heures faites là comptent dans **son** dossier (ligne « Rattrapage » de ses heures réalisées) ; le mois d'une séance ajoutée compte quand la session d'accueil l'a clôturé : facture finale et attestation automatique l'attendent. Une séance ajoutée se retire tant qu'aucune présence n'est saisie.
-- **Ses horaires** : arrivée tardive ou départ anticipé prévus, toujours dans ceux de la séance. « Présent » vaut alors **sa** durée ; l'émargement ne l'attend qu'aux demi-journées que ses horaires touchent ; ses convocation, rappel et attestation reprennent ses horaires.
+**Lire l'agenda** (vue **Mois** ou **Semaine**) : en haut, ses heures prévues (avec la base quand son planning les change), réalisées, ses séances passées et ses demi-journées non signées. Chaque séance montre son état : séance de sa session (bleue), **dispensée** (grisée, barrée), **rattrapage** d'une autre session (contour pointillé, « Rattrapage S-… »), **ses horaires** (son heure d'arrivée, mention « ses horaires »), et sa présence (pastille : présent, partiel, absent) pour qui peut lire les présences. Pour un alternant, les jours ouvrés de son contrat sans aucune séance sont hachurés « Entreprise » ; un stage de la session porte son nom. Un jour dont toutes les séances sont dispensées n'est pas un jour en entreprise. Le motif d'une dispense (donnée personnelle, effacée par l'anonymisation) n'est montré qu'à qui peut modifier l'inscription ; sans ce droit, l'agenda se lit sans aucun bouton.
+
+**Changer son planning** : un clic sur une séance ouvre son panneau.
+
+- **Dispenser de cette séance**, **de toute la journée** ou **de toute la semaine <n>** (semaine du lundi au dimanche, numéro de l'année), avec un motif facultatif. Il n'est plus attendu à ces séances : ni présence, ni émargement, ni convocation, ni rappel de la veille. Une journée ou une semaine ne dispense que ce qui peut l'être et le dit : « 8 séances dispensées, 2 ignorées (présence déjà saisie) » — séances annulées, d'un mois clôturé, déjà saisies, d'un module dispensé ou rattrapages restent comme elles sont.
+- **Annuler la dispense** de la séance, de la journée ou de la semaine, de la même façon.
+- **Changer ses horaires** : arrivée tardive ou départ anticipé prévus, toujours dans ceux de la séance. « Présent » vaut alors **sa** durée ; l'émargement ne l'attend qu'aux demi-journées que ses horaires touchent ; ses convocation, rappel et attestation reprennent ses horaires. **Revenir aux horaires de la séance** les efface.
+- **Retirer ce rattrapage** (tant qu'aucune présence n'est saisie).
+
+Au-dessus de l'agenda :
+
+- **Dispenser d'un module** : tout le module, y compris les séances créées plus tard ; pour un module « période », ses heures du mois ne se saisissent plus.
+- **Ajouter un rattrapage** : recherchez une session (celles que vous voyez, non annulées), cochez ses séances (dans ses dates, mois ouvert ; un chevauchement avec une de ses séances est signalé, pas refusé). Il apparaît dans les présences et l'émargement de la session d'accueil avec la mention « Rattrapage (D-…) », sans compter dans ses inscrits, ses places, ses heures, sa facturation ni ses questionnaires. Ses heures faites là comptent dans **son** dossier (ligne « Rattrapage » de ses heures réalisées) ; le mois d'une séance ajoutée compte quand la session d'accueil l'a clôturé : facture finale et attestation automatique l'attendent.
+
+L'onglet **Présences et émargement** reprend le tableau des séances, ses présences et ses signatures.
 
 Refusé sur une séance annulée, d'un mois clôturé, ou déjà saisie pour lui (présence ou signature : effacez-la d'abord). Changer ses horaires sur une séance déjà saisie met sa présence « à revoir ».
 

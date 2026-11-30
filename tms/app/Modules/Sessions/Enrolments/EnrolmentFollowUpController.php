@@ -5,6 +5,8 @@ namespace App\Modules\Sessions\Enrolments;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Attendance\TraineeFollowUp;
+use App\Modules\Sessions\Planning\IndividualAgenda;
+use App\Modules\Sessions\Planning\PlanningPeriod;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -31,6 +33,8 @@ final class EnrolmentFollowUpController extends Controller
             ],
             'back' => '/sessions/'.$trainingSession->id.'?etape=stagiaires',
             'follow_up' => $followUp,
+            // His agenda (2026-11-30): month or week of ?view=&date=, partial reloads on navigation.
+            'agenda' => fn () => IndividualAgenda::of($enrolment, PlanningPeriod::fromRequest($request), $request->user()),
         ]);
     }
 }

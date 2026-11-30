@@ -176,6 +176,7 @@ Route::middleware(['auth', 'can:sessions.sessions.update'])->prefix('enrolments'
     // His individual planning (2026-11-24).
     Route::get('{enrolment}/planning', [IndividualPlanningController::class, 'show'])->name('planning.show');
     Route::post('{enrolment}/planning/exemptions', [IndividualPlanningController::class, 'exempt'])->name('planning.exempt');
+    Route::delete('{enrolment}/planning/exemptions', [IndividualPlanningController::class, 'unexempt'])->name('planning.unexempt');
     Route::get('{enrolment}/planning/available', [IndividualPlanningController::class, 'available'])->middleware('throttle:sessions-trainees')->name('planning.available');
     Route::post('{enrolment}/planning/additions', [IndividualPlanningController::class, 'add'])->name('planning.add');
     Route::put('{enrolment}/planning/seances/{seanceId}/hours', [IndividualPlanningController::class, 'hours'])->whereUuid('seanceId')->name('planning.hours');
