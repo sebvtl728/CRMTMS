@@ -180,7 +180,7 @@ class SeanceController extends Controller
      */
     private static function back(TrainingSession $session, string $status, array $alerts = []): RedirectResponse
     {
-        $warning = $alerts === [] ? null : implode(' ', array_map(fn (Conflict $c) => $c->message, $alerts));
+        $warning = Conflicts::summary($alerts);
 
         return to_route('sessions.show', $session)->with('status', $status)->with('warning', $warning);
     }

@@ -25,6 +25,65 @@ use App\Modules\Sessions\Trainers\TrainerUnavailability;
  */
 final class Conflicts
 {
+    /** Up to this many alerts, the warning lists them word for word. */
+    public const SUMMARY_FROM = 4;
+
+    /**
+     * The alerts of saved séances as one warning: word for word up to three,
+     * else grouped by kind and subject (« severine a déjà une séance aux
+     * mêmes heures : 106 séances du 01/12/2026 au 22/02/2027 (S-2026-0004). »),
+     * a group of one keeping its message. Null without alerts.
+     *
+     * @param  list<Conflict>  $alerts
+     */
+    public static function summary(array $alerts): ?string
+    {
+        if ($alerts === []) {
+            return null;
+        }
+        if (count($alerts) < self::SUMMARY_FROM) {
+            return implode(' ', array_map(fn (Conflict $c) => $c->message, $alerts));
+        }
+        $groups = [];
+        foreach ($alerts as $alert) {
+            $groups[$alert->type."\0".($alert->subject ?? '')][] = $alert;
+        }
+        $lines = [count($alerts).' alertes sur ces séances.'];
+        foreach ($groups as $group) {
+            $lines[] = count($group) === 1 ? $group[0]->message : self::groupLine($group);
+        }
+        $lines[] = 'Le détail est sur chaque séance du planning.';
+
+        return implode(' ', $lines);
+    }
+
+    /**
+     * @param  non-empty-list<Conflict>  $group  one kind, one subject
+     */
+    private static function groupLine(array $group): string
+    {
+        $first = $group[0];
+        $dates = array_values(array_filter(array_map(fn (Conflict $c) => $c->date, $group)));
+        sort($dates);
+        $day = fn (string $d) => substr($d, 8, 2).'/'.substr($d, 5, 2).'/'.substr($d, 0, 4);
+        $period = $dates === [] ? '' : (reset($dates) === end($dates) ? ' le '.$day(reset($dates)) : ' du '.$day(reset($dates)).' au '.$day(end($dates)));
+        $refs = array_values(array_unique(array_filter(array_map(fn (Conflict $c) => $c->ref, $group))));
+        sort($refs);
+        $what = count($group).' séances'.$period.($refs === [] ? '' : ' ('.implode(', ', $refs).')');
+        $subject = $first->subject ?? '';
+
+        return match ($first->type) {
+            'trainer_busy', 'trainee_busy' => "{$subject} a déjà une séance aux mêmes heures : {$what}.",
+            'trainer_unavailable' => "{$subject} est indisponible : {$what}.",
+            'room_busy' => "La salle « {$subject} » est déjà occupée : {$what}.",
+            'room_capacity' => "La salle « {$subject} » est trop petite pour les stagiaires inscrits : {$what}.",
+            'holiday' => "Jours fériés : {$what}.",
+            'closure' => "Pendant une fermeture : {$what}.",
+            'placement' => "Pendant un stage : {$what}.",
+            default => "Une autre séance de la session a lieu aux mêmes heures : {$what}.",
+        };
+    }
+
     /**
      * @param  Seance|array<string, mixed>  $candidate
      * @return list<Conflict>
@@ -82,7 +141,8 @@ final class Conflicts
             $name = $x->trainerName($c['trainer']);
             foreach ($x->seancesOn('trainer_id', $c['trainer'], $date) as $other) {
                 if ($other->id !== $c['id'] && self::overlap($c, $other)) {
-                    $out[] = new Conflict('trainer_busy', "{$name} a déjà une séance le {$day} de {$other->start()} à {$other->end()} ({$x->sessionNumber($other->training_session_id)}).", $date);
+                    $ref = $x->sessionNumber($other->training_session_id);
+                    $out[] = new Conflict('trainer_busy', "{$name} a déjà une séance le {$day} de {$other->start()} à {$other->end()} ({$ref}).", $date, $name, $ref);
                 }
             }
             $start = Seance::instant($date, $c['start']);
@@ -90,25 +150,27 @@ final class Conflicts
             $busy = $x->unavailabilities->where('trainer_id', $c['trainer'])
                 ->first(fn (TrainerUnavailability $u) => $u->starts_at->lt($end) && $u->ends_at->gt($start));
             if ($busy !== null) {
-                $out[] = new Conflict('trainer_unavailable', "{$name} est indisponible le {$day} sur ce créneau.", $date);
+                $out[] = new Conflict('trainer_unavailable', "{$name} est indisponible le {$day} sur ce créneau.", $date, $name);
             }
         }
 
         if ($c['room'] !== null && ($room = $x->rooms->get($c['room'])) !== null) {
             foreach ($x->seancesOn('room_id', $c['room'], $date) as $other) {
                 if ($other->id !== $c['id'] && self::overlap($c, $other)) {
-                    $out[] = new Conflict('room_busy', "La salle « {$room->name} » est déjà occupée le {$day} de {$other->start()} à {$other->end()} ({$x->sessionNumber($other->training_session_id)}).", $date);
+                    $ref = $x->sessionNumber($other->training_session_id);
+                    $out[] = new Conflict('room_busy', "La salle « {$room->name} » est déjà occupée le {$day} de {$other->start()} à {$other->end()} ({$ref}).", $date, $room->name, $ref);
                 }
             }
             $trainees = $x->traineeCount($c['session']);
             if ($room->capacity !== null && $trainees > $room->capacity) {
                 $places = $room->capacity > 1 ? "{$room->capacity} places" : "{$room->capacity} place";
-                $out[] = new Conflict('room_capacity', "La salle « {$room->name} » a {$places} pour {$trainees} stagiaires inscrits.", $date);
+                $out[] = new Conflict('room_capacity', "La salle « {$room->name} » a {$places} pour {$trainees} stagiaires inscrits.", $date, $room->name);
             }
         }
 
         foreach ($x->traineesBusy($c) as [$person, $other]) {
-            $out[] = new Conflict('trainee_busy', "{$person} a déjà une séance le {$day} de {$other->start()} à {$other->end()} ({$x->sessionNumber($other->training_session_id)}).", $date);
+            $ref = $x->sessionNumber($other->training_session_id);
+            $out[] = new Conflict('trainee_busy', "{$person} a déjà une séance le {$day} de {$other->start()} à {$other->end()} ({$ref}).", $date, $person, $ref);
         }
 
         return $out;
