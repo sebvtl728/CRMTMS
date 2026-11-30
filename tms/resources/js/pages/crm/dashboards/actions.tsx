@@ -16,6 +16,9 @@ interface DoneRow {
     type: string | null;
     subject: string;
     done_at: string | null;
+    due_at: string | null;
+    /** The card's date: done (or, for a meeting fixed, created) at. */
+    date: string | null;
     result: string | null;
     responsible: string | null;
     organisation: Fiche | null;
@@ -36,6 +39,10 @@ interface Paginated<T> {
 
 interface DoneActionsProps {
     title: string;
+    /** Heading of the date column: « Fait le » or « Fixé le ». */
+    date_label: string;
+    /** Meetings fixed: also show when they are planned. */
+    show_due: boolean;
     period: string;
     back: string;
     actions: Paginated<DoneRow>;
@@ -54,7 +61,7 @@ function ficheName(row: DoneRow): string {
     return row.opportunity?.name ?? row.person?.name ?? row.organisation?.name ?? '—';
 }
 
-export default function DoneActions({ title, period, back, actions }: DoneActionsProps) {
+export default function DoneActions({ title, date_label, show_due, period, back, actions }: DoneActionsProps) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Tableaux de bord', href: back },
         { title, href: '#' },
@@ -76,14 +83,15 @@ export default function DoneActions({ title, period, back, actions }: DoneAction
                 </div>
 
                 {actions.total === 0 ? (
-                    <p className="text-muted-foreground text-sm">Aucune action faite dans la période.</p>
+                    <p className="text-muted-foreground text-sm">Aucune action dans la période.</p>
                 ) : (
                     <>
                         <div className="overflow-x-auto rounded-md border">
                             <table className="w-full text-sm">
                                 <thead className="bg-muted/50 text-left">
                                     <tr>
-                                        <th className="px-3 py-2 font-medium">Faite le</th>
+                                        <th className="px-3 py-2 font-medium">{date_label}</th>
+                                        {show_due && <th className="px-3 py-2 font-medium">Prévu le</th>}
                                         <th className="px-3 py-2 font-medium">Type</th>
                                         <th className="px-3 py-2 font-medium">Objet</th>
                                         <th className="px-3 py-2 font-medium">Fiche</th>
@@ -97,7 +105,10 @@ export default function DoneActions({ title, period, back, actions }: DoneAction
 
                                         return (
                                             <tr key={row.id} className="border-t">
-                                                <td className="px-3 py-2 whitespace-nowrap">{row.done_at ? formatDateTime(row.done_at) : '—'}</td>
+                                                <td className="px-3 py-2 whitespace-nowrap">{row.date ? formatDateTime(row.date) : '—'}</td>
+                                                {show_due && (
+                                                    <td className="px-3 py-2 whitespace-nowrap">{row.due_at ? formatDateTime(row.due_at) : '—'}</td>
+                                                )}
                                                 <td className="px-3 py-2">{row.type ?? '—'}</td>
                                                 <td className="px-3 py-2">{row.subject}</td>
                                                 <td className="px-3 py-2">

@@ -14,9 +14,10 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Detail of the « Actions faites » and « Rendez-vous faits » cards: the
- * actions done in the period, with the dashboard filters and the same
- * query as the card (ActivityIndicators::done), latest first.
+ * Detail of the action cards: « Actions faites », « Rendez-vous faits »
+ * (ActivityIndicators::done), « Appels faits » (::calls) and « Rendez-vous
+ * fixés » (::fixed), with the dashboard filters and the same query as the
+ * card, latest first by the card's date (done_at, created_at when fixed).
  */
 class DoneActionsController extends Controller
 {
@@ -24,17 +25,27 @@ class DoneActionsController extends Controller
     {
         $user = $request->user();
         assert($user instanceof User);
-        $meetings = $request->query('kind') === 'meetings';
+        $kind = $request->query('kind');
         $filters = DashboardFilters::from($request->query(), CarbonImmutable::now(), (string) $request->query('tab', Indicator::MONTH));
+        [$query, $title, $column, $dateLabel] = match ($kind) {
+            'meetings' => [ActivityIndicators::done($filters, $user, true), 'Rendez-vous faits', 'done_at', 'Fait le'],
+            'calls' => [ActivityIndicators::calls($filters, $user), 'Appels faits', 'done_at', 'Fait le'],
+            'fixed' => [ActivityIndicators::fixed($filters, $user), 'Rendez-vous fixés', 'created_at', 'Fixé le'],
+            default => [ActivityIndicators::done($filters, $user, false), 'Actions faites', 'done_at', 'Fait le'],
+        };
 
-        $page = ActivityIndicators::done($filters, $user, $meetings)->with(ActivityRows::WITH)
-            ->orderByDesc('activities.done_at')->orderByDesc('activities.id')->paginate(50)->withQueryString();
+        $page = $query->with(ActivityRows::WITH)
+            ->orderByDesc("activities.{$column}")->orderByDesc('activities.id')->paginate(50)->withQueryString();
         /** @var Collection<int, Activity> $items */
         $items = $page->getCollection();
-        $page->setCollection(collect(ActivityRows::rows($items, $user)));
+        $page->setCollection(collect(ActivityRows::rows($items, $user))->map(fn (array $row, int $i) => [
+            ...$row, 'date' => $items[$i]->{$column}?->toIso8601String(),
+        ]));
 
         return Inertia::render('crm/dashboards/actions', [
-            'title' => $meetings ? 'Rendez-vous faits' : 'Actions faites',
+            'title' => $title,
+            'date_label' => $dateLabel,
+            'show_due' => $kind === 'fixed',
             'period' => $filters->label(),
             'back' => '/crm/dashboards?'.http_build_query(array_filter(['tab' => $filters->tab, 'preset' => $filters->preset,
                 'from' => $filters->preset === 'custom' ? $filters->from->toDateString() : null, 'to' => $filters->preset === 'custom' ? $filters->to->toDateString() : null,
