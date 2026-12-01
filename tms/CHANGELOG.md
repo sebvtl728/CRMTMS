@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.42] - 2026-12-01
+
 ### Modifié
 
 - **Livret d'apprentissage dans le livret de suivi** : la partie entreprise du livret d'un apprenti (pages du mois, liens à l'apprenti et au tuteur, signatures, visa, colonne entreprise de la grille) se suit désormais dans Formation › **Livrets**, sous-onglets **Entreprise** et **Visites** du livret de l'apprenti ; la carte Alternance de la candidature mène au livret par **Suivi du livret**. Tout ce qui avait été saisi est repris à la mise à jour, sans perte. Les liens déjà envoyés aux apprentis et aux tuteurs continuent de marcher (y compris le code déjà demandé) et les anciennes pages Livrets d'apprentissage redirigent vers les nouvelles. L'automatisme « Livret d'apprentissage » ne renvoie rien de ce qui était déjà parti. Guide : `sessions.md` § 13, `admissions.md` § 4 bis.

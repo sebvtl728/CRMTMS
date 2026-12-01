@@ -35,7 +35,34 @@ const ROUTES = {
 } as const;
 
 const SAVABLE: Record<Resource, string[]> = {
-    organisations: ['q', 'ape', 'status', 'das', 'sector', 'responsible', 'origin', 'training', 'mine'],
+    organisations: [
+        'q',
+        'ape',
+        'status',
+        'das',
+        'type',
+        'sector',
+        'responsible',
+        'origin',
+        'training',
+        'mine',
+        'siret',
+        'idcc',
+        'email',
+        'phone',
+        'website',
+        'address',
+        'city',
+        'country',
+        'postal_code',
+        'legal_form',
+        'establishment_type',
+        'company_size',
+        'last_contact_from',
+        'last_contact_to',
+        'created_from',
+        'created_to',
+    ],
     people: ['q', 'type', 'status', 'situation', 'funding', 'origin', 'responsible', 'training', 'mine'],
 };
 
