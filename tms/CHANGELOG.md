@@ -5,6 +5,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.44] - 2026-12-01
+
+### Ajouté
+
+- CRM : depuis la fiche d'un interlocuteur, « Nouvelle opportunité » ouvre le formulaire sur son entreprise (un lien par entreprise active) avec lui-même comme contact.
+
 ## [0.15.43] - 2026-12-01
 
 ### Ajouté
