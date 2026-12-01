@@ -5,6 +5,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.51] - 2026-12-01
+
+### Ajouté
+
+- **Candidatures : « Non retenu » depuis la carte Entretien** : un bouton à côté de « Admis » ouvre le changement d'étape réglé sur « Non retenu », motif à choisir.
+
 ## [0.15.50] - 2026-12-01
 
 ### Ajouté
