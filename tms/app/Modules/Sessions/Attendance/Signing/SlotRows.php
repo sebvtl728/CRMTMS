@@ -53,7 +53,7 @@ final class SlotRows
             'validated_at' => $slot->validated_at?->toIso8601String(),
             'validated_by' => $slot->trainer_name,
             // On-site catch-up of a past half-day (the link is shown once, when opened).
-            'can_catch_up' => $user !== null && $slot->date->toDateString() < TrainingSession::today()->toDateString() && self::mayCatchUp($slot, $user),
+            'can_catch_up' => $user !== null && OnsiteCatchUp::allowed($slot->date->toDateString(), $slot) && self::mayCatchUp($slot, $user),
             'catch_up' => [
                 'open' => $slot->catch_up_token_hash !== null && $slot->catch_up_expires_at?->isFuture() === true,
                 'public_url' => null,
@@ -131,7 +131,7 @@ final class SlotRows
     public static function forSeance(Seance $seance, ?User $user = null): array
     {
         $date = $seance->date->toDateString();
-        $catchUp = $user !== null && $date < TrainingSession::today()->toDateString() && self::mayCatchUpOn($seance->training_session_id, $user);
+        $mayCatchUp = $user !== null && self::mayCatchUpOn($seance->training_session_id, $user);
         $slots = SignSlot::query()->where('training_session_id', $seance->training_session_id)->where('date', $date)->get()->keyBy('half');
         $counts = self::counts($slots->pluck('id')->all());
         $rows = [];
@@ -149,7 +149,7 @@ final class SlotRows
                 'expected' => Attendances::expected($seance)->count(),
                 'is_today' => $date === TrainingSession::today()->toDateString(),
                 'is_future' => $date > TrainingSession::today()->toDateString(),
-                'can_catch_up' => $catchUp,
+                'can_catch_up' => $mayCatchUp && OnsiteCatchUp::allowed($date, $slot),
             ];
         }
 

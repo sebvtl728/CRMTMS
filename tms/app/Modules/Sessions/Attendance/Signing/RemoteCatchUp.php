@@ -71,6 +71,9 @@ final class RemoteCatchUp
                 throw new UserFacingHttpException(409, AttendanceSigning::CANCELLED_SESSION);
             }
             $locked = SignSlot::query()->lockForUpdate()->findOrFail($slot->id);
+            if (! OnsiteCatchUp::allowed($locked->date->toDateString(), $locked)) {
+                throw new UserFacingHttpException(409, OnsiteCatchUp::TODAY);
+            }
             Closures::assertOpen($locked->training_session_id, $locked->date->toDateString());
             $enrolment = Str::isUuid($enrolmentId) ? SlotSeances::expected($locked)->firstWhere('id', $enrolmentId) : null;
             if ($enrolment === null) {
