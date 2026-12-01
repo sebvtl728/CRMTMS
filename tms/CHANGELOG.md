@@ -8,6 +8,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 ### Ajouté
 
 - **Mes apprenants (formateur)** : une page **Mes apprenants** dans le menu d'un formateur liste les stagiaires des sessions où il intervient (en cours, à venir, terminées depuis moins de 90 jours), avec recherche, prochaine séance, heures réalisées et prévues, pastille « À signer » quand une demi-journée ouverte aujourd'hui n'est pas signée, et accès au suivi et au livret. Le suivi n'affiche ni motifs d'écart, ni e-mail ; les présences ne se saisissent que sur ses propres séances.
+- CRM : depuis la fiche d'un interlocuteur, « Nouvelle opportunité » ouvre le formulaire sur son entreprise (un lien par entreprise active) avec lui-même comme contact.
 
 ## [0.15.43] - 2026-12-01
 

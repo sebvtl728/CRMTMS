@@ -78,6 +78,7 @@ interface ShowProps {
     person: PersonData;
     gdpr: GdprData;
     opportunities: OpportunityRow[];
+    opportunity_accounts: { id: string; name: string }[];
     quotes: QuoteRow[];
     /** Tabs added by other modules (« Formations suivies », « Dossiers »). */
     blocks: FicheBlock[];
@@ -129,6 +130,7 @@ export default function PersonShow({
     similar,
     gdpr,
     opportunities,
+    opportunity_accounts,
     quotes,
     blocks,
     brochure_send,
@@ -249,6 +251,10 @@ export default function PersonShow({
                     <FicheOpportunities
                         rows={opportunities}
                         createHref={can.createOpportunity ? `${route('crm.opportunities.create')}?person=${p.id}` : null}
+                        createLinks={opportunity_accounts.map((o) => ({
+                            href: `${route('crm.opportunities.create')}?organisation=${o.id}&contact=${p.id}`,
+                            label: opportunity_accounts.length === 1 ? `Nouvelle opportunité (${o.name})` : `Nouvelle opportunité pour ${o.name}`,
+                        }))}
                     />
                 )}
                 {tab === 'Devis' && <FicheQuotes rows={quotes} />}

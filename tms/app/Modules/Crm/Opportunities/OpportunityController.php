@@ -73,6 +73,15 @@ class OpportunityController extends Controller
         $person = $organisation === null ? OpportunityAccounts::person($personId, $user) : null;
         abort_if(($organisationId !== null || $personId !== null) && $organisation === null && $person === null, 404);
 
+        // From an interlocuteur's fiche: himself as contact, if he is an active contact of the entreprise.
+        $contactId = FilterInput::id($request->query('contact'));
+        $contactOptions = OpportunityAccounts::contactOptions($organisation?->id, $person?->id);
+        $prefilledContacts = match (true) {
+            $person !== null => [$person->id],
+            $contactId !== null && in_array($contactId, array_column($contactOptions, 'value'), true) => [$contactId],
+            default => [],
+        };
+
         $ficheDas = $organisation?->das()->pluck('reference_items.id')->all() ?? $person?->das()->pluck('reference_items.id')->all() ?? [];
         $das = FormOptions::reference(ReferenceList::Das);
         $firstStage = collect(self::openStages())->first();
@@ -89,11 +98,11 @@ class OpportunityController extends Controller
                 'stage_id' => $firstStage['value'] ?? null,
                 'funding_mode_id' => $person?->funding_mode_id,
                 'responsible_user_id' => $user->id,
-                'contact_ids' => $person !== null ? [$person->id] : [],
+                'contact_ids' => $prefilledContacts,
                 // The fiche's active trainings of interest, editable on the form.
                 'training_lines' => ($organisation ?? $person) === null ? [] : app(FicheTrainings::class)->opportunityLines($organisation ?? $person),
             ],
-            'contactOptions' => OpportunityAccounts::contactOptions($organisation?->id, $person?->id),
+            'contactOptions' => $contactOptions,
             'options' => [...$this->formOptions(null), 'training' => OpportunityTrainings::options(null, $person !== null)],
         ]);
     }
