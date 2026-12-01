@@ -46,7 +46,8 @@ class GuideServiceProvider extends ServiceProvider
             new GuideSection('core.start.menu', $chapter, "Le menu et l'accueil", 2, 'prise-en-main/menu-et-accueil.md'),
             // The search opens on the CRM fiches.
             new GuideSection('core.start.search', $chapter, 'Rechercher une entreprise ou une personne', 3, 'prise-en-main/recherche.md', ['crm.fiches.view']),
-            new GuideSection('core.start.todo', $chapter, 'À traiter', 4, 'prise-en-main/a-traiter.md'),
+            // Not in the menu of a reader with rights on his séances only.
+            new GuideSection('core.start.todo', $chapter, 'À traiter', 4, 'prise-en-main/a-traiter.md', trainerOnly: false),
             new GuideSection('core.start.profile', $chapter, 'Votre profil et votre mot de passe', 5, 'prise-en-main/profil.md'),
             new GuideSection('core.start.help', $chapter, "Imprimer cette documentation et obtenir de l'aide", 6, 'prise-en-main/aide.md'),
         ];

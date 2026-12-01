@@ -4,7 +4,7 @@
 
 ## Le menu de gauche
 
-Le menu est rangé par domaine : **Navigation** (l'accueil), puis selon vos droits **Commercial**, **Formation**, **Finance**, **Qualité** et les rubriques d'administration. Vous n'y voyez que les écrans auxquels vous avez accès : deux collègues peuvent donc avoir des menus différents.
+Le menu est rangé par domaine : **Navigation** (l'accueil), puis selon vos droits **Commercial**, **Formation**, **Finance**, **Qualité** et les rubriques d'administration. Vous n'y voyez que les écrans auxquels vous avez accès : deux collègues peuvent donc avoir des menus différents. Si vous n'avez que des droits sur vos séances, le menu se limite à **Mon planning** et, selon vos droits, **Livrets** et **Mes actions commerciales**.
 
 1. Cliquez sur une entrée du menu pour ouvrir l'écran.
 2. Pour gagner de la place, cliquez sur le bouton en haut à gauche de la page : le menu se réduit à ses icônes. Cliquez de nouveau pour le rouvrir.

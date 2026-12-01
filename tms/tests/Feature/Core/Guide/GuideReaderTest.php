@@ -105,7 +105,7 @@ it('keeps a trainer on his own menu: his follow-up calls, never the commercial s
     $commercial = guideKeysFor(new UserGuideReader(commercial()));
 
     expect($formateur)->toContain('crm.activities.trainer', 'sessions.planning.mine')
-        ->not->toContain('crm.activities.read')->not->toContain('crm.activities.write')->not->toContain('crm.activities.report')
+        ->not->toContain('core.start.todo')->not->toContain('crm.activities.read')->not->toContain('crm.activities.write')->not->toContain('crm.activities.report')
         ->and($commercial)->toContain('crm.activities.read', 'crm.activities.write', 'crm.activities.report')
         ->not->toContain('crm.activities.trainer');
 });

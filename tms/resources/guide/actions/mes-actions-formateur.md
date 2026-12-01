@@ -7,4 +7,6 @@
 3. Une fois l'appel passé, cliquez sur **Fait** : indiquez le résultat et, si vous le souhaitez, un compte rendu, puis enregistrez. L'appel quitte la liste.
 4. Pas disponible ce jour-là ? **Reporter** décale l'échéance à **Demain**, **Dans 1 semaine** ou **Choisir une date…**.
 
+![Mes actions commerciales](capture:actions-formateur)
+
 > **Bon à savoir** : les jours sont ceux de l'heure de Paris : un appel prévu aujourd'hui n'est pas en retard avant minuit.
