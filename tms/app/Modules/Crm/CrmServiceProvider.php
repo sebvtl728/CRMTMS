@@ -492,9 +492,11 @@ class CrmServiceProvider extends ServiceProvider
             new GuideSection('crm.quotes.answer', $quotes, 'Enregistrer la réponse du client', 3, 'devis/reponse-du-client.md', [Permissions::QUOTES_UPDATE, Permissions::QUOTES_VIEW]),
             new GuideSection('crm.quotes.remove', $quotes, 'Supprimer un brouillon de devis', 4, 'devis/supprimer-un-brouillon.md', [Permissions::QUOTES_DELETE, Permissions::QUOTES_VIEW]),
 
-            new GuideSection('crm.activities.read', $activities, 'Vos actions commerciales et votre agenda', 1, 'actions/mes-actions.md', [Permissions::ACTIVITIES_VIEW]),
-            new GuideSection('crm.activities.write', $activities, 'Noter, planifier et terminer une action', 2, 'actions/creer-et-terminer.md', [Permissions::ACTIVITIES_UPDATE, Permissions::ACTIVITIES_VIEW]),
-            new GuideSection('crm.activities.report', $activities, 'Le compte rendu de rendez-vous', 3, 'actions/compte-rendu.md', [Permissions::ACTIVITIES_UPDATE, Permissions::ACTIVITIES_VIEW]),
+            new GuideSection('crm.activities.read', $activities, 'Vos actions commerciales et votre agenda', 1, 'actions/mes-actions.md', [Permissions::ACTIVITIES_VIEW], trainerOnly: false),
+            new GuideSection('crm.activities.write', $activities, 'Noter, planifier et terminer une action', 2, 'actions/creer-et-terminer.md', [Permissions::ACTIVITIES_UPDATE, Permissions::ACTIVITIES_VIEW], trainerOnly: false),
+            new GuideSection('crm.activities.report', $activities, 'Le compte rendu de rendez-vous', 3, 'actions/compte-rendu.md', [Permissions::ACTIVITIES_UPDATE, Permissions::ACTIVITIES_VIEW], trainerOnly: false),
+            // A trainer-only reader (his own menu: no « Commercial », no « + Action ») has his follow-up calls instead.
+            new GuideSection('crm.activities.trainer', $activities, 'Mes actions commerciales', 1, 'actions/mes-actions-formateur.md', [Permissions::ACTIVITIES_VIEW], trainerOnly: true),
             new GuideSection('crm.activities.remove', $activities, 'Supprimer une action', 4, 'actions/supprimer.md', [Permissions::ACTIVITIES_DELETE, Permissions::ACTIVITIES_VIEW, Permissions::FICHES_VIEW]),
             new GuideSection('crm.activities.team', $activities, "Les actions de l'équipe", 5, 'actions/equipe.md', [Permissions::ACTIVITIES_TEAM, Permissions::ACTIVITIES_VIEW]),
 

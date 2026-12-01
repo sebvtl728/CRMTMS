@@ -13,4 +13,7 @@ interface GuideReader
     public function scope(string $permission): ?AccessScope;
 
     public function roleLabel(): ?string;
+
+    /** Rights on « Ses séances » only (Scopes::trainerOnly): the trainer's own menu. */
+    public function trainerOnly(): bool;
 }

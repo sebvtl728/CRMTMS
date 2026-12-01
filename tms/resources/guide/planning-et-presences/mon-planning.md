@@ -2,7 +2,7 @@
 
 **À quoi ça sert** : retrouver les séances que vous animez, noter les présences de vos stagiaires et signaler vos indisponibilités.
 
-1. Dans le menu de gauche, cliquez sur **Mon planning**. C'est aussi l'écran qui s'ouvre quand vous cliquez sur le logo.
+1. Dans le menu de gauche, cliquez sur **Mon planning**. Si vous n'avez que des droits sur vos séances, c'est aussi l'écran qui s'ouvre quand vous cliquez sur le logo.
 2. La section **Mes séances** montre vos séances en vue **Mois** ou **Semaine**. **Aujourd'hui** revient au jour présent.
 3. Cliquez sur une séance : la feuille de **Présences** s'ouvre directement. Notez les présences (voir « Noter les présences de vos séances ») et, le jour même, ouvrez l'émargement en ligne.
 

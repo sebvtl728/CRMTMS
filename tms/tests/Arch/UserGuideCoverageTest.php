@@ -30,6 +30,8 @@ function guideMarkdownFiles(): array
 /**
  * A right is covered only by a section it opens (first right): someone who
  * holds it without the other rights of a section would not see that section.
+ * The audience (trainer-only readers or not) does not count: a section shown
+ * to the trainers only still explains the right to them.
  */
 function guideCovers(GuideSection $section, string $permission, ?AccessScope $scope): bool
 {
@@ -37,7 +39,7 @@ function guideCovers(GuideSection $section, string $permission, ?AccessScope $sc
         return false;
     }
 
-    return $section->scopes === null || $scope === null || in_array($scope, $section->scopes, true);
+    return $section->scopes === null || ($scope !== null && in_array($scope, $section->scopes, true));
 }
 
 it('counts a right as covered only by a section it opens', function () {
@@ -45,6 +47,8 @@ it('counts a right as covered only by a section it opens', function () {
 
     expect(guideCovers($section, 'a.view', AccessScope::Own))->toBeTrue()
         ->and(guideCovers($section, 'a.view', AccessScope::All))->toBeFalse()
+        ->and(guideCovers($section, 'a.view', null))->toBeFalse()
+        ->and(guideCovers(new GuideSection('k', 'C', 'T', 1, 'f.md', ['a.view'], null, true), 'a.view', AccessScope::Own))->toBeTrue()
         ->and(guideCovers($section, 'b.view', AccessScope::Own))->toBeFalse()
         ->and(guideCovers($section, 'b.view', null))->toBeFalse();
 });

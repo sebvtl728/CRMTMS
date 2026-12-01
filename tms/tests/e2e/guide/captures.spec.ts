@@ -310,6 +310,8 @@ const CAPTURES: Capture[] = [
     // ── Actions et agenda ─────────────────────────────────────────────────────
     { name: 'actions-a-faire', account: 'commercial', url: '/crm/todo' },
     { name: 'actions-agenda', account: 'commercial', url: '/crm/planning' },
+    // Not cited yet: actions/mes-actions-formateur.md will show it once shot on the demo data.
+    { name: 'actions-formateur', account: 'formateur', url: '/crm/todo' },
     {
         name: 'actions-nouvelle-action',
         account: 'commercial',

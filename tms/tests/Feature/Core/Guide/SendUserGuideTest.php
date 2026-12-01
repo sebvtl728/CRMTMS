@@ -6,6 +6,7 @@ use App\Modules\Core\Guide\SendUserGuide;
 use App\Modules\Core\Guide\UserGuideMail;
 use App\Modules\Core\Mail\MailTemplates;
 use App\Modules\Core\Tenancy\TenantContext;
+use App\Modules\Core\Tenancy\TenantUrl;
 use App\Modules\Core\Users\User;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mailer\Envelope;
@@ -25,10 +26,25 @@ it('mails the link with the template', function () {
     $mail = Mail::sent(UserGuideMail::class)->sole();
     expect($mail->hasTo('claire@example.test'))->toBeTrue();
     $mail->assertHasSubject('Votre documentation Octopus-ERP');
-    $mail->assertSeeInText(route('guide.show'));
+    $mail->assertSeeInText(TenantUrl::route('guide.show'));
     $mail->assertSeeInText('Bonjour Claire Martin,');
     $mail->assertSeeInText('(-)');
     expect($mail->textView)->toBe('mail.plain-text')->and($mail->view)->toBeNull();
+});
+
+it('links to the organisme address in multi mode, never the worker host', function () {
+    config(['tms.mode' => 'multi', 'app.url' => 'http://worker.internal']);
+    Mail::fake();
+    $tenant = tenantOnHost('cap.example.test');
+
+    app(TenantContext::class)->run($tenant, function () {
+        $user = User::factory()->create(['email' => 'claire@example.test']);
+        (new SendUserGuide($user->id))->handle(app(MailTemplates::class), app(TenantContext::class));
+    });
+
+    $mail = Mail::sent(UserGuideMail::class)->sole();
+    $mail->assertSeeInText('https://cap.example.test'.route('guide.show', [], false));
+    $mail->assertDontSeeInText('worker.internal');
 });
 
 it('sends nothing to a user deactivated after queuing', function () {

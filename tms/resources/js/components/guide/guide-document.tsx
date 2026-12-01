@@ -28,17 +28,20 @@ export interface GuideSettingsData {
 /** The guide of a role or user: welcome, table of contents and sections. Shared by « Ma documentation » and the administrator's preview. */
 export function GuideDocument({ document, settings, banner }: { document: GuideDocumentData; settings: GuideSettingsData; banner?: ReactNode }) {
     const hasMessage = settings.welcome !== '' || settings.contact !== '';
+    // The administrator's preview (with a banner) speaks of the previewed rights, never of « vos droits ».
+    const preview = banner !== undefined;
+    const rights = preview ? 'aux droits actuels' : 'à vos droits actuels';
 
     return (
         <div className="guide-document flex flex-col gap-6">
             {banner}
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="grid gap-1">
-                    <h1 className="text-3xl font-semibold">Ma documentation</h1>
+                    <h1 className="text-3xl font-semibold">{preview ? 'Documentation' : 'Ma documentation'}</h1>
                     <p className="text-muted-foreground text-sm">
                         {document.role !== null
-                            ? `Cette documentation correspond à vos droits actuels (rôle : ${document.role}).`
-                            : 'Cette documentation correspond à vos droits actuels (aucun rôle).'}
+                            ? `Cette documentation correspond ${rights} (rôle : ${document.role}).`
+                            : `Cette documentation correspond ${rights} (aucun rôle).`}
                     </p>
                 </div>
                 <Button type="button" variant="outline" className="guide-screen-only" onClick={() => window.print()}>
@@ -55,7 +58,11 @@ export function GuideDocument({ document, settings, banner }: { document: GuideD
             )}
 
             {document.chapters.length === 0 ? (
-                <p className="text-muted-foreground text-sm">Aucune rubrique ne correspond à vos droits pour le moment.</p>
+                <p className="text-muted-foreground text-sm">
+                    {preview
+                        ? 'Aucune rubrique ne correspond à ces droits pour le moment.'
+                        : 'Aucune rubrique ne correspond à vos droits pour le moment.'}
+                </p>
             ) : (
                 <>
                     <nav aria-label="Sommaire" className="guide-screen-only grid gap-2">

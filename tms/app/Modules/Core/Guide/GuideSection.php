@@ -6,7 +6,9 @@ use App\Modules\Core\Access\AccessScope;
 
 /**
  * A section of the user guide. $file is relative to resource_path('guide');
- * $scopes applies to the scope of $requires[0] (null = any scope).
+ * $scopes applies to the scope of $requires[0] (null = any scope);
+ * $trainerOnly: true = only for a trainer-only reader (GuideReader::trainerOnly),
+ * false = hidden from him (screens out of his menu), null = everyone.
  */
 final readonly class GuideSection
 {
@@ -22,5 +24,6 @@ final readonly class GuideSection
         public string $file,
         public array $requires = [],
         public ?array $scopes = null,
+        public ?bool $trainerOnly = null,
     ) {}
 }

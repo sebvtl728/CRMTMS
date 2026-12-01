@@ -25,4 +25,9 @@ final class UserGuideReader implements GuideReader
     {
         return $this->user->role()?->label();
     }
+
+    public function trainerOnly(): bool
+    {
+        return Scopes::trainerOnly($this->user);
+    }
 }

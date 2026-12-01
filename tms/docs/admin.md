@@ -520,7 +520,7 @@ Le serveur doit pouvoir joindre `www.data.gouv.fr` et `static.data.gouv.fr`. Tan
 
 ## 26. Documentation des utilisateurs
 
-Chaque utilisateur a sa documentation, **Ma documentation** (`/aide`, dans le menu de l'utilisateur), limitée à ce que son rôle lui permet de faire : une section n'apparaît que si l'utilisateur détient le droit qu'elle décrit, au périmètre voulu (« Ses fiches », « Son DAS », « Tout »). Elle suit donc les droits et périmètres réglés dans **Rôles et droits** (§ 10), rôles personnalisés compris : changer un droit change aussitôt la documentation, sans rien republier. Elle s'imprime (aperçu avant impression du navigateur).
+Chaque utilisateur a sa documentation, **Ma documentation** (`/aide`, dans le menu de l'utilisateur), limitée à ce que son rôle lui permet de faire : une section n'apparaît que si l'utilisateur détient le droit qu'elle décrit, au périmètre voulu (« Ses fiches », « Ses DAS », « Tout l'organisme », « Ses séances »). Un utilisateur qui n'a de droits que sur ses séances (formateur) ne voit que les sections de son menu : son planning, ses livrets, ses appels de suivi, jamais les écrans commerciaux. Elle suit donc les droits et périmètres réglés dans **Rôles et droits** (§ 10), rôles personnalisés compris : changer un droit change aussitôt la documentation, sans rien republier. Elle s'imprime (aperçu avant impression du navigateur).
 
 **Administration › Documentation** (`/admin/guide`, droit `users.manage`) :
 

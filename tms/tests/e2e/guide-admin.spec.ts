@@ -26,6 +26,15 @@ test('documentation: welcome text, preview of the trainer role, text shown liter
     await expect(page.getByRole('status').filter({ hasText: 'Aperçu : documentation du rôle Formateur' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Mon planning' }).first()).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Devis', exact: true })).toHaveCount(0);
+    // A trainer-only role keeps to its own menu: its follow-up calls, never the commercial screens
+    // (looked for in the preview only: the administrator's own menu has them).
+    const preview = page.locator('.guide-document');
+    await expect(preview.getByRole('heading', { name: 'Mes actions commerciales', exact: true })).toBeVisible();
+    await expect(preview.getByText('Agenda commercial')).toHaveCount(0);
+    await expect(preview.getByText('Compte rendu de RDV')).toHaveCount(0);
+    // The preview never says « Ma documentation » nor « vos droits ».
+    await expect(preview.getByRole('heading', { name: 'Ma documentation' })).toHaveCount(0);
+    await expect(preview.getByText('Cette documentation correspond aux droits actuels (rôle : Formateur).')).toBeVisible();
 
     // The welcome text is plain text: the tag is not interpreted.
     await page.goto('/aide');

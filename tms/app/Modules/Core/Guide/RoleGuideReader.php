@@ -34,7 +34,18 @@ final class RoleGuideReader implements GuideReader
             return null;
         }
 
-        return AccessScope::tryFrom($this->scopes[$permission] ?? '') ?? AccessScope::All;
+        $scope = AccessScope::tryFrom($this->scopes[$permission] ?? '') ?? AccessScope::All;
+
+        // As Scopes::of: a scope never offered for this right reads as « Ses fiches ».
+        return Permissions::allowsScope($permission, $scope) ? $scope : AccessScope::Own;
+    }
+
+    public function trainerOnly(): bool
+    {
+        return Scopes::trainerOnlyBy(
+            fn (string $permission): bool => $this->holds($permission),
+            fn (string $permission): ?AccessScope => Permissions::isScoped($permission) ? $this->scope($permission) : AccessScope::All,
+        );
     }
 
     public function roleLabel(): string

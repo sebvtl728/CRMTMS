@@ -423,7 +423,8 @@ class SessionsServiceProvider extends ServiceProvider
      * attendance, online signing, trainers, rooms and booklets, each shown to
      * whoever holds every right it requires (see UserGuideCoverageTest). The
      * trainer (« Ses séances ») has his own sections, filtered on the scope of
-     * their first right. Quotes are reached through the CRM: its right is
+     * their first right; « Mon planning » is for anyone who sees séances (its
+     * menu entry only needs a link to a trainer record). Quotes are reached through the CRM: its right is
      * named by its key.
      *
      * @return list<GuideSection>
@@ -456,7 +457,7 @@ class SessionsServiceProvider extends ServiceProvider
             new GuideSection('sessions.sessions.trash', $sessions, 'Mettre une session à la corbeille et la restaurer', 8, 'sessions/corbeille.md', [Permissions::SESSIONS_DELETE, Permissions::SESSIONS_VIEW]),
 
             new GuideSection('sessions.planning.board', $planning, 'Le planning des séances', 1, 'planning-et-presences/planning-des-seances.md', [Permissions::SEANCES_VIEW], $managers),
-            new GuideSection('sessions.planning.mine', $planning, 'Mon planning', 2, 'planning-et-presences/mon-planning.md', [Permissions::SEANCES_VIEW], $trainer),
+            new GuideSection('sessions.planning.mine', $planning, 'Mon planning', 2, 'planning-et-presences/mon-planning.md', [Permissions::SEANCES_VIEW]),
             new GuideSection('sessions.planning.seances', $planning, "Planifier les séances d'une session", 3, 'planning-et-presences/planifier-les-seances.md', [Permissions::SEANCES_MANAGE, Permissions::SESSIONS_VIEW]),
             new GuideSection('sessions.attendance.manage', $planning, "Saisir les présences d'une session", 4, 'planning-et-presences/saisir-les-presences.md', [Permissions::ATTENDANCE_MANAGE, Permissions::SESSIONS_VIEW], $managers),
             new GuideSection('sessions.attendance.trainer', $planning, 'Noter les présences de vos séances', 5, 'planning-et-presences/presences-formateur.md', [Permissions::ATTENDANCE_MANAGE], $trainer),

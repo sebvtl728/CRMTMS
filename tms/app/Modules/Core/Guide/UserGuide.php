@@ -7,8 +7,9 @@ use LogicException;
 
 /**
  * Registry of the user guide sections; each module declares its own in boot().
- * for() keeps what a reader may see: every required right, and the scope of
- * the first one when the section limits it.
+ * for() keeps what a reader may see: its audience (trainer-only or not, when
+ * the section says), every required right, and the scope of the first one
+ * when the section limits it.
  */
 final class UserGuide
 {
@@ -47,7 +48,11 @@ final class UserGuide
     public static function for(GuideReader $reader): array
     {
         $chapters = [];
+        $trainerOnly = null;
         foreach (self::$sections as $section) {
+            if ($section->trainerOnly !== null && $section->trainerOnly !== ($trainerOnly ??= $reader->trainerOnly())) {
+                continue;
+            }
             $scope = null;
             foreach ($section->requires as $permission) {
                 if (! $reader->holds($permission)) {

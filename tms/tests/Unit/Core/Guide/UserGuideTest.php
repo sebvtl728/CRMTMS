@@ -9,11 +9,11 @@ use App\Modules\Core\Guide\UserGuide;
  * @param  list<string>  $held
  * @param  array<string, AccessScope>  $scopes
  */
-function guideFakeReader(array $held = [], array $scopes = []): GuideReader
+function guideFakeReader(array $held = [], array $scopes = [], bool $trainerOnly = false): GuideReader
 {
-    return new class($held, $scopes) implements GuideReader
+    return new class($held, $scopes, $trainerOnly) implements GuideReader
     {
-        public function __construct(private array $held, private array $scopes) {}
+        public function __construct(private array $held, private array $scopes, private bool $trainerOnly) {}
 
         public function holds(string $permission): bool
         {
@@ -29,6 +29,11 @@ function guideFakeReader(array $held = [], array $scopes = []): GuideReader
         {
             return null;
         }
+
+        public function trainerOnly(): bool
+        {
+            return $this->trainerOnly;
+        }
     };
 }
 
@@ -40,8 +45,8 @@ function guideSectionKeys(array $chapters): array
 beforeEach(function () {
     $this->realSections = withoutGuideSections();
     $this->keys = [];
-    $this->add = function (string $key, string $chapter = 'C', int $order = 1, array $requires = [], ?array $scopes = null) {
-        UserGuide::register(new GuideSection($key, $chapter, $key, $order, "$key.md", $requires, $scopes));
+    $this->add = function (string $key, string $chapter = 'C', int $order = 1, array $requires = [], ?array $scopes = null, ?bool $trainerOnly = null) {
+        UserGuide::register(new GuideSection($key, $chapter, $key, $order, "$key.md", $requires, $scopes, $trainerOnly));
         $this->keys[] = $key;
     };
 });
@@ -75,6 +80,15 @@ it('filters on the scope of the first permission', function () {
 
     expect(guideSectionKeys(UserGuide::for($trainer)))->toBe([['t.trainer']])
         ->and(guideSectionKeys(UserGuide::for($all)))->toBe([['t.wide']]);
+});
+
+it('shows a section to its audience only: trainer-only readers, the others, or everyone', function () {
+    ($this->add)('t.everyone', 'T', 1, ['a.view']);
+    ($this->add)('t.trainer_only', 'T', 2, ['a.view'], null, true);
+    ($this->add)('t.not_trainer', 'T', 3, ['a.view'], null, false);
+
+    expect(guideSectionKeys(UserGuide::for(guideFakeReader(['a.view'], [], true))))->toBe([['t.everyone', 't.trainer_only']])
+        ->and(guideSectionKeys(UserGuide::for(guideFakeReader(['a.view']))))->toBe([['t.everyone', 't.not_trainer']]);
 });
 
 it('orders chapters by first registration and sections by order', function () {

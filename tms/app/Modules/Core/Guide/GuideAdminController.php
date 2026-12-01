@@ -50,7 +50,8 @@ class GuideAdminController extends Controller
             $old = GuideSettings::get();
             GuideSettings::save($values);
             // The texts themselves stay out of the journal: only which ones changed.
-            $changed = array_keys(array_filter($old, fn (string $v, string $k) => $v !== GuideSettings::get()[$k], ARRAY_FILTER_USE_BOTH));
+            $new = GuideSettings::get();
+            $changed = array_keys(array_filter($old, fn (string $v, string $k) => $v !== $new[$k], ARRAY_FILTER_USE_BOTH));
             if ($changed !== []) {
                 $this->audit->record('guide.settings.updated', $tenant, [], ['changed' => $changed]);
             }

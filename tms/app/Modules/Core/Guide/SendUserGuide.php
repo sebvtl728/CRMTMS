@@ -7,6 +7,7 @@ use App\Modules\Connectors\Smtp\TenantMailer;
 use App\Modules\Core\Mail\MailTemplates;
 use App\Modules\Core\Tenancy\TenantAwareJob;
 use App\Modules\Core\Tenancy\TenantContext;
+use App\Modules\Core\Tenancy\TenantUrl;
 use App\Modules\Core\Users\User;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -52,7 +53,7 @@ class SendUserGuide implements ShouldQueue
             'destinataire' => $user->name,
             'organisme' => (string) $tenants->current()?->name,
             'role' => $user->role()?->label() ?? '-',
-            'lien' => route('guide.show'),
+            'lien' => TenantUrl::route('guide.show'),
         ]);
 
         try {
