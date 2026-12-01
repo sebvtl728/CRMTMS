@@ -12,7 +12,7 @@ import AppLayout from '@/layouts/app-layout';
 import { formatDate, statusVariant, type Option, type Paginated, type StatusValue } from '@/lib/crm';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, Plus, Upload } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, RotateCcw, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 interface Row {
@@ -208,9 +208,22 @@ export default function OrganisationsIndex({ organisations, filters, options, ca
 
                 <section aria-label="Filtres" className="bg-muted grid gap-3 rounded-lg p-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="grid gap-1 sm:col-span-2 lg:col-span-4">
-                        <Label htmlFor="q" className="text-xs">
-                            Recherche (nom, ville, SIRET)
-                        </Label>
+                        <div className="flex items-center justify-between gap-2">
+                            <Label htmlFor="q" className="text-xs">
+                                Recherche (nom, ville, SIRET)
+                            </Label>
+                            {/* Clears every criterion (column ones included); the ticked columns stay. */}
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={!filtered}
+                                onClick={() => router.get(route('crm.organisations.index'))}
+                            >
+                                <RotateCcw className="h-4 w-4" />
+                                Réinitialiser les filtres
+                            </Button>
+                        </div>
                         <Input
                             id="q"
                             type="search"
@@ -267,11 +280,6 @@ export default function OrganisationsIndex({ organisations, filters, options, ca
                                 <Checkbox checked={filters.trashed} onCheckedChange={(c) => visit({ trashed: c === true })} />
                                 Corbeille
                             </Label>
-                        )}
-                        {filtered && (
-                            <Button type="button" variant="ghost" size="sm" onClick={() => router.get(route('crm.organisations.index'))}>
-                                Réinitialiser
-                            </Button>
                         )}
                     </div>
                 </section>
