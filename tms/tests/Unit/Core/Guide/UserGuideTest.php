@@ -1,0 +1,108 @@
+<?php
+
+use App\Modules\Core\Access\AccessScope;
+use App\Modules\Core\Guide\GuideReader;
+use App\Modules\Core\Guide\GuideSection;
+use App\Modules\Core\Guide\UserGuide;
+
+/**
+ * @param  list<string>  $held
+ * @param  array<string, AccessScope>  $scopes
+ */
+function guideFakeReader(array $held = [], array $scopes = []): GuideReader
+{
+    return new class($held, $scopes) implements GuideReader
+    {
+        public function __construct(private array $held, private array $scopes) {}
+
+        public function holds(string $permission): bool
+        {
+            return in_array($permission, $this->held, true);
+        }
+
+        public function scope(string $permission): ?AccessScope
+        {
+            return $this->scopes[$permission] ?? null;
+        }
+
+        public function roleLabel(): ?string
+        {
+            return null;
+        }
+    };
+}
+
+function guideSectionKeys(array $chapters): array
+{
+    return array_map(fn ($c) => array_map(fn ($s) => $s['section']->key, $c['sections']), $chapters);
+}
+
+beforeEach(function () {
+    $this->keys = [];
+    $this->add = function (string $key, string $chapter = 'C', int $order = 1, array $requires = [], ?array $scopes = null) {
+        UserGuide::register(new GuideSection($key, $chapter, $key, $order, "$key.md", $requires, $scopes));
+        $this->keys[] = $key;
+    };
+});
+
+afterEach(function () {
+    foreach ($this->keys as $key) {
+        UserGuide::forget($key);
+    }
+});
+
+it('shows a common section to everyone', function () {
+    ($this->add)('t.common');
+
+    expect(guideSectionKeys(UserGuide::for(guideFakeReader())))->toContain(['t.common']);
+});
+
+it('needs every required permission', function () {
+    ($this->add)('t.both', 'T', 1, ['a.view', 'a.update']);
+
+    expect(UserGuide::for(guideFakeReader(['a.view'])))->toBe([])
+        ->and(guideSectionKeys(UserGuide::for(guideFakeReader(['a.view', 'a.update']))))->toBe([['t.both']]);
+});
+
+it('filters on the scope of the first permission', function () {
+    ($this->add)('t.trainer', 'T', 1, ['a.view'], [AccessScope::Trainer]);
+    ($this->add)('t.wide', 'W', 1, ['a.view'], [AccessScope::Own, AccessScope::Das, AccessScope::All]);
+
+    $trainer = guideFakeReader(['a.view'], ['a.view' => AccessScope::Trainer]);
+    $all = guideFakeReader(['a.view'], ['a.view' => AccessScope::All]);
+
+    expect(guideSectionKeys(UserGuide::for($trainer)))->toBe([['t.trainer']])
+        ->and(guideSectionKeys(UserGuide::for($all)))->toBe([['t.wide']]);
+});
+
+it('orders chapters by first registration and sections by order', function () {
+    ($this->add)('t.b2', 'Zeta', 2);
+    ($this->add)('t.a1', 'Alpha', 1);
+    ($this->add)('t.b1', 'Zeta', 1);
+
+    $chapters = UserGuide::for(guideFakeReader());
+
+    expect(array_column($chapters, 'chapter'))->toBe(['Zeta', 'Alpha'])
+        ->and(guideSectionKeys($chapters))->toBe([['t.b1', 't.b2'], ['t.a1']]);
+});
+
+it('adds the scope note of the first permission', function () {
+    ($this->add)('t.note', 'T', 1, ['a.view']);
+
+    $sections = UserGuide::for(guideFakeReader(['a.view'], ['a.view' => AccessScope::Das]))[0]['sections'];
+
+    expect($sections[0]['scope_note'])->toBe('Vous voyez les éléments des DAS que vous suivez.')
+        ->and(UserGuide::scopeNote(AccessScope::Own))->toBe('Vous voyez les éléments dont vous êtes responsable ou que vous avez créés.')
+        ->and(UserGuide::scopeNote(AccessScope::All))->toBe("Vous voyez tout l'organisme.")
+        ->and(UserGuide::scopeNote(AccessScope::Trainer))->toBe('Vous voyez les séances que vous animez.');
+
+    ($this->add)('t.plain');
+    $plain = collect(UserGuide::for(guideFakeReader()))->flatMap(fn ($c) => $c['sections'])->firstWhere(fn ($s) => $s['section']->key === 't.plain');
+    expect($plain['scope_note'])->toBeNull();
+});
+
+it('refuses a duplicate key', function () {
+    ($this->add)('t.dup');
+
+    expect(fn () => ($this->add)('t.dup'))->toThrow(LogicException::class);
+});
