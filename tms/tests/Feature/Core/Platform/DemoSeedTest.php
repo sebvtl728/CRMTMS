@@ -4,7 +4,12 @@ use App\Modules\Admissions\Alternance\AlternanceContract;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureStatus;
 use App\Modules\Admissions\Candidatures\Pathway;
+use App\Modules\Admissions\OnlineTests\OnlineAttempt;
+use App\Modules\Admissions\OnlineTests\OnlineGrading;
+use App\Modules\Admissions\OnlineTests\OnlineTest;
+use App\Modules\Admissions\OnlineTests\OnlineTestVersion;
 use App\Modules\Catalogue\Brochures;
+use App\Modules\Catalogue\Training;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Access\Role;
 use App\Modules\Core\Access\RoleModel;
@@ -36,8 +41,12 @@ use App\Modules\Questionnaires\Surveys\SurveyCampaign;
 use App\Modules\Questionnaires\Surveys\SurveyResponse;
 use App\Modules\Sessions\Attendance\Attendance;
 use App\Modules\Sessions\Attendance\AttendanceClosure;
+use App\Modules\Sessions\Attendance\Signing\SignSlot;
+use App\Modules\Sessions\Attendance\Signing\SlotRows;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Planning\PlacementPeriod;
+use App\Modules\Sessions\Planning\PlacementPeriodHost;
 use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Sessions\SessionStatus;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -131,7 +140,9 @@ it('fills the CRM and the catalogue through their services', function () {
 
     // Catalogue: 5 trainings, 1 brochure with its PDF.
     expect(app(Trainings::class)->options())->toHaveCount(5)
-        ->and(app(Brochures::class)->options())->toHaveCount(1);
+        ->and(app(Brochures::class)->options())->toHaveCount(1)
+        // Objectives are a list of texts (the training form maps over them).
+        ->and(Training::query()->pluck('objectives')->every(fn ($o) => is_array($o) && array_is_list($o)))->toBeTrue();
 
     // CRM: fiches, interlocuteurs, opportunities spread over the pipeline, quotes, actions.
     expect(Organisation::query()->count())->toBe(8)
@@ -170,11 +181,17 @@ it('fills admissions, sessions and documents through their services', function (
         ->and($alternance->status)->toBe(CandidatureStatus::Admitted)
         ->and(Candidature::query()->whereNull('training_id')->count())->toBe(0);
 
-    // Sessions: 2 confirmed sessions with séances given to the demo formateur, trainees enrolled.
+    // A published online test, answered by the candidate whose test was sent: its written answer waits for a mark.
+    $attempt = OnlineAttempt::query()->sole();
+    expect(OnlineTest::query()->sole()->current_version_id)->toBe($attempt->online_test_version_id)
+        ->and($attempt->submitted_at)->not->toBeNull()
+        ->and(OnlineGrading::grade(OnlineTestVersion::query()->findOrFail($attempt->online_test_version_id)->content, $attempt->answers, $attempt->manual_scores)['pending'])->toHaveCount(1);
+
+    // Sessions: 3 confirmed sessions with séances given to the demo formateur, trainees enrolled.
     $trainer = Trainers::forUser(User::query()->where('email', 'formateur@demo.test')->sole());
     expect($trainer)->not->toBeNull();
     $sessions = TrainingSession::query()->get();
-    expect($sessions)->toHaveCount(2)
+    expect($sessions)->toHaveCount(3)
         ->and($sessions->every(fn (TrainingSession $s) => $s->status === SessionStatus::Confirmed))->toBeTrue();
     foreach ($sessions as $session) {
         $seances = Seance::query()->where('training_session_id', $session->id)->get();
@@ -188,6 +205,15 @@ it('fills admissions, sessions and documents through their services', function (
     expect($pastSeances)->not->toBeEmpty()
         ->and(Attendance::query()->whereIn('seance_id', $pastSeances)->count())->toBeGreaterThanOrEqual(2 * $pastSeances->count())
         ->and(AttendanceClosure::query()->where('month', $lastMonth->toDateString())->whereNotNull('closed_at')->count())->toBe(1);
+    // The session of the day: its morning signing open, a trainee entering later, a placement period with a host,
+    // a training with a centre booklet; the past half-day of the inter session ready for a catch-up.
+    $today = CarbonImmutable::now('Europe/Paris')->toDateString();
+    $open = SignSlot::query()->where('date', $today)->where('half', SignSlot::MORNING)->sole();
+    expect($open->status)->toBe(SignSlot::OPEN)
+        ->and(SlotRows::lateEntrants($open))->toHaveCount(1)
+        ->and(TrainingSession::query()->findOrFail($open->training_session_id)->training_id)->toBe(Training::query()->where('follow_up_booklet', true)->sole()->id)
+        ->and(PlacementPeriodHost::query()->whereIn('placement_period_id', PlacementPeriod::query()->where('training_session_id', $open->training_session_id)->select('id'))->count())->toBe(1)
+        ->and(SignSlot::query()->where('date', '<', $today)->where('status', SignSlot::CLOSED)->count())->toBe(1);
     // The dossier of the accepted quote, its trainee on the intra session.
     $accepted = Quote::query()->where('status', QuoteStatus::Accepted)->sole();
     $fromQuote = Dossier::query()->where('quote_id', $accepted->id)->sole();
@@ -206,7 +232,7 @@ it('fills finance, questionnaires and qualite through their services', function 
 
     // Finance: one validated invoice of the inter dossier (last month, closed), settled by one payment.
     $invoice = Invoice::query()->where('status', InvoiceStatus::Validated)->sole();
-    $inter = TrainingSession::query()->where('kind', 'inter')->sole();
+    $inter = TrainingSession::query()->where('kind', 'inter')->orderBy('number')->firstOrFail();
     expect($invoice->dossier_id)->toBe(Enrolment::query()->where('training_session_id', $inter->id)->distinct()->sole('dossier_id')->dossier_id)
         ->and($invoice->number)->not->toBeNull()
         ->and($invoice->total_ttc_cents)->toBeGreaterThan(0);
@@ -237,7 +263,7 @@ it('says when the PDF engine is missing and keeps the quotes as drafts', functio
         ->and(Quote::query()->where('status', QuoteStatus::Draft)->count())->toBe(3);
     // No accepted quote: the dossier is made by hand; no convention without the PDF engine.
     expect(Dossier::query()->whereNotNull('quote_id')->count())->toBe(0)
-        ->and(Dossier::query()->count())->toBe(2)
+        ->and(Dossier::query()->count())->toBe(3)
         ->and(Document::query()->count())->toBe(0)
         ->and($output)->toContain('Sessions : aucun devis accepté')
         ->and($output)->toContain('Documents : moteur PDF indisponible');

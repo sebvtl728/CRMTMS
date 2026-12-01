@@ -11,7 +11,7 @@ use Illuminate\Http\UploadedFile;
 
 /**
  * The `catalogue` contributor of the demo data: five trainings spread over
- * the DAS and one brochure (a fictitious PDF of tests/Fixtures/demo). Gives
+ * the DAS (the second one with a centre follow-up booklet) and one brochure (a fictitious PDF of tests/Fixtures/demo). Gives
  * `catalogue.training_ids` (in this order) and `catalogue.brochure_id`.
  */
 final class CatalogueDemo
@@ -43,12 +43,14 @@ final class CatalogueDemo
 
         $context->as('admin', function () use ($context, $das): void {
             $ids = [];
-            foreach (self::TRAININGS as $t) {
+            foreach (self::TRAININGS as $i => $t) {
                 $training = Training::query()->create([
                     'code' => $t['code'], 'title' => $t['title'], 'das_id' => $das[$t['das'] % count($das)],
                     'duration_hours' => $t['hours'], 'duration_days' => $t['days'],
                     'price_company' => $t['company'], 'price_individual' => $t['individual'],
-                    'objectives' => $t['objectives'], 'audience' => 'Tout public', 'prerequisites' => 'Aucun',
+                    'objectives' => [$t['objectives']], 'audience' => 'Tout public', 'prerequisites' => 'Aucun',
+                    // The second one opens a centre follow-up booklet for its trainees.
+                    'follow_up_booklet' => $i === 1,
                 ]);
                 $ids[] = $training->id;
             }

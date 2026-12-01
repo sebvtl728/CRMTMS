@@ -13,6 +13,9 @@ use App\Modules\Sessions\Attendance\Attendance;
 use App\Modules\Sessions\Attendance\Attendances;
 use App\Modules\Sessions\Attendance\Closures;
 use App\Modules\Sessions\Attendance\Months;
+use App\Modules\Sessions\Attendance\Signing\AttendanceSigning;
+use App\Modules\Sessions\Attendance\Signing\OnsiteCatchUp;
+use App\Modules\Sessions\Attendance\Signing\SignSlot;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Dossiers\DossierFromQuote;
 use App\Modules\Sessions\Dossiers\DossierLine;
@@ -23,6 +26,7 @@ use App\Modules\Sessions\Modules\DatingMode;
 use App\Modules\Sessions\Modules\SessionModule;
 use App\Modules\Sessions\Modules\SessionModules;
 use App\Modules\Sessions\Permissions;
+use App\Modules\Sessions\Planning\PlacementPeriods;
 use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Planning\Seances;
 use App\Modules\Sessions\Sessions\SessionStatus;
@@ -43,6 +47,12 @@ use Carbon\CarbonImmutable;
  *    from that quote (DossierFromQuote) with its interlocuteur enrolled.
  *    Without an accepted quote (no PDF engine), that dossier is made by hand
  *    and a note says so.
+ *
+ * A third session, inter, of the second training (centre booklet), starts
+ * today with two trainees of the second entreprise: its morning signing
+ * open, one entering next week, a placement period hosted by another
+ * entreprise. The past morning of the inter session is ready for an
+ * on-site catch-up.
  *
  * Every séance has the demo formateur as trainer. Grants the custom role
  * « Consulter les sessions ». Gives `sessions.session_ids` (inter, intra),
@@ -78,7 +88,7 @@ final class SessionsDemo
             $context->note('Sessions : formateur de démonstration introuvable, séances sans formateur.');
         }
 
-        $context->as('admin', function () use ($context, $training, $organisations, $people, $trainer): void {
+        $context->as('admin', function () use ($context, $training, $trainingIds, $organisations, $people, $trainer): void {
             $today = CarbonImmutable::now(config('app.timezone'))->startOfDay();
             $lastMonth = $today->subMonthNoOverflow()->startOfMonth();
             $past = $lastMonth->addDays(14)->startOfWeek();
@@ -112,6 +122,14 @@ final class SessionsDemo
                 $enrolments->enrol($quoteDossier, $quoteDossier->lines()->firstOrFail(), $intra, $people[self::ACCEPTED_CONTACT]);
             }
 
+            // The past morning of the inter session ready for an on-site catch-up (before its month is closed).
+            app(OnsiteCatchUp::class)->prepare($inter, $past->toDateString(), SignSlot::MORNING, $context->user('admin'));
+
+            $second = count($trainingIds) > 1 ? app(Trainings::class)->find($trainingIds[1]) : null;
+            if ($second !== null && count($organisations) > 6 && count($people) > 9) {
+                self::sessionOfTheDay($context, $second, $organisations, $people, $trainer?->id, $today);
+            }
+
             // Last month's attendance, entered by the formateur (one late arrival), then the month closed.
             $context->as('formateur', function () use ($interSeances, $past, $trainees): void {
                 $attendances = app(Attendances::class);
@@ -130,6 +148,32 @@ final class SessionsDemo
             $context->set('sessions.dossier_ids', [$quoteDossier->id, $interDossier->id]);
             $context->set('sessions.enrolment_ids', Enrolment::query()->whereIn('dossier_id', [$quoteDossier->id, $interDossier->id])->orderBy('created_at')->pluck('id')->all());
         });
+    }
+
+    /**
+     * An inter session of the second training (centre booklet) from today,
+     * two trainees of the second entreprise: its morning signing open, one
+     * entering next week, a placement period hosted by another entreprise.
+     *
+     * @param  list<string>  $organisations
+     * @param  list<string>  $people
+     */
+    private static function sessionOfTheDay(DemoContext $context, TrainingData $training, array $organisations, array $people, ?string $trainerId, CarbonImmutable $today): void
+    {
+        $next = $today->addWeek();
+        $session = self::session($training, ['kind' => 'inter', 'capacity' => 8, 'location_kind' => 'address', 'location_text' => '12 rue des Formations, 69003 Lyon',
+            'starts_on' => $today->toDateString(), 'ends_on' => $today->addWeeks(3)->toDateString()]);
+        self::seances($session, [$today, $next], $trainerId);
+        $dossier = self::dossier($training, $organisations[1], 2);
+        $line = $dossier->lines()->firstOrFail();
+        $enrolments = app(Enrolments::class);
+        $present = $enrolments->enrol($dossier, $line, $session, $people[2]);
+        $enrolments->enrol($dossier, $line, $session, $people[3], ['entered_on' => $next->toDateString()]);
+
+        $period = PlacementPeriods::save($session, ['label' => 'Stage en entreprise', 'starts_on' => $today->addWeeks(2)->toDateString(), 'ends_on' => $today->addWeeks(3)->toDateString()]);
+        PlacementPeriods::setHost($period, $present, ['organisation_id' => $organisations[6], 'tutor_person_id' => $people[9]]);
+
+        app(AttendanceSigning::class)->open($session, $today->toDateString(), SignSlot::MORNING, $context->user('admin'));
     }
 
     /**
