@@ -9,6 +9,17 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 - **Mes apprenants (formateur)** : une page **Mes apprenants** dans le menu d'un formateur liste les stagiaires des sessions où il intervient (en cours, à venir, terminées depuis moins de 90 jours), avec recherche, prochaine séance, heures réalisées et prévues, pastille « À signer » quand une demi-journée ouverte aujourd'hui n'est pas signée, et accès au suivi et au livret. Le suivi n'affiche ni motifs d'écart, ni e-mail ; les présences ne se saisissent que sur ses propres séances.
 
+## [0.15.43] - 2026-12-01
+
+### Ajouté
+
+- **Entreprises : une colonne cochée devient un critère de filtre** : cocher une colonne dans « Colonnes de l'export » ajoute son critère dans la zone Filtres (la décocher le retire) : « contient » pour SIRET, IDCC, e-mail, téléphone, site web, adresse, ville et pays (code), « commence par » pour le code postal (69 = Rhône), liste pour la forme juridique, le type d'établissement et la taille, période « du … au … » pour le dernier contact et la création. La liste et l'export suivent les mêmes critères, mémorisés dans les filtres enregistrés.
+- **Entreprises : « Réinitialiser les filtres »** toujours visible en haut de la zone Filtres : vide tous les critères, garde les colonnes cochées.
+
+### Corrigé
+
+- **Entreprises** : deux critères saisis à la suite ne s'annulent plus ; le filtre « Type » est de nouveau gardé dans un filtre enregistré.
+
 ## [0.15.42] - 2026-12-01
 
 ### Modifié
