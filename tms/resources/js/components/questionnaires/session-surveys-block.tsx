@@ -90,7 +90,7 @@ export function SessionSurveysBlock({ session_id, can_launch, trainee_count, end
                         can_launch && (!hot || hot.open) ? (
                             <>
                                 <p className="text-muted-foreground">
-                                    Facultatif : le faire remplir en salle (plus de réponses) — lancez-le, puis affichez le QR code.
+                                    Facultatif : le faire remplir en salle (plus de réponses) - lancez-le, puis affichez le QR code.
                                 </p>
                                 <div className="flex flex-wrap gap-2">
                                     <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => launch('hot')}>

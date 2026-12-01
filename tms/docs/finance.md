@@ -20,7 +20,7 @@ Chaque dossier a son **rythme**, réglé dans le bloc **Facturation** de la page
 
 - **Fin de formation** (par défaut) : une facture quand toutes les sessions du dossier sont terminées et leurs mois de présences clôturés.
 - **Mensuel au réalisé** : une facture par mois clôturé. **Seules les heures réalisées d'un mois clôturé sont facturées** : un mois non clôturé n'est jamais facturé, et le mensuel ne se combine pas avec la base « au prévu ».
-- **Échéancier** : des échéances (date et pourcentage, 100 % au total, 24 au plus). Les échéances intermédiaires ne portent que sur la **part du contractant** et sortent en **« Facture d'acompte »** ; les financeurs sont facturés à la **dernière échéance**, au réalisé, qui régularise tout — sauf l'acompte qu'on leur demande (ci-dessous).
+- **Échéancier** : des échéances (date et pourcentage, 100 % au total, 24 au plus). Les échéances intermédiaires ne portent que sur la **part du contractant** et sortent en **« Facture d'acompte »** ; les financeurs sont facturés à la **dernière échéance**, au réalisé, qui régularise tout - sauf l'acompte qu'on leur demande (ci-dessous).
 - **Acompte demandé à un financeur** : sur un financement **accordé** qui **paie directement l'organisme**, « Acompte demandé au financeur (%) » et « Facturé à partir du » (date). Dès cette date et tant que la formation n'est pas terminée, le financeur doit au moins ce pourcentage de son montant : il reçoit une **« Facture d'acompte »**, quel que soit le rythme (fin de formation, mensuel, échéancier). Une fois la formation terminée, sa part redevient celle du réalisé : la facture suivante déduit l'acompte (un avoir si l'acompte dépassait le réalisé) et rappelle les **acomptes déjà facturés** (numéro, date, TTC).
 
 La **base** de calcul :
@@ -36,7 +36,7 @@ Les frais (déplacement, repas, forfaits) sont facturés en entier à la premiè
 
 ## 3. Absences non justifiées et dédit
 
-- **Absences non justifiées** : réglage de l'organisme (Finance › Réglages de facturation, « Non facturées » par défaut), que chaque dossier peut remplacer. Avec « Facturées au contractant », les heures d'un stagiaire **absent** (et la part manquante d'un « partiel ») sur des séances passées sont facturées **au contractant seul**, sur une ligne distincte « Absences non justifiées — non imputables sur les fonds de la formation professionnelle », au tarif horaire de la ligne. Jamais une absence justifiée, une séance annulée, un module en intervalle (pas de présence par séance) ni un stagiaire sorti (règle d'abandon). Jamais imputées à un financeur. **Le réglage de l'organisme ne vaut que pour les dossiers pas encore facturés** : à la première facture validée, le dossier garde la règle alors appliquée, et un changement ultérieur du réglage de l'organisme ne le touche plus (rien de nouveau n'est dû). Le bloc Facturation du dossier propose « Comme l'organisme : … » (le réglage du moment, figé à son tour à la première facture) ou l'autre choix, « Pour ce dossier : … ».
+- **Absences non justifiées** : réglage de l'organisme (Finance › Réglages de facturation, « Non facturées » par défaut), que chaque dossier peut remplacer. Avec « Facturées au contractant », les heures d'un stagiaire **absent** (et la part manquante d'un « partiel ») sur des séances passées sont facturées **au contractant seul**, sur une ligne distincte « Absences non justifiées - non imputables sur les fonds de la formation professionnelle », au tarif horaire de la ligne. Jamais une absence justifiée, une séance annulée, un module en intervalle (pas de présence par séance) ni un stagiaire sorti (règle d'abandon). Jamais imputées à un financeur. **Le réglage de l'organisme ne vaut que pour les dossiers pas encore facturés** : à la première facture validée, le dossier garde la règle alors appliquée, et un changement ultérieur du réglage de l'organisme ne le touche plus (rien de nouveau n'est dû). Le bloc Facturation du dossier propose « Comme l'organisme : … » (le réglage du moment, figé à son tour à la première facture) ou l'autre choix, « Pour ce dossier : … ».
 - **Dédit d'abandon** : si la règle d'abandon du dossier prévoit un dédit (`sessions.md` § 4), il est facturé **en entier au contractant** (jamais aux financeurs : il n'est pas imputable sur les fonds de la formation professionnelle), sur une **ligne distincte**, **hors champ de la TVA**. Aucun dédit pour un abandon de force majeure. *Traitement à faire confirmer par l'expert-comptable (§ 11).*
 
 ## 4. La page « À facturer » (menu Finance)
@@ -108,7 +108,7 @@ Sur la page d'une facture validée (droit « Préparer les factures ») : **Envo
 
 Avant la première facture réelle :
 
-- le **régime de TVA** de chaque société (exonération de la formation professionnelle continue — art. 261, 4-4° a du CGI, art. L. 213-93 du CIBS dès 2027 —, ou assujettie) ;
+- le **régime de TVA** de chaque société (exonération de la formation professionnelle continue - art. 261, 4-4° a du CGI, art. L. 213-93 du CIBS dès 2027 -, ou assujettie) ;
 - le **traitement du dédit** (ligne distincte, hors champ de la TVA, facturée au seul contractant) et des **absences non justifiées** facturées ;
 - le **CPF facturé hors d'Octopus-ERP** (réglé par EDOF, coché d'origine sur le type « CPF ») : sa part n'apparaît que comme mention sur la facture du contractant ;
 - les mentions de pied de facture et l'absence de n° de TVA et d'e-mail de facturation dédié dans les fiches du CRM (Octopus-ERP utilise l'e-mail de la fiche) ;
@@ -143,7 +143,7 @@ Où le voir : la liste **Finance › Factures** (colonne Reste dû, état de pai
 - **Depuis la page de la facture** : **Relancer (niveau n)** ouvre la fenêtre d'envoi préremplie (adresse, objet et message modifiables).
 - **Suspendre les relances** (litige, échéancier accordé), avec un motif ; **Reprendre les relances** les rétablit. Journalisé.
 - **Relance automatique** (case dans les réglages, désactivée par défaut) : chaque matin à 8 h 30, le niveau dû de chaque facture part tout seul (historique : « automatique »), jamais deux relances d'une facture le même jour.
-- **Modèles** : Administration › Modèles d'e-mails, « Relance de facture — niveau 1, 2, 3 ». Variables : numéro, société, destinataire, montant TTC, reste dû, échéance, jours de retard, niveau, et `{penalites}` : la mention des **pénalités de retard et de l'indemnité forfaitaire de 40 €**, remplie pour un **professionnel** et **toujours vide pour un particulier**.
+- **Modèles** : Administration › Modèles d'e-mails, « Relance de facture - niveau 1, 2, 3 ». Variables : numéro, société, destinataire, montant TTC, reste dû, échéance, jours de retard, niveau, et `{penalites}` : la mention des **pénalités de retard et de l'indemnité forfaitaire de 40 €**, remplie pour un **professionnel** et **toujours vide pour un particulier**.
 
 Les relances apparaissent dans l'historique d'envoi de la facture ; « Renvoyer » refait la dernière relance échouée.
 

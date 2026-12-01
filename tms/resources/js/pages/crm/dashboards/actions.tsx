@@ -58,7 +58,7 @@ function ficheUrl(row: DoneRow): string | null {
 }
 
 function ficheName(row: DoneRow): string {
-    return row.opportunity?.name ?? row.person?.name ?? row.organisation?.name ?? '—';
+    return row.opportunity?.name ?? row.person?.name ?? row.organisation?.name ?? '-';
 }
 
 export default function DoneActions({ title, date_label, show_due, period, back, actions }: DoneActionsProps) {
@@ -105,11 +105,11 @@ export default function DoneActions({ title, date_label, show_due, period, back,
 
                                         return (
                                             <tr key={row.id} className="border-t">
-                                                <td className="px-3 py-2 whitespace-nowrap">{row.date ? formatDateTime(row.date) : '—'}</td>
+                                                <td className="px-3 py-2 whitespace-nowrap">{row.date ? formatDateTime(row.date) : '-'}</td>
                                                 {show_due && (
-                                                    <td className="px-3 py-2 whitespace-nowrap">{row.due_at ? formatDateTime(row.due_at) : '—'}</td>
+                                                    <td className="px-3 py-2 whitespace-nowrap">{row.due_at ? formatDateTime(row.due_at) : '-'}</td>
                                                 )}
-                                                <td className="px-3 py-2">{row.type ?? '—'}</td>
+                                                <td className="px-3 py-2">{row.type ?? '-'}</td>
                                                 <td className="px-3 py-2">{row.subject}</td>
                                                 <td className="px-3 py-2">
                                                     {url ? (
@@ -120,8 +120,8 @@ export default function DoneActions({ title, date_label, show_due, period, back,
                                                         ficheName(row)
                                                     )}
                                                 </td>
-                                                <td className="px-3 py-2">{row.result ?? '—'}</td>
-                                                <td className="px-3 py-2">{row.responsible ?? '—'}</td>
+                                                <td className="px-3 py-2">{row.result ?? '-'}</td>
+                                                <td className="px-3 py-2">{row.responsible ?? '-'}</td>
                                             </tr>
                                         );
                                     })}

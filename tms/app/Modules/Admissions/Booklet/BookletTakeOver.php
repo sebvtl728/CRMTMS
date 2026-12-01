@@ -16,9 +16,9 @@ use Illuminate\Support\Facades\DB;
  * Sessions (spec 2026-11-30 § 6, `tms:booklets:migrate`, run at every update
  * and for one candidature when its dossier is created), by the dossier and
  * the person of the candidature:
- * - centre (step 1) and company (step 3) pages — what the apprentice typed
+ * - centre (step 1) and company (step 3) pages - what the apprentice typed
  *   and signed, the tutor's observations and signature, the trainer's
- *   observations and visa — and the marks of both sides of the grid. One
+ *   observations and visa - and the marks of both sides of the grid. One
  *   shot per old row: a row taken over gets `taken_over_at` in the same
  *   transaction and is never read again, so a later edit in the follow-up
  *   booklet is never undone. On that first take-over a page already in the
