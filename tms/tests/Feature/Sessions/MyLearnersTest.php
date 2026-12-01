@@ -5,6 +5,7 @@ use App\Modules\Core\Access\Role;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Planning\EnrolmentAdjustment;
+use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Planning\Seances;
 use App\Modules\Sessions\Public\RealisedHours;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -189,7 +190,7 @@ it('flags a trainee who has not signed the half-day open today', function () {
 it('does not flag a trainee added to a séance of another session on the half-day open in his own', function () {
     [$user, $trainer] = mlTrainer();
     $session = mlSession($trainer, '2026-09-01', '2026-09-30', '2026-09-15');
-    $own = \App\Modules\Sessions\Planning\Seance::query()->where('training_session_id', $session->id)->firstOrFail();
+    $own = Seance::query()->where('training_session_id', $session->id)->firstOrFail();
     $lea = mlEnrol($session);
     $host = plSession('2026-09-01', '2026-09-30');
     $guest = plSeance(plModule($host), '2026-09-15', '09:00', '12:00');
