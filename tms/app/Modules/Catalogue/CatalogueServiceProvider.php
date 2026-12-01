@@ -5,8 +5,10 @@ namespace App\Modules\Catalogue;
 use App\Modules\Catalogue\Brochures\Brochure;
 use App\Modules\Catalogue\Brochures\BrochurePolicy;
 use App\Modules\Catalogue\Brochures\BrochureVersion;
+use App\Modules\Catalogue\Demo\CatalogueDemo;
 use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Audit\MorphAliases;
+use App\Modules\Core\Platform\Demo\DemoData;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Todo\TodoSources;
@@ -43,6 +45,8 @@ class CatalogueServiceProvider extends ServiceProvider
     {
         self::registerReferenceUsage();
         Quality\CatalogueMeasures::register();
+        // Demo data of the sandbox (tms:demo:seed): trainings and a brochure.
+        DemoData::register('catalogue', CatalogueDemo::seed(...), ['core']);
         // « À traiter »: the RNCP certifications to watch (inactive, ending, unknown).
         TodoSources::register('catalogue.rncp', 'Catalogue', 'Certifications RNCP et RS à surveiller (inactives, inconnues ou finissant dans 6 mois)', Permissions::MANAGE,
             fn (): int => TrainingListQuery::rncpAlerts(Training::query())->count(),

@@ -11,6 +11,7 @@ use App\Modules\Core\Access\Role;
 use App\Modules\Core\Access\RoleScopesChanged;
 use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Audit\MorphAliases;
+use App\Modules\Core\Platform\Demo\DemoData;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Signatures\Events\SignatureCompleted;
@@ -30,6 +31,7 @@ use App\Modules\Crm\Dashboard\Indicators\ActivityIndicators;
 use App\Modules\Crm\Dashboard\Indicators\MonthIndicators;
 use App\Modules\Crm\Dashboard\Indicators\PipelineIndicators;
 use App\Modules\Crm\Dashboard\Indicators\QuoteIndicators;
+use App\Modules\Crm\Demo\CrmDemo;
 use App\Modules\Crm\Gdpr\Consent;
 use App\Modules\Crm\Import\HeaderChoice;
 use App\Modules\Crm\Import\ImportBatch;
@@ -143,6 +145,8 @@ class CrmServiceProvider extends ServiceProvider
     public function boot(): void
     {
         CrmTodo::register();
+        // Demo data of the sandbox (tms:demo:seed): its quotes use the catalogue's trainings.
+        DemoData::register('crm', CrmDemo::seed(...), ['core', 'catalogue']);
         // Lot 1e: the dashboard cards of the CRM.
         foreach ([...ActivityIndicators::all(), ...PipelineIndicators::all(), ...QuoteIndicators::all(), ...MonthIndicators::all()] as $indicator) {
             Indicators::register($indicator);

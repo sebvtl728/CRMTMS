@@ -25,6 +25,12 @@ return [
     // reset (Core\Platform\Sandbox). The installer and update.sh never write it; production runs APP_ENV=production.
     'sandbox' => $bool('TMS_SANDBOX', false),
 
+    // Demo data of the sandbox (`tms:demo:seed`): password of the demo accounts (null = a random one, printed
+    // once) and the TOTP secret of the accounts whose role requires 2FA (null = no 2FA, with a warning).
+    // Only the e2e stack sets them (tests/e2e/prepare.sh); never in a server's .env.
+    'demo_password' => env('TMS_DEMO_PASSWORD') ?: null,
+    'demo_totp_secret' => env('TMS_DEMO_TOTP_SECRET') ?: null,
+
     // Connection of the reset (TRUNCATE needs the owner); the tests use their own transactional connection.
     'sandbox_connection' => env('TMS_SANDBOX_CONNECTION') ?: 'pgsql_owner',
 
