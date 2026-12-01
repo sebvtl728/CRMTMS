@@ -491,6 +491,15 @@ Réglages dans `tenants.settings.admissions.booklet`.
   ligne » (`{lien}` obligatoire) ; la convocation reprend le modèle « Convocation ». Livret d'apprentissage : « suivi
   du mois (apprenti) », « (tuteur) », « (représentant légal) » (`booklet_legal`, nouveau) et « code de signature » ;
   les modèles déjà personnalisés par l'organisme (mêmes clés) continuent de servir.
+- **Alertes des responsables** (2026-12-01) : la **cloche** en haut à droite de chaque page donne le même total
+  qu'« À traiter » et y mène. Chaque matin du lundi au vendredi (case « Envoyer chaque matin… le récapitulatif
+  À traiter par e-mail », activée par défaut), chaque utilisateur actif qui a des éléments en attente reçoit leur
+  liste et leur nombre, avec le lien vers « À traiter » (modèle d'e-mail « Récapitulatif À traiter », `{lien}`
+  obligatoire ; aucun nom de stagiaire ni donnée personnelle ; un envoi par jour). Les lignes suivent le droit et
+  son périmètre : le **Responsable DAS** est alerté pour les sessions de ses DAS — il a désormais par défaut
+  « Saisir les présences » sur « Ses DAS » (valider une demi-journée, confirmer un rattrapage), jamais « Clôturer
+  les présences » ; la **direction** et **Admin (bureau)** (« Tout l'organisme ») le sont pour tous les DAS, en
+  même temps.
 - **À traiter** (menu, sous Accueil, avec un compteur) : ce qui attend l'utilisateur selon ses droits et son périmètre —
   sessions qui démarrent dans 7 jours avec des étapes à faire, rattrapages d'émargement à confirmer, demi-journées
   passées non validées, devis sans réponse depuis plus de 15 jours, actions commerciales à faire, candidatures

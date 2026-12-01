@@ -109,7 +109,7 @@ it('offers the Sessions rights and their scopes to the roles of an existing orga
 
     $synced = sessionsMatrix($tenant);
     expect($synced)->toBe($fresh)
-        ->and($synced['rights']['responsable_das'])->toBe(['sessions.attendance.advance_entry', 'sessions.booklets.manage', 'sessions.dossiers.view', 'sessions.seances.view', 'sessions.sessions.view', 'sessions.trainers.manage'])
+        ->and($synced['rights']['responsable_das'])->toBe(['sessions.attendance.advance_entry', 'sessions.attendance.manage', 'sessions.booklets.manage', 'sessions.dossiers.view', 'sessions.seances.view', 'sessions.sessions.view', 'sessions.trainers.manage'])
         ->and($synced['scopes'])->toContain('responsable_das sessions.attendance.advance_entry das', 'responsable_das sessions.booklets.manage das', 'responsable_das sessions.dossiers.view das', 'responsable_das sessions.sessions.view das', 'responsable_das sessions.trainers.manage das');
 
     // Twice: nothing changes.
