@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.47] - 2026-12-01
+
 ### Ajouté
 
 - **Documentation par rôle** : chaque utilisateur a **Ma documentation** (`/aide`, imprimable), un guide d'utilisation limité à ce que ses droits et périmètres lui permettent de faire (rôles personnalisés compris), avec captures d'écran ; un formateur n'y trouve que les écrans de son menu (son planning, ses livrets, ses appels de suivi). Administration › **Documentation** : mot d'accueil et contact, aperçu de la documentation d'un rôle ou d'un utilisateur, envoi du lien par e-mail à un utilisateur ou à tout un rôle (modèle « Lien vers la documentation »). Guide : `admin.md` § 26.
