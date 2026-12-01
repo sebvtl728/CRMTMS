@@ -13,6 +13,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 - **Rattrapage de plusieurs demi-journées** : une demi-journée validée sans la signature du stagiaire est de nouveau proposée (l'absence écrite par la validation l'excluait) ; seule une absence saisie à la main l'exclut.
 
+## [0.15.44] - 2026-12-01
+
+### Ajouté
+
+- CRM : depuis la fiche d'un interlocuteur, « Nouvelle opportunité » ouvre le formulaire sur son entreprise (un lien par entreprise active) avec lui-même comme contact.
+
 ## [0.15.43] - 2026-12-01
 
 ### Ajouté

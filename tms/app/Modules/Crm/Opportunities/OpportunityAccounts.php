@@ -27,6 +27,25 @@ final class OpportunityAccounts
     }
 
     /**
+     * The entreprises an interlocuteur's new opportunity may be created on:
+     * those of his active links, visible and not trashed.
+     *
+     * @return list<array{id: string, name: string}>
+     */
+    public static function forInterlocuteur(Person $person, User $user): array
+    {
+        if ($person->is_individual) {
+            return [];
+        }
+
+        return CrmVisibility::organisations(Organisation::query(), $user)
+            ->whereIn('organisations.id', fn ($q) => $q->select('organisation_id')->from('affiliations')
+                ->where('person_id', $person->id)->whereNull('ended_on')->whereNull('deleted_at'))
+            ->orderBy('name')->get(['organisations.id', 'organisations.name'])
+            ->map(fn (Organisation $o) => ['id' => $o->id, 'name' => $o->name])->values()->all();
+    }
+
+    /**
      * A visible person who is not a particulier (refusal message of the form).
      */
     public static function isInterlocuteur(string $id, User $user): bool
