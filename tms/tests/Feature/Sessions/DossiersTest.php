@@ -151,7 +151,7 @@ it('gives the number back when the creation fails inside its transaction', funct
 // ---------------------------------------------------------------- contractant
 
 it('takes an entreprise or a particulier as contractant, exactly one', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Hôtel du Parc']);
     $individual = makePerson('Martin', ['first_name' => 'Léa', 'is_individual' => true]);
     $employee = makePerson('Durand', ['is_individual' => false]);
@@ -179,7 +179,7 @@ it('takes an entreprise or a particulier as contractant, exactly one', function 
 });
 
 it('requires the DAS of a manual dossier and the company', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->post('/dossiers', dosPayload(null, null, ['das_id' => null, 'company_id' => null]))
         ->assertSessionHasErrors(['das_id' => 'Choisissez le DAS du dossier.', 'company_id' => 'Choisissez la société émettrice.']);
@@ -189,7 +189,7 @@ it('requires the DAS of a manual dossier and the company', function () {
 // ---------------------------------------------------------------- lines and price
 
 it('refuses a training line without a training, and a dossier without line', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->post('/dossiers', dosPayload(null, [dosLine(null, ['kind' => 'training'])]))
         ->assertSessionHasErrors(['lines.0.training_id' => 'Choisissez la formation de la ligne.']);
@@ -203,7 +203,7 @@ it('refuses a training line without a training, and a dossier without line', fun
 });
 
 it('computes the price exactly in cents from three lines', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $haccp = dosTraining();
     $excel = dosTraining('Excel', 'Métiers supports');
 
@@ -247,7 +247,7 @@ it('proposes the pricing mode from the unit, keeps the one chosen, none for a fe
 });
 
 it('updates the lines keeping their ids, adding and removing the others', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $training = dosTraining();
     $dossier = dosCreate([], [dosLine($training), dosLine(null)]);
     [$first, $fee] = $dossier->lines()->get()->all();
@@ -298,7 +298,7 @@ it('applies the dossier override of the abandon rule, otherwise the organisme ru
 // ---------------------------------------------------------------- page, links
 
 it('creates a dossier from the form and shows it, journaled', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
 
     $this->post('/dossiers', dosPayload())->assertRedirect();
@@ -321,7 +321,7 @@ it('links the contractant and the contact only when the user can open their fich
     $contact = makePerson('Durand', ['first_name' => 'Léa']);
     $dossier = app(DossierWriter::class)->create(dosPayload($organisation, null, ['contact_person_id' => $contact->id]));
 
-    $this->actingAs(commercial())->get("/dossiers/{$dossier->id}")->assertInertia(fn (Assert $page) => $page
+    $this->actingAs(chargeRelations())->get("/dossiers/{$dossier->id}")->assertInertia(fn (Assert $page) => $page
         ->where('dossier.account.can_open', true)->where('dossier.contact.label', 'Léa Durand')->where('dossier.contact.can_open', true));
 
     // Dossiers without the CRM fiches: names in plain text.
@@ -333,7 +333,7 @@ it('links the contractant and the contact only when the user can open their fich
 
 it('lists and exports only the dossiers of the user scope', function () {
     $me = dosUser([Permissions::DOSSIERS_VIEW => AccessScope::Own, 'crm.export' => null]);
-    $someone = commercial();
+    $someone = chargeRelations();
     $mine = dosCreate(['responsible_user_id' => $me->id]);
     $other = dosCreate(['responsible_user_id' => $someone->id]);
     DB::table('dossiers')->update(['created_by' => $someone->id]);
@@ -400,12 +400,12 @@ it('refuses a DAS-limited user a dossier outside his DAS', function () {
 it('sends a dossier to the trash and restores it with sessions.dossiers.delete only', function () {
     $dossier = dosCreate();
 
-    $this->actingAs(commercial())->delete("/dossiers/{$dossier->id}")->assertForbidden();
+    $this->actingAs(chargeRelations())->delete("/dossiers/{$dossier->id}")->assertForbidden();
     $this->actingAs(admin(twoFactor: true))->delete("/dossiers/{$dossier->id}")->assertRedirect('/dossiers');
     expect($dossier->fresh()->trashed())->toBeTrue();
     $this->get('/dossiers')->assertInertia(fn (Assert $page) => $page->has('dossiers.data', 0));
     $this->get('/dossiers?trashed=1')->assertInertia(fn (Assert $page) => $page->has('dossiers.data', 1));
-    $this->actingAs(commercial())->get("/dossiers/{$dossier->id}")->assertNotFound();
+    $this->actingAs(chargeRelations())->get("/dossiers/{$dossier->id}")->assertNotFound();
 
     $this->actingAs(admin(twoFactor: true))->post("/dossiers/{$dossier->id}/restore")->assertRedirect("/dossiers/{$dossier->id}");
     expect($dossier->fresh()->trashed())->toBeFalse();
@@ -437,7 +437,7 @@ it('searches entreprises and people for the contractant with the update right on
     makePerson('Parcelle', ['first_name' => 'Jean', 'is_individual' => true]);
 
     $this->actingAs(direction(twoFactor: true))->getJson('/dossiers/organisations?q=parc')->assertForbidden();
-    $this->actingAs(commercial())->getJson('/dossiers/organisations?q=parc')->assertOk()->assertJsonPath('entreprises.0.label', 'Hôtel du Parc');
+    $this->actingAs(chargeRelations())->getJson('/dossiers/organisations?q=parc')->assertOk()->assertJsonPath('entreprises.0.label', 'Hôtel du Parc');
     $this->getJson('/dossiers/people?q=parcelle')->assertOk()->assertJsonPath('personnes.0.last_name', 'Parcelle');
     expect(Person::query()->count())->toBe(1);
 });

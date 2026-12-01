@@ -93,7 +93,7 @@ it('badges a trainee with a dossier « Stagiaire », lists and exports the pathw
         ->and(adListed(['onglet' => 'tous', 'parcours' => 'alternance']))->toEqualCanonicalizing([$p['alternant']->id, $p['pending']->id])
         ->and(adListed(['onglet' => 'tous', 'parcours' => 'a_definir']))->toEqualCanonicalizing([$p['apprenant']->id, $p['rejected']->id]);
 
-    $this->actingAs(commercial())->get('/admissions/candidatures?onglet=stagiaires')->assertInertia(fn (Assert $page) => $page
+    $this->actingAs(chargeRelations())->get('/admissions/candidatures?onglet=stagiaires')->assertInertia(fn (Assert $page) => $page
         ->where('rows.data.0.kind', 'Stagiaire')
         ->where('counts.stagiaires', 1));
     $this->get('/admissions/candidatures/'.$p['candidate']->id)->assertInertia(fn (Assert $page) => $page

@@ -58,7 +58,7 @@ it('quote totals are exact to the cent', function () {
 
     // The same lines typed on the form give the same stored amounts.
     $this->travelTo(CarbonImmutable::parse('2026-11-14 10:00', 'Europe/Paris'));
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $company = Company::factory()->default()->create();
     $opportunity = makeOpportunity(Organisation::query()->create(['name' => 'Le Bistrot']));
 

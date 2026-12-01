@@ -55,7 +55,7 @@ function planningSubjects(mixed $page): array
 
 it('cuts the iso week on Paris days across the end of summer time', function () {
     $this->travelTo(planAt('2026-10-21 10:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     // W43 2026 = Monday 19/10 → Sunday 25/10; summer time ends on Sunday 25/10 at 3:00.
     planAction($user, 'Rendez-vous physique', '2026-10-18 23:30:00', ['subject' => 'Dimanche d\'avant']);
@@ -84,7 +84,7 @@ it('cuts the iso week on Paris days across the end of summer time', function () 
 
 it('handles 53-week years and falls back to the current week on an invalid week', function () {
     $this->travelTo(planAt('2026-11-18 10:00:00')); // W47
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->get('/crm/planning?week=2026-W53')->assertOk()
         ->assertInertia(fn ($p) => $p->where('week', '2026-W53')->where('next', '2027-W01')->where('days.0.date', '2026-12-28'));
@@ -98,7 +98,7 @@ it('handles 53-week years and falls back to the current week on an invalid week'
 
 it('shows meetings to do or done and planned calls, nothing else', function () {
     $this->travelTo(planAt('2026-11-18 10:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     planAction($user, 'Rendez-vous physique', '2026-11-16 14:00:00', ['subject' => 'RDV fait', 'done_at' => planAt('2026-11-16 15:00:00')]);
     planAction($user, 'Prise de rendez-vous', '2026-11-19 09:00:00', ['subject' => 'RDV à faire', 'location' => 'Annecy']);
@@ -106,7 +106,7 @@ it('shows meetings to do or done and planned calls, nothing else', function () {
     planAction($user, 'Appel', '2026-11-17 11:00:00', ['subject' => 'Appel sans échéance', 'due_at' => null, 'done_at' => planAt('2026-11-17 11:00:00')]);
     planAction($user, 'E-mail', '2026-11-19 10:00:00', ['subject' => 'E-mail']);
     planAction($user, 'Rendez-vous physique', '2026-11-19 16:00:00', ['subject' => 'Supprimé'])->delete();
-    planAction(commercial(), 'Rendez-vous physique', '2026-11-19 16:00:00', ['subject' => 'D\'un collègue']);
+    planAction(chargeRelations(), 'Rendez-vous physique', '2026-11-19 16:00:00', ['subject' => 'D\'un collègue']);
     $gone = Organisation::query()->create(['name' => 'À la corbeille']);
     planAction($user, 'Rendez-vous physique', '2026-11-19 17:00:00', ['subject' => 'Fiche supprimée', 'organisation_id' => $gone->id]);
     $gone->delete();
@@ -128,7 +128,7 @@ it('shows meetings to do or done and planned calls, nothing else', function () {
 
 it('follows the planning flag of the action types, not their codes', function () {
     $this->travelTo(planAt('2026-11-18 10:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $visit = ReferenceItem::query()->create(['list' => ReferenceList::ActionType, 'code' => 'visite-client', 'label' => 'Visite client', 'position' => 20, 'meta' => ['planning' => 'meeting']]);
     $demo = ReferenceItem::query()->create(['list' => ReferenceList::ActionType, 'code' => 'demo', 'label' => 'Démo', 'position' => 21]);
@@ -145,8 +145,8 @@ it('follows the planning flag of the action types, not their codes', function ()
 
 it('shows the planning of a colleague only to direction and admin', function () {
     $this->travelTo(planAt('2026-11-18 10:00:00'));
-    $seller = commercial();
-    $other = commercial();
+    $seller = chargeRelations();
+    $other = chargeRelations();
     planAction($seller, 'Rendez-vous physique', '2026-11-19 09:00:00', ['subject' => 'RDV du commercial']);
     planAction($other, 'Rendez-vous physique', '2026-11-19 10:00:00', ['subject' => 'RDV de l\'autre']);
 

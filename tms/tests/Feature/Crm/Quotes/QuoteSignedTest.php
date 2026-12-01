@@ -50,7 +50,7 @@ function signedUpload(string $name, string $content): UploadedFile
  */
 function signedSentQuote(): Quote
 {
-    test()->actingAs(commercial());
+    test()->actingAs(chargeRelations());
     $quote = sendableQuote('Étude');
     test()->post("/crm/quotes/{$quote->id}/send", quoteMessage())->assertSessionHasNoErrors();
 
@@ -138,7 +138,7 @@ it('refuses a signed copy on a quote that is not accepted, without the right, or
     $this->actingAs(direction(twoFactor: true))->post($url, ['signed' => signedUpload('scan.pdf', signedPdf())])->assertForbidden();
     $this->actingAs(userWithRole(Role::ResponsableDas))->get($url)->assertNotFound();
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote->organisation?->delete();
     $this->post($url, ['signed' => signedUpload('scan.pdf', signedPdf())])->assertForbidden();
     expect($quote->refresh()->signed_path)->toBeNull();

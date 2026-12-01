@@ -54,9 +54,9 @@ it('is scheduled at 07:30 Europe/Paris', function () {
 });
 
 it('mails only the users who opted in, with their overdue and today actions', function () {
-    $in = optIn(commercial());
-    $out = commercial();
-    $deactivated = optIn(commercial());
+    $in = optIn(chargeRelations());
+    $out = chargeRelations();
+    $deactivated = optIn(chargeRelations());
     foreach ([$in, $out, $deactivated] as $user) {
         digestAction($user, '2026-11-13 10:00:00', ['subject' => 'En retard']);
         digestAction($user, '2026-11-16 14:30:00', ['subject' => 'Aujourd’hui']);
@@ -79,7 +79,7 @@ it('mails only the users who opted in, with their overdue and today actions', fu
 });
 
 it('puts no report and no place in the mail', function () {
-    $user = optIn(commercial());
+    $user = optIn(chargeRelations());
     digestAction($user, '2026-11-16 14:30:00', ['report' => 'Compte rendu confidentiel', 'location' => 'Salle secrète']);
 
     DailyDigest::dispatch($user->id);
@@ -92,7 +92,7 @@ it('puts no report and no place in the mail', function () {
 });
 
 it('sends nothing when there is nothing to do', function () {
-    $user = optIn(commercial());
+    $user = optIn(chargeRelations());
     digestAction($user, '2026-11-18 14:30:00');
     digestAction($user, '2026-11-14 14:30:00', ['done_at' => now()->subDays(2)]);
 
@@ -117,13 +117,13 @@ it('lists the own actions of a responsable das, even on a fiche out of his das',
 });
 
 it('runs once per organisme with the users of that organisme only', function () {
-    $mine = optIn(commercial());
+    $mine = optIn(chargeRelations());
     digestAction($mine, '2026-11-16 14:30:00');
 
     $second = tenantOnHost('autre.example.test');
     app(TenantContext::class)->run($second, function () {
         CapFormationReferenceSeeder::run(tenant());
-        $user = optIn(commercial());
+        $user = optIn(chargeRelations());
         digestAction($user, '2026-11-16 09:00:00', ['subject' => 'Autre organisme']);
     });
     inTenant();
@@ -135,7 +135,7 @@ it('runs once per organisme with the users of that organisme only', function () 
 });
 
 it('lets a user opt in and out from the settings', function () {
-    $user = commercial();
+    $user = chargeRelations();
 
     expect($user->refresh()->daily_digest)->toBeFalse();
     $this->actingAs($user)->get('/settings/profile')->assertInertia(fn ($p) => $p->where('daily_digest', false));
@@ -154,7 +154,7 @@ it('lets a user opt in and out from the settings', function () {
 it('links to the organisme address, not APP_URL, from the worker', function () {
     config(['tms.mode' => 'multi', 'app.url' => 'http://worker.invalid']);
     TenantDomain::factory()->for(tenant())->create(['host' => 'cap.example.test']);
-    $user = optIn(commercial());
+    $user = optIn(chargeRelations());
     digestAction($user, '2026-11-16 14:30:00');
 
     Artisan::call('tms:crm:daily-digest');

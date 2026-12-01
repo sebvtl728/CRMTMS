@@ -78,7 +78,7 @@ function ftRows(TestResponse $response): array
 }
 
 it('sets the interest trainings of an entreprise and journals the change on its history', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $haccp = ftTraining('HACCP');
     $hygiene = ftTraining('Hygiène');
@@ -110,7 +110,7 @@ it('sets the interest trainings of an entreprise and journals the change on its 
 });
 
 it('shows the interest trainings on the fiche, with the choices grouped by DAS', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Durand');
     app(DasLinks::class)->sync($person, [crmItem(ReferenceList::Das, 'Hôtellerie-restauration')->id]);
     $haccp = ftTraining('HACCP', 'Hôtellerie-restauration', ['code' => 'H1']);
@@ -146,7 +146,7 @@ it('sets the interest trainings of a person', function () {
 });
 
 it('refuses an inactive, unknown or repeated training, and more than 50', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $kept = ftTraining('Gardée');
     app(FicheTrainings::class)->sync($organisation, [$kept->id]);
@@ -176,7 +176,7 @@ it('needs the right to edit the fiche, and refuses a trashed or invisible fiche'
     $this->actingAs($reader)->put($url, ['training_ids' => [$haccp->id]])->assertNotFound();
     $this->actingAs(direction(twoFactor: true))->put($url, ['training_ids' => [$haccp->id]])->assertForbidden();
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation->delete();
     $this->put($url, ['training_ids' => [$haccp->id]])->assertNotFound();
     expect(ftIds($organisation))->toBe([]);
@@ -211,7 +211,7 @@ it('keeps a training of interest from being deleted from the catalogue', functio
 });
 
 it('moves the interest trainings of the absorbed fiche to the kept one, without duplicates', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $keep = Organisation::query()->create(['name' => 'Le Bistrot']);
     $drop = Organisation::query()->create(['name' => 'Le Bistrot (doublon)']);
     $haccp = ftTraining('HACCP');
@@ -229,7 +229,7 @@ it('moves the interest trainings of the absorbed fiche to the kept one, without 
 });
 
 it('merges the interest trainings of two people', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $keep = makePerson('Durand');
     $drop = makePerson('Durand');
     $haccp = ftTraining('HACCP');
@@ -255,11 +255,11 @@ it('deletes the interest trainings of an anonymised person and lists them in her
         ->and(PersonDataExport::for($person->refresh())['formations_d_interet'])->toBe([]);
 
     // An anonymised fiche is never filled again.
-    $this->actingAs(commercial())->put("/crm/people/{$person->id}/trainings", ['training_ids' => [$haccp->id]])->assertForbidden();
+    $this->actingAs(chargeRelations())->put("/crm/people/{$person->id}/trainings", ['training_ids' => [$haccp->id]])->assertForbidden();
 });
 
 it('filters both lists and their exports on a training of interest', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $haccp = ftTraining('HACCP');
     $hygiene = ftTraining('Hygiène');
     $bistrot = Organisation::query()->create(['name' => 'Le Bistrot']);
@@ -286,7 +286,7 @@ it('filters both lists and their exports on a training of interest', function ()
 });
 
 it('proposes the active interest trainings of the fiche on a new opportunity', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $haccp = ftTraining('HACCP');
     $old = ftTraining('Ancienne');
@@ -301,7 +301,7 @@ it('proposes the active interest trainings of the fiche on a new opportunity', f
 });
 
 it('journals one event per change of the interest trainings', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $haccp = ftTraining('HACCP');
     $hygiene = ftTraining('Hygiène');

@@ -23,7 +23,7 @@ it('shows the security settings with defaults to settings managers only', functi
             ->where('settings.idle_timeout_minutes', 120));
 
     $this->actingAs(direction(twoFactor: true))->get('/admin/security')->assertForbidden();
-    $this->actingAs(commercial())->get('/admin/security')->assertForbidden();
+    $this->actingAs(chargeRelations())->get('/admin/security')->assertForbidden();
 });
 
 it('requires authentication for the security settings', function () {

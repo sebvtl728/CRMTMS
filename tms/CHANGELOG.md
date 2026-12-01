@@ -18,6 +18,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 - **Rattrapage de plusieurs demi-journées** : une demi-journée validée sans la signature du stagiaire est de nouveau proposée (l'absence écrite par la validation l'excluait) ; seule une absence saisie à la main l'exclut.
 
+### Modifié
+
+- **Rôle « Admin (bureau) »** : le rôle système « Commercial » s'appelle désormais « Admin (bureau) » partout (Rôles et droits, Utilisateurs, invitations), avec pour le moment les droits et périmètres par défaut de la direction. Dans un organisme existant, le rôle est complété à la mise à jour par les droits que détient sa direction (hors gestion des utilisateurs, des rôles et des connecteurs), sans rien retirer ni réduire ; la double authentification reste au choix de l'administrateur. Le nom technique `commercial` ne change pas (`--role commercial`). Guide : `admin.md` § 10.
+
 ## [0.15.43] - 2026-12-01
 
 ### Ajouté

@@ -27,7 +27,7 @@ function nextActionOn(Opportunity $opportunity, string $type, string $subject, ?
 }
 
 it('shows the earliest dated action still to do on each row of the opportunity list', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);
     $opportunity = makeOpportunity($org, ['title' => 'Formation HACCP']);
     $quiet = makeOpportunity($org, ['title' => 'Sans action']);
@@ -48,7 +48,7 @@ it('shows the earliest dated action still to do on each row of the opportunity l
 });
 
 it('shows the next action on the pipeline cards, not late when due today', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);
     $opportunity = makeOpportunity($org, ['title' => 'Formation HACCP']);
     nextActionOn($opportunity, 'Rappel', 'Rappeler', '2026-11-14 08:00');

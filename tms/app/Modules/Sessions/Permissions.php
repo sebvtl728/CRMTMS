@@ -134,9 +134,10 @@ final class Permissions
             // He sees the sessions of his DAS: their séances too, and manages the trainers of his DAS.
             Role::ResponsableDas => [...$views, self::SEANCES_VIEW, self::TRAINERS_MANAGE, self::ATTENDANCE_ADVANCE_ENTRY, self::BOOKLETS_MANAGE],
             // Who manages the sessions plans them (closing a month: direction and administrator).
-            Role::Commercial => [...$views, self::DOSSIERS_UPDATE, self::SESSIONS_UPDATE, ...array_values(array_diff($planning, [self::ATTENDANCE_CLOSE]))],
             // The follow-up booklets (charge de relations, assistant, Responsable DAS, trainer), as the former apprenticeship booklet right.
             Role::ChargeRelations, Role::Assistant => [...$views, self::DOSSIERS_UPDATE, self::SESSIONS_UPDATE, ...array_values(array_diff($planning, [self::ATTENDANCE_CLOSE])), self::BOOKLETS_MANAGE],
+            // « Admin (bureau) »: the direction's defaults (Permissions::defaultsFor).
+            Role::Commercial => [],
             Role::Formateur => self::TRAINER_SCOPED,
         };
     }

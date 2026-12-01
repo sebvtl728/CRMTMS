@@ -85,7 +85,7 @@ it('declares the invoicing rights, scoped, with their default matrix', function 
     $finance = fn (Role $role) => array_values(array_intersect(CorePermissions::defaultsFor($role), $all));
     expect($finance(Role::AdminOrganisme))->toBe($all)
         ->and($finance(Role::Direction))->toBe($all)
-        ->and($finance(Role::Commercial))->toBe([Permissions::VIEW, Permissions::MANAGE])
+        ->and($finance(Role::Commercial))->toBe($all)
         ->and($finance(Role::ChargeRelations))->toBe([Permissions::VIEW, Permissions::MANAGE])
         ->and($finance(Role::Assistant))->toBe([Permissions::VIEW, Permissions::MANAGE])
         ->and($finance(Role::ResponsableDas))->toBe([])

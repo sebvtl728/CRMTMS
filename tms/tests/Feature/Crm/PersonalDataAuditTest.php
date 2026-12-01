@@ -74,7 +74,7 @@ it('masks the work contact of an affiliation', function () {
 });
 
 it('audits through the web screens without leaking either', function () {
-    $this->actingAs(commercial())->post('/crm/people', ['last_name' => 'Webleak', 'first_name' => 'Zoé', 'email' => 'zoe@leak.test', 'is_individual' => true])->assertRedirect();
+    $this->actingAs(chargeRelations())->post('/crm/people', ['last_name' => 'Webleak', 'first_name' => 'Zoé', 'email' => 'zoe@leak.test', 'is_individual' => true])->assertRedirect();
 
     $dump = auditDump();
     expect($dump)->not->toContain('Webleak')->not->toContain('zoe@leak.test')->toContain(PERSONAL_MASK);

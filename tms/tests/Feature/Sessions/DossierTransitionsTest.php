@@ -106,7 +106,7 @@ it('computes « En cours » and « Réalisé » from the session dates while a s
 
 it('cancels with a reason only, refuses after « Réalisé » and a second time', function () {
     $dossier = dtDossier();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->post("/dossiers/{$dossier->id}/cancel", [])->assertSessionHasErrors(['cancelled_reason_id' => 'Choisissez le motif d\'annulation.']);
     $this->post("/dossiers/{$dossier->id}/cancel", ['cancelled_reason_id' => crmItem(ReferenceList::BpfCategory, 'Particuliers')->id])
@@ -141,7 +141,7 @@ it('changes the state from the page with the update right and its scope', functi
 
     $this->actingAs(direction(twoFactor: true))->post("/dossiers/{$dossier->id}/steps/convention-sent", ['on' => '2026-11-19'])->assertForbidden();
 
-    $this->actingAs(commercial())->post("/dossiers/{$dossier->id}/steps/convention-sent", ['on' => '2026-11-19'])->assertRedirect("/dossiers/{$dossier->id}");
+    $this->actingAs(chargeRelations())->post("/dossiers/{$dossier->id}/steps/convention-sent", ['on' => '2026-11-19'])->assertRedirect("/dossiers/{$dossier->id}");
     expect($dossier->fresh()->convention_sent_on->toDateString())->toBe('2026-11-19');
 
     $this->post("/dossiers/{$dossier->id}/steps/convention-signed", ['on' => 'hier'])->assertSessionHasErrors(['on' => 'Date invalide.']);

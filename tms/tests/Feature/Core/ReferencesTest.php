@@ -248,7 +248,7 @@ it('only references.manage may edit', function () {
     seedCap();
     $item = stage('nouveau');
 
-    $this->actingAs(commercial(twoFactor: true))->get('/admin/references')->assertForbidden();
+    $this->actingAs(chargeRelations(twoFactor: true))->get('/admin/references')->assertForbidden();
     $this->postJson('/admin/references/priority', ['label' => 'X'])->assertForbidden();
     $this->putJson("/admin/references/pipeline_stage/{$item->id}", ['label' => 'X'])->assertForbidden();
     $this->deleteJson("/admin/references/pipeline_stage/{$item->id}")->assertForbidden();

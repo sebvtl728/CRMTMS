@@ -231,7 +231,7 @@ it('proposes the catalogue target only to the users who manage the catalogue', f
         ->has('targets', 5)
         ->where('targets.4', ['value' => 'trainings', 'label' => 'Catalogue de formations']));
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->get('/crm/import/new')->assertInertia(fn (Assert $page) => $page->has('targets', 4));
     $this->post('/crm/import', ['file' => UploadedFile::fake()->createWithContent('catalogue.csv', trainingsCsv('')), 'target' => 'trainings'])
         ->assertSessionHasErrors(['target' => 'Seuls les gestionnaires du catalogue peuvent importer des formations.']);

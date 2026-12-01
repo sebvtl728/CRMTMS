@@ -387,7 +387,7 @@ it('a new invitation replaces the pending one for the same e-mail', function () 
 });
 
 it('refuses user administration without the users.manage permission', function () {
-    $user = commercial();
+    $user = chargeRelations();
 
     $this->actingAs($user)->get('/admin/users')->assertForbidden();
     $this->actingAs($user)->get('/admin/users/invite')->assertForbidden();
@@ -422,5 +422,5 @@ it('audits the invitation event', function () {
         ->assertRedirect('/admin/users');
 
     $log = AuditLog::query()->where('event', 'users.invitation_sent')->sole();
-    expect($log->new_values)->toEqual(['email' => 'nouvelle@cap.test', 'role' => 'commercial', 'role_label' => 'Commercial']);
+    expect($log->new_values)->toEqual(['email' => 'nouvelle@cap.test', 'role' => 'commercial', 'role_label' => 'Admin (bureau)']);
 });

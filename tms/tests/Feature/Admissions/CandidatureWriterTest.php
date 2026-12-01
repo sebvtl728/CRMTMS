@@ -67,7 +67,7 @@ it('writes the education level and situation on the person, never on the candida
 });
 
 it('ignores the sensitive data of a user without the right, and keeps them out of the audit', function () {
-    $commercial = commercial();
+    $commercial = chargeRelations();
     $c = adCandidature(['rqth' => true, 'adaptation_needs' => 'Fauteuil roulant', 'interview_report' => 'RAS'], $commercial);
     expect($c->rqth)->toBeFalse()->and($c->adaptation_needs)->toBeNull()->and($c->interview_report)->toBeNull();
 
@@ -87,7 +87,7 @@ it('stores the legal representative of a minor', function () {
 
 it('creates and updates through the routes, within the rights', function () {
     $person = adPerson();
-    $this->actingAs(commercial())
+    $this->actingAs(chargeRelations())
         ->post('/admissions/candidatures', ['person_id' => $person->id, 'training_id' => adTraining()->id])
         ->assertRedirect();
     $c = Candidature::query()->sole();
@@ -108,5 +108,5 @@ it('puts a candidature in the trash and restores it', function () {
     $this->post("/admissions/candidatures/{$c->id}/restore")->assertRedirect();
     expect(Candidature::query()->count())->toBe(1);
 
-    $this->actingAs(commercial())->delete("/admissions/candidatures/{$c->id}")->assertForbidden();
+    $this->actingAs(chargeRelations())->delete("/admissions/candidatures/{$c->id}")->assertForbidden();
 });

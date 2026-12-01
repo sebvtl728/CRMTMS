@@ -21,7 +21,7 @@ function screenRole(string $label = 'Tuteur', bool $requires2fa = false, ?RoleMo
 
 it('gives the screen the roles, system first then custom, with 2fa lock, users and scopes', function () {
     $this->actingAs(admin(twoFactor: true));
-    $commercial = RoleModel::forSystem(Role::Commercial);
+    $commercial = RoleModel::forSystem(Role::ChargeRelations);
     app(RoleMatrix::class)->setScope($commercial, CrmPermissions::FICHES_VIEW, AccessScope::Own);
     $custom = screenRole('Tuteur', true, $commercial);
     $holder = User::factory()->create();
@@ -94,7 +94,7 @@ it('refuses a scope for an ungranted, unscoped or administrator permission, or a
 
 it('gives the default scopes of a system role so that a changed scope is highlighted', function () {
     $this->actingAs(admin(twoFactor: true));
-    $commercial = RoleModel::forSystem(Role::Commercial);
+    $commercial = RoleModel::forSystem(Role::ChargeRelations);
     app(RoleMatrix::class)->setScope($commercial, CrmPermissions::FICHES_VIEW, AccessScope::Own);
     $custom = screenRole('Tuteur', false, $commercial);
 

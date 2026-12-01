@@ -56,8 +56,8 @@ it('saves the delays, refuses a delay outside 1..36 months or a stage of another
 it('lets only settings.manage change them', function () {
     $this->actingAs(admin(twoFactor: true))->get('/admin/crm-settings')->assertOk()
         ->assertInertia(fn (Assert $p) => $p->component('admin/crm-settings')->where('settings.reactivation_months', [6, 12])->has('stages'));
-    $this->actingAs(commercial())->get('/admin/crm-settings')->assertForbidden();
-    $this->actingAs(commercial())->put('/admin/crm-settings', ['reactivation_months' => [6]])->assertForbidden();
+    $this->actingAs(chargeRelations())->get('/admin/crm-settings')->assertForbidden();
+    $this->actingAs(chargeRelations())->put('/admin/crm-settings', ['reactivation_months' => [6]])->assertForbidden();
 });
 
 it('grants the Formateur role crm.activities.view and crm.activities.update on its own records once', function () {

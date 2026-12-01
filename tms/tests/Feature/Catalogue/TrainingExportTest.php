@@ -61,7 +61,7 @@ function exportTraining(string $title, array $attributes = []): Training
 }
 
 it('exports the catalogue with french headers and typed cells', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->travelTo(CarbonImmutable::parse('2026-11-14 15:30', 'Europe/Paris'));
     $training = exportTraining('HACCP', ['code' => 'HACCP', 'duration_hours' => '14.5', 'duration_days' => '2', 'price_company' => '1250.5', 'is_active' => false]);
     $training->fundingModes()->sync([
@@ -98,7 +98,7 @@ it('exports exactly the filtered list', function () {
     exportTraining('Cuisine', ['code' => 'B', 'is_active' => false]);
     exportTraining('Supprimée')->delete();
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $list = fn (string $query) => collect($this->get('/catalogue?'.$query)->original->getData()['page']['props']['trainings']['data'])->pluck('title')->all();
     $export = fn (string $query) => collect(trainingXlsxRows($this->get('/catalogue/export?columns[]=title&'.$query)))->skip(1)->pluck(0)->values()->all();
 

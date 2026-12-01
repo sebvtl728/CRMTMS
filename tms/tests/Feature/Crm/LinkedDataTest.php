@@ -13,7 +13,7 @@ beforeEach(function () {
     fakeImportDisk();
     CrmServiceProvider::registerReferenceUsage();
     CapFormationReferenceSeeder::run(tenant());
-    $this->user = commercial();
+    $this->user = chargeRelations();
     $this->actingAs($this->user);
 });
 

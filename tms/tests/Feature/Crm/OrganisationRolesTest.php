@@ -24,7 +24,7 @@ it('flags « Entreprise cliente » as the role that shows the commercial status'
 });
 
 it('sends the client flag of each role to the entreprise form', function () {
-    $this->actingAs(commercial())->get('/crm/organisations/create')->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->actingAs(chargeRelations())->get('/crm/organisations/create')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('options.types', fn ($types) => collect($types)->mapWithKeys(fn ($t) => [$t['label'] => $t['client']])->all() === [
             'Entreprise cliente' => true,
             'OPCO' => false,
@@ -61,7 +61,7 @@ it('flags once, by migration, the « Entreprise cliente » role of each organism
 });
 
 it('shows the status on the fiche of a client or of an entreprise without role, not of an OPCO', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $client = Organisation::query()->create(['name' => 'Le Bistrot']);
     $client->types()->sync([organisationType('entreprise-cliente')->id => ['tenant_id' => tenant()->id], organisationType('co-traitant')->id => ['tenant_id' => tenant()->id]]);
     $opco = Organisation::query()->create(['name' => 'Akto']);

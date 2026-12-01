@@ -9,7 +9,7 @@ use App\Modules\Crm\Quotes\QuoteRecipient;
 beforeEach(function () {
     CrmServiceProvider::registerReferenceUsage();
     CapFormationReferenceSeeder::run(tenant());
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 });
 
 it('addresses the quote to the work e-mail of the interlocuteur first', function () {

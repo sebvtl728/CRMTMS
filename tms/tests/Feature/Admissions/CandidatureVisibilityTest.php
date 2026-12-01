@@ -38,7 +38,7 @@ it('reaches the candidatures of the scope of the right', function () {
 it('sends the sensitive data only to who may see them', function () {
     $c = adCandidature(['rqth' => true, 'adaptation_needs' => 'Fauteuil', 'interview_report' => 'Motivé'], direction());
 
-    $this->actingAs(commercial())->get("/admissions/candidatures/{$c->id}")->assertInertia(fn (Assert $p) => $p
+    $this->actingAs(chargeRelations())->get("/admissions/candidatures/{$c->id}")->assertInertia(fn (Assert $p) => $p
         ->component('admissions/candidatures/show')
         ->missing('candidature.rqth')->missing('candidature.adaptation_needs')->missing('candidature.interview_report')
         ->where('can.sensitive', false));
@@ -51,7 +51,7 @@ it('sends the sensitive data only to who may see them', function () {
 it('shows the identity of the person, the CRM link only when the CRM lets the viewer open it', function () {
     $c = adCandidature();
 
-    $this->actingAs(commercial())->get("/admissions/candidatures/{$c->id}")->assertInertia(fn (Assert $p) => $p
+    $this->actingAs(chargeRelations())->get("/admissions/candidatures/{$c->id}")->assertInertia(fn (Assert $p) => $p
         ->where('candidature.person.label', 'Léa Durand')
         ->where('candidature.person.crm_href', "/crm/people/{$c->person_id}"));
 

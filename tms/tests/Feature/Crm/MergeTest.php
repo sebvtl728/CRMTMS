@@ -68,7 +68,7 @@ function mgFirstDas(int $offset = 0): ReferenceItem
 }
 
 it('merges two entreprises field by field and moves everything to the kept one', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $keep = mgOrg('Hôtel du Lac', ['city' => 'Annecy', 'email' => 'old@lac.fr', 'source_system' => 'formevol', 'source_id' => 'K1']);
     $drop = mgOrg('Hotel du Lac SARL', ['city' => 'Annecy-le-Vieux', 'email' => 'contact@lac.fr', 'phone' => '0450000000', 'siret' => mgSiret(),
@@ -117,7 +117,7 @@ it('merges two entreprises field by field and moves everything to the kept one',
 });
 
 it('keeps « référent » when only the dropped duplicate link had it', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = mgOrg('Hôtel du Lac');
     $keep = makePerson('Dupont', ['first_name' => 'Jean']);
     $drop = makePerson('Dupond', ['first_name' => 'Jean']);
@@ -134,7 +134,7 @@ it('keeps « référent » when only the dropped duplicate link had it', functio
 });
 
 it('merging people deduplicates affiliations', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = mgOrg('Hôtel du Lac');
     $elsewhere = mgOrg('Autre SA');
     $keep = makePerson('Dupont', ['first_name' => 'Jean', 'email' => 'jean@dupont.fr']);
@@ -173,7 +173,7 @@ it('merging people deduplicates affiliations', function () {
 });
 
 it('keeps the kept link when it is the oldest, and merges shared people of two entreprises', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $keep = mgOrg('Hôtel du Lac');
     $drop = mgOrg('Hôtel du Lac bis');
     $person = makePerson('Roux');
@@ -190,7 +190,7 @@ it('keeps the kept link when it is the oldest, and merges shared people of two e
 });
 
 it('never writes personal values in the journal when merging people', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $keep = makePerson('Dupont', ['first_name' => 'Jean']);
     $drop = makePerson('Dupondissime', ['first_name' => 'Jeannot', 'email' => 'jeannot@secret.fr', 'mobile' => '0698765432']);
     affiliate($drop, mgOrg('Lac'), ['work_email' => 'pro@secret.fr']);
@@ -205,7 +205,7 @@ it('never writes personal values in the journal when merging people', function (
 });
 
 it('redirects every visit of the merged fiche to the kept one', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $keep = mgOrg('Garde');
     $drop = mgOrg('Absorbée');
     $this->post('/crm/merge/organisation', ['keep' => $keep->id, 'drop' => $drop->id])->assertRedirect();
@@ -233,7 +233,7 @@ it('redirects every visit of the merged fiche to the kept one', function () {
 });
 
 it('refuses a model-level restore of a merged fiche', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $keep = mgOrg('Garde');
     $drop = mgOrg('Absorbée');
     app(Merger::class)->organisations($keep, $drop, []);
@@ -243,7 +243,7 @@ it('refuses a model-level restore of a merged fiche', function () {
 });
 
 it('shows the side-by-side merge screen', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $keep = mgOrg('Hôtel du Lac', ['city' => 'Annecy']);
     $drop = mgOrg('Hotel du Lac SARL', ['city' => 'Annecy', 'email' => 'lac@hotel.fr']);
     mgNote($drop, 'x');
@@ -267,7 +267,7 @@ it('shows the side-by-side merge screen', function () {
 });
 
 it('refuses impossible merges', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $a = mgOrg('A');
     $b = mgOrg('B');
     $person = makePerson('P');
@@ -294,7 +294,7 @@ it('refuses impossible merges', function () {
 });
 
 it('locks both fiches and re-checks them inside the transaction', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $keep = mgOrg('Garde');
     $drop = mgOrg('Absorbée');
     $stale = Organisation::query()->findOrFail($drop->id);
@@ -308,7 +308,7 @@ it('locks both fiches and re-checks them inside the transaction', function () {
 });
 
 it('rolls everything back when the merge fails half-way', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $keep = mgOrg('Garde');
     $drop = mgOrg('Absorbée', ['email' => 'a@b.fr']);
     $note = mgNote($drop, 'x');
@@ -354,7 +354,7 @@ it('only merges fiches the user may see', function () {
 
 it('creates then opens the merge screen when « Fusionner » is chosen on a new fiche', function () {
     $existing = mgOrg('Hôtel du Lac', ['email' => 'lac@hotel.fr']);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $response = $this->post('/crm/organisations', ['name' => 'Hôtel du Lac', 'email' => 'lac@hotel.fr', 'confirm_duplicate' => 1, 'merge_into' => $existing->id]);
 
@@ -366,14 +366,14 @@ it('lists similar fiches on a fiche for those who may merge', function () {
     $fiche = makePerson('Dupont', ['first_name' => 'Jean', 'city' => 'Annecy']);
     $twin = makePerson('Dupond', ['first_name' => 'Jean', 'city' => 'Annecy']);
 
-    $this->actingAs(commercial())->get("/crm/people/{$fiche->id}")->assertInertia(fn (Assert $page) => $page
+    $this->actingAs(chargeRelations())->get("/crm/people/{$fiche->id}")->assertInertia(fn (Assert $page) => $page
         ->where('similar.0.id', $twin->id)->where('similar.0.reason', 'name')->where('can.merge', true));
     $this->actingAs(assistant())->get("/crm/people/{$fiche->id}")->assertInertia(fn (Assert $page) => $page
         ->where('similar', [])->where('can.merge', false));
 });
 
 it('scrubs the personal data left on the absorbed person', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = mgOrg('Hôtel du Lac');
     $keep = makePerson('Dupont', ['first_name' => 'Jean', 'city' => 'Annecy']);
     $drop = makePerson('Dupontel', ['first_name' => 'Jeannot', 'email' => 'jeannot@perso.fr', 'email_secondary' => 'j2@perso.fr',
@@ -408,7 +408,7 @@ it('redirects a Responsable DAS from an absorbed fiche he could not see to the v
     $das = mgDas('Hôtellerie-restauration');
     $user = userWithRole(Role::ResponsableDas);
     followDas($user, $das);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $keep = mgOrg('Visible');
     $keep->das()->sync([$das->id => ['tenant_id' => tenant()->id]]);
     $drop = mgOrg('Sans DAS');
@@ -422,7 +422,7 @@ it('redirects a Responsable DAS from an absorbed fiche he could not see to the v
 });
 
 it('keeps the kept fiche value of a boolean by default', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $keep = makePerson('Dupont', ['is_individual' => false]);
     $drop = makePerson('Dupond', ['is_individual' => true]);
 
@@ -433,7 +433,7 @@ it('keeps the kept fiche value of a boolean by default', function () {
 });
 
 it('turns a database conflict during the merge into a message', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $keep = mgOrg('Garde');
     $drop = mgOrg('Absorbée');
     Organisation::updating(function (Organisation $o) use ($keep) {

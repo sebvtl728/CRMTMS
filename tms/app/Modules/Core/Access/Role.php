@@ -13,6 +13,7 @@ enum Role: string
 {
     case AdminOrganisme = 'admin_organisme';
     case Direction = 'direction';
+    /** « Admin (bureau) » since 2026-12-01 (formerly « Commercial »): technical name kept, the direction's default rights. */
     case Commercial = 'commercial';
     case ChargeRelations = 'charge_relations';
     case Assistant = 'assistant';
@@ -25,7 +26,7 @@ enum Role: string
         return match ($this) {
             self::AdminOrganisme => 'Administrateur de l\'organisme',
             self::Direction => 'Direction',
-            self::Commercial => 'Commercial',
+            self::Commercial => 'Admin (bureau)',
             self::ChargeRelations => 'Chargé de relations',
             self::Assistant => 'Assistant',
             self::ResponsableDas => 'Responsable DAS',

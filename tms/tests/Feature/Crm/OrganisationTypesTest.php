@@ -30,7 +30,7 @@ it('seeds the organisation types of an organisme, OPCO and public funders markin
 
 it('stores the types of an entreprise, shows them and filters the list', function () {
     $opco = otType('OPCO');
-    $this->actingAs(commercial())->post('/crm/organisations', ['name' => 'OPCO EP', 'type_ids' => [$opco->id]])->assertRedirect();
+    $this->actingAs(chargeRelations())->post('/crm/organisations', ['name' => 'OPCO EP', 'type_ids' => [$opco->id]])->assertRedirect();
     Organisation::query()->create(['name' => 'Hôtel du Lac']);
 
     $org = Organisation::query()->where('name', 'OPCO EP')->sole();

@@ -69,7 +69,7 @@ function svActivity(array $attributes): Activity
 
 it('own scope sees responsible or created fiches only', function () {
     $me = svUser([Permissions::FICHES_VIEW => AccessScope::Own, Permissions::FICHES_UPDATE => AccessScope::Own]);
-    $colleague = commercial();
+    $colleague = chargeRelations();
     $responsible = svOwn(Organisation::query()->create(['name' => 'A Responsable']), $colleague, $me);
     $created = svOwn(Organisation::query()->create(['name' => 'B Créée']), $me, null);
     $other = svOwn(Organisation::query()->create(['name' => 'C Collègue']), $colleague, null);
@@ -93,7 +93,7 @@ it('own scope sees responsible or created fiches only', function () {
 
 it('own scope on quotes follows opportunity or creator', function () {
     $me = svUser([Permissions::QUOTES_VIEW => AccessScope::Own]);
-    $colleague = commercial();
+    $colleague = chargeRelations();
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);
     $mineOpp = svOwn(makeOpportunity($org, ['title' => 'À moi']), $colleague, $me);
     $theirOpp = svOwn(makeOpportunity($org, ['title' => 'À eux']), $colleague, $colleague);
@@ -112,7 +112,7 @@ it('own scope on quotes follows opportunity or creator', function () {
 
 it('own activities include those of own opportunities', function () {
     $me = svUser([Permissions::ACTIVITIES_VIEW => AccessScope::Own]);
-    $colleague = commercial();
+    $colleague = chargeRelations();
     $org = svOwn(Organisation::query()->create(['name' => 'Le Bistrot']), $colleague, $colleague);
     $mineOpp = svOwn(makeOpportunity($org, ['title' => 'À moi']), $colleague, $me);
     $theirOpp = svOwn(makeOpportunity($org, ['title' => 'À eux']), $colleague, $colleague);
@@ -150,7 +150,7 @@ it('view das update all stays 404 outside das', function () {
 
 it('view all update own', function () {
     $me = svUser([Permissions::FICHES_VIEW => null, Permissions::FICHES_UPDATE => AccessScope::Own, Permissions::FICHES_DELETE => AccessScope::Own]);
-    $colleague = commercial();
+    $colleague = chargeRelations();
     $theirs = svOwn(Organisation::query()->create(['name' => 'Collègue']), $colleague, $colleague);
     $mine = svOwn(Organisation::query()->create(['name' => 'Moi']), $colleague, $me);
 
@@ -166,7 +166,7 @@ it('view all update own', function () {
 
 it('kanban card of another owner cannot be dragged', function () {
     $me = svUser([Permissions::OPPORTUNITIES_VIEW => null, Permissions::OPPORTUNITIES_UPDATE => AccessScope::Own]);
-    $colleague = commercial();
+    $colleague = chargeRelations();
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);
     $mine = svOwn(makeOpportunity($org, ['title' => 'À moi']), $colleague, $me);
     $theirs = svOwn(makeOpportunity($org, ['title' => 'À eux']), $colleague, $colleague);
@@ -186,7 +186,7 @@ it('kanban card of another owner cannot be dragged', function () {
 
 it('export and kanban use the view scope', function () {
     $me = svUser([Permissions::OPPORTUNITIES_VIEW => AccessScope::Own, Permissions::EXPORT => null]);
-    $colleague = commercial();
+    $colleague = chargeRelations();
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);
     svOwn(makeOpportunity($org, ['title' => 'À moi']), $colleague, $me);
     svOwn(makeOpportunity($org, ['title' => 'À eux']), $colleague, $colleague);
@@ -236,11 +236,11 @@ it('cleared when the new role has no das scope', function () {
     $admin = admin(twoFactor: true);
 
     // Commercial given « Ses DAS » on one right: keeps his DAS when he becomes one.
-    $commercial = RoleModel::query()->where('name', Role::Commercial->value)->sole();
+    $commercial = RoleModel::query()->where('name', Role::ChargeRelations->value)->sole();
     DB::table(Scopes::TABLE)->insert(['tenant_id' => tenant()->id, 'role_id' => $commercial->id, 'permission' => Permissions::OPPORTUNITIES_VIEW, 'scope' => 'das']);
     $kept = userWithRole(Role::ResponsableDas);
     followDas($kept, $das);
-    $this->actingAs($admin)->patchJson("/admin/users/{$kept->id}/role", ['role' => 'commercial'])->assertRedirect();
+    $this->actingAs($admin)->patchJson("/admin/users/{$kept->id}/role", ['role' => 'charge_relations'])->assertRedirect();
     expect(DB::table('user_das')->where('user_id', $kept->id)->count())->toBe(1);
 
     // Then assistant (no « Ses DAS »): emptied, audited.
@@ -286,7 +286,7 @@ it('flags each action with its own rights on the fiche and the opportunity', fun
         Permissions::FICHES_VIEW => null, Permissions::OPPORTUNITIES_VIEW => null,
         Permissions::ACTIVITIES_VIEW => null, Permissions::ACTIVITIES_UPDATE => AccessScope::Own, Permissions::ACTIVITIES_DELETE => AccessScope::Own,
     ]);
-    $colleague = commercial();
+    $colleague = chargeRelations();
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);
     $opportunity = makeOpportunity($org, ['title' => 'HACCP']);
     $mine = svOwn(svActivity(['organisation_id' => $org->id, 'opportunity_id' => $opportunity->id, 'subject' => 'À moi', 'due_at' => now()->subHour()]), $me, $me);
@@ -313,7 +313,7 @@ it('flags each action with its own rights on the fiche and the opportunity', fun
 
 it('own scope sees responsible or created people only', function () {
     $me = svUser([Permissions::FICHES_VIEW => AccessScope::Own]);
-    $colleague = commercial();
+    $colleague = chargeRelations();
     $responsible = svOwn(makePerson('Responsable'), $colleague, $me);
     $created = svOwn(makePerson('Créée'), $me, null);
     $other = svOwn(makePerson('Collègue'), $colleague, null);
@@ -328,7 +328,7 @@ it('own scope sees responsible or created people only', function () {
 
 it('merges only within the update and delete scopes', function () {
     $me = svUser([Permissions::FICHES_VIEW => null, Permissions::FICHES_UPDATE => AccessScope::Own, Permissions::FICHES_DELETE => AccessScope::Own, Permissions::MERGE => null]);
-    $colleague = commercial();
+    $colleague = chargeRelations();
     $theirKeep = svOwn(Organisation::query()->create(['name' => 'Hôtel du Lac', 'city' => 'Annecy']), $colleague, $colleague);
     $theirDrop = svOwn(Organisation::query()->create(['name' => 'Hotel du Lac', 'city' => 'Annecy']), $colleague, $colleague);
     $myKeep = svOwn(Organisation::query()->create(['name' => 'Bistrot du Port', 'city' => 'Lyon']), $colleague, $me);

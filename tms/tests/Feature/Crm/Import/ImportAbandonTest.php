@@ -22,7 +22,7 @@ beforeEach(function () {
     fakeImportDisk();
     CrmServiceProvider::registerReferenceUsage();
     CapFormationReferenceSeeder::run(tenant());
-    $this->user = commercial();
+    $this->user = chargeRelations();
     $this->actingAs($this->user);
 });
 
@@ -68,7 +68,7 @@ it('refuses to abandon an import that ran, with a French message and nothing del
 it('answers 404 for the import of another user without the all-imports right, and lets an administrator abandon it', function () {
     $batch = uploadImport(ABANDON_CSV, ImportTarget::Organisations);
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->delete("/crm/import/{$batch->id}")->assertNotFound();
     expect(ImportBatch::query()->count())->toBe(1);
 

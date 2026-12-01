@@ -52,7 +52,7 @@ function wkAction(string $type, User $responsible, array $attributes = []): Acti
 
 it('counts the calls done, the meetings fixed and the response rate of the period, in the user scope', function () {
     $me = dashOwnUser([Permissions::ACTIVITIES_VIEW]);
-    $other = commercial();
+    $other = chargeRelations();
     $reached = crmItem(ReferenceList::ActionResult, 'Réussi')->id;
     $missed = crmItem(ReferenceList::ActionResult, 'Échec')->id;
     wkAction('Appel', $me, ['done_at' => '2026-11-17 10:00', 'result_id' => $reached]);
@@ -68,7 +68,7 @@ it('counts the calls done, the meetings fixed and the response rate of the perio
         ->and(dashValue('crm.calls', $me, ['preset' => 'last_week']))->toBe(1)
         ->and(dashValue('crm.meetings', $me))->toBe(1)
         ->and(dashValue('crm.response_rate', $me))->toBe(66.7)
-        ->and(dashValue('crm.calls', commercial()))->toBe(4);
+        ->and(dashValue('crm.calls', chargeRelations()))->toBe(4);
 
     // No result marked « joint »: no rate.
     DB::table('reference_items')->where('list', 'action_result')->update(['meta' => null]);
@@ -76,7 +76,7 @@ it('counts the calls done, the meetings fixed and the response rate of the perio
 });
 
 it('counts as a lead a fiche first reaching the threshold stage in the period', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $stages = app(OpportunityStage::class);
     $parc = Organisation::query()->create(['name' => 'Hôtel du Parc']);
     $lac = Organisation::query()->create(['name' => 'Hôtel du Lac']);
@@ -111,12 +111,12 @@ it('sums the weighted pipeline and counts the opportunities to close in the peri
 
     expect(dashValue('crm.weighted_pipeline', $me))->toBe(130000)
         ->and(dashValue('crm.closing', $me))->toBe(2)
-        ->and(dashValue('crm.closing', commercial()))->toBe(3)
-        ->and(dashValue('crm.closing', commercial(), ['target' => 'person']))->toBe(0);
+        ->and(dashValue('crm.closing', chargeRelations()))->toBe(3)
+        ->and(dashValue('crm.closing', chargeRelations(), ['target' => 'person']))->toBe(0);
 });
 
 it('counts the quotes sent and accepted in the period', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $opportunity = makeOpportunity(Organisation::query()->create(['name' => 'Hôtel du Parc']));
     makeQuote($opportunity)->forceFill(['status' => 'sent', 'sent_at' => '2026-11-17 10:00'])->save();
     makeQuote($opportunity)->forceFill(['status' => 'accepted', 'sent_at' => '2026-11-03 10:00', 'accepted_on' => '2026-11-18'])->save();
@@ -129,7 +129,7 @@ it('counts the quotes sent and accepted in the period', function () {
 
 it('counts the actions to do, the meetings done and the follow-ups to come, in the user scope', function () {
     $me = dashOwnUser([Permissions::ACTIVITIES_VIEW]);
-    $other = commercial();
+    $other = chargeRelations();
     wkAction('Appel', $me, ['due_at' => '2026-11-10 09:00']); // overdue
     wkAction('E-mail', $me, ['due_at' => '2026-11-18 08:00']); // today
     wkAction('Appel', $me, ['due_at' => '2026-11-20 09:00']); // later this week: follow-up
@@ -150,7 +150,7 @@ it('counts the actions to do, the meetings done and the follow-ups to come, in t
         ->and(dashValue('crm.meetings_done', $me, ['preset' => 'last_week']))->toBe(1)
         ->and(dashValue('crm.follow_ups', $me))->toBe(2)
         ->and(dashValue('crm.follow_ups', $me, ['preset' => 'last_week']))->toBe(0)
-        ->and(dashValue('crm.todo', commercial()))->toBe(6)
+        ->and(dashValue('crm.todo', chargeRelations()))->toBe(6)
         ->and(Indicators::get('crm.todo')?->detailUrl(DashboardFilters::from([], CarbonImmutable::now(), 'week')))->toBe('/crm/todo')
         ->and(Indicators::get('crm.follow_ups')?->tab())->toBe('week');
 });
@@ -176,7 +176,7 @@ it('shows the actions to do, the meetings done and the follow-ups to come on the
 
 it('counts the actions done in the month on the month tab, in the user scope and on live fiches', function () {
     $me = dashOwnUser([Permissions::ACTIVITIES_VIEW]);
-    $other = commercial();
+    $other = chargeRelations();
     wkAction('Appel', $me, ['due_at' => '2026-11-03 09:00', 'done_at' => '2026-11-03 09:10']);
     wkAction('E-mail', $me, ['done_at' => '2026-11-12 14:00']);
     wkAction('Rendez-vous physique', $me, ['due_at' => '2026-11-17 10:00', 'done_at' => '2026-11-17 11:00']);

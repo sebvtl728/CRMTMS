@@ -51,7 +51,7 @@ function todoSubjects(array $todo): array
 it('overdue boundary uses Europe/Paris midnight', function () {
     // 14/11 00:10 Paris is still 13/11 23:10 UTC.
     $this->travelTo(todoAt('2026-11-14 00:10:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     todoAction($user, '2026-11-13 23:30:00', ['subject' => 'Hier soir']);
     todoAction($user, '2026-11-14 00:05:00', ['subject' => 'Cette nuit']);
@@ -67,7 +67,7 @@ it('overdue boundary uses Europe/Paris midnight', function () {
 
 it('orders by due date and stops this week on Sunday evening', function () {
     $this->travelTo(todoAt('2026-11-16 10:00:00')); // Monday
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     todoAction($user, '2026-11-22 23:00:00', ['subject' => 'Dimanche soir']);
     todoAction($user, '2026-11-17 09:00:00', ['subject' => 'Mardi']);
@@ -81,8 +81,8 @@ it('orders by due date and stops this week on Sunday evening', function () {
 
 it('lists only my actions to do, never done, trashed or without due date', function () {
     $this->travelTo(todoAt('2026-11-16 10:00:00'));
-    $user = commercial();
-    $other = commercial();
+    $user = chargeRelations();
+    $other = chargeRelations();
     $this->actingAs($user);
     todoAction($user, '2026-11-16 11:00:00', ['subject' => 'À moi']);
     todoAction($other, '2026-11-16 11:00:00', ['subject' => 'À un autre']);
@@ -126,7 +126,7 @@ it('todo shows a responsable das his own actions, even out of his das', function
 
 it('lets direction and admin see the actions of the team', function () {
     $this->travelTo(todoAt('2026-11-16 10:00:00'));
-    $seller = commercial();
+    $seller = chargeRelations();
     $boss = direction(twoFactor: true);
     todoAction($seller, '2026-11-16 11:00:00', ['subject' => 'Action du commercial']);
     todoAction($boss, '2026-11-16 12:00:00', ['subject' => 'Action de la direction']);
@@ -145,7 +145,7 @@ it('lets direction and admin see the actions of the team', function () {
 
 it('renders the page with the three sections', function () {
     $this->travelTo(todoAt('2026-11-16 10:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     todoAction($user, '2026-11-10 09:00:00');
     todoAction($user, '2026-11-16 15:00:00');
     todoAction($user, '2026-11-18 09:00:00');
@@ -159,7 +159,7 @@ it('renders the page with the three sections', function () {
 
 it('postpones an action by updating its due date only', function () {
     $this->travelTo(todoAt('2026-11-16 10:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $action = todoAction($user, '2026-11-12 14:30:00', ['subject' => 'Rappeler', 'report' => 'à garder']);
 
@@ -176,7 +176,7 @@ it('postpones an action by updating its due date only', function () {
 
 it('refuses to postpone to the past, without date, or a done action', function () {
     $this->travelTo(todoAt('2026-11-16 10:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $action = todoAction($user, '2026-11-16 14:00:00');
     $done = todoAction($user, '2026-11-12 14:00:00', ['done_at' => now()->subDay()]);
@@ -194,7 +194,7 @@ it('postpone needs crm.activities.update and the visibility of the action', func
     $other = crmItem(ReferenceList::Das, 'Métiers supports');
     $org = Organisation::query()->create(['name' => 'Cachée']);
     $org->das()->sync([$other->id => ['tenant_id' => tenant()->id]]);
-    $seller = commercial();
+    $seller = chargeRelations();
     $action = todoAction($seller, '2026-11-16 14:00:00', ['organisation_id' => $org->id]);
 
     $responsable = userWithRole(Role::ResponsableDas);
@@ -207,11 +207,11 @@ it('postpone needs crm.activities.update and the visibility of the action', func
 
 it('counts overdue plus today in the shared badge, cached per user under the tenant id', function () {
     $this->travelTo(todoAt('2026-11-16 10:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     todoAction($user, '2026-11-10 09:00:00');
     todoAction($user, '2026-11-16 15:00:00');
     todoAction($user, '2026-11-18 09:00:00'); // this week: not counted
-    todoAction(commercial(), '2026-11-16 15:00:00'); // someone else's
+    todoAction(chargeRelations(), '2026-11-16 15:00:00'); // someone else's
 
     $this->actingAs($user)->get('/crm/todo')->assertInertia(fn ($p) => $p->where('todo_count', 2));
 
@@ -225,8 +225,8 @@ it('counts overdue plus today in the shared badge, cached per user under the ten
 
 it('invalidates the badge when an action is created, completed, postponed, reassigned or deleted', function () {
     $this->travelTo(todoAt('2026-11-16 10:00:00'));
-    $user = commercial();
-    $colleague = commercial();
+    $user = chargeRelations();
+    $colleague = chargeRelations();
     $this->actingAs($user);
     $key = fn (User $u) => tenant()->id.':todo-badge:'.$u->id;
     $count = fn (User $u) => TodoQuery::badge($u);

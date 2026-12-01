@@ -9,7 +9,7 @@ require_once __DIR__.'/Support.php';
 beforeEach(fn () => adSetUp());
 
 it('reserves the online tests to who manages the catalogue', function () {
-    $this->actingAs(commercial())->get('/admissions/online-tests')->assertForbidden();
+    $this->actingAs(chargeRelations())->get('/admissions/online-tests')->assertForbidden();
     $this->actingAs(admin(twoFactor: true))->get('/admissions/online-tests')->assertOk()
         ->assertInertia(fn (Assert $p) => $p->component('admissions/online-tests/index')->has('tests', 0));
 });

@@ -84,7 +84,7 @@ it('tests the azure application with the client credentials, without relaying mi
 
 it('connects outlook with an authorization code and pkce, state signed and single use', function () {
     $config = m365Config();
-    $user = commercial();
+    $user = chargeRelations();
 
     $response = $this->actingAs($user)->post('/settings/calendar/outlook/connect');
     $response->assertRedirect();
@@ -142,8 +142,8 @@ it('connects outlook with an authorization code and pkce, state signed and singl
 
 it('refuses an invalid, expired or foreign state', function () {
     m365Config();
-    $user = commercial();
-    $other = commercial();
+    $user = chargeRelations();
+    $other = chargeRelations();
     $stateOf = function (User $who): string {
         $location = (string) $this->actingAs($who)->post('/settings/calendar/outlook/connect')->headers->get('Location');
         parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
@@ -180,7 +180,7 @@ it('refuses an invalid, expired or foreign state', function () {
 });
 
 it('refuses to connect when the connector is not configured or disabled', function () {
-    $user = commercial();
+    $user = chargeRelations();
 
     $this->actingAs($user)->post('/settings/calendar/outlook/connect')
         ->assertRedirect('/settings/calendar')->assertSessionHas('outlook_error');
@@ -193,7 +193,7 @@ it('refuses to connect when the connector is not configured or disabled', functi
 it('creates, updates and deletes the outlook event of a meeting, never with its report', function () {
     $this->travelTo(m365At('2026-11-18 10:00:00'));
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     $link = m365Link($user);
     $opportunity = makeOpportunity(Organisation::query()->firstOrCreate(['name' => 'Hôtel du Lac']), ['title' => 'Formation HACCP']);
     m365Http(graphCreated());
@@ -241,7 +241,7 @@ it('creates, updates and deletes the outlook event of a meeting, never with its 
 it('keeps dst-correct local times and default durations', function () {
     $this->travelTo(m365At('2026-10-20 10:00:00'));
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     m365Link($user);
     m365Http(graphCreated());
 
@@ -260,9 +260,9 @@ it('keeps dst-correct local times and default durations', function () {
 
 it('sends nothing for other action types, undated actions, a user without link or a disabled connector', function () {
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     m365Link($user);
-    $unlinked = commercial();
+    $unlinked = chargeRelations();
 
     m365Meeting($user, ['type_id' => crmItem(ReferenceList::ActionType, 'E-mail')->id]);
     m365Meeting($user, ['due_at' => null, 'done_at' => m365At('2026-11-10 09:00:00')]);
@@ -276,7 +276,7 @@ it('sends nothing for other action types, undated actions, a user without link o
 
 it('deletes the event when the action no longer qualifies', function () {
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     m365Link($user);
     m365Http(graphCreated());
     $meeting = m365Meeting($user);
@@ -290,8 +290,8 @@ it('deletes the event when the action no longer qualifies', function () {
 
 it('moves the event to the new responsible calendar on reassignment', function () {
     m365Config();
-    $alice = commercial();
-    $bob = commercial();
+    $alice = chargeRelations();
+    $bob = chargeRelations();
     $aliceLink = m365Link($alice);
     $bobLink = m365Link($bob);
     m365Http(graphCreated('AAMkAlice'));
@@ -312,7 +312,7 @@ it('moves the event to the new responsible calendar on reassignment', function (
 
 it('refreshes the access token on a 401, then retries once', function () {
     $config = m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     $link = m365Link($user, ['access_token' => 'jeton-perime']);
     m365Http([
         M365_TOKEN_URL => Http::response(['access_token' => 'jeton-neuf', 'refresh_token' => 'rafraichissement-neuf', 'expires_in' => 3599]),
@@ -333,7 +333,7 @@ it('refreshes the access token on a 401, then retries once', function () {
 
 it('marks the link « À reconnecter » when microsoft refuses the refresh', function () {
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     $link = m365Link($user, ['expires_at' => now()->subMinute()]);
     m365Http([M365_TOKEN_URL => Http::response(['error' => 'invalid_grant', 'error_description' => 'AADSTS70008: '.$user->email], 400)]);
 
@@ -358,7 +358,7 @@ it('marks the link « À reconnecter » when microsoft refuses the refresh', fun
 
 it('does not duplicate the event when the job is replayed', function () {
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     m365Link($user);
     m365Http(graphCreated());
     $meeting = m365Meeting($user);
@@ -382,7 +382,7 @@ it('does not duplicate the event when the job is replayed', function () {
 
 it('recreates an event deleted in outlook and forgets one already gone', function () {
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     m365Link($user);
     m365Http(graphCreated());
     $meeting = m365Meeting($user);
@@ -403,7 +403,7 @@ it('recreates an event deleted in outlook and forgets one already gone', functio
 
 it('retries later on throttling, honoring Retry-After', function () {
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     $meeting = m365Meeting($user); // before the link: nothing queued
     m365Link($user);
     m365Http([GRAPH_EVENTS => Http::response(['error' => ['code' => 'TooManyRequests']], 429, ['Retry-After' => '120'])]);
@@ -423,7 +423,7 @@ it('retries later on throttling, honoring Retry-After', function () {
 
 it('never calls a host the policy refuses', function () {
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     m365Link($user);
     HostPolicy::resolveUsing(fn (string $host): array => ['127.0.0.1']);
 
@@ -435,7 +435,7 @@ it('never calls a host the policy refuses', function () {
 
 it('connects to the addresses it checked, never resolving the names again (dns rebinding)', function () {
     $config = m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     m365Link($user, ['expires_at' => now()->subMinute()]);
     HostPolicy::resolveUsing(fn (string $host): array => $host === 'graph.microsoft.com' ? ['203.0.113.21', '2001:db8::21'] : ['203.0.113.20']);
     $pinned = [];
@@ -459,7 +459,7 @@ it('connects to the addresses it checked, never resolving the names again (dns r
 it('disconnects outlook: events removed from the calendar, tokens deleted, pushes stopped', function () {
     $this->travelTo(m365At('2026-11-18 10:00:00'));
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     $link = m365Link($user);
     m365Http(graphCreated());
     m365Meeting($user);
@@ -497,7 +497,7 @@ function m365Reconnect(TestCase $test, User $user, array $graph = []): void
 it('never duplicates an event when outlook is disconnected then connected again', function () {
     $this->travelTo(m365At('2026-11-18 10:00:00'));
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     $link = m365Link($user);
     m365Http([GRAPH_EVENTS => Http::sequence()->push(['id' => 'AAMkEvent1'], 201)->push(['id' => 'AAMkEvent2'], 201)]);
     $kept = m365Meeting($user);
@@ -523,7 +523,7 @@ it('never duplicates an event when outlook is disconnected then connected again'
 
 it('updates the outlook event when the person is anonymised', function () {
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     m365Link($user);
     $person = makePerson('Dupont', ['first_name' => 'Jean']);
     m365Http(graphCreated());
@@ -543,7 +543,7 @@ it('updates the outlook event when the person is anonymised', function () {
 it('deletes the outlook event when the fiche goes to the trash and recreates it on restore', function () {
     $this->travelTo(m365At('2026-11-18 10:00:00'));
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     m365Link($user);
     m365Http(graphCreated());
     $meeting = m365Meeting($user);
@@ -565,7 +565,7 @@ it('deletes the outlook event when the fiche goes to the trash and recreates it 
 it('deletes the outlook event of a person fiche sent to the trash', function () {
     $this->travelTo(m365At('2026-11-18 10:00:00'));
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     m365Link($user);
     $person = makePerson('Dupont', ['first_name' => 'Jean']);
     m365Http(graphCreated());
@@ -580,7 +580,7 @@ it('deletes the outlook event of a person fiche sent to the trash', function () 
 it('points the outlook event to the kept fiche after a merge', function () {
     $this->travelTo(m365At('2026-11-18 10:00:00'));
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     m365Link($user);
     $keep = Organisation::query()->create(['name' => 'Hôtel du Lac SAS']);
     $drop = Organisation::query()->create(['name' => 'Hotel du lac']);
@@ -602,7 +602,7 @@ it('points the outlook event to the kept fiche after a merge', function () {
 it('deletes the outlook event when its opportunity goes to the trash', function () {
     $this->travelTo(m365At('2026-11-18 10:00:00'));
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     m365Link($user);
     $opportunity = makeOpportunity(Organisation::query()->firstOrCreate(['name' => 'Hôtel du Lac']), ['title' => 'Formation HACCP']);
     m365Http(graphCreated());
@@ -623,7 +623,7 @@ it('links the outlook event to the organisme address, not APP_URL', function () 
     config(['tms.mode' => 'multi', 'app.url' => 'http://worker.invalid']);
     TenantDomain::factory()->for(tenant())->create(['host' => 'cap.example.test']);
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     m365Link($user);
     m365Http(graphCreated());
 
@@ -637,7 +637,7 @@ it('links the outlook event to the organisme address, not APP_URL', function () 
 it('puts the purpose of the action in the outlook event, never its next steps nor its report', function () {
     $this->travelTo(m365At('2026-11-18 10:00:00'));
     m365Config();
-    $user = commercial();
+    $user = chargeRelations();
     m365Link($user);
     m365Http(graphCreated());
 

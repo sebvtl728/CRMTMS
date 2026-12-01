@@ -65,7 +65,7 @@ it('exports only the affiliations of entreprises the Responsable DAS sees', func
 
 it('keeps every affiliation in the export of an unrestricted user', function () {
     dasLeakScenario();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $content = $this->get('/crm/people/export?columns[]=organisations')->streamedContent();
 

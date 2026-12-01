@@ -50,7 +50,7 @@ function anTodo(User $responsible, array $attributes = []): Activity
 
 it('records the purpose and the next steps of an action to do from the quick entry', function () {
     $this->travelTo(anAt('2026-11-16 10:00'));
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
 
     $this->post('/crm/activities', [
@@ -69,7 +69,7 @@ it('records the purpose and the next steps of an action to do from the quick ent
 });
 
 it('keeps them optional and validates their length in French', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
 
     $this->post('/crm/activities', ['type_id' => anType('Appel'), 'organisation_id' => $org->id, 'purpose' => '', 'next_steps' => ''])
@@ -89,7 +89,7 @@ it('keeps them optional and validates their length in French', function () {
 
 it('edits them on an action to do and on a done action', function () {
     $this->travelTo(anAt('2026-11-16 10:00'));
-    $me = commercial();
+    $me = chargeRelations();
     $this->actingAs($me);
     $todo = anTodo($me, ['purpose' => 'Ancien motif']);
     $done = anTodo($me, ['due_at' => null, 'done_at' => anAt('2026-11-14 11:00')]);
@@ -114,7 +114,7 @@ it('edits them on an action to do and on a done action', function () {
 
 it('records them with « Fait » and with the meeting report', function () {
     $this->travelTo(anAt('2026-11-18 16:00'));
-    $me = commercial();
+    $me = chargeRelations();
     $this->actingAs($me);
     $call = anTodo($me, ['purpose' => 'Relancer le devis']);
     $meeting = anTodo($me, ['type_id' => anType('Rendez-vous physique'), 'subject' => 'RDV', 'due_at' => anAt('2026-11-18 14:00')]);
@@ -134,7 +134,7 @@ it('records them with « Fait » and with the meeting report', function () {
 
 it('shows them in À faire, the planning and the history of the fiche', function () {
     $this->travelTo(anAt('2026-11-18 08:00'));
-    $me = commercial();
+    $me = chargeRelations();
     $this->actingAs($me);
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     anTodo($me, ['organisation_id' => $org->id, 'purpose' => 'Relancer le devis', 'next_steps' => 'Proposer une date', 'location' => 'Annecy']);
@@ -150,7 +150,7 @@ it('shows them in À faire, the planning and the history of the fiche', function
 });
 
 it('masks them in the audit', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Dupont', ['first_name' => 'Jean']);
 
     $this->post('/crm/activities', ['type_id' => anType('Appel'), 'person_id' => $person->id,
@@ -164,7 +164,7 @@ it('masks them in the audit', function () {
 });
 
 it('clears them on anonymisation and lists them in the data export', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Zébulon', ['first_name' => 'Anatole']);
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $mine = Activity::query()->create(['type_id' => anType('Appel'), 'subject' => 'Appel', 'person_id' => $person->id,
@@ -183,7 +183,7 @@ it('clears them on anonymisation and lists them in the data export', function ()
 });
 
 it('announces a new purpose to the calendars, not new next steps', function () {
-    $me = commercial();
+    $me = chargeRelations();
     $this->actingAs($me);
     $todo = anTodo($me);
     Event::fake([ActivityChanged::class]);

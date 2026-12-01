@@ -34,7 +34,7 @@ function rtValue(User $user, array $input = []): array
 }
 
 it('rates the clients with two dossiers or more in the sliding window, and counts the repurchases of the period', function () {
-    $owner = commercial();
+    $owner = chargeRelations();
     $parc = Organisation::query()->create(['name' => 'Hôtel du Parc', 'responsible_user_id' => $owner->id]);
     $lac = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $mer = Organisation::query()->create(['name' => 'Hôtel de la Mer']);

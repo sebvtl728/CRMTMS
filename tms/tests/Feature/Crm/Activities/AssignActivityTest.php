@@ -74,8 +74,8 @@ function asScoped(array $grants): User
 }
 
 it('creates an action for another user and tells him by e-mail, once', function () {
-    $me = commercial();
-    $colleague = commercial();
+    $me = chargeRelations();
+    $colleague = chargeRelations();
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $this->actingAs($me);
 
@@ -92,7 +92,7 @@ it('creates an action for another user and tells him by e-mail, once', function 
 });
 
 it('keeps the author as responsible by default, without e-mail', function () {
-    $me = commercial();
+    $me = chargeRelations();
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $this->actingAs($me);
 
@@ -104,9 +104,9 @@ it('keeps the author as responsible by default, without e-mail', function () {
 });
 
 it('offers the active users in « Attribuer à » of the quick entry, the author first chosen', function () {
-    $me = commercial();
-    $colleague = commercial();
-    $gone = commercial();
+    $me = chargeRelations();
+    $colleague = chargeRelations();
+    $gone = chargeRelations();
     $gone->forceFill(['deactivated_at' => now()])->save();
     $this->actingAs($me);
 
@@ -117,8 +117,8 @@ it('offers the active users in « Attribuer à » of the quick entry, the author
 });
 
 it('assigns an action to another user, who gets type, subject, due date, purpose and message, never the report', function () {
-    $me = commercial();
-    $colleague = commercial();
+    $me = chargeRelations();
+    $colleague = chargeRelations();
     $this->actingAs($me);
     $todo = asTodo(['responsible_user_id' => $me->id]);
 
@@ -146,8 +146,8 @@ it('assigns an action to another user, who gets type, subject, due date, purpose
 });
 
 it('sends no e-mail when the action is given to oneself or to its current responsible', function () {
-    $me = commercial();
-    $colleague = commercial();
+    $me = chargeRelations();
+    $colleague = chargeRelations();
     $this->actingAs($me);
     $mine = asTodo(['responsible_user_id' => $colleague->id]);
     $theirs = asTodo(['responsible_user_id' => $colleague->id]);
@@ -160,8 +160,8 @@ it('sends no e-mail when the action is given to oneself or to its current respon
 });
 
 it('also tells the new responsible chosen in « Modifier »', function () {
-    $me = commercial();
-    $colleague = commercial();
+    $me = chargeRelations();
+    $colleague = chargeRelations();
     $this->actingAs($me);
     $todo = asTodo(['responsible_user_id' => $me->id]);
 
@@ -174,7 +174,7 @@ it('also tells the new responsible chosen in « Modifier »', function () {
 });
 
 it('lets the new responsible see and do the action on a fiche out of his scope, without opening the fiche', function (AccessScope $scope) {
-    $me = commercial();
+    $me = chargeRelations();
     $him = asScoped([
         Permissions::FICHES_VIEW => $scope, Permissions::OPPORTUNITIES_VIEW => $scope,
         Permissions::ACTIVITIES_VIEW => $scope, Permissions::ACTIVITIES_UPDATE => $scope,
@@ -206,7 +206,7 @@ it('lets the new responsible see and do the action on a fiche out of his scope, 
 })->with([AccessScope::Das, AccessScope::Own]);
 
 it('lets a das responsible do and edit an action handed to him out of his das, never remove it', function () {
-    $me = commercial();
+    $me = chargeRelations();
     $him = asScoped([
         Permissions::FICHES_VIEW => AccessScope::Das, Permissions::ACTIVITIES_VIEW => AccessScope::Das,
         Permissions::ACTIVITIES_UPDATE => AccessScope::Das, Permissions::ACTIVITIES_DELETE => AccessScope::Das,
@@ -227,7 +227,7 @@ it('lets a das responsible do and edit an action handed to him out of his das, n
 });
 
 it('marks the fiche as openable in À faire when the viewer may see it', function () {
-    $me = commercial();
+    $me = chargeRelations();
     $this->actingAs($me);
     asTodo(['responsible_user_id' => $me->id]);
 
@@ -236,7 +236,7 @@ it('marks the fiche as openable in À faire when the viewer may see it', functio
 
 it('assigns only an action in the scope of crm.activities.update', function () {
     $me = asScoped([Permissions::ACTIVITIES_VIEW => null, Permissions::ACTIVITIES_UPDATE => AccessScope::Own, Permissions::FICHES_VIEW => null]);
-    $colleague = commercial();
+    $colleague = chargeRelations();
     $theirs = asTodo(['responsible_user_id' => $colleague->id]);
     DB::table('activities')->where('id', $theirs->id)->update(['created_by' => $colleague->id]);
 
@@ -248,8 +248,8 @@ it('assigns only an action in the scope of crm.activities.update', function () {
 });
 
 it('refuses in French a deactivated user, a user of another organisme and a too long message', function () {
-    $me = commercial();
-    $gone = commercial();
+    $me = chargeRelations();
+    $gone = chargeRelations();
     $gone->forceFill(['deactivated_at' => now()])->save();
     $stranger = userIn(Tenant::factory()->create());
     $this->actingAs($me);
@@ -261,7 +261,7 @@ it('refuses in French a deactivated user, a user of another organisme and a too 
         ->assertSessionHasErrors(['responsible_user_id' => 'Choisissez un utilisateur actif de l\'organisme.']);
     $this->put("/crm/activities/{$todo->id}/assign", [])
         ->assertSessionHasErrors(['responsible_user_id' => 'Choisissez à qui confier l\'action.']);
-    $this->put("/crm/activities/{$todo->id}/assign", ['responsible_user_id' => commercial()->id, 'message' => str_repeat('a', 501)])
+    $this->put("/crm/activities/{$todo->id}/assign", ['responsible_user_id' => chargeRelations()->id, 'message' => str_repeat('a', 501)])
         ->assertSessionHasErrors(['message' => 'Le message ne peut pas dépasser 500 caractères.']);
 
     expect($todo->refresh()->responsible_user_id)->toBe($me->id);
@@ -269,8 +269,8 @@ it('refuses in French a deactivated user, a user of another organisme and a too 
 });
 
 it('shows « Action confiée à B par A » in the history of the fiche, journaled without personal value', function () {
-    $me = commercial();
-    $colleague = commercial();
+    $me = chargeRelations();
+    $colleague = chargeRelations();
     $this->actingAs($me);
     $todo = asTodo(['responsible_user_id' => $me->id]);
 
@@ -286,8 +286,8 @@ it('shows « Action confiée à B par A » in the history of the fiche, journale
 });
 
 it('announces the change to calendars once committed (Outlook follows)', function () {
-    $me = commercial();
-    $colleague = commercial();
+    $me = chargeRelations();
+    $colleague = chargeRelations();
     $this->actingAs($me);
     $todo = asTodo(['responsible_user_id' => $me->id]);
     Event::fake([ActivityChanged::class]);
@@ -309,8 +309,8 @@ it('lists the activity_assigned template in « Modèles d’e-mails », editable
     $this->put('/admin/mail-templates/activity_assigned', ['subject' => 'Pour toi : {objet}', 'body' => "{auteur} te confie {objet}.\n{lien}"])
         ->assertSessionHasNoErrors();
 
-    $me = commercial();
-    $colleague = commercial();
+    $me = chargeRelations();
+    $colleague = chargeRelations();
     $this->actingAs($me);
     $todo = asTodo(['responsible_user_id' => $me->id]);
     $this->put("/crm/activities/{$todo->id}/assign", ['responsible_user_id' => $colleague->id])->assertSessionHasNoErrors();
@@ -319,8 +319,8 @@ it('lists the activity_assigned template in « Modèles d’e-mails », editable
 });
 
 it('reads the responsible under a lock: a stale copy assigned again writes no second change', function () {
-    $me = commercial();
-    $colleague = commercial();
+    $me = chargeRelations();
+    $colleague = chargeRelations();
     $this->actingAs($me);
     $todo = asTodo(['responsible_user_id' => $me->id]);
     $stale = Activity::query()->findOrFail($todo->id);
@@ -333,7 +333,7 @@ it('reads the responsible under a lock: a stale copy assigned again writes no se
 });
 
 it('links the calendar event of an action handed out of his das to « À faire », not to the hidden fiche', function () {
-    $me = commercial();
+    $me = chargeRelations();
     $him = asScoped([Permissions::FICHES_VIEW => AccessScope::Das, Permissions::OPPORTUNITIES_VIEW => AccessScope::Das, Permissions::ACTIVITIES_VIEW => AccessScope::Das]);
     $this->actingAs($me);
     $meeting = asTodo(['type_id' => asType('Rendez-vous physique'), 'responsible_user_id' => $him->id]);

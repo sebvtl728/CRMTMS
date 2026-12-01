@@ -51,7 +51,7 @@ function fakeSirene(string $fixture = 'dassault-systemes'): void
 it('prefills an entreprise from a known siret', function () {
     fakeSirene();
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)
         ->assertOk()
         ->assertJsonPath('data.name', 'DASSAULT SYSTEMES')
         ->assertJsonPath('data.siret', SIEGE_SIRET)
@@ -78,7 +78,7 @@ it('connects to the address it checked, never resolving the name again (dns rebi
         return Http::response(sireneFixture('dassault-systemes'));
     });
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk();
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk();
 
     expect($pinned)->toBe(['recherche-entreprises.api.gouv.fr:443:203.0.113.10']);
 });
@@ -86,7 +86,7 @@ it('connects to the address it checked, never resolving the name again (dns rebi
 it('uses the establishment that carries the siret, not the head office', function () {
     fakeSirene();
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.AGENCY_SIRET)
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.AGENCY_SIRET)
         ->assertOk()
         ->assertJsonPath('data.siret', AGENCY_SIRET)
         ->assertJsonPath('data.postal_code', '31770')
@@ -102,7 +102,7 @@ it('maps the legal form and size onto the organisme references by approximate la
     freshHttp();
     Http::fake(['*' => Http::response($body)]);
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)
         ->assertOk()
         ->assertJsonPath('data.legal_form_label', 'SAS')
         ->assertJsonPath('data.legal_form_id', crmItem(ReferenceList::LegalFormOrg, 'SAS')->id)
@@ -112,7 +112,7 @@ it('maps the legal form and size onto the organisme references by approximate la
 it('leaves references empty when no label matches', function () {
     fakeSirene(); // legal form 5800 (société européenne) has no reference
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)
         ->assertOk()
         ->assertJsonPath('data.legal_form_id', null);
 });
@@ -120,7 +120,7 @@ it('leaves references empty when no label matches', function () {
 it('answers 404 in French for an unknown siret', function () {
     fakeSirene('not-found');
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.UNKNOWN_SIRET)
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.UNKNOWN_SIRET)
         ->assertNotFound()
         ->assertJsonPath('message', 'Aucune entreprise trouvée pour ce SIRET.');
 });
@@ -128,7 +128,7 @@ it('answers 404 in French for an unknown siret', function () {
 it('answers 503 in French when the directory is down, for a server error and a timeout', function () {
     freshHttp();
     Http::fake(['*' => Http::response('boom', 500)]);
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)
         ->assertStatus(503)
         ->assertJsonPath('message', 'Service de l\'annuaire indisponible, saisissez les informations manuellement.');
 
@@ -140,7 +140,7 @@ it('answers 503 in French when the directory is down, for a server error and a t
 it('answers 503 on a rate limited or malformed response and does not follow redirects', function () {
     freshHttp();
     Http::fake(['*' => Http::response('', 429)]);
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertStatus(503);
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertStatus(503);
 
     freshHttp();
     Http::fake(['*' => Http::response('<html>not json</html>', 200)]);
@@ -154,7 +154,7 @@ it('answers 503 on a rate limited or malformed response and does not follow redi
 
 it('caches a successful lookup for 24 hours under a tenant prefixed key', function () {
     fakeSirene();
-    $user = commercial();
+    $user = chargeRelations();
     $key = 'tenant:'.tenant()->id.':sirene:'.SIEGE_SIRET;
 
     $this->actingAs($user)->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk();
@@ -171,7 +171,7 @@ it('caches "not found" for one hour only and never caches errors', function () {
     fakeSirene('not-found');
     $key = 'tenant:'.tenant()->id.':sirene:'.UNKNOWN_SIRET;
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.UNKNOWN_SIRET)->assertNotFound();
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.UNKNOWN_SIRET)->assertNotFound();
     $this->getJson('/crm/sirene/'.UNKNOWN_SIRET)->assertNotFound();
     Http::assertSentCount(1);
     $this->travel(61)->minutes();
@@ -191,13 +191,13 @@ it('does not cache sole traders (natural persons)', function () {
     freshHttp();
     Http::fake(['*' => Http::response($body)]);
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk();
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk();
     expect(Cache::has('tenant:'.tenant()->id.':sirene:'.SIEGE_SIRET))->toBeFalse();
 });
 
 it('keeps the cache of one organisme away from another', function () {
     fakeSirene();
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk();
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk();
 
     $other = tenantOnHost('autre.tms.test');
     expect(Cache::has('tenant:'.$other->id.':sirene:'.SIEGE_SIRET))->toBeFalse();
@@ -206,7 +206,7 @@ it('keeps the cache of one organisme away from another', function () {
 it('journals each remote lookup with the siret and no company or people data', function () {
     fakeSirene();
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk();
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk();
     $this->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk(); // cache hit: not journaled
 
     $run = ConnectorRun::query()->sole();
@@ -222,7 +222,7 @@ it('journals each remote lookup with the siret and no company or people data', f
 it('journals failures and not found', function () {
     freshHttp();
     Http::fake(['*' => Http::response('boom', 500)]);
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertStatus(503);
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertStatus(503);
     expect(ConnectorRun::query()->latest('started_at')->latest('id')->first()->status)->toBe('failed');
 
     fakeSirene('not-found');
@@ -235,7 +235,7 @@ it('works without any tenant configuration and enables itself by default', funct
     fakeSirene();
     expect(ConnectorConfig::query()->where('connector_key', 'sirene')->exists())->toBeFalse();
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk();
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk();
 
     $config = ConnectorConfig::query()->where('connector_key', 'sirene')->sole();
     expect($config->enabled)->toBeTrue();
@@ -246,7 +246,7 @@ it('can be disabled by the organisme, then calls nothing', function () {
     freshHttp();
     Http::fake();
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)
         ->assertStatus(503)
         ->assertJsonPath('message', 'Le préremplissage par SIRET est désactivé pour votre organisme.');
     Http::assertNothingSent();
@@ -256,7 +256,7 @@ it('uses the base url configured by the organisme', function () {
     ConnectorConfig::create(['connector_key' => 'sirene', 'enabled' => true, 'settings' => ['base_url' => 'https://annuaire.example.test']]);
     Http::fake(['annuaire.example.test/*' => Http::response(sireneFixture('dassault-systemes'))]);
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk();
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk();
     Http::assertSent(fn (Request $r) => str_starts_with((string) $r->url(), 'https://annuaire.example.test/search'));
 });
 
@@ -267,7 +267,7 @@ it('refuses to call a base url that resolves to a private or local address, even
     freshHttp();
     Http::fake();
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertStatus(503);
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertStatus(503);
     Http::assertNothingSent();
 
     HostPolicy::resolveUsing(fn (string $host): array => ['127.0.0.1']);
@@ -320,7 +320,7 @@ it('rejects an invalid siret with 422', function (string $siret) {
     freshHttp();
     Http::fake();
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.$siret)->assertStatus(422);
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.$siret)->assertStatus(422);
     Http::assertNothingSent();
 })->with(['bad luhn' => '32230644000214', 'too short' => '123', 'letters' => 'ABCDEFGHIJKLMN', 'spaces' => '3223 0644 000213']);
 
@@ -335,7 +335,7 @@ it('requires login and the create or update permission', function () {
 
 it('throttles lookups per user', function () {
     fakeSirene();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     for ($i = 0; $i < 30; $i++) {
         $this->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk();
@@ -346,7 +346,7 @@ it('throttles lookups per user', function () {
 it('exposes the client as a service that raises SireneUnavailable', function () {
     freshHttp();
     Http::fake(['*' => Http::response('boom', 500)]);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     expect(fn () => app(SireneClient::class)->lookup(SIEGE_SIRET))->toThrow(SireneUnavailable::class);
 });
@@ -359,7 +359,7 @@ it('maps « SARL nationale » to SARL and only the unipersonal SARL to EURL', fu
 
 it('stops answering from the cache once the organisme disabled the connector', function () {
     fakeSirene();
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk();
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk();
     ConnectorConfig::query()->where('connector_key', 'sirene')->update(['enabled' => false]);
 
     $this->getJson('/crm/sirene/'.SIEGE_SIRET)
@@ -373,7 +373,7 @@ it('treats a non-diffusible entreprise as not found and never prefills its place
     freshHttp();
     Http::fake(['*' => Http::response($body)]);
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)
         ->assertNotFound()
         ->assertJsonPath('message', 'Entreprise non diffusible : saisissez les informations manuellement')
         ->assertJsonMissingPath('data');
@@ -399,7 +399,7 @@ it('gives the IDCC of the establishment, the others apart, and never the DSN pla
     freshHttp();
     Http::fake(['recherche-entreprises.api.gouv.fr/*' => Http::response($fixture)]);
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)
         ->assertOk()->assertJsonPath('data.idcc', '1486')->assertJsonPath('data.other_idcc', ['3248']);
 
     $fixture['results'][0]['siege']['liste_idcc'] = ['9998'];
@@ -408,7 +408,7 @@ it('gives the IDCC of the establishment, the others apart, and never the DSN pla
     Http::fake(['recherche-entreprises.api.gouv.fr/*' => Http::response($fixture)]);
     Cache::flush();
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)
         ->assertOk()->assertJsonPath('data.idcc', null)->assertJsonPath('data.other_idcc', []);
 });
 
@@ -419,6 +419,6 @@ it('asks the directory again when the cached answer predates the IDCC', function
         'addressLine1' => null, 'postalCode' => null, 'city' => null, 'employeeRangeLabel' => null,
     ]], now()->addHours(24));
 
-    $this->actingAs(commercial())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk()->assertJsonPath('data.idcc', '3248');
+    $this->actingAs(chargeRelations())->getJson('/crm/sirene/'.SIEGE_SIRET)->assertOk()->assertJsonPath('data.idcc', '3248');
     Http::assertSentCount(1);
 });

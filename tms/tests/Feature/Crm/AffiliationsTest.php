@@ -31,7 +31,7 @@ function decisionRole(): string
 
 it('creates an interlocuteur from an entreprise in a single entry', function () {
     $org = lakeHotel(['status' => 'client']);
-    $user = commercial();
+    $user = chargeRelations();
 
     $this->actingAs($user)->post("/crm/organisations/{$org->id}/affiliations", [
         'civility' => 'M.', 'first_name' => 'Paul', 'last_name' => 'Roux', 'job_title' => 'Directeur', 'decision_role_id' => decisionRole(),
@@ -55,7 +55,7 @@ it('creates an interlocuteur from an entreprise in a single entry', function () 
 
 it('needs a last name or an existing person, and nothing else', function () {
     $org = lakeHotel();
-    $this->actingAs(commercial())->postJson("/crm/organisations/{$org->id}/affiliations", ['job_title' => 'Seul'])->assertJsonValidationErrors('last_name');
+    $this->actingAs(chargeRelations())->postJson("/crm/organisations/{$org->id}/affiliations", ['job_title' => 'Seul'])->assertJsonValidationErrors('last_name');
     $this->postJson("/crm/organisations/{$org->id}/affiliations", ['last_name' => 'X', 'work_email' => 'nope'])->assertJsonValidationErrors('work_email');
     $this->postJson("/crm/organisations/{$org->id}/affiliations", ['last_name' => 'X', 'decision_role_id' => 'nope'])->assertJsonValidationErrors('decision_role_id');
     $this->postJson("/crm/organisations/{$org->id}/affiliations", ['last_name' => 'X', 'started_on' => '2026-05-01', 'ended_on' => '2026-04-01'])->assertJsonValidationErrors('ended_on');
@@ -67,7 +67,7 @@ it('needs a last name or an existing person, and nothing else', function () {
 it('attaches an existing person and refuses a second active affiliation to the same entreprise', function () {
     $org = lakeHotel();
     $person = makePerson('Particulière', ['is_individual' => true]);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->post("/crm/organisations/{$org->id}/affiliations", ['person_id' => $person->id, 'job_title' => 'Gérante'])->assertRedirect();
     expect(Affiliation::count())->toBe(1)->and(Person::count())->toBe(1)->and($person->refresh()->is_individual)->toBeTrue();
@@ -92,7 +92,7 @@ it('allows a new affiliation once the previous one has ended', function () {
     $org = lakeHotel();
     $person = makePerson('Revenue');
     $first = affiliate($person, $org);
-    $user = commercial();
+    $user = chargeRelations();
 
     $this->actingAs($user)->put("/crm/affiliations/{$first->id}", ['ended_on' => '2026-03-31'])->assertRedirect(route('crm.organisations.show', $org));
     expect($first->refresh()->ended_on?->toDateString())->toBe('2026-03-31');
@@ -107,7 +107,7 @@ it('allows a new affiliation once the previous one has ended', function () {
 it('updates an affiliation partially or completely', function () {
     $org = lakeHotel();
     $affiliation = affiliate(makePerson('Roux'), $org, ['job_title' => 'Ancien poste']);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->put("/crm/affiliations/{$affiliation->id}", ['is_referent' => true])->assertRedirect();
     expect($affiliation->refresh()->is_referent)->toBeTrue()->and($affiliation->job_title)->toBe('Ancien poste');
@@ -121,7 +121,7 @@ it('deletes an affiliation without deleting the person', function () {
     $person = makePerson('Garde');
     $affiliation = affiliate($person, $org);
 
-    $this->actingAs(commercial())->delete("/crm/affiliations/{$affiliation->id}")->assertRedirect(route('crm.organisations.show', $org));
+    $this->actingAs(chargeRelations())->delete("/crm/affiliations/{$affiliation->id}")->assertRedirect(route('crm.organisations.show', $org));
 
     expect(Affiliation::count())->toBe(0)->and(Affiliation::withTrashed()->count())->toBe(1)->and(Person::count())->toBe(1);
     $this->put("/crm/affiliations/{$affiliation->id}", ['job_title' => 'X'])->assertNotFound();
@@ -131,7 +131,7 @@ it('keeps the people when their entreprise is deleted and brings the affiliation
     $org = lakeHotel();
     $person = makePerson('Reste');
     $affiliation = affiliate($person, $org);
-    $user = commercial();
+    $user = chargeRelations();
 
     $this->actingAs($user)->delete("/crm/organisations/{$org->id}")->assertRedirect();
 
@@ -183,7 +183,7 @@ it('rejects an inactive decision role except the stored one', function () {
     $role = ReferenceItem::query()->findOrFail(decisionRole());
     $affiliation = affiliate(makePerson('Rôle'), $org, ['decision_role_id' => $role->id]);
     $role->update(['is_active' => false]);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->put("/crm/affiliations/{$affiliation->id}", ['decision_role_id' => $role->id, 'job_title' => 'Ok'])->assertRedirect();
     $this->postJson("/crm/organisations/{$org->id}/affiliations", ['last_name' => 'Neuve', 'decision_role_id' => $role->id])->assertJsonValidationErrors('decision_role_id');
@@ -194,7 +194,7 @@ it('lists the interlocuteurs on the entreprise page, ended ones apart', function
     $referent = affiliate(makePerson('Roux', ['first_name' => 'Paul']), $org, ['job_title' => 'Directeur', 'is_referent' => true, 'work_email' => 'roux@hotel.fr', 'work_phone' => '0472001122', 'decision_role_id' => decisionRole()]);
     affiliate(makePerson('Martin', ['first_name' => 'Léa']), $org, ['job_title' => 'Cheffe']);
     affiliate(makePerson('Ancien'), $org, ['ended_on' => '2026-01-01']);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->get("/crm/organisations/{$org->id}")->assertInertia(fn (Assert $page) => $page
         ->component('crm/organisations/show')
@@ -216,7 +216,7 @@ it('searches people to attach, leaving out those already attached', function () 
     makePerson('Rouxlibre', ['first_name' => 'Anne', 'email' => 'anne@example.org']);
     $other = lakeHotel(['name' => 'Autre hôtel']);
     affiliate(makePerson('Rouxailleurs'), $other, ['job_title' => 'Chef']);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $found = $this->getJson("/crm/people/search?q=roux&organisation={$org->id}")->assertOk()->json('people');
 
@@ -229,7 +229,7 @@ it('searches people to attach, leaving out those already attached', function () 
 
 it('stores the mobile of a new interlocuteur on the person, normalised', function () {
     $org = lakeHotel();
-    $this->actingAs(commercial())->post("/crm/organisations/{$org->id}/affiliations", [
+    $this->actingAs(chargeRelations())->post("/crm/organisations/{$org->id}/affiliations", [
         'first_name' => 'Léa', 'last_name' => 'Martin', 'mobile' => '06 12 34 56 78', 'work_email' => 'lea@hotel.fr',
     ])->assertRedirect();
 
@@ -239,7 +239,7 @@ it('stores the mobile of a new interlocuteur on the person, normalised', functio
 
 it('refuses an invalid mobile in French', function () {
     $org = lakeHotel();
-    $this->actingAs(commercial())->postJson("/crm/organisations/{$org->id}/affiliations", [
+    $this->actingAs(chargeRelations())->postJson("/crm/organisations/{$org->id}/affiliations", [
         'last_name' => 'Martin', 'mobile' => str_repeat('1', 40),
     ])->assertJsonValidationErrors(['mobile' => 'Ce champ est trop long.']);
     expect(Person::count())->toBe(0);
@@ -248,7 +248,7 @@ it('refuses an invalid mobile in French', function () {
 it('does not change the mobile of an existing person picked in the dialog', function () {
     $org = lakeHotel();
     $person = makePerson('Existante', ['mobile' => '0698765432']);
-    $this->actingAs(commercial())->post("/crm/organisations/{$org->id}/affiliations", ['person_id' => $person->id, 'mobile' => '0611111111'])->assertRedirect();
+    $this->actingAs(chargeRelations())->post("/crm/organisations/{$org->id}/affiliations", ['person_id' => $person->id, 'mobile' => '0611111111'])->assertRedirect();
 
     expect($person->fresh()->mobile)->toBe('+33698765432');
 });
@@ -268,6 +268,6 @@ it('lists the mobile of visible people only', function () {
     $this->actingAs($user)->get("/crm/organisations/{$org->id}")->assertInertia(fn (Assert $page) => $page
         ->where('affiliations', fn ($rows) => collect($rows)->map(fn ($r) => $r['person']['name'].'='.($r['mobile'] ?? '-'))->sort()->values()->all() === ['Cachee=-', 'Visible=+33612345678']));
 
-    $this->actingAs(commercial())->get("/crm/organisations/{$org->id}")->assertInertia(fn (Assert $page) => $page
+    $this->actingAs(chargeRelations())->get("/crm/organisations/{$org->id}")->assertInertia(fn (Assert $page) => $page
         ->where('affiliations', fn ($rows) => collect($rows)->pluck('mobile')->sort()->values()->all() === ['+33612345678', '+33687654321']));
 });

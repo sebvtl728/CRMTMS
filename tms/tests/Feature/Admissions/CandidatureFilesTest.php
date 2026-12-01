@@ -72,7 +72,7 @@ it('keeps one signed contract and one file per custom field, the previous one le
 
 it('uploads, serves and deletes through the routes, within the rights', function () {
     $c = adCandidature();
-    $this->actingAs(commercial())->post("/admissions/candidatures/{$c->id}/files", ['kind' => 'positioning', 'file' => adPdf('pos.pdf')])->assertRedirect();
+    $this->actingAs(chargeRelations())->post("/admissions/candidatures/{$c->id}/files", ['kind' => 'positioning', 'file' => adPdf('pos.pdf')])->assertRedirect();
     $file = CandidatureFile::query()->sole();
     $this->get("/admissions/candidatures/{$c->id}")->assertInertia(fn (AssertableInertia $p) => $p
         ->where('candidature.files.0.name', 'pos.pdf')->where('candidature.files.0.kind', 'positioning')
@@ -86,7 +86,7 @@ it('uploads, serves and deletes through the routes, within the rights', function
     $this->actingAs($outsider)->get("/admissions/candidatures/{$c->id}/files/{$file->id}")->assertNotFound();
 
     $other = adCandidature();
-    $this->actingAs(commercial())->get("/admissions/candidatures/{$other->id}/files/{$file->id}")->assertNotFound();
+    $this->actingAs(chargeRelations())->get("/admissions/candidatures/{$other->id}/files/{$file->id}")->assertNotFound();
 
     $this->delete("/admissions/candidatures/{$c->id}/files/{$file->id}")->assertRedirect();
     expect(CandidatureFile::query()->count())->toBe(0)

@@ -11,12 +11,10 @@ it('declares the document rights with their defaults', function () {
     foreach ([Role::AdminOrganisme, Role::Direction, Role::Assistant, Role::ResponsableDas] as $role) {
         expect(Permissions::defaultsFor($role))->toBe(['documents.view', 'documents.manage']);
     }
-    expect(Permissions::defaultsFor(Role::Commercial))->toBe(['documents.view'])
-        ->and(Permissions::defaultsFor(Role::ChargeRelations))->toBe(['documents.view'])
+    expect(Permissions::defaultsFor(Role::ChargeRelations))->toBe(['documents.view'])
         ->and(Permissions::defaultsFor(Role::Formateur))->toBe([]);
 
     expect(Permissions::defaultScopesFor(Role::ResponsableDas))->toBe(['documents.view' => AccessScope::Das, 'documents.manage' => AccessScope::Das])
-        ->and(Permissions::defaultScopesFor(Role::Commercial))->toBe(['documents.view' => AccessScope::Own])
         ->and(Permissions::defaultScopesFor(Role::ChargeRelations))->toBe(['documents.view' => AccessScope::Own])
         ->and(Permissions::defaultScopesFor(Role::Direction))->toBe([]);
 });

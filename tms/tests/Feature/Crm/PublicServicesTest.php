@@ -160,7 +160,7 @@ it('lists the employees of the contractant first, never anonymised or trashed pe
 
 it('creates a trainee as an ordinary journaled person, after a duplicate check', function () {
     $org = Organisation::query()->create(['name' => 'Hôtel du Parc']);
-    $this->actingAs($user = commercial());
+    $this->actingAs($user = chargeRelations());
     $trainees = app(Trainees::class);
 
     $id = $trainees->create(['last_name' => 'Petit', 'first_name' => 'Marc', 'email' => 'marc.petit@example.test', 'birth_date' => '1992-06-30', 'organisation_id' => $org->id]);
@@ -189,7 +189,7 @@ it('creates a trainee as an ordinary journaled person, after a duplicate check',
 });
 
 it('validates a new trainee in French', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     expect(fn () => app(Trainees::class)->create(['first_name' => 'Marc', 'birth_date' => '30/06/1992']))
         ->toThrow(ValidationException::class);

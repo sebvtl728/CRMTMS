@@ -149,6 +149,7 @@ final class Permissions
      */
     public static function defaultScopesFor(Role $role): array
     {
+        $role = self::defaultsSource($role);
         $scopes = [];
         foreach (self::$modules as $module) {
             if ($module['defaultScopes'] !== null) {
@@ -203,6 +204,7 @@ final class Permissions
      */
     public static function defaultsFor(Role $role): array
     {
+        $role = self::defaultsSource($role);
         $defaults = match ($role) {
             Role::AdminOrganisme => self::core(),
             Role::Direction => [self::AUDIT_VIEW, self::EXPORTS_RUN],
@@ -214,6 +216,15 @@ final class Permissions
         }
 
         return array_values(array_unique($defaults));
+    }
+
+    /**
+     * The role whose defaults a system role takes: « Admin (bureau) »
+     * (commercial) has, for now, the direction's rights and scopes.
+     */
+    private static function defaultsSource(Role $role): Role
+    {
+        return $role === Role::Commercial ? Role::Direction : $role;
     }
 
     /**

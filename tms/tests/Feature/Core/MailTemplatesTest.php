@@ -38,7 +38,7 @@ it('lists the editable templates and the system ones, read only', function () {
     $this->put('/admin/mail-templates/auth.password_reset', ['subject' => 'x', 'body' => 'y'])->assertForbidden();
     $this->get('/admin/mail-templates/inconnu')->assertNotFound();
 
-    $this->actingAs(commercial())->get('/admin/mail-templates')->assertForbidden();
+    $this->actingAs(chargeRelations())->get('/admin/mail-templates')->assertForbidden();
 });
 
 it('saves a template, journaled, and the quote window is prefilled with it', function () {

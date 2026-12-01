@@ -36,7 +36,7 @@ it('plans a call on a live fiche for the given user, due at the given time, visi
 });
 
 it('plans nothing on a trashed or anonymised fiche', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $trashed = Organisation::query()->create(['name' => 'Hôtel du Parc']);
     $trashed->delete();
     $anonymised = makePerson('Martin', ['first_name' => 'Claire']);

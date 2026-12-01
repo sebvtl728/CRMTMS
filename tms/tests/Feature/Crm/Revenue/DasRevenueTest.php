@@ -166,8 +166,8 @@ it('das scope shows only the followed DAS, computed on all the quotes of the org
 });
 
 it('own scope counts only own quotes and opportunities, and lists every DAS', function () {
-    $me = commercial();
-    $colleague = commercial();
+    $me = chargeRelations();
+    $colleague = chargeRelations();
     $org = Organisation::query()->firstOrCreate(['name' => 'Le Bistrot']);
 
     $this->actingAs($colleague);
@@ -278,7 +278,7 @@ it('details the sources of a line with the same scope', function () {
         ->and($sources[1])->toMatchArray(['kind' => 'quote', 'id' => $quote->id, 'number_or_title' => $quote->number, 'date' => '2026-11-10', 'amount_cents' => 105000]);
     // Line 2 has no DAS: the opportunity's DAS (resto), so both lines belong to it.
 
-    expect(RevenueSources::for(commercial(), rvPeriod(), $resto->id))->toBe([]);
+    expect(RevenueSources::for(chargeRelations(), rvPeriod(), $resto->id))->toBe([]);
     $responsable = userWithRole(Role::ResponsableDas);
     expect(RevenueSources::for($responsable, rvPeriod(), $resto->id))->toBe([]);
     followDas($responsable, $resto);

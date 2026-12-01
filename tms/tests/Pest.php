@@ -146,9 +146,14 @@ function direction(bool $twoFactor = false): User
     return userWithRole(Role::Direction, $twoFactor);
 }
 
-function commercial(bool $twoFactor = false): User
+/**
+ * A user working on the CRM and the sessions: the Chargé de relations keeps
+ * the rights the former « Commercial » had (now « Admin (bureau) », the
+ * direction's rights).
+ */
+function chargeRelations(bool $twoFactor = false): User
 {
-    return userWithRole(Role::Commercial, $twoFactor);
+    return userWithRole(Role::ChargeRelations, $twoFactor);
 }
 
 function assistant(bool $twoFactor = false): User

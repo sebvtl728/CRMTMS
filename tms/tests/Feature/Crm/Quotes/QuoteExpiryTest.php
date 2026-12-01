@@ -48,7 +48,7 @@ it('expiry uses europe/paris end of day', function () {
         ->and($draft->refresh()->status)->toBe(QuoteStatus::Draft)
         ->and($accepted->refresh()->status)->toBe(QuoteStatus::Accepted);
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     expect(Timeline::for($sent->organisation)->where('type', 'quote')->pluck('title')->first())->toBe('Devis DEV-2026-0001 expiré');
 });
 

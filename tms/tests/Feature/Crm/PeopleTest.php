@@ -26,7 +26,7 @@ function peopleNames(mixed $test, string $query = ''): array
 }
 
 it('creates a particulier with only a last name', function () {
-    $user = commercial();
+    $user = chargeRelations();
 
     $this->actingAs($user)->post('/crm/people', ['last_name' => 'Dupont', 'is_individual' => true])->assertRedirect();
 
@@ -40,7 +40,7 @@ it('creates a particulier with only a last name', function () {
 });
 
 it('requires a last name and validates the optional fields', function () {
-    $this->actingAs(commercial())->postJson('/crm/people', ['first_name' => 'Sans nom'])->assertJsonValidationErrors('last_name');
+    $this->actingAs(chargeRelations())->postJson('/crm/people', ['first_name' => 'Sans nom'])->assertJsonValidationErrors('last_name');
     $this->postJson('/crm/people', ['last_name' => 'X', 'email' => 'pas-un-mail'])->assertJsonValidationErrors('email');
     $this->postJson('/crm/people', ['last_name' => 'X', 'civility' => 'Dr'])->assertJsonValidationErrors('civility');
     $this->postJson('/crm/people', ['last_name' => 'X', 'birth_date' => '2999-01-01'])->assertJsonValidationErrors('birth_date');
@@ -51,7 +51,7 @@ it('requires a last name and validates the optional fields', function () {
 
 it('creates a person with references, DAS and normalised phones', function () {
     $das = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
-    $user = commercial();
+    $user = chargeRelations();
 
     $this->actingAs($user)->post('/crm/people', [
         'civility' => 'Mme', 'first_name' => 'Léa', 'last_name' => 'Martin', 'email' => 'lea@example.org',
@@ -75,7 +75,7 @@ it('creates a person with references, DAS and normalised phones', function () {
 });
 
 it('keeps an unrecognised phone as typed', function () {
-    $this->actingAs(commercial())->post('/crm/people', ['last_name' => 'X', 'phone' => 'poste 12'])->assertRedirect();
+    $this->actingAs(chargeRelations())->post('/crm/people', ['last_name' => 'X', 'phone' => 'poste 12'])->assertRedirect();
 
     expect(Person::query()->sole()->phone)->toBe('poste 12');
 });
@@ -83,7 +83,7 @@ it('keeps an unrecognised phone as typed', function () {
 it('updates a person and clears optional fields', function () {
     $person = makePerson('Ancien', ['first_name' => 'Jean', 'email' => 'jean@example.org']);
 
-    $this->actingAs(commercial())->put("/crm/people/{$person->id}", ['last_name' => 'Nouveau', 'first_name' => 'Jean', 'email' => '', 'city' => 'Lyon'])
+    $this->actingAs(chargeRelations())->put("/crm/people/{$person->id}", ['last_name' => 'Nouveau', 'first_name' => 'Jean', 'email' => '', 'city' => 'Lyon'])
         ->assertRedirect(route('crm.people.show', $person));
 
     $person->refresh();
@@ -93,7 +93,7 @@ it('updates a person and clears optional fields', function () {
 it('searches by name, e-mail and phone without caring for accents or spacing', function () {
     makePerson('Éléonore', ['first_name' => 'Zoé', 'email' => 'zoe@exemple.fr', 'phone' => '0612345678']);
     makePerson('Autre', ['mobile' => '+41221234567']);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     expect(peopleNames($this, '?q=eleonore'))->toBe(['Éléonore'])
         ->and(peopleNames($this, '?q=zoe+eleo'))->toBe(['Éléonore'])
@@ -108,14 +108,14 @@ it('also finds a person through the work e-mail or phone of an affiliation', fun
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     affiliate(makePerson('Roux'), $org, ['work_email' => 'roux@hoteldulac.fr', 'work_phone' => '0472001122']);
     makePerson('Autre');
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     expect(peopleNames($this, '?q=hoteldulac'))->toBe(['Roux'])
         ->and(peopleNames($this, '?q='.urlencode('04 72 00')))->toBe(['Roux']);
 });
 
 it('filters by type, status, situation, funding, origin, responsible and my fiches', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $other = userWithRole(Role::Commercial);
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $situation = crmItem(ReferenceList::ProfessionalSituation, 'Salarié');
@@ -143,7 +143,7 @@ it('sorts by name and last contact, ignores bogus filters', function () {
     makePerson('Bernard', ['first_name' => 'Anne', 'last_contact_at' => '2026-03-01']);
     makePerson('Adam', ['first_name' => 'Zoé']);
     makePerson('Adam', ['first_name' => 'Alice', 'last_contact_at' => '2026-05-01']);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     expect(collect($this->get('/crm/people')->original->getData()['page']['props']['people']['data'])->map(fn ($p) => $p['first_name'])->all())->toBe(['Alice', 'Zoé', 'Anne'])
         ->and(peopleNames($this, '?sort=last_contact_at&dir=desc'))->toBe(['Adam', 'Bernard', 'Adam'])
@@ -154,7 +154,7 @@ it('lists the trash and restores a person with the affiliations deleted together
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $person = makePerson('Corbeille');
     $affiliation = affiliate($person, $org);
-    $user = commercial();
+    $user = chargeRelations();
 
     $this->actingAs($user)->delete("/crm/people/{$person->id}")->assertRedirect(route('crm.people.index'));
     expect(Person::count())->toBe(0)->and(Affiliation::count())->toBe(0)->and(Organisation::count())->toBe(1);
@@ -185,7 +185,7 @@ it('renders the fiche, the create form and the edit form with options', function
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $person = makePerson('Dupont', ['first_name' => 'Marie', 'is_individual' => true]);
     affiliate($person, $org, ['job_title' => 'Directrice', 'is_referent' => true]);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->get("/crm/people/{$person->id}")->assertInertia(fn (Assert $page) => $page
         ->component('crm/people/show')
@@ -217,7 +217,7 @@ it('forbids deleting to the assistant, creating and updating to the direction, a
 });
 
 it('answers 404 to a malformed id and to a person of another organisme', function () {
-    $this->actingAs(commercial())->get('/crm/people/not-a-uuid')->assertNotFound();
+    $this->actingAs(chargeRelations())->get('/crm/people/not-a-uuid')->assertNotFound();
 
     $other = tenantOnHost('autre.test');
     $foreign = app(TenantContext::class)->run($other, fn () => makePerson('Étrangère'));
@@ -249,7 +249,7 @@ it('rejects inactive reference items but keeps the one already stored', function
     $person = makePerson('Ref', ['professional_situation_id' => $situation->id]);
     $situation->update(['is_active' => false]);
     $funding->update(['is_active' => false]);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     // The stored one stays valid on update...
     $this->put("/crm/people/{$person->id}", ['last_name' => 'Ref', 'professional_situation_id' => $situation->id])->assertRedirect();
@@ -265,7 +265,7 @@ it('rejects inactive reference items but keeps the one already stored', function
 
 it('rejects a reference of another list or another organisme', function () {
     $sector = crmItem(ReferenceList::Sector, 'Commerce');
-    $this->actingAs(commercial())->postJson('/crm/people', ['last_name' => 'X', 'professional_situation_id' => $sector->id])->assertJsonValidationErrors('professional_situation_id');
+    $this->actingAs(chargeRelations())->postJson('/crm/people', ['last_name' => 'X', 'professional_situation_id' => $sector->id])->assertJsonValidationErrors('professional_situation_id');
     $this->postJson('/crm/people', ['last_name' => 'X', 'origin_id' => 'pas-un-id'])->assertJsonValidationErrors('origin_id');
 });
 
@@ -278,7 +278,7 @@ it('rejects inactive reference items on entreprises too, except the stored one',
     $das = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
     $org->das()->sync([$das->id => ['tenant_id' => tenant()->id]]);
     $das->update(['is_active' => false]);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->put("/crm/organisations/{$org->id}", ['name' => 'Ancienne', 'sector_id' => $sector->id, 'das_ids' => [$das->id]])->assertRedirect();
     $this->putJson("/crm/organisations/{$org->id}", ['name' => 'Ancienne', 'company_size_id' => $size->id])->assertJsonValidationErrors('company_size_id');
@@ -301,6 +301,6 @@ it('protects reference items used by a person or an affiliation', function () {
 });
 
 it('shows Interlocuteurs in the navigation data of a commercial', function () {
-    $this->actingAs(commercial())->get('/crm/people')->assertInertia(fn (Assert $page) => $page
+    $this->actingAs(chargeRelations())->get('/crm/people')->assertInertia(fn (Assert $page) => $page
         ->component('crm/people/index')->where('auth.permissions', fn ($p) => collect($p)->contains('crm.fiches.view')));
 });

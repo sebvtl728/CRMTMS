@@ -17,7 +17,7 @@ beforeEach(function () {
 });
 
 it('saves future needs with their date and author, 2000 characters at most', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $hotel = Organisation::query()->create(['name' => 'Hôtel du Parc', 'responsible_user_id' => $user->id]);
 
     $this->actingAs($user)->put("/crm/organisations/{$hotel->id}/future-needs", ['future_needs' => 'Former deux serveurs au service en salle au printemps.'])
@@ -46,7 +46,7 @@ it('saves future needs with their date and author, 2000 characters at most', fun
 });
 
 it('erases future needs of an anonymised person and exports them', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $lea = makePerson('Durand', ['first_name' => 'Léa', 'responsible_user_id' => $user->id]);
     $this->actingAs($user)->put("/crm/people/{$lea->id}/future-needs", ['future_needs' => 'CAP cuisine en 2027.'])->assertSessionHasNoErrors();
 
@@ -57,7 +57,7 @@ it('erases future needs of an anonymised person and exports them', function () {
 });
 
 it('never writes future needs of a person in clear in the audit log', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $lea = makePerson('Durand', ['first_name' => 'Léa', 'responsible_user_id' => $user->id]);
     $this->actingAs($user)->put("/crm/people/{$lea->id}/future-needs", ['future_needs' => 'CAP cuisine en 2027.']);
 

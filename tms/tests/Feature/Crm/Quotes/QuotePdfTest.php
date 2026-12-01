@@ -186,7 +186,7 @@ it('escapes every typed text', function () {
 it('previews a draft on the fly with a watermark', function () {
     fakeGotenberg();
     $quote = pdfQuote();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $response = $this->get("/crm/quotes/{$quote->id}/pdf")->assertOk()
         ->assertHeader('Content-Type', 'application/pdf')
@@ -232,7 +232,7 @@ it('sent quote is frozen against company changes', function () {
     $quote->company->update(['vat_regime' => VatRegime::Exempt, 'name' => 'Nouveau nom', 'quote_footer' => 'Autre pied']);
     $quote->organisation->update(['name' => 'Bistrot renommé', 'city' => 'Lyon']);
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $response = $this->get("/crm/quotes/{$quote->id}/pdf")->assertOk()
         ->assertHeader('Content-Disposition', 'inline; filename="CF-2026-0001.pdf"');
 
@@ -264,7 +264,7 @@ it('never renders again a sent quote whose archive is lost: 410 and a warning', 
         $logged[] = [$e->level, $e->message, $e->context];
     });
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->get("/crm/quotes/{$quote->id}/pdf")->assertStatus(410)
         ->assertSee('Le PDF archivé est introuvable : contactez l&#039;administrateur.', false)
         ->assertDontSee('données anonymisées')
@@ -309,7 +309,7 @@ it('answers 404 for a quote outside the das of a responsable, or of another orga
 it('shows a french error when gotenberg fails', function () {
     Http::fake(['gotenberg:3000/*' => Http::response('down', 500)]);
     $quote = pdfQuote();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->get("/crm/quotes/{$quote->id}/pdf")->assertStatus(503)
         ->assertSee("Le PDF n'a pas pu être généré, réessayez dans un instant.");
@@ -318,7 +318,7 @@ it('shows a french error when gotenberg fails', function () {
 it('limits the pdf rendering per user', function () {
     fakeGotenberg();
     $quote = pdfQuote();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     foreach (range(1, 30) as $i) {
         $this->get("/crm/quotes/{$quote->id}/pdf")->assertOk();

@@ -75,7 +75,7 @@ it('shows the cards of the tab the user may see, with the previous period and th
     DashboardIndicators::register(dpIndicator('test.seen', 'crm.opportunities.view'));
     DashboardIndicators::register(dpIndicator('test.hidden', 'crm.revenue.manage'));
 
-    $this->actingAs(commercial())->get('/crm/dashboards?tab=week&preset=this_week')->assertOk()
+    $this->actingAs(chargeRelations())->get('/crm/dashboards?tab=week&preset=this_week')->assertOk()
         ->assertInertia(fn (Assert $p) => $p->component('crm/dashboards')
             ->where('filters.preset', 'this_week')->where('filters.from', '2026-11-16')->where('filters.to', '2026-11-22')
             ->where('period.previous', 'du 09/11/2026 au 15/11/2026')
@@ -87,14 +87,14 @@ it('shows the cards of the tab the user may see, with the previous period and th
 it('shows a card without data as null, never an error', function () {
     DashboardIndicators::register(dpIndicator('test.empty', 'crm.opportunities.view', null));
 
-    $this->actingAs(commercial())->get('/crm/dashboards')->assertOk()
+    $this->actingAs(chargeRelations())->get('/crm/dashboards')->assertOk()
         ->assertInertia(fn (Assert $p) => $p->where('cards', fn ($cards) => ($c = collect($cards)->firstWhere('key', 'test.empty'))['value'] === null && $c['delta'] === null));
 });
 
 it('caches each card 60 s under the tenant, per user and filters', function () {
     $indicator = dpIndicator('test.cached', 'crm.opportunities.view');
     DashboardIndicators::register($indicator);
-    $user = commercial();
+    $user = chargeRelations();
     $indicator::$calls = 0;
 
     $this->actingAs($user)->get('/crm/dashboards')->assertOk();
@@ -113,7 +113,7 @@ it('is reached with the « Consulter les tableaux de bord » right only, set in 
     $this->actingAs(userWithPermissions(['crm.opportunities.view', 'crm.export']))->get('/crm/dashboards/export.csv')->assertForbidden();
 
     // Granted by default to the roles that see the CRM, never to the trainer.
-    expect(commercial()->can('crm.dashboards.view'))->toBeTrue()
+    expect(chargeRelations()->can('crm.dashboards.view'))->toBeTrue()
         ->and(direction()->can('crm.dashboards.view'))->toBeTrue()
         ->and(userWithRole(Role::ResponsableDas)->can('crm.dashboards.view'))->toBeTrue()
         ->and(userWithRole(Role::Formateur)->can('crm.dashboards.view'))->toBeFalse()

@@ -32,7 +32,7 @@ function opportunityPayload(array $overrides = []): array
 }
 
 it('creates an opportunity from an entreprise with its interlocuteurs', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $chef = makePerson('Chef');
     affiliate($chef, $organisation);
@@ -75,7 +75,7 @@ it('creates an opportunity for a particulier with his funding mode prefilled', f
     $cpf = crmItem(ReferenceList::FundingMode, 'CPF');
     $person = makePerson('Martin', ['is_individual' => true, 'funding_mode_id' => $cpf->id]);
 
-    $this->actingAs(commercial())->get("/crm/opportunities/create?person={$person->id}")
+    $this->actingAs(chargeRelations())->get("/crm/opportunities/create?person={$person->id}")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('account.type', 'person')
             ->where('defaults.funding_mode_id', $cpf->id));
@@ -106,7 +106,7 @@ it('requires exactly one account', function () {
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $person = makePerson('Martin', ['is_individual' => true]);
 
-    $this->actingAs(commercial())->postJson('/crm/opportunities', opportunityPayload())->assertJsonValidationErrors('account');
+    $this->actingAs(chargeRelations())->postJson('/crm/opportunities', opportunityPayload())->assertJsonValidationErrors('account');
     $this->postJson('/crm/opportunities', opportunityPayload(['organisation_id' => $organisation->id, 'person_id' => $person->id]))
         ->assertJsonValidationErrors('account');
     expect(Opportunity::count())->toBe(0);
@@ -125,7 +125,7 @@ it('validates the fields', function () {
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $base = opportunityPayload(['organisation_id' => $organisation->id]);
 
-    $this->actingAs(commercial())->postJson('/crm/opportunities', [...$base, 'title' => ''])->assertJsonValidationErrors('title');
+    $this->actingAs(chargeRelations())->postJson('/crm/opportunities', [...$base, 'title' => ''])->assertJsonValidationErrors('title');
     $this->postJson('/crm/opportunities', [...$base, 'title' => str_repeat('a', 201)])->assertJsonValidationErrors('title');
     $this->postJson('/crm/opportunities', [...$base, 'das_id' => null])->assertJsonValidationErrors('das_id');
     $this->postJson('/crm/opportunities', [...$base, 'das_id' => pipelineStage('Nouveau')->id])->assertJsonValidationErrors('das_id');
@@ -140,7 +140,7 @@ it('validates the fields', function () {
 it('accepts amounts typed the French way', function (string $typed, string $stored) {
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
 
-    $this->actingAs(commercial())->post('/crm/opportunities', opportunityPayload(['organisation_id' => $organisation->id, 'amount' => $typed]))
+    $this->actingAs(chargeRelations())->post('/crm/opportunities', opportunityPayload(['organisation_id' => $organisation->id, 'amount' => $typed]))
         ->assertSessionHasNoErrors();
 
     expect(Opportunity::query()->sole()->amount)->toBe($stored);
@@ -155,7 +155,7 @@ it('records a manual probability as overridden and edits the opportunity', funct
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $opportunity = makeOpportunity($organisation);
 
-    $this->actingAs(commercial())->put("/crm/opportunities/{$opportunity->id}", opportunityPayload([
+    $this->actingAs(chargeRelations())->put("/crm/opportunities/{$opportunity->id}", opportunityPayload([
         'title' => 'HACCP renouvellement', 'probability' => 35, 'amount' => '2 000,00',
     ]))->assertRedirect("/crm/opportunities/{$opportunity->id}");
 
@@ -177,14 +177,14 @@ it('lets only crm.opportunities.delete remove an opportunity', function () {
     $this->actingAs(assistant())->delete("/crm/opportunities/{$opportunity->id}")->assertForbidden();
     expect(Opportunity::query()->count())->toBe(1);
 
-    $this->actingAs(commercial())->delete("/crm/opportunities/{$opportunity->id}")->assertRedirect('/crm/opportunities');
+    $this->actingAs(chargeRelations())->delete("/crm/opportunities/{$opportunity->id}")->assertRedirect('/crm/opportunities');
     expect(Opportunity::query()->count())->toBe(0)
         ->and(Opportunity::withTrashed()->count())->toBe(1);
     $this->get("/crm/opportunities/{$opportunity->id}")->assertNotFound();
 });
 
 it('lists, filters and sorts the opportunities', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $bistrot = Organisation::query()->create(['name' => 'Le Bistrot']);
     $particulier = makePerson('Martin', ['is_individual' => true]);
     makeOpportunity($bistrot, ['title' => 'Petit', 'amount' => 1000, 'expected_close_on' => '2026-12-01', 'responsible_user_id' => $user->id]);
@@ -217,7 +217,7 @@ it('shows the opportunities tab of the entreprise and the person', function () {
     makeOpportunity($bistrot, ['title' => 'HACCP']);
     makeOpportunity($particulier, ['title' => 'Reconversion']);
 
-    $this->actingAs(commercial())->get("/crm/organisations/{$bistrot->id}")
+    $this->actingAs(chargeRelations())->get("/crm/organisations/{$bistrot->id}")
         ->assertInertia(fn (Assert $page) => $page->has('opportunities', 1)->where('opportunities.0.title', 'HACCP')->where('can.createOpportunity', true));
     $this->get("/crm/people/{$particulier->id}")
         ->assertInertia(fn (Assert $page) => $page->has('opportunities', 1)->where('opportunities.0.title', 'Reconversion'));
@@ -247,7 +247,7 @@ it('takes a particulier as person account, never an interlocuteur', function () 
     affiliate($interlocuteur, $organisation);
     $particulier = makePerson('Martin', ['is_individual' => true]);
 
-    $this->actingAs(commercial())->postJson('/crm/opportunities', opportunityPayload(['person_id' => $interlocuteur->id]))
+    $this->actingAs(chargeRelations())->postJson('/crm/opportunities', opportunityPayload(['person_id' => $interlocuteur->id]))
         ->assertJsonValidationErrors(['person_id' => 'Cette personne n\'est pas un particulier : créez l\'opportunité sur son entreprise.']);
     $this->get("/crm/opportunities/create?person={$interlocuteur->id}")->assertNotFound();
     expect(Opportunity::count())->toBe(0);

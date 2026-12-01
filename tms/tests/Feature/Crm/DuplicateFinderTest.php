@@ -176,7 +176,7 @@ it('finds a person with a similar name in the same postal code or city', functio
 
 it('answers 409 with the candidates, then creates the entreprise once confirmed', function () {
     $existing = dupOrg('Hôtel du Lac', ['email' => 'lac@hotel.fr']);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $response = $this->postJson('/crm/organisations', ['name' => 'Hôtel du Lac', 'email' => 'lac@hotel.fr'])->assertStatus(409);
 
@@ -192,7 +192,7 @@ it('answers 409 with the candidates, then creates the entreprise once confirmed'
 
 it('gives an inertia form a validation-style error and the candidates as a page prop', function () {
     $existing = makePerson('Dupont', ['first_name' => 'Jean', 'mobile' => '0612345678']);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->from('/crm/people/create')
         ->post('/crm/people', ['last_name' => 'Martin', 'phone' => '06 12 34 56 78'], ['X-Inertia' => 'true'])
@@ -214,7 +214,7 @@ it('gives an inertia form a validation-style error and the candidates as a page 
 it('checks again on edit only when an identifying field changes', function () {
     $existing = dupOrg('Hôtel du Lac', ['email' => 'lac@hotel.fr']);
     $edited = dupOrg('Hôtel du Lac (doublon connu)', ['email' => 'lac@hotel.fr']);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     // Same e-mail as before: the user already chose to keep both.
     $this->putJson("/crm/organisations/{$edited->id}", ['name' => 'Hôtel du Lac (doublon connu)', 'email' => 'lac@hotel.fr', 'city' => 'Annecy'])->assertRedirect();

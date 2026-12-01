@@ -44,7 +44,7 @@ function qgSend(Quote $quote, array $message = []): Quote
 }
 
 it('merge moves quotes of an entreprise, trashed ones too, without touching the frozen recipient', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $sent = sendableQuote();
     $drop = $sent->organisation;
     $keep = Organisation::query()->create(['name' => 'Le Bistrot (doublon)']);
@@ -65,7 +65,7 @@ it('merge moves quotes of an entreprise, trashed ones too, without touching the 
 });
 
 it('merge moves the quotes of a person, as particulier and as recipient', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $sent = sendableQuote();
     $drop = $sent->contact;
     $keep = makePerson('Durand', ['first_name' => 'Léa', 'email' => 'lea@autre.test']);
@@ -86,7 +86,7 @@ it('merge moves the quotes of a person, as particulier and as recipient', functi
 });
 
 it('anonymisation of a particulier keeps the quote figures and purges its documents', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Zébulon', ['first_name' => 'Anatole', 'is_individual' => true, 'email' => 'anatole@example.test',
         'address_line1' => '3 impasse Verte', 'postal_code' => '74000', 'city' => 'Annecy']);
     $quote = makeQuote(makeOpportunity($person, ['title' => 'BTS']));
@@ -125,7 +125,7 @@ it('anonymisation of a particulier keeps the quote figures and purges its docume
 });
 
 it('anonymisation of an interlocuteur removes her from the quotes of the entreprise', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote();
     $lea = $quote->contact;
     qgSend($quote, ['body' => "Bonjour Madame Durand,\n\nVoici notre devis."]);
@@ -176,7 +176,7 @@ it('anonymisation of an interlocuteur removes her from the quotes of the entrepr
 });
 
 it('journals no personal value of a quote', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote();
     $quote->forceFill(['notes' => 'Secret Durand'])->save();
     qgSend($quote);
@@ -188,7 +188,7 @@ it('journals no personal value of a quote', function () {
 });
 
 it('lists the quotes of a person in her data export, complete or refused', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote();
     $lea = $quote->contact;
     qgSend($quote);

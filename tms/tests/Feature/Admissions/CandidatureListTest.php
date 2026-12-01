@@ -44,7 +44,7 @@ it('filters by training, contract and search, within the scope', function () {
 it('renders the list page with the tabs, its rows and the contract badge', function () {
     $p = adPopulation();
 
-    $this->actingAs(commercial())->get('/admissions/candidatures')->assertInertia(fn (Assert $page) => $page
+    $this->actingAs(chargeRelations())->get('/admissions/candidatures')->assertInertia(fn (Assert $page) => $page
         ->component('admissions/candidatures/index')
         ->has('rows.data', 2)
         ->where('rows.data', fn ($rows) => collect($rows)->firstWhere('id', $p['pending']->id)['has_contract'] === true

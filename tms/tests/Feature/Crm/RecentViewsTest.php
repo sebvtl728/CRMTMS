@@ -17,7 +17,7 @@ beforeEach(function () {
 });
 
 it('records the fiches a user opens and lists the latest five, most recent first', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $organisations = collect(range(1, 6))->map(fn ($i) => Organisation::query()->create(['name' => "Entreprise {$i}"]));
 
@@ -39,8 +39,8 @@ it('records the fiches a user opens and lists the latest five, most recent first
 });
 
 it('keeps the last 20 per user and nothing of other users', function () {
-    $user = commercial();
-    $other = commercial();
+    $user = chargeRelations();
+    $other = chargeRelations();
     $this->actingAs($user);
     $people = collect(range(1, 22))->map(fn ($i) => Person::query()->create(['last_name' => "Nom{$i}"]));
 
@@ -57,7 +57,7 @@ it('keeps the last 20 per user and nothing of other users', function () {
 });
 
 it('hides fiches that were deleted, merged or are no longer visible', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $kept = Organisation::query()->create(['name' => 'Gardée']);
     $deleted = Organisation::query()->create(['name' => 'Supprimée']);
@@ -89,7 +89,7 @@ it('hides the fiches of a DAS the Responsable DAS no longer follows', function (
 });
 
 it('hides a fiche merged into another one and shows the surviving fiche once opened', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $keep = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $drop = Organisation::query()->create(['name' => 'Hotel du Lac']);
     $this->get("/crm/organisations/{$drop->id}")->assertOk();
@@ -103,7 +103,7 @@ it('hides a fiche merged into another one and shows the surviving fiche once ope
 });
 
 it('does not record a fiche the user may not open', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
 
     $this->get('/crm/organisations/'.fake()->uuid())->assertNotFound();

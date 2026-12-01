@@ -48,7 +48,7 @@ function srNovember(): void
 it('rate: 4 sent in november, 1 accepted in december gives 25 % for november', function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-10 10:00', 'Europe/Paris'));
     srNovember();
-    $user = commercial();
+    $user = chargeRelations();
 
     $november = QuoteSuccessRate::for($user, CarbonImmutable::parse('2026-11-01', 'Europe/Paris'), CarbonImmutable::parse('2026-11-30', 'Europe/Paris'), []);
     expect($november)->toBe(['sent' => 4, 'accepted' => 1, 'rate' => 25.0]);
@@ -67,14 +67,14 @@ it('a quote replaced by a new version leaves the rate: only the new version coun
     // v1 refused as « Remplacé par » v2 (QuoteTransitions::newVersion).
     $v1->forceFill(['status' => QuoteStatus::Refused, 'refused_on' => '2026-11-12', 'refusal_reason' => "Remplacé par {$v2->number}", 'replaced_by_id' => $v2->id])->save();
 
-    expect(QuoteSuccessRate::for(commercial(), CarbonImmutable::parse('2026-11-01', 'Europe/Paris'), CarbonImmutable::parse('2026-11-30', 'Europe/Paris'), []))
+    expect(QuoteSuccessRate::for(chargeRelations(), CarbonImmutable::parse('2026-11-01', 'Europe/Paris'), CarbonImmutable::parse('2026-11-30', 'Europe/Paris'), []))
         ->toBe(['sent' => 1, 'accepted' => 1, 'rate' => 100.0]);
 });
 
 it('shows the rate above the list, by month, quarter or year (Paris)', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-30 23:45', 'Europe/Paris')); // still November in Paris
     srNovember();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->get('/crm/quotes')->assertInertia(fn (Assert $page) => $page
         ->where('success_rate.sent', 4)
@@ -103,7 +103,7 @@ it('shows the rate above the list, by month, quarter or year (Paris)', function 
 it('none sent gives no rate (« - »), on the list and on the dashboard', function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-10 10:00', 'Europe/Paris'));
     srNovember();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->get('/crm/quotes')->assertInertia(fn (Assert $page) => $page
         ->where('success_rate.sent', 0)->where('success_rate.accepted', 0)->where('success_rate.rate', null)
@@ -130,8 +130,8 @@ it('Responsable DAS: the rate is limited to his DAS', function () {
     $from = CarbonImmutable::parse('2026-11-01', 'Europe/Paris');
     $to = CarbonImmutable::parse('2026-11-30', 'Europe/Paris');
     expect(QuoteSuccessRate::for($responsable, $from, $to, []))->toBe(['sent' => 2, 'accepted' => 1, 'rate' => 50.0])
-        ->and(QuoteSuccessRate::for(commercial(), $from, $to, []))->toBe(['sent' => 4, 'accepted' => 3, 'rate' => 75.0])
-        ->and(QuoteSuccessRate::for(commercial(), $from, $to, ['das' => $other->id]))->toBe(['sent' => 2, 'accepted' => 2, 'rate' => 100.0]);
+        ->and(QuoteSuccessRate::for(chargeRelations(), $from, $to, []))->toBe(['sent' => 4, 'accepted' => 3, 'rate' => 75.0])
+        ->and(QuoteSuccessRate::for(chargeRelations(), $from, $to, ['das' => $other->id]))->toBe(['sent' => 2, 'accepted' => 2, 'rate' => 100.0]);
 
     $this->actingAs($responsable);
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('commercial.quotes.sent', 2)->where('commercial.quotes.rate', 50));

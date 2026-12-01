@@ -41,8 +41,8 @@ function aeTodo(array $attributes = []): Activity
 
 it('edits an action to do: subject, due date and time, duration, place and responsible', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-16 10:00', 'Europe/Paris'));
-    $me = commercial();
-    $colleague = commercial();
+    $me = chargeRelations();
+    $colleague = chargeRelations();
     $this->actingAs($me);
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $todo = aeTodo(['organisation_id' => $org->id]);
@@ -69,7 +69,7 @@ it('edits an action to do: subject, due date and time, duration, place and respo
 });
 
 it('gives the edit dialog the action, its choices and the responsible options', function () {
-    $me = commercial();
+    $me = chargeRelations();
     $this->actingAs($me);
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $todo = aeTodo(['organisation_id' => $org->id, 'responsible_user_id' => $me->id, 'duration_minutes' => 45]);
@@ -91,7 +91,7 @@ it('gives the edit dialog the action, its choices and the responsible options', 
 });
 
 it('validates the edit in French and keeps an action to do dated', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $todo = aeTodo(['organisation_id' => $org->id]);
 
@@ -112,7 +112,7 @@ it('edits only the actions in the scope of crm.activities.update', function () {
     $role = $me->roles()->firstOrFail();
     DB::table(Scopes::TABLE)->insert(['tenant_id' => tenant()->id, 'role_id' => $role->id, 'permission' => Permissions::ACTIVITIES_UPDATE, 'scope' => AccessScope::Own->value]);
     Scopes::forget();
-    $colleague = commercial();
+    $colleague = chargeRelations();
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $theirs = aeTodo(['organisation_id' => $org->id, 'responsible_user_id' => $colleague->id]);
     DB::table('activities')->where('id', $theirs->id)->update(['created_by' => $colleague->id]);
@@ -129,7 +129,7 @@ it('edits only the actions in the scope of crm.activities.update', function () {
 
 it('shows a Modifier right on each row of À faire and of the planning', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-16 10:00', 'Europe/Paris'));
-    $me = commercial();
+    $me = chargeRelations();
     $this->actingAs($me);
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     aeTodo(['organisation_id' => $org->id, 'responsible_user_id' => $me->id, 'due_at' => CarbonImmutable::parse('2026-11-16 15:00', 'Europe/Paris')]);
@@ -140,7 +140,7 @@ it('shows a Modifier right on each row of À faire and of the planning', functio
 
 it('edits a done action: date done, result and report, the last contact following', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-16 10:00', 'Europe/Paris'));
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $done = aeTodo(['organisation_id' => $org->id, 'due_at' => null, 'done_at' => CarbonImmutable::parse('2026-11-14 11:00', 'Europe/Paris')]);
     expect($org->refresh()->last_contact_at?->equalTo(CarbonImmutable::parse('2026-11-14 11:00', 'Europe/Paris')))->toBeTrue();
@@ -161,7 +161,7 @@ it('edits a done action: date done, result and report, the last contact followin
 });
 
 it('never reopens a done action through Modifier: its date done is required', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $withDue = aeTodo(['organisation_id' => $org->id, 'done_at' => CarbonImmutable::parse('2026-11-14 11:00', 'Europe/Paris')]);
     $withoutDue = aeTodo(['organisation_id' => $org->id, 'due_at' => null, 'done_at' => CarbonImmutable::parse('2026-11-14 11:00', 'Europe/Paris')]);
@@ -175,7 +175,7 @@ it('never reopens a done action through Modifier: its date done is required', fu
 });
 
 it('announces a new due date to the calendars, not a subject change alone', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $todo = aeTodo(['organisation_id' => $org->id]);
     Event::fake([ActivityChanged::class]);

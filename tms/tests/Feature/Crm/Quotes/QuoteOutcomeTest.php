@@ -29,7 +29,7 @@ beforeEach(function () {
  */
 function outcomeQuote(): Quote
 {
-    test()->actingAs(commercial());
+    test()->actingAs(chargeRelations());
     $quote = sendableQuote('Étude');
     test()->post("/crm/quotes/{$quote->id}/send", quoteMessage())->assertSessionHasNoErrors();
 

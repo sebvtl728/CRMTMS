@@ -55,7 +55,7 @@ function reportSnapshot(Opportunity $opportunity): array
 
 it('lists my meetings of the day with the choices of the form', function () {
     $this->travelTo(reportAt('2026-11-18 16:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $organisation = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $opportunity = makeOpportunity($organisation, ['title' => 'HACCP équipe cuisine']);
     meeting($user, '2026-11-18 14:00:00', ['subject' => 'RDV de 14 h', 'opportunity_id' => $opportunity->id]);
@@ -63,7 +63,7 @@ it('lists my meetings of the day with the choices of the form', function () {
     meeting($user, '2026-11-19 09:00:00', ['subject' => 'Demain']);
     meeting($user, '2026-11-18 10:00:00', ['subject' => 'Appel', 'type_id' => crmItem(ReferenceList::ActionType, 'Appel')->id]);
     meeting($user, '2026-11-18 11:00:00', ['subject' => 'Déjà rendu', 'done_at' => reportAt('2026-11-18 12:00:00')]);
-    meeting(commercial(), '2026-11-18 11:00:00', ['subject' => 'D\'un collègue']);
+    meeting(chargeRelations(), '2026-11-18 11:00:00', ['subject' => 'D\'un collègue']);
 
     $this->actingAs($user)->get('/crm/report')->assertOk()
         ->assertInertia(fn ($p) => $p->component('crm/report')
@@ -83,7 +83,7 @@ it('lists my meetings of the day with the choices of the form', function () {
 
 it('records the meeting, moves the stage and plans the follow-up in one request', function () {
     $this->travelTo(reportAt('2026-11-18 16:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $organisation = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $opportunity = makeOpportunity($organisation);
     $rdv = meeting($user, '2026-11-18 14:00:00', ['opportunity_id' => $opportunity->id, 'organisation_id' => $organisation->id]);
@@ -114,7 +114,7 @@ it('records the meeting, moves the stage and plans the follow-up in one request'
 
 it('refuses lost without a reason with 422 and saves nothing', function () {
     $this->travelTo(reportAt('2026-11-18 16:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $organisation = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $opportunity = makeOpportunity($organisation);
     $rdv = meeting($user, '2026-11-18 14:00:00', ['opportunity_id' => $opportunity->id, 'organisation_id' => $organisation->id]);
@@ -147,7 +147,7 @@ it('refuses lost without a reason with 422 and saves nothing', function () {
 
 it('rolls everything back when the follow-up is invalid', function () {
     $this->travelTo(reportAt('2026-11-18 16:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $organisation = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $opportunity = makeOpportunity($organisation);
     $rdv = meeting($user, '2026-11-18 14:00:00', ['opportunity_id' => $opportunity->id, 'organisation_id' => $organisation->id]);
@@ -166,7 +166,7 @@ it('rolls everything back when the follow-up is invalid', function () {
 
 it('creates a done meeting on a fiche chosen without a planned one', function () {
     $this->travelTo(reportAt('2026-11-18 16:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $organisation = Organisation::query()->create(['name' => 'Boulangerie Zoé']);
     $opportunity = makeOpportunity($organisation);
 
@@ -188,7 +188,7 @@ it('creates a done meeting on a fiche chosen without a planned one', function ()
 });
 
 it('asks for a meeting or a fiche and for the type of an unplanned meeting', function () {
-    $this->actingAs(commercial())->postJson('/crm/report', ['report' => 'Rien'])
+    $this->actingAs(chargeRelations())->postJson('/crm/report', ['report' => 'Rien'])
         ->assertStatus(422)->assertJsonValidationErrors(['fiche' => 'Choisissez un rendez-vous ou une fiche.']);
 
     $organisation = Organisation::query()->create(['name' => 'Boulangerie Zoé']);
@@ -199,7 +199,7 @@ it('asks for a meeting or a fiche and for the type of an unplanned meeting', fun
 
 it('moves only an opportunity of the meeting or of its fiche', function () {
     $this->travelTo(reportAt('2026-11-18 16:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $organisation = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $elsewhere = makeOpportunity(Organisation::query()->create(['name' => 'Ailleurs']), ['title' => 'Ailleurs']);
     $sibling = makeOpportunity($organisation, ['title' => 'Autre opportunité de la fiche']);
@@ -243,7 +243,7 @@ it('refuses meetings and opportunities the user may not touch', function () {
     followDas($responsable, $mine);
     $responsable->givePermissionTo(['crm.activities.update', 'crm.opportunities.update']); // what a Responsable DAS may be granted
     // A colleague's meeting out of his DAS (his own would stay his: « Confier à… », 0.7.1).
-    $hiddenRdv = meeting(commercial(), '2026-11-18 14:00:00', ['organisation_id' => $hidden->id]);
+    $hiddenRdv = meeting(chargeRelations(), '2026-11-18 14:00:00', ['organisation_id' => $hidden->id]);
     $rdv = meeting($responsable, '2026-11-18 15:00:00', ['organisation_id' => $visible->id]);
     $done = meeting($responsable, '2026-11-18 10:00:00', ['organisation_id' => $visible->id, 'done_at' => reportAt('2026-11-18 11:00:00')]);
 
@@ -269,7 +269,7 @@ it('refuses meetings and opportunities the user may not touch', function () {
 
 it('lists and reports the meetings of types flagged meeting, mine only', function () {
     $this->travelTo(reportAt('2026-11-18 16:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $visit = ReferenceItem::query()->create(['list' => ReferenceList::ActionType, 'code' => 'visite-client', 'label' => 'Visite client', 'position' => 20, 'meta' => ['planning' => 'meeting']]);
     $demo = ReferenceItem::query()->create(['list' => ReferenceList::ActionType, 'code' => 'demo', 'label' => 'Démo', 'position' => 21]);
     $flagged = meeting($user, '2026-11-18 09:00:00', ['subject' => 'Visite', 'type_id' => $visit->id]);
@@ -290,7 +290,7 @@ it('lists and reports the meetings of types flagged meeting, mine only', functio
 
 it('offers the opportunities of the person and of the entreprise of a meeting', function () {
     $this->travelTo(reportAt('2026-11-18 16:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $organisation = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $person = makePerson('Martin', ['is_individual' => true]);
     $ofOrganisation = makeOpportunity($organisation, ['title' => 'De l\'entreprise']);
@@ -307,7 +307,7 @@ it('offers the opportunities of the person and of the entreprise of a meeting', 
 
 it('links the follow-up to the opportunity moved when the meeting had none', function () {
     $this->travelTo(reportAt('2026-11-18 16:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $organisation = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $opportunity = makeOpportunity($organisation);
     $rdv = meeting($user, '2026-11-18 14:00:00', ['organisation_id' => $organisation->id]);

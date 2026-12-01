@@ -28,7 +28,7 @@ function ogContacts(Opportunity $opportunity): array
 }
 
 it('merge moves opportunities of an entreprise, trashed ones and their history too', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $keep = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $drop = Organisation::query()->create(['name' => 'Hotel du lac']);
     $own = makeOpportunity($keep, ['title' => 'Déjà là']);
@@ -50,7 +50,7 @@ it('merge moves opportunities of an entreprise, trashed ones and their history t
 });
 
 it('merge moves the opportunities and deduplicated contacts of a person to the kept one', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $keep = makePerson('Dupont', ['first_name' => 'Jean']);
     $drop = makePerson('Dupond', ['first_name' => 'Jean', 'is_individual' => true]);
@@ -76,7 +76,7 @@ it('merge moves the opportunities and deduplicated contacts of a person to the k
 });
 
 it('anonymisation clears the loss comment and the contacts, keeps the opportunity for statistics', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Zébulon', ['first_name' => 'Anatole', 'is_individual' => true]);
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     affiliate($person, $org);
@@ -105,7 +105,7 @@ it('anonymisation clears the loss comment and the contacts, keeps the opportunit
 });
 
 it('lists the opportunities of a person in her data export', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Durand', ['is_individual' => true]);
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     affiliate($person, $org);
@@ -123,7 +123,7 @@ it('lists the opportunities of a person in her data export', function () {
 });
 
 it('shows the opportunity events in the history of the fiche', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);
     $stages = app(OpportunityStage::class);
     $this->travel(-10)->minutes();
@@ -161,7 +161,7 @@ it('shows the opportunity events in the history of the fiche', function () {
 });
 
 it('keeps the reason of each loss in the history', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);
     $stages = app(OpportunityStage::class);
     $opportunity = makeOpportunity($org, ['title' => 'HACCP']);

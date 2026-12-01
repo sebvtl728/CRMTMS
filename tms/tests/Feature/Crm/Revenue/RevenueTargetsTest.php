@@ -49,7 +49,7 @@ it('sets, replaces and clears a target', function () {
 
 it('requires revenue.manage', function () {
     $das = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
-    $this->actingAs(commercial()); // revenue.view only
+    $this->actingAs(chargeRelations()); // revenue.view only
     expect(fn () => app(RevenueTargets::class)->set($das->id, Period::of('year', '2026'), 100))
         ->toThrow(HttpException::class);
     expect(RevenueTarget::query()->count())->toBe(0);

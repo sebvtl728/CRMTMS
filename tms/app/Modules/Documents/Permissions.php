@@ -49,7 +49,9 @@ final class Permissions
     {
         return match ($role) {
             Role::AdminOrganisme, Role::Direction, Role::Assistant, Role::ResponsableDas => self::all(),
-            Role::Commercial, Role::ChargeRelations => [self::VIEW],
+            Role::ChargeRelations => [self::VIEW],
+            // « Admin (bureau) »: the direction's defaults (Permissions::defaultsFor).
+            Role::Commercial => [],
             Role::Formateur => [],
         };
     }
@@ -59,7 +61,7 @@ final class Permissions
     {
         return match ($role) {
             Role::ResponsableDas => array_fill_keys(self::scoped(), AccessScope::Das),
-            Role::Commercial, Role::ChargeRelations => [self::VIEW => AccessScope::Own],
+            Role::ChargeRelations => [self::VIEW => AccessScope::Own],
             default => [],
         };
     }

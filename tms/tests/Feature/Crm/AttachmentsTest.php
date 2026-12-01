@@ -35,7 +35,7 @@ function pdf(string $name = 'Devis été.pdf'): UploadedFile
 
 it('stores an upload on the private disk under the tenant, named by uuid', function () {
     $org = attOrg();
-    $user = commercial();
+    $user = chargeRelations();
 
     $this->actingAs($user)->post("/crm/organisations/{$org->id}/attachments", ['file' => pdf()])->assertRedirect();
 
@@ -54,13 +54,13 @@ it('stores an upload on the private disk under the tenant, named by uuid', funct
 
 it('attaches to a person too', function () {
     $person = makePerson('Roux');
-    $this->actingAs(commercial())->post("/crm/people/{$person->id}/attachments", ['file' => pdf('cv.pdf')])->assertRedirect();
+    $this->actingAs(chargeRelations())->post("/crm/people/{$person->id}/attachments", ['file' => pdf('cv.pdf')])->assertRedirect();
     expect(Attachment::query()->sole()->notable_id)->toBe($person->id);
 });
 
 it('refuses a script renamed .pdf, and any content that does not match its extension', function () {
     $org = attOrg();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->postJson("/crm/organisations/{$org->id}/attachments", ['file' => UploadedFile::fake()->createWithContent('facture.pdf', '<?php echo system($_GET["c"]);')])
         ->assertJsonValidationErrors('file');
@@ -76,7 +76,7 @@ it('refuses a script renamed .pdf, and any content that does not match its exten
 
 it('refuses extensions outside the list, double extensions and oversize files', function () {
     $org = attOrg();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     foreach (['malware.exe', 'run.php', 'page.html', 'icone.svg', 'archive.zip', 'sans-extension', 'devis.pdf.php'] as $name) {
         $this->postJson("/crm/organisations/{$org->id}/attachments", ['file' => UploadedFile::fake()->createWithContent($name, PDF)])
@@ -91,7 +91,7 @@ it('refuses extensions outside the list, double extensions and oversize files', 
 
 it('accepts the allowed formats', function () {
     $org = attOrg();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
 
     foreach ([['a.txt', "Bonjour\n"], ['b.csv', "a;b\n1;2\n"], ['c.png', $png]] as [$name, $content]) {
@@ -105,7 +105,7 @@ it('accepts the allowed formats', function () {
 
 it('downloads as an attachment, without sniffing, with the original name', function () {
     $org = attOrg();
-    $this->actingAs(commercial())->post("/crm/organisations/{$org->id}/attachments", ['file' => pdf()]);
+    $this->actingAs(chargeRelations())->post("/crm/organisations/{$org->id}/attachments", ['file' => pdf()]);
     $attachment = Attachment::query()->sole();
 
     $response = $this->get("/crm/attachments/{$attachment->id}")->assertOk();
@@ -118,7 +118,7 @@ it('downloads as an attachment, without sniffing, with the original name', funct
 
 it('keeps hostile file names harmless', function () {
     $org = attOrg();
-    $this->actingAs(commercial())->post("/crm/organisations/{$org->id}/attachments", ['file' => UploadedFile::fake()->createWithContent("../../etc/\"x\r\n.pdf", PDF)]);
+    $this->actingAs(chargeRelations())->post("/crm/organisations/{$org->id}/attachments", ['file' => UploadedFile::fake()->createWithContent("../../etc/\"x\r\n.pdf", PDF)]);
     $attachment = Attachment::query()->sole();
 
     $response = $this->get("/crm/attachments/{$attachment->id}")->assertOk();
@@ -130,7 +130,7 @@ it('keeps hostile file names harmless', function () {
 
 it('forbids the upload and the removal without crm.fiches.update', function () {
     $org = attOrg();
-    $this->actingAs(commercial())->post("/crm/organisations/{$org->id}/attachments", ['file' => pdf()]);
+    $this->actingAs(chargeRelations())->post("/crm/organisations/{$org->id}/attachments", ['file' => pdf()]);
     $attachment = Attachment::query()->sole();
 
     $this->actingAs(userWithRole(Role::Direction, twoFactor: true))->get("/crm/attachments/{$attachment->id}")->assertOk();
@@ -142,7 +142,7 @@ it('forbids the upload and the removal without crm.fiches.update', function () {
 
 it('answers 403 to the download of a user without crm.fiches.view', function () {
     $org = attOrg();
-    $this->actingAs(commercial())->post("/crm/organisations/{$org->id}/attachments", ['file' => pdf()]);
+    $this->actingAs(chargeRelations())->post("/crm/organisations/{$org->id}/attachments", ['file' => pdf()]);
     $attachment = Attachment::query()->sole();
 
     RoleModel::findByName('direction')->revokePermissionTo('crm.fiches.view');
@@ -168,7 +168,7 @@ it('answers 404 for the file of another organisme, whatever the user', function 
 
 it('answers 404 when the file is missing on disk', function () {
     $org = attOrg();
-    $this->actingAs(commercial())->post("/crm/organisations/{$org->id}/attachments", ['file' => pdf()]);
+    $this->actingAs(chargeRelations())->post("/crm/organisations/{$org->id}/attachments", ['file' => pdf()]);
     $attachment = Attachment::query()->sole();
     Storage::disk('local')->delete($attachment->path);
 
@@ -177,7 +177,7 @@ it('answers 404 when the file is missing on disk', function () {
 
 it('soft-deletes the row and keeps the file for the GDPR purge', function () {
     $org = attOrg();
-    $this->actingAs(commercial())->post("/crm/organisations/{$org->id}/attachments", ['file' => pdf()]);
+    $this->actingAs(chargeRelations())->post("/crm/organisations/{$org->id}/attachments", ['file' => pdf()]);
     $attachment = Attachment::query()->sole();
 
     $this->delete("/crm/attachments/{$attachment->id}")->assertRedirect();
@@ -189,7 +189,7 @@ it('soft-deletes the row and keeps the file for the GDPR purge', function () {
 
 it('never writes the file name or the path in the journal', function () {
     $org = attOrg();
-    $this->actingAs(commercial())->post("/crm/organisations/{$org->id}/attachments", ['file' => pdf('CV Dupont.pdf')]);
+    $this->actingAs(chargeRelations())->post("/crm/organisations/{$org->id}/attachments", ['file' => pdf('CV Dupont.pdf')]);
 
     $dump = json_encode(DB::table('audit_logs')->get(), JSON_UNESCAPED_UNICODE);
 
@@ -198,7 +198,7 @@ it('never writes the file name or the path in the journal', function () {
 
 it('stores nothing outside the private disk', function () {
     $org = attOrg();
-    $this->actingAs(commercial())->post("/crm/organisations/{$org->id}/attachments", ['file' => pdf()]);
+    $this->actingAs(chargeRelations())->post("/crm/organisations/{$org->id}/attachments", ['file' => pdf()]);
 
     expect(glob(public_path('*.pdf')))->toBe([])
         ->and(config('filesystems.disks.local.root'))->not->toContain('public');
@@ -248,7 +248,7 @@ it('shows « Fichier supprimé » in the history and answers 410 to its download
     expect($entry->meta['file_deleted'])->toBeTrue()
         ->and($entry->body)->toBe('Fichier supprimé');
 
-    $this->actingAs(commercial())->get("/crm/attachments/{$attachment->id}")
+    $this->actingAs(chargeRelations())->get("/crm/attachments/{$attachment->id}")
         ->assertStatus(410)
         ->assertSee('Fichier supprimé : la fiche était dans la corbeille depuis plus de 12 mois.');
 });
