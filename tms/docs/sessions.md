@@ -348,11 +348,11 @@ stagiaires des sessions où il intervient, c'est-à-dire où il a au moins une s
 n'y figure pas). Les inscriptions annulées et la liste d'attente n'y figurent pas.
 
 - **Filtres** : *En cours* (par défaut), *À venir*, *Terminées* (les 90 derniers jours seulement). Une recherche par nom ou prénom
-  ignore les accents et les majuscules ; la liste est triée par nom, par pages de 50.
+  ignore les accents et les majuscules ; la liste est triée par prochaine séance, puis par nom, par pages de 50.
 - **Colonnes** : apprenant, session, **prochaine séance de ce formateur** (« Aucune » s'il n'en a plus ; jamais celle d'un collègue),
   heures réalisées sur heures prévues, et la pastille **À signer** quand une demi-journée **ouverte aujourd'hui** pour la
   session n'est pas signée par l'apprenant et qu'il y est attendu.
-- **Suivi** : le même écran que le suivi d'un stagiaire (§ 10), en mode formateur. Il lit **toutes** les présences de l'apprenant
+- **Suivi** : le même écran que le suivi d'un stagiaire (§ 3), en mode formateur. Il lit **toutes** les présences de l'apprenant
   sur la session, mais ne permet de les saisir que sur **ses propres séances** et avec le droit « Saisir les présences ». Il n'affiche ni
   motifs d'écart, ni e-mail, ni prix, ni dossier, et ne donne pas accès à la page de la session.
 - **Livret** : un onglet ou un bouton mène au livret de suivi quand l'apprenant en a un (voir § 13), selon les droits du livret.
