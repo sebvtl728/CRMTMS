@@ -99,8 +99,8 @@ it('finds every cited capture', function () {
         }
     }
 
-    expect($absent)->toBe([], "Captures absentes :\n".implode("\n", $absent));
-})->skip('Les captures sont produites par le script de captures (tâche 8).');
+    expect($absent)->toBe([], "Captures absentes (npm run guide:captures) :\n".implode("\n", $absent));
+});
 
 it('never names a permission in the guide', function () {
     $named = [];
