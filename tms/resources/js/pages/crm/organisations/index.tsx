@@ -73,7 +73,7 @@ const COLUMN_FILTERS: Record<string, ColumnFilter> = {
     phone: { kind: 'text', key: 'phone' },
     website: { kind: 'text', key: 'website' },
     address: { kind: 'text', key: 'address' },
-    postal_code: { kind: 'text', key: 'postal_code', placeholder: 'Commence par… (69 = Rhône)', maxLength: 10 },
+    postal_code: { kind: 'text', key: 'postal_code', placeholder: 'Ex. 69 (Rhône)', maxLength: 10 },
     city: { kind: 'text', key: 'city' },
     country: { kind: 'text', key: 'country', placeholder: 'Code pays, ex. FR', maxLength: 2 },
     last_contact_at: { kind: 'date', from: 'last_contact_from', to: 'last_contact_to' },
