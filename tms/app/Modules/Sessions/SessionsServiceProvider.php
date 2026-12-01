@@ -13,6 +13,8 @@ use App\Modules\Core\Access\RoleScopesChanged;
 use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Automation\DailyAutomations;
+use App\Modules\Core\Guide\GuideSection;
+use App\Modules\Core\Guide\UserGuide;
 use App\Modules\Core\Platform\Demo\DemoData;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
@@ -153,6 +155,9 @@ class SessionsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         DemoData::register('sessions', SessionsDemo::seed(...), ['core', 'catalogue', 'crm']);
+        foreach (self::guideSections() as $section) {
+            UserGuide::register($section);
+        }
         // Lot 1e: the retention card of the CRM dashboards.
         Retention::register();
         // E-mails of the remote signing catch-up (2026-11-21).
@@ -411,5 +416,63 @@ class SessionsServiceProvider extends ServiceProvider
     {
         TrainingUsage::register('sessions', fn (string $trainingId): bool => TrainingSession::withTrashed()->where('training_id', $trainingId)->exists()
             || DossierLine::query()->where('training_id', $trainingId)->exists());
+    }
+
+    /**
+     * The sections of the user guide on dossiers, sessions, planning,
+     * attendance, online signing, trainers, rooms and booklets, each shown to
+     * whoever holds every right it requires (see UserGuideCoverageTest). The
+     * trainer (« Ses séances ») has his own sections, filtered on the scope of
+     * their first right. Quotes are reached through the CRM: its right is
+     * named by its key.
+     *
+     * @return list<GuideSection>
+     */
+    private static function guideSections(): array
+    {
+        $managers = [AccessScope::Own, AccessScope::Das, AccessScope::All];
+        $trainer = [AccessScope::Trainer];
+        $dossiers = 'Dossiers de formation';
+        $sessions = 'Sessions et inscriptions';
+        $planning = 'Planning et présences';
+        $signing = 'Émargement en ligne';
+        $resources = 'Formateurs et salles';
+        $booklets = 'Livrets de suivi';
+
+        return [
+            new GuideSection('sessions.dossiers.read', $dossiers, 'Consulter les dossiers de formation', 1, 'dossiers/consulter.md', [Permissions::DOSSIERS_VIEW]),
+            new GuideSection('sessions.dossiers.write', $dossiers, 'Créer un dossier et le faire avancer', 2, 'dossiers/creer-et-modifier.md', [Permissions::DOSSIERS_UPDATE, Permissions::DOSSIERS_VIEW]),
+            new GuideSection('sessions.dossiers.from_quote', $dossiers, "Créer le dossier d'un devis accepté", 3, 'dossiers/depuis-un-devis.md', [Permissions::DOSSIERS_UPDATE, Permissions::DOSSIERS_VIEW, 'crm.quotes.view']),
+            new GuideSection('sessions.dossiers.fundings', $dossiers, "Enregistrer les financements d'un dossier", 4, 'dossiers/financements.md', [Permissions::DOSSIERS_UPDATE, Permissions::DOSSIERS_VIEW]),
+            new GuideSection('sessions.dossiers.trash', $dossiers, 'Mettre un dossier à la corbeille et le restaurer', 5, 'dossiers/corbeille.md', [Permissions::DOSSIERS_DELETE, Permissions::DOSSIERS_VIEW]),
+
+            new GuideSection('sessions.sessions.read', $sessions, 'Consulter les sessions', 1, 'sessions/consulter.md', [Permissions::SESSIONS_VIEW]),
+            new GuideSection('sessions.sessions.board', $sessions, 'Suivre les sessions en colonnes', 2, 'sessions/colonnes.md', [Permissions::SESSIONS_VIEW]),
+            new GuideSection('sessions.sessions.write', $sessions, 'Créer et modifier une session', 3, 'sessions/creer-et-modifier.md', [Permissions::SESSIONS_UPDATE, Permissions::SESSIONS_VIEW]),
+            new GuideSection('sessions.enrolments.create', $sessions, 'Inscrire des stagiaires', 4, 'sessions/inscrire.md', [Permissions::SESSIONS_UPDATE, Permissions::SESSIONS_VIEW, Permissions::DOSSIERS_VIEW]),
+            new GuideSection('sessions.enrolments.manage', $sessions, "Modifier une inscription, abandon et liste d'attente", 5, 'sessions/gerer-une-inscription.md', [Permissions::SESSIONS_UPDATE, Permissions::SESSIONS_VIEW]),
+            new GuideSection('sessions.enrolments.planning', $sessions, "Adapter le planning d'un stagiaire", 6, 'sessions/planning-individuel.md', [Permissions::SESSIONS_UPDATE, Permissions::SESSIONS_VIEW]),
+            new GuideSection('sessions.sessions.notes', $sessions, "Tâches et notes d'une session", 7, 'sessions/taches-et-notes.md', [Permissions::SESSIONS_UPDATE, Permissions::SESSIONS_VIEW]),
+            new GuideSection('sessions.sessions.trash', $sessions, 'Mettre une session à la corbeille et la restaurer', 8, 'sessions/corbeille.md', [Permissions::SESSIONS_DELETE, Permissions::SESSIONS_VIEW]),
+
+            new GuideSection('sessions.planning.board', $planning, 'Le planning des séances', 1, 'planning-et-presences/planning-des-seances.md', [Permissions::SEANCES_VIEW], $managers),
+            new GuideSection('sessions.planning.mine', $planning, 'Mon planning', 2, 'planning-et-presences/mon-planning.md', [Permissions::SEANCES_VIEW], $trainer),
+            new GuideSection('sessions.planning.seances', $planning, "Planifier les séances d'une session", 3, 'planning-et-presences/planifier-les-seances.md', [Permissions::SEANCES_MANAGE, Permissions::SESSIONS_VIEW]),
+            new GuideSection('sessions.attendance.manage', $planning, "Saisir les présences d'une session", 4, 'planning-et-presences/saisir-les-presences.md', [Permissions::ATTENDANCE_MANAGE, Permissions::SESSIONS_VIEW], $managers),
+            new GuideSection('sessions.attendance.trainer', $planning, 'Noter les présences de vos séances', 5, 'planning-et-presences/presences-formateur.md', [Permissions::ATTENDANCE_MANAGE], $trainer),
+            new GuideSection('sessions.attendance.close', $planning, 'Clôturer un mois de présences', 6, 'planning-et-presences/cloturer-un-mois.md', [Permissions::ATTENDANCE_CLOSE, Permissions::SESSIONS_VIEW]),
+
+            new GuideSection('sessions.signing.manage', $signing, "L'émargement en ligne", 1, 'emargement/emargement-en-ligne.md', [Permissions::ATTENDANCE_MANAGE, Permissions::SESSIONS_VIEW], $managers),
+            new GuideSection('sessions.signing.trainer', $signing, 'Faire émarger vos stagiaires en ligne', 2, 'emargement/emargement-formateur.md', [Permissions::ATTENDANCE_MANAGE], $trainer),
+            new GuideSection('sessions.signing.catch_up', $signing, "Les rattrapages d'émargement", 3, 'emargement/rattrapages.md', [Permissions::ATTENDANCE_MANAGE, Permissions::SESSIONS_VIEW], $managers),
+            new GuideSection('sessions.signing.advance_entry', $signing, 'Faire entrer un stagiaire en formation le jour même', 4, 'emargement/faire-entrer.md', [Permissions::ATTENDANCE_ADVANCE_ENTRY, Permissions::ATTENDANCE_MANAGE]),
+
+            new GuideSection('sessions.trainers', $resources, 'Gérer les formateurs', 1, 'formateurs-et-salles/formateurs.md', [Permissions::TRAINERS_MANAGE]),
+            new GuideSection('sessions.rooms', $resources, 'Salles et périodes de fermeture', 2, 'formateurs-et-salles/salles-et-fermetures.md', [Permissions::ROOMS_MANAGE]),
+
+            new GuideSection('sessions.booklets.centre', $booklets, 'Les livrets de suivi : la partie centre', 1, 'livrets/livret-centre.md', [Permissions::BOOKLETS_MANAGE]),
+            new GuideSection('sessions.booklets.company', $booklets, "Le livret d'apprentissage d'un alternant", 2, 'livrets/livret-apprentissage.md', [Permissions::BOOKLETS_MANAGE]),
+            new GuideSection('sessions.booklets.placement', $booklets, 'Le livret de stage', 3, 'livrets/livret-de-stage.md', [Permissions::BOOKLETS_MANAGE]),
+        ];
     }
 }
