@@ -17,6 +17,7 @@ use App\Modules\Crm\Gdpr\GdprPending;
 use App\Modules\Crm\Gdpr\LegalBasis;
 use App\Modules\Crm\Gdpr\PersonDataExport;
 use App\Modules\Crm\Interests\FicheTrainings;
+use App\Modules\Crm\Opportunities\OpportunityAccounts;
 use App\Modules\Crm\Opportunities\OpportunityRows;
 use App\Modules\Crm\Opportunities\OpportunityTrainings;
 use App\Modules\Crm\Organisations\Organisation;
@@ -242,6 +243,9 @@ class PersonController extends Controller
             'gdpr' => $this->gdpr($person, $user),
             ...$this->interests($person, $user),
             'opportunities' => OpportunityRows::forFiche($person, $user),
+            // An interlocuteur's new opportunity goes on one of his entreprises.
+            'opportunity_accounts' => ! $person->trashed() && $person->anonymised_at === null && $user->can(Permissions::OPPORTUNITIES_UPDATE)
+                ? OpportunityAccounts::forInterlocuteur($person, $user) : [],
             'quotes' => QuoteRows::forFiche($person, $user),
             // Blocks of the other modules (Sessions: « Formations suivies », « Dossiers »).
             'blocks' => FicheBlocks::for('person', $person->id, $user),
