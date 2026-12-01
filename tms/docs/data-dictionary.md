@@ -21,7 +21,7 @@ tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid   -- using 
 | `name` | string | Nom de l'organisme |
 | `slug` | string, unique | Identifiant court (`TMS_DEFAULT_TENANT` en mode `single`) |
 | `status` | enum `active` / `suspended` | Un organisme suspendu est inaccessible (503) |
-| `settings` | jsonb, défaut `{}` | Paramètres : `security.force_2fa` (bool), `security.idle_timeout_minutes` (15–480, défaut 120), `gdpr.retention_years` (entier 1–10, défaut 3 : conservation RGPD, lot 1b) |
+| `settings` | jsonb, défaut `{}` | Paramètres : `security.force_2fa` (bool), `security.idle_timeout_minutes` (15–480, défaut 120), `gdpr.retention_years` (entier 1–10, défaut 3 : conservation RGPD, lot 1b), `guide.welcome` (texte, 2 000 caractères au plus) et `guide.contact` (300 au plus) : mot d'accueil et contact de « Ma documentation » (`Core\Guide\GuideSettings`, texte brut, jamais journalisé) |
 | `created_at`, `updated_at` | timestamp | |
 
 ### `tenant_domains` — noms d'hôte (mode `multi`)
@@ -66,7 +66,7 @@ PK (`tenant_id`, `email`) · `token` (haché) · `created_at`. `tenant_id` est r
 `id`, `tenant_id` · `user_id` (FK, cascade) · `provider` · `subject` · horodatages ; unique (`provider`, `subject`).
 
 ### `roles` — rôles de l'organisme
-`id`, `tenant_id` · `name` (rôle système : `admin_organisme`, `direction`, `commercial`, `charge_relations`, `assistant`, `responsable_das`, `formateur` ; rôle personnalisé : `custom_<uuid>`, jamais affiché) · `label` (string 80, null : libellé du rôle ; null = libellé par défaut du rôle système) · `guard_name` · `requires_2fa` (bool : double authentification obligatoire ; toujours vraie pour `admin_organisme` et `direction`) · `system` (bool : les sept rôles système, jamais supprimés) · horodatages ; unique (`tenant_id`, `name`, `guard_name`) ; libellé unique par organisme (contrôle applicatif sérialisé).
+`id`, `tenant_id` · `name` (rôle système : `admin_organisme`, `direction`, `commercial` (libellé « Admin (bureau) »), `charge_relations`, `assistant`, `responsable_das`, `formateur` ; rôle personnalisé : `custom_<uuid>`, jamais affiché) · `label` (string 80, null : libellé du rôle ; null = libellé par défaut du rôle système) · `guard_name` · `requires_2fa` (bool : double authentification obligatoire ; toujours vraie pour `admin_organisme` et `direction`) · `system` (bool : les sept rôles système, jamais supprimés) · horodatages ; unique (`tenant_id`, `name`, `guard_name`) ; libellé unique par organisme (contrôle applicatif sérialisé).
 
 ### `role_has_permissions` — matrice rôle → permission
 `permission_id` · `role_id` · `tenant_id` ; PK (`permission_id`, `role_id`). Clés étrangères composites (`role_id`, `tenant_id`) : un rôle ne peut pas recevoir de permission d'un autre organisme.

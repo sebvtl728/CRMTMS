@@ -44,3 +44,4 @@ require __DIR__.'/qualite.php';
 require __DIR__.'/documents.php';
 require __DIR__.'/questionnaires.php';
 require __DIR__.'/signatures.php';
+require __DIR__.'/guide.php';

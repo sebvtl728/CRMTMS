@@ -27,7 +27,7 @@ it('sets the default legal basis from the type of person', function () {
 
 it('creates an interlocuteur through an entreprise with legitimate interest', function () {
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
-    $this->actingAs(commercial())->post("/crm/organisations/{$org->id}/affiliations", [
+    $this->actingAs(chargeRelations())->post("/crm/organisations/{$org->id}/affiliations", [
         'mode' => 'new', 'last_name' => 'Petit', 'job_title' => 'Gérant',
     ])->assertSessionHasNoErrors();
 
@@ -35,7 +35,7 @@ it('creates an interlocuteur through an entreprise with legitimate interest', fu
 });
 
 it('lets the user choose and change the legal basis', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user)->post('/crm/people', ['last_name' => 'Roux', 'is_individual' => true, 'legal_basis' => 'contrat'])->assertSessionHasNoErrors();
     $person = Person::query()->sole();
     expect($person->legal_basis)->toBe(LegalBasis::Contract);
@@ -48,7 +48,7 @@ it('lets the user choose and change the legal basis', function () {
 
 it('keeps the history of consents (appended, never changed)', function () {
     $person = makePerson('Roux');
-    $user = commercial();
+    $user = chargeRelations();
 
     $this->actingAs($user)->post("/crm/people/{$person->id}/consents", ['channel' => 'email', 'granted' => true, 'source' => 'Formulaire salon'])->assertSessionHasNoErrors();
     $this->travel(1)->minutes();
@@ -74,7 +74,7 @@ it('keeps the history of consents (appended, never changed)', function () {
 
 it('records the opposition to prospecting and shows a badge', function () {
     $person = makePerson('Roux', ['email' => 'roux@example.test']);
-    $user = commercial();
+    $user = chargeRelations();
 
     $this->actingAs($user)->post("/crm/people/{$person->id}/prospecting-opt-out")->assertRedirect();
 
@@ -100,7 +100,7 @@ it('needs crm.fiches.update to record consents', function () {
 
 it('journals a consent without its free text', function () {
     $person = makePerson('Roux');
-    $this->actingAs(commercial())->post("/crm/people/{$person->id}/consents", ['channel' => 'sms', 'granted' => true, 'source' => 'Salon Ornithorynque'])->assertSessionHasNoErrors();
+    $this->actingAs(chargeRelations())->post("/crm/people/{$person->id}/consents", ['channel' => 'sms', 'granted' => true, 'source' => 'Salon Ornithorynque'])->assertSessionHasNoErrors();
 
     $journal = AuditLog::query()->get()->map(fn ($l) => json_encode([$l->old_values, $l->new_values], JSON_UNESCAPED_UNICODE))->implode(' ');
     expect($journal)->not->toContain('Ornithorynque');
@@ -111,13 +111,13 @@ it('shows the opposition in the global search too', function () {
     $person = Person::query()->sole();
     $person->forceFill(['prospecting_opt_out_at' => now()])->save();
 
-    $this->actingAs(commercial())->getJson('/crm/search?q=roux')->assertJsonPath('people.0.subtitle', 'Pau · Opposé à la prospection');
+    $this->actingAs(chargeRelations())->getJson('/crm/search?q=roux')->assertJsonPath('people.0.subtitle', 'Pau · Opposé à la prospection');
 });
 
 it('carries the opposition to prospecting and the consents through a merge', function () {
     $keep = makePerson('Roux', ['first_name' => 'Anne']);
     $drop = makePerson('Roux', ['first_name' => 'A.']);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     app(ConsentRecorder::class)->record($keep, ConsentChannel::Email, true, 'Salon');
     $this->travel(1)->minutes();
     app(ConsentRecorder::class)->record($drop, ConsentChannel::Prospecting, false, null);

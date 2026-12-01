@@ -71,8 +71,9 @@ final class Permissions
         return match ($role) {
             Role::AdminOrganisme => self::all(),
             Role::Direction => [self::CANDIDATURES_VIEW, self::SENSITIVE_VIEW],
-            Role::Commercial => $work,
             Role::ResponsableDas, Role::ChargeRelations, Role::Assistant => $work,
+            // « Admin (bureau) »: the direction's defaults (Permissions::defaultsFor).
+            Role::Commercial => [],
             Role::Formateur => [],
         };
     }

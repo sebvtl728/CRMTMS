@@ -64,7 +64,7 @@ it('gives the official OPCO list to the entreprise form', function () {
 it('saves the official IDCC list of the largest OPCO taken on the form', function () {
     $idcc = collect(OfficialOpcos::options())->firstWhere('key', 'ocapiat')['idcc'];
 
-    $this->actingAs(commercial())->post('/crm/organisations', ['name' => 'OCAPIAT', 'covered_idcc' => implode(', ', $idcc)])->assertRedirect();
+    $this->actingAs(chargeRelations())->post('/crm/organisations', ['name' => 'OCAPIAT', 'covered_idcc' => implode(', ', $idcc)])->assertRedirect();
 
     expect(Organisation::query()->sole()->covered_idcc)->toBe($idcc);
 });

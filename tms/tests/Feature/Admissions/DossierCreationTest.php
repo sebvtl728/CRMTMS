@@ -153,12 +153,12 @@ it('needs both the candidature and the dossier rights through the route', functi
     $this->actingAs(adUser([Permissions::CANDIDATURES_VIEW => null, Permissions::CANDIDATURES_UPDATE => null]))
         ->post("/admissions/candidatures/{$c->id}/dossier", adDossierData($c))->assertForbidden();
 
-    $this->actingAs(commercial())->get("/admissions/candidatures/{$c->id}/dossier/defaults")->assertOk()->assertJsonPath('account.type', 'person');
+    $this->actingAs(chargeRelations())->get("/admissions/candidatures/{$c->id}/dossier/defaults")->assertOk()->assertJsonPath('account.type', 'person');
     $this->post("/admissions/candidatures/{$c->id}/dossier", adDossierData($c))->assertRedirect()
         ->assertSessionHas('status', 'Dossier de formation créé : '.$c->number.' est stagiaire.');
     expect($c->fresh()->dossier_id)->not->toBeNull();
 
-    expect(commercial()->can(SessionsPermissions::DOSSIERS_UPDATE))->toBeTrue();
+    expect(chargeRelations()->can(SessionsPermissions::DOSSIERS_UPDATE))->toBeTrue();
 });
 
 it('answers on the session field when the enrolment is refused (intra session of another entreprise)', function () {

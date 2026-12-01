@@ -83,7 +83,7 @@ function quoteSmtp(Closure $send): ConnectorConfig
 
 it('sends a quote: frozen, archived, mailed with its pdf, in the timeline and as a contact', function () {
     Mail::fake();
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $quote = sendableQuote('Étude');
     $contact = $quote->contact;
@@ -142,7 +142,7 @@ it('sends a quote: frozen, archived, mailed with its pdf, in the timeline and as
 
 it('leaves an opportunity already past the quote stage, closed, or without flagged stage where it is', function (string $stage) {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote($stage);
 
     $this->post("/crm/quotes/{$quote->id}/send", quoteMessage())->assertSessionHasNoErrors();
@@ -152,7 +152,7 @@ it('leaves an opportunity already past the quote stage, closed, or without flagg
 
 it('does not move the opportunity when no stage is flagged, or the flagged one is inactive', function (bool $inactive) {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $proposition = pipelineStage('Proposition');
     $inactive ? $proposition->update(['is_active' => false]) : $proposition->update(['meta' => ['probability' => 60, 'outcome' => null]]);
     $quote = sendableQuote('Nouveau');
@@ -165,7 +165,7 @@ it('does not move the opportunity when no stage is flagged, or the flagged one i
 
 it('refuses a recipient without e-mail and wrong addresses, in French', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote('Nouveau', email: null);
 
     $this->get("/crm/quotes/{$quote->id}")->assertInertia(fn (Assert $page) => $page->where('send.to', ''));
@@ -189,7 +189,7 @@ it('sends the message as plain text, never as html', function () {
     quoteSmtp(function (RawMessage $m) use (&$sent) {
         $sent[] = $m;
     });
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote();
 
     $this->post("/crm/quotes/{$quote->id}/send", quoteMessage(['body' => '<b>Bonjour</b> <script>alert(1)</script>']))->assertSessionHasNoErrors();
@@ -217,7 +217,7 @@ it('keeps the quote sent when the smtp server fails, shows the banner and sends 
         }
         $sent[] = $m;
     });
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote();
 
     Queue::fake();
@@ -279,7 +279,7 @@ it('keeps the quote sent when the smtp server fails, shows the banner and sends 
 
 it('queues the sending after commit, carrying the tenant', function () {
     Queue::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote();
 
     $this->post("/crm/quotes/{$quote->id}/send", quoteMessage())->assertSessionHasNoErrors();
@@ -289,7 +289,7 @@ it('queues the sending after commit, carrying the tenant', function () {
 });
 
 it('warns before sending when no mail delivery is configured', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote();
 
     config(['mail.default' => 'log']);
@@ -307,7 +307,7 @@ it('refuses to send without the right, or on a trashed fiche', function () {
 
     $quote->organisation->delete();
     $this->actingAs(assistant())->post("/crm/quotes/{$quote->id}/send", quoteMessage())->assertNotFound();
-    $this->actingAs(commercial())->post("/crm/quotes/{$quote->id}/send", quoteMessage())->assertForbidden();
+    $this->actingAs(chargeRelations())->post("/crm/quotes/{$quote->id}/send", quoteMessage())->assertForbidden();
 
     expect($quote->refresh()->status)->toBe(QuoteStatus::Draft);
     Mail::assertNothingSent();
@@ -317,7 +317,7 @@ it('does not send when the pdf cannot be rendered', function () {
     Mail::fake();
     Http::swap(new Factory);
     Http::fake(['gotenberg:3000/*' => Http::response('boom', 500)]);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote('Étude');
 
     $this->post("/crm/quotes/{$quote->id}/send", quoteMessage())->assertStatus(503);
@@ -336,7 +336,7 @@ it('on a sync queue, a failed e-mail shows the banner, never the server text', f
     Event::listen(MessageLogged::class, function ($e) use (&$logged) {
         $logged[] = $e->message.json_encode($e->context);
     });
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote();
 
     $this->post("/crm/quotes/{$quote->id}/send", quoteMessage())->assertSessionHasNoErrors()->assertRedirect(route('crm.quotes.show', $quote));
@@ -355,7 +355,7 @@ it('a replayed sending job sends nothing again', function () {
     quoteSmtp(function (RawMessage $m) use (&$sent) {
         $sent[] = $m;
     });
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote();
 
     $this->post("/crm/quotes/{$quote->id}/send", quoteMessage())->assertSessionHasNoErrors();
@@ -368,7 +368,7 @@ it('a replayed sending job sends nothing again', function () {
 
 it('refuses to send a draft whose company changed its vat regime, and warns on the fiche and the form', function (VatRegime $before, VatRegime $after) {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote();
     $quote->company->update(['vat_regime' => $before]);
     // Saved under the former regime (the writer applies the company's).
@@ -395,7 +395,7 @@ it('refuses to send a draft whose company changed its vat regime, and warns on t
 
 it('refuses to send a draft past its validity date', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote();
     $quote->forceFill(['issued_on' => '2026-10-01', 'valid_until' => '2026-11-14'])->save();
     // Valid until today included.
@@ -412,7 +412,7 @@ it('refuses to send a draft past its validity date', function () {
 
 it('refuses a reminder or a resend of a quote whose archived pdf is gone, and hides them', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote();
     $this->post("/crm/quotes/{$quote->id}/send", quoteMessage())->assertSessionHasNoErrors();
     $quote->refresh();

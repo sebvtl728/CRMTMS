@@ -153,7 +153,7 @@ it('gives every existing session one interval module by migration, at its dates 
 // ---------------------------------------------------------------- add, change, delete
 
 it('adds, changes and deletes a module, the session hours following', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $session = l2Session(modTraining(['7.00', '14.00']));
 
     $this->post("/sessions/{$session->id}/modules", modPayload())->assertRedirect()->assertSessionHasNoErrors();
@@ -173,7 +173,7 @@ it('adds, changes and deletes a module, the session hours following', function (
 });
 
 it('validates a module in French', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $session = l2Session(modTraining(['7.00']));
 
     $this->post("/sessions/{$session->id}/modules", modPayload(['title' => '', 'planned_hours' => '0', 'dating_mode' => 'autre']))
@@ -233,7 +233,7 @@ it('flags an interval module outside the dates of the session once they change',
 });
 
 it('switches the dating mode of a module', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $session = l2Session(modTraining(['7.00']));
     $module = modulesOf($session)[0];
 
@@ -248,7 +248,7 @@ it('switches the dating mode of a module', function () {
 });
 
 it('refuses to change the modules of a cancelled session', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $session = l2Session(modTraining(['7.00']));
     $module = modulesOf($session)[0];
     app(SessionWriter::class)->cancel($session, crmItem(ReferenceList::CancelReason, 'Effectif insuffisant')->id);
@@ -271,7 +271,7 @@ it('keeps a modality used by a session module', function () {
 // ---------------------------------------------------------------- rights
 
 it('asks sessions.sessions.update and its scope to change the modules', function () {
-    $owner = commercial();
+    $owner = chargeRelations();
     $this->actingAs($owner);
     $session = l2Session(modTraining(['7.00']));
     $module = modulesOf($session)[0];

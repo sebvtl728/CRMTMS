@@ -338,7 +338,7 @@ it('refuses « Mon planning » unavailabilities to a user linked to no trainer',
 
     $this->actingAs($account)->get('/mon-planning')->assertOk()->assertInertia(fn (Assert $page) => $page->where('trainer', null));
     $this->actingAs($account)->post('/mon-planning/unavailabilities', ['starts_at' => '2027-01-05T08:00', 'ends_at' => '2027-01-05T18:00'])->assertNotFound();
-    $this->actingAs(commercial())->get('/mon-planning')->assertForbidden();
+    $this->actingAs(chargeRelations())->get('/mon-planning')->assertForbidden();
 });
 
 it('links the trainer again when a trainer-scoped user opens « Mon planning »', function () {

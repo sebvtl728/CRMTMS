@@ -45,7 +45,7 @@ it('grants the default rights and scopes per role', function () {
 
     expect(Permissions::defaultsFor(Role::AdminOrganisme))->toEqualCanonicalizing(Permissions::all())
         ->and($lot2a(Role::Direction))->toEqualCanonicalizing($view)
-        ->and($lot2a(Role::Commercial))->toEqualCanonicalizing($viewUpdate)
+        ->and($lot2a(Role::Commercial))->toBe([]) // « Admin (bureau) »: the direction's, through Core\Access\Permissions
         ->and($lot2a(Role::ChargeRelations))->toEqualCanonicalizing($viewUpdate)
         ->and($lot2a(Role::Assistant))->toEqualCanonicalizing($viewUpdate)
         ->and($lot2a(Role::ResponsableDas))->toEqualCanonicalizing($view)
@@ -109,7 +109,7 @@ it('offers the Sessions rights and their scopes to the roles of an existing orga
 
     $synced = sessionsMatrix($tenant);
     expect($synced)->toBe($fresh)
-        ->and($synced['rights']['responsable_das'])->toBe(['sessions.attendance.advance_entry', 'sessions.booklets.manage', 'sessions.dossiers.view', 'sessions.seances.view', 'sessions.sessions.view', 'sessions.trainers.manage'])
+        ->and($synced['rights']['responsable_das'])->toBe(['sessions.attendance.advance_entry', 'sessions.attendance.manage', 'sessions.booklets.manage', 'sessions.dossiers.view', 'sessions.seances.view', 'sessions.sessions.view', 'sessions.trainers.manage'])
         ->and($synced['scopes'])->toContain('responsable_das sessions.attendance.advance_entry das', 'responsable_das sessions.booklets.manage das', 'responsable_das sessions.dossiers.view das', 'responsable_das sessions.sessions.view das', 'responsable_das sessions.trainers.manage das');
 
     // Twice: nothing changes.
@@ -120,12 +120,12 @@ it('offers the Sessions rights and their scopes to the roles of an existing orga
 
     // A right an administrator revoked, a scope he changed: kept on the next sync.
     app(TenantContext::class)->run($tenant, function (): void {
-        $commercial = RoleModel::findByName('commercial');
+        $commercial = RoleModel::findByName('charge_relations');
         $commercial->revokePermissionTo(Permissions::DOSSIERS_UPDATE);
         DB::table(Scopes::TABLE)->insert(['tenant_id' => app(TenantContext::class)->id(), 'role_id' => $commercial->id, 'permission' => Permissions::SESSIONS_VIEW, 'scope' => AccessScope::Own->value]);
     });
     PermissionSync::run();
     $after = sessionsMatrix($tenant);
-    expect($after['rights']['commercial'])->not->toContain(Permissions::DOSSIERS_UPDATE)
-        ->and($after['scopes'])->toContain('commercial sessions.sessions.view own');
+    expect($after['rights']['charge_relations'])->not->toContain(Permissions::DOSSIERS_UPDATE)
+        ->and($after['scopes'])->toContain('charge_relations sessions.sessions.view own');
 });

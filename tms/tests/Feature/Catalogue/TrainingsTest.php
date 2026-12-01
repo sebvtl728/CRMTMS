@@ -123,7 +123,7 @@ it('lets direction manage the catalogue', function () {
 it('lets a commercial read the catalogue but not change it', function () {
     $training = makeTraining('Hygiène');
 
-    $this->actingAs(commercial())->get('/catalogue')->assertOk()
+    $this->actingAs(chargeRelations())->get('/catalogue')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('catalogue/index')
             ->has('trainings.data', 1)
             ->where('can.manage', false)
@@ -147,7 +147,7 @@ it('grants catalogue.view to every crm role and catalogue.manage to admin and di
     foreach (array_filter(Role::cases(), fn (Role $r) => $r !== Role::Formateur) as $role) {
         $defaults = Permissions::defaultsFor($role);
         expect($defaults)->toContain('catalogue.view');
-        expect(in_array('catalogue.manage', $defaults, true))->toBe(in_array($role, [Role::AdminOrganisme, Role::Direction], true));
+        expect(in_array('catalogue.manage', $defaults, true))->toBe(in_array($role, [Role::AdminOrganisme, Role::Direction, Role::Commercial], true));
     }
 
     foreach ([Role::Assistant, Role::ResponsableDas, Role::ChargeRelations] as $role) {
@@ -295,7 +295,7 @@ it('filters and sorts the list', function () {
     $b->fundingModes()->sync([$cpf->id => ['tenant_id' => tenant()->id]]);
     $a->fundingModes()->sync([$cpf->id => ['tenant_id' => tenant()->id]]);
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $titles = fn (string $query) => collect($this->get('/catalogue?'.$query)->assertOk()->original->getData()['page']['props']['trainings']['data'])->pluck('title')->all();
 
     expect($titles(''))->toBe(['Accueil client', 'Bureautique', 'Cuisine'])

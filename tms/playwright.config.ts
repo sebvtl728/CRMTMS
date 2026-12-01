@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
 // whose database is recreated by tests/e2e/prepare.sh before each run.
 export default defineConfig({
     testDir: './tests/e2e',
+    // The user-guide screenshots have their own configuration (playwright.guide.config.ts).
+    testIgnore: ['guide/**'],
     globalSetup: './tests/e2e/global-setup.ts',
     fullyParallel: false,
     workers: 1,

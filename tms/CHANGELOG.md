@@ -9,6 +9,35 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 - **Test de positionnement facultatif** : case **Test de positionnement** sur la fiche formation (cochée par défaut, comportement inchangé) et, sur la candidature, case « Test demandé pour ce candidat » pour faire une exception d'un clic. Sans test, les étapes « Test envoyé » / « Test reçu » disparaissent, l'entretien et l'admission ne le réclament plus et la mesure Qualiopi (indicateur 8) ne compte que les candidatures avec test ; un test déjà envoyé ou reçu reste affiché.
 
+## [0.15.49] - 2026-12-01
+
+### Ajouté
+
+- **Alertes des responsables** : une **cloche** en haut de chaque page donne le total « À traiter » et y mène ; chaque matin du lundi au vendredi, un **récapitulatif « À traiter » par e-mail** part à chaque utilisateur qui a des éléments en attente (liste et nombres, lien vers la page, aucune donnée personnelle ; Administration › Automatismes, activé par défaut ; modèle d'e-mail « Récapitulatif À traiter »). Les lignes suivent les droits et leur périmètre : le responsable d'un DAS pour ses DAS, la direction et Admin (bureau) pour tout l'organisme.
+
+### Modifié
+
+- **Responsable DAS** : il reçoit par défaut « Saisir les présences » sur « Ses DAS » (valider une demi-journée d'émargement, confirmer un rattrapage), accordé une fois à la mise à jour ; « Clôturer les présences » reste à la direction.
+
+## [0.15.48] - 2026-12-01
+
+### Ajouté
+
+- **Mes apprenants (formateur)** : une page **Mes apprenants** dans le menu d'un formateur liste les stagiaires des sessions où il intervient (en cours, à venir, terminées depuis moins de 90 jours), avec recherche, prochaine séance, heures réalisées et prévues, pastille « À signer » quand une demi-journée ouverte aujourd'hui n'est pas signée, et accès au suivi et au livret. Le suivi n'affiche ni motifs d'écart, ni e-mail ; les présences ne se saisissent que sur ses propres séances.
+
+## [0.15.47] - 2026-12-01
+
+### Ajouté
+
+- **Documentation par rôle** : chaque utilisateur a **Ma documentation** (`/aide`, imprimable), un guide d'utilisation limité à ce que ses droits et périmètres lui permettent de faire (rôles personnalisés compris), avec captures d'écran ; un formateur n'y trouve que les écrans de son menu (son planning, ses livrets, ses appels de suivi). Administration › **Documentation** : mot d'accueil et contact, aperçu de la documentation d'un rôle ou d'un utilisateur, envoi du lien par e-mail à un utilisateur ou à tout un rôle (modèle « Lien vers la documentation »). Guide : `admin.md` § 26.
+- **Jeu de démonstration du bac à sable** (`tms:demo:seed`) et captures d'écran de la documentation (`npm run guide:captures`) : voir `install.md`.
+
+## [0.15.46] - 2026-12-01
+
+### Modifié
+
+- **Rôle « Admin (bureau) »** : le rôle système « Commercial » s'appelle désormais « Admin (bureau) » partout (Rôles et droits, Utilisateurs, invitations), avec pour le moment les droits et périmètres par défaut de la direction. Dans un organisme existant, le rôle est complété à la mise à jour par les droits que détient sa direction (hors gestion des utilisateurs, des rôles et des connecteurs), sans rien retirer ni réduire ; la double authentification reste au choix de l'administrateur. Le nom technique `commercial` ne change pas (`--role commercial`). Guide : `admin.md` § 10.
+
 ## [0.15.45] - 2026-12-01
 
 ### Modifié

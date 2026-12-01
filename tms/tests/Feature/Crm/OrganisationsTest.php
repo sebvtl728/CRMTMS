@@ -47,7 +47,7 @@ function org(string $name, array $attributes = []): Organisation
 }
 
 it('creates an entreprise with only a name', function () {
-    $user = commercial();
+    $user = chargeRelations();
 
     $this->actingAs($user)->post('/crm/organisations', ['name' => 'Hôtel du Lac'])->assertRedirect();
 
@@ -62,7 +62,7 @@ it('creates an entreprise with only a name', function () {
 it('creates an entreprise with references and DAS', function () {
     $das = ref(ReferenceList::Das, 'Hôtellerie-restauration');
 
-    $this->actingAs(commercial())->post('/crm/organisations', [
+    $this->actingAs(chargeRelations())->post('/crm/organisations', [
         'name' => 'Brasserie Lyon',
         'siret' => validSiret(),
         'naf_code' => '5610a',
@@ -82,7 +82,7 @@ it('creates an entreprise with references and DAS', function () {
 });
 
 it('rejects an invalid siret', function () {
-    $this->actingAs(commercial())->postJson('/crm/organisations', ['name' => 'X', 'siret' => '12345678901234'])
+    $this->actingAs(chargeRelations())->postJson('/crm/organisations', ['name' => 'X', 'siret' => '12345678901234'])
         ->assertStatus(422)->assertJsonValidationErrors('siret');
 
     expect(Organisation::count())->toBe(0);
@@ -91,7 +91,7 @@ it('rejects an invalid siret', function () {
 it('rejects a duplicate siret and points to the existing entreprise', function () {
     $existing = org('Première', ['siret' => validSiret()]);
 
-    $response = $this->actingAs(commercial())->postJson('/crm/organisations', ['name' => 'Seconde', 'siret' => validSiret()])
+    $response = $this->actingAs(chargeRelations())->postJson('/crm/organisations', ['name' => 'Seconde', 'siret' => validSiret()])
         ->assertStatus(422)->assertJsonValidationErrors('siret');
 
     expect($response->json('errors.siret.0'))->toBe('Une entreprise avec ce SIRET existe déjà.')
@@ -103,7 +103,7 @@ it('accepts the same siret in another organisme and after a soft delete', functi
     app(TenantContext::class)->run($other, fn () => org('Chez eux', ['siret' => validSiret()]));
     inTenant();
 
-    $this->actingAs(commercial())->postJson('/crm/organisations', ['name' => 'Chez nous', 'siret' => validSiret()])->assertRedirect();
+    $this->actingAs(chargeRelations())->postJson('/crm/organisations', ['name' => 'Chez nous', 'siret' => validSiret()])->assertRedirect();
 
     $first = Organisation::query()->sole();
     $first->delete();
@@ -121,7 +121,7 @@ it('lets the database refuse a duplicate siret even without the validation', fun
 it('updates an entreprise and keeps its own siret valid', function () {
     $org = org('Ancien nom', ['siret' => validSiret()]);
 
-    $this->actingAs(commercial())->put("/crm/organisations/{$org->id}", ['name' => 'Nouveau nom', 'siret' => validSiret(), 'city' => 'Lyon'])
+    $this->actingAs(chargeRelations())->put("/crm/organisations/{$org->id}", ['name' => 'Nouveau nom', 'siret' => validSiret(), 'city' => 'Lyon'])
         ->assertRedirect(route('crm.organisations.show', $org));
 
     expect($org->refresh()->name)->toBe('Nouveau nom')->and($org->city)->toBe('Lyon');
@@ -129,7 +129,7 @@ it('updates an entreprise and keeps its own siret valid', function () {
 
 it('audits creation and DAS changes', function () {
     $das = ref(ReferenceList::Das, 'Métiers supports');
-    $this->actingAs(commercial())->post('/crm/organisations', ['name' => 'Audit SA', 'das_ids' => [$das->id]]);
+    $this->actingAs(chargeRelations())->post('/crm/organisations', ['name' => 'Audit SA', 'das_ids' => [$das->id]]);
     $org = Organisation::query()->sole();
 
     expect(AuditLog::query()->where('event', 'created')->where('auditable_id', $org->id)->exists())->toBeTrue()
@@ -142,7 +142,7 @@ it('filters, searches and sorts the list', function () {
     $hotel->das()->sync([$das->id => ['tenant_id' => tenant()->id]]);
     org('Boulangerie Dupont', ['city' => 'Paris', 'last_contact_at' => now()->subDays(10)]);
     org('Zèbre SARL', ['city' => 'Annecy']);
-    $me = commercial();
+    $me = chargeRelations();
     org('Chez moi', ['responsible_user_id' => $me->id]);
 
     $names = fn (string $query) => collect($this->actingAs($me)->get('/crm/organisations'.$query)->original->getData()['page']['props']['organisations']['data'])->pluck('name')->all();
@@ -168,7 +168,7 @@ it('paginates by 25', function () {
         org(sprintf('Entreprise %02d', $i));
     }
 
-    $this->actingAs(commercial())->get('/crm/organisations?sort=name&dir=asc')->assertInertia(fn (Assert $page) => $page
+    $this->actingAs(chargeRelations())->get('/crm/organisations?sort=name&dir=asc')->assertInertia(fn (Assert $page) => $page
         ->component('crm/organisations/index')
         ->has('organisations.data', 25)
         ->where('organisations.total', 30));
@@ -183,7 +183,7 @@ it('finds hotel for Hôtel through the search vector', function () {
 it('renders the fiche with its labels', function () {
     $org = org('Fiche SA', ['sector_id' => ref(ReferenceList::Sector, 'Commerce')->id]);
 
-    $this->actingAs(commercial())->get("/crm/organisations/{$org->id}")->assertInertia(fn (Assert $page) => $page
+    $this->actingAs(chargeRelations())->get("/crm/organisations/{$org->id}")->assertInertia(fn (Assert $page) => $page
         ->component('crm/organisations/show')
         ->where('organisation.name', 'Fiche SA')
         ->where('organisation.sector.label', 'Commerce')
@@ -193,7 +193,7 @@ it('renders the fiche with its labels', function () {
 it('renders the create and edit forms with options', function () {
     $org = org('Form SA');
 
-    $this->actingAs(commercial())->get('/crm/organisations/create')->assertInertia(fn (Assert $page) => $page
+    $this->actingAs(chargeRelations())->get('/crm/organisations/create')->assertInertia(fn (Assert $page) => $page
         ->component('crm/organisations/form')->where('organisation', null)->has('options.sector', 7)->has('options.das', 4));
     $this->get("/crm/organisations/{$org->id}/edit")->assertInertia(fn (Assert $page) => $page
         ->component('crm/organisations/form')->where('organisation.id', $org->id));
@@ -235,7 +235,7 @@ it('forbids the assistant to delete but not the commercial', function () {
     $this->actingAs(assistant())->delete("/crm/organisations/{$org->id}")->assertForbidden();
     expect(Organisation::count())->toBe(1);
 
-    $this->actingAs(commercial())->delete("/crm/organisations/{$org->id}")->assertRedirect(route('crm.organisations.index'));
+    $this->actingAs(chargeRelations())->delete("/crm/organisations/{$org->id}")->assertRedirect(route('crm.organisations.index'));
     expect(Organisation::count())->toBe(0)->and(Organisation::withTrashed()->count())->toBe(1);
 });
 
@@ -254,7 +254,7 @@ it('redirects guests to the login', function () {
 it('restores a soft-deleted entreprise and lists the trash', function () {
     $org = org('Corbeille', ['siret' => validSiret()]);
     $org->delete();
-    $user = commercial();
+    $user = chargeRelations();
 
     $this->actingAs($user)->get('/crm/organisations?trashed=1')->assertInertia(fn (Assert $page) => $page->has('organisations.data', 1));
     $this->get('/crm/organisations')->assertInertia(fn (Assert $page) => $page->has('organisations.data', 0));
@@ -269,7 +269,7 @@ it('refuses to restore onto a siret now used by another entreprise', function ()
     $old->delete();
     org('Nouvelle', ['siret' => validSiret()]);
 
-    $this->actingAs(commercial())->post("/crm/organisations/{$old->id}/restore")->assertSessionHasErrors('siret');
+    $this->actingAs(chargeRelations())->post("/crm/organisations/{$old->id}/restore")->assertSessionHasErrors('siret');
     expect($old->refresh()->trashed())->toBeTrue();
 });
 
@@ -305,23 +305,23 @@ it('stores the DAS followed by a Responsable DAS from the users page', function 
 
 it('refuses DAS on a user who is not Responsable DAS and needs users.manage', function () {
     $das = ref(ReferenceList::Das, 'Compétences transversales');
-    $commercial = commercial();
+    $commercial = chargeRelations();
 
     $this->actingAs(admin(twoFactor: true))->putJson("/admin/users/{$commercial->id}/das", ['das_ids' => [$das->id]])->assertStatus(422);
     $this->actingAs($commercial)->put("/admin/users/{$commercial->id}/das", ['das_ids' => []])->assertForbidden();
 });
 
 it('shares crm.fiches.view with the sidebar for a commercial', function () {
-    $this->actingAs(commercial())->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('auth.permissions', fn ($p) => collect($p)->contains('crm.fiches.view')));
+    $this->actingAs(chargeRelations())->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('auth.permissions', fn ($p) => collect($p)->contains('crm.fiches.view')));
 });
 
 it('keeps a deactivated responsible until changed but never assigns a new one', function () {
-    $gone = commercial();
+    $gone = chargeRelations();
     $gone->forceFill(['deactivated_at' => now()])->save();
-    $other = commercial();
+    $other = chargeRelations();
     $other->forceFill(['deactivated_at' => now()])->save();
     $org = org('Responsable parti', ['responsible_user_id' => $gone->id]);
-    $user = commercial();
+    $user = chargeRelations();
 
     $this->actingAs($user)->get("/crm/organisations/{$org->id}/edit")->assertInertia(fn (Assert $page) => $page
         ->where('options.responsible', fn ($list) => collect($list)->contains(fn ($o) => $o['value'] === $gone->id && str_ends_with($o['label'], '(désactivé)'))));
@@ -338,7 +338,7 @@ it('shows and keeps an inactive reference value of the fiche', function () {
     $org = org('Secteur éteint', ['sector_id' => $sector->id]);
     $sector->update(['is_active' => false]);
 
-    $this->actingAs(commercial())->get("/crm/organisations/{$org->id}/edit")->assertInertia(fn (Assert $page) => $page
+    $this->actingAs(chargeRelations())->get("/crm/organisations/{$org->id}/edit")->assertInertia(fn (Assert $page) => $page
         ->where('options.sector', fn ($list) => collect($list)->contains(fn ($o) => $o['value'] === $sector->id && $o['label'] === 'Industrie (inactif)')));
     $this->get('/crm/organisations/create')->assertInertia(fn (Assert $page) => $page
         ->where('options.sector', fn ($list) => ! collect($list)->contains(fn ($o) => $o['value'] === $sector->id)));
@@ -349,7 +349,7 @@ it('shows and keeps an inactive reference value of the fiche', function () {
 
 it('answers 404 to a malformed id and ignores array filters', function () {
     org('Filtrable');
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->get('/crm/organisations/pas-un-uuid')->assertNotFound();
     $this->get('/crm/organisations?q[]=x&status[]=x&das[]=x&sort[]=x&dir[]=x&sector[]=x&responsible[]=x&origin[]=x')
@@ -366,7 +366,7 @@ it('shows a trashed fiche by url only to who may delete', function () {
     $this->get("/crm/organisations/{$org->id}")->assertNotFound();
     $this->get("/crm/people/{$person->id}")->assertNotFound();
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->get("/crm/organisations/{$org->id}")->assertOk();
     $this->get("/crm/people/{$person->id}")->assertOk();
 });
@@ -376,7 +376,7 @@ it('reaches the notes, attachments and affiliations of a trashed fiche only with
     $org = Organisation::query()->create(['name' => 'Disparue']);
     $person = makePerson('Liée');
     $affiliation = affiliate($person, $org);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->post("/crm/organisations/{$org->id}/notes", ['body' => 'Note'])->assertRedirect();
     $this->post("/crm/organisations/{$org->id}/attachments", ['file' => UploadedFile::fake()->createWithContent('a.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n")])->assertRedirect();
     $note = Note::query()->sole();
@@ -390,13 +390,13 @@ it('reaches the notes, attachments and affiliations of a trashed fiche only with
     $this->put("/crm/affiliations/{$affiliation->id}", ['job_title' => 'X'])->assertNotFound();
     $this->delete("/crm/affiliations/{$affiliation->id}")->assertNotFound();
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->get("/crm/attachments/{$attachment->id}")->assertOk();
 });
 
 it('also hides the notes of a trashed person from who may not delete', function () {
     $person = makePerson('Effacée');
-    $this->actingAs(commercial())->post("/crm/people/{$person->id}/notes", ['body' => 'Note'])->assertRedirect();
+    $this->actingAs(chargeRelations())->post("/crm/people/{$person->id}/notes", ['body' => 'Note'])->assertRedirect();
     $note = Note::query()->sole();
     $person->delete();
 

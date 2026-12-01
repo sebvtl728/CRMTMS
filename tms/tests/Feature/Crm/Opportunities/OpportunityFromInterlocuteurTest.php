@@ -23,7 +23,7 @@ it('offers an interlocuteur a new opportunity on each of his active entreprises'
     affiliate($chef, $trashed);
     $trashed->delete();
 
-    $this->actingAs(commercial())->get("/crm/people/{$chef->id}")
+    $this->actingAs(chargeRelations())->get("/crm/people/{$chef->id}")
         ->assertInertia(fn (Assert $page) => $page
             ->where('can.createOpportunity', false)
             ->has('opportunity_accounts', 2)
@@ -37,7 +37,7 @@ it('offers nothing to an interlocuteur without entreprise, a particulier or a us
     $chef = makePerson('Chef');
     affiliate($chef, $organisation);
 
-    $this->actingAs(commercial())->get("/crm/people/{$alone->id}")
+    $this->actingAs(chargeRelations())->get("/crm/people/{$alone->id}")
         ->assertInertia(fn (Assert $page) => $page->has('opportunity_accounts', 0));
     $this->get("/crm/people/{$particulier->id}")
         ->assertInertia(fn (Assert $page) => $page->has('opportunity_accounts', 0)->where('can.createOpportunity', true));
@@ -53,7 +53,7 @@ it('pre-fills the interlocuteur as contact of the new opportunity', function () 
     affiliate($chef, $organisation);
     $stranger = makePerson('Ailleurs');
 
-    $this->actingAs(commercial())->get("/crm/opportunities/create?organisation={$organisation->id}&contact={$chef->id}")
+    $this->actingAs(chargeRelations())->get("/crm/opportunities/create?organisation={$organisation->id}&contact={$chef->id}")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('account.id', $organisation->id)

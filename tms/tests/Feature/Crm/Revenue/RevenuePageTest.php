@@ -73,7 +73,7 @@ it('hides targets from a user limited to his own fiches', function () {
     $this->actingAs(direction(true));
     app(RevenueTargets::class)->set($resto->id, Period::of('month', '2026-11'), 100000);
 
-    $props = revPage(commercial(true));
+    $props = revPage(chargeRelations(true));
 
     expect($props['own'])->toBeTrue()
         ->and($props['can']['manage'])->toBeFalse()
@@ -145,7 +145,7 @@ it('refuses a bad amount or period on a target', function () {
 
 it('forbids setting a target without crm.revenue.manage', function () {
     $resto = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
-    $this->actingAs(commercial(true));
+    $this->actingAs(chargeRelations(true));
 
     $this->put('/crm/revenue/targets', ['das_id' => $resto->id, 'period' => 'month', 'key' => '2026-11', 'amount' => '100'])->assertForbidden();
     expect(RevenueTarget::query()->count())->toBe(0);
@@ -199,7 +199,7 @@ it('shows no target on the home card of a user limited to his own fiches', funct
     $this->actingAs(direction(true));
     app(RevenueTargets::class)->set($resto->id, Period::of('month', '2026-11'), 100000);
 
-    $this->actingAs(commercial(true));
+    $this->actingAs(chargeRelations(true));
     $revenue = test()->get('/dashboard')->original->getData()['page']['props']['commercial']['revenue'];
     expect($revenue)->toMatchArray(['own' => true, 'target_cents' => null, 'total_cents' => 0]);
 });

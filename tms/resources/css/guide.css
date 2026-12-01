@@ -1,0 +1,93 @@
+/* « Ma documentation »: the rendered Markdown of the guide (the only place where HTML is injected) and its printed form. */
+.guide-prose {
+    @apply text-foreground;
+
+    h1 {
+        @apply mt-8 mb-3 text-3xl font-semibold;
+    }
+
+    h2 {
+        @apply mt-8 mb-3 text-2xl font-semibold;
+    }
+
+    h3 {
+        @apply mt-6 mb-2 text-xl font-semibold;
+    }
+
+    p,
+    ol,
+    ul {
+        @apply my-3;
+    }
+
+    ol {
+        @apply list-decimal pl-6;
+    }
+
+    ul {
+        @apply list-disc pl-6;
+    }
+
+    li {
+        @apply my-1;
+    }
+
+    a {
+        @apply text-primary underline-offset-4 hover:underline;
+    }
+
+    img {
+        @apply border-border my-4 h-auto max-w-full rounded-sm border;
+    }
+
+    blockquote {
+        @apply bg-muted text-foreground my-4 rounded-lg px-4 py-3;
+    }
+
+    blockquote p {
+        @apply my-1;
+    }
+
+    code {
+        @apply bg-muted rounded-sm px-1 text-sm;
+    }
+}
+
+/* Smooth anchors, unless the reader asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+    html:has(.guide-document) {
+        scroll-behavior: smooth;
+    }
+}
+
+@media print {
+    /* Menu, search header and sidebar gap do not belong on paper. */
+    body:has(.guide-document) [data-sidebar='sidebar'],
+    body:has(.guide-document) [data-sidebar='trigger'],
+    body:has(.guide-document) [data-variant][data-side],
+    body:has(.guide-document) header,
+    .guide-document .guide-screen-only {
+        display: none !important;
+    }
+
+    .guide-document .guide-toc {
+        position: static !important;
+    }
+
+    .guide-document .guide-chapter {
+        break-before: page;
+    }
+
+    .guide-document .guide-chapter:first-of-type {
+        break-before: auto;
+    }
+
+    .guide-document .guide-section {
+        break-inside: auto;
+    }
+
+    .guide-prose img {
+        max-width: 100%;
+        break-inside: avoid;
+    }
+}

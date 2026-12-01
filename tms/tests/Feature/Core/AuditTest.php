@@ -171,7 +171,7 @@ it('records a failed login on a deactivated account', function () {
 });
 
 it('records 2fa enabled and disabled', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user)->get('/two-factor/setup');
     $user->refresh();
 
@@ -203,7 +203,7 @@ it('records a role change', function () {
 
     $log = lastAudit('access.role_changed');
     expect($log->auditable_id)->toBe($user->id)
-        ->and($log->old_values)->toEqual(['role' => 'commercial', 'role_label' => 'Commercial'])
+        ->and($log->old_values)->toEqual(['role' => 'commercial', 'role_label' => 'Admin (bureau)'])
         ->and($log->new_values)->toEqual(['role' => 'direction', 'role_label' => 'Direction']);
 });
 

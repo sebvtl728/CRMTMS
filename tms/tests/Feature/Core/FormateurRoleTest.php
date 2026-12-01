@@ -89,10 +89,10 @@ it('grants the planning rights per role', function () {
 
     expect($only(Role::AdminOrganisme))->toEqualCanonicalizing($planning)
         ->and($only(Role::Direction))->toEqualCanonicalizing($planning)
-        ->and($only(Role::Commercial))->toEqualCanonicalizing($managers)
+        ->and($only(Role::ChargeRelations))->toEqualCanonicalizing($managers)
         ->and($only(Role::ChargeRelations))->toEqualCanonicalizing($managers)
         ->and($only(Role::Assistant))->toEqualCanonicalizing($managers)
-        ->and($only(Role::ResponsableDas))->toEqualCanonicalizing([Permissions::SEANCES_VIEW, Permissions::TRAINERS_MANAGE])
+        ->and($only(Role::ResponsableDas))->toEqualCanonicalizing([Permissions::SEANCES_VIEW, Permissions::TRAINERS_MANAGE, Permissions::ATTENDANCE_MANAGE])
         ->and($only(Role::Formateur))->toEqualCanonicalizing([Permissions::SEANCES_VIEW, Permissions::ATTENDANCE_MANAGE]);
 
     expect(Scopes::of(userWithRole(Role::ResponsableDas), Permissions::SEANCES_VIEW))->toBe(AccessScope::Das)
@@ -175,7 +175,7 @@ it('reduces the navigation of a trainer-only user to « Mon planning »', functi
         ->where('auth.trainer_only', true)
         ->where('auth.permissions', fn ($held) => collect($held)->sort()->values()->all() === ['crm.activities.update', 'crm.activities.view', Permissions::ATTENDANCE_MANAGE, Permissions::BOOKLETS_MANAGE, Permissions::SEANCES_VIEW]));
 
-    $this->actingAs(commercial())->get('/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page->where('auth.trainer_only', false));
+    $this->actingAs(chargeRelations())->get('/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page->where('auth.trainer_only', false));
 });
 
 /**
@@ -219,9 +219,9 @@ it('creates the Formateur role and offers the planning rights to an existing org
         ->toBe(['crm.activities.update' => 'own', 'crm.activities.view' => 'own', 'sessions.attendance.manage' => 'trainer', 'sessions.booklets.manage' => 'trainer', 'sessions.seances.view' => 'trainer']);
 
     // A right an administrator revoked stays revoked on the next sync.
-    app(TenantContext::class)->run($tenant, fn () => RoleModel::forSystem(Role::Commercial)->revokePermissionTo(Permissions::ROOMS_MANAGE));
+    app(TenantContext::class)->run($tenant, fn () => RoleModel::forSystem(Role::ChargeRelations)->revokePermissionTo(Permissions::ROOMS_MANAGE));
     PermissionSync::run();
-    expect(planningMatrix($tenant)['commercial'])->not->toContain(Permissions::ROOMS_MANAGE);
+    expect(planningMatrix($tenant)['charge_relations'])->not->toContain(Permissions::ROOMS_MANAGE);
 });
 
 it('refuses a custom role labelled like the Formateur system role', function () {

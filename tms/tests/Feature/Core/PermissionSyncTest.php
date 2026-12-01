@@ -57,8 +57,8 @@ it('registers the CRM permissions in the catalogue and their default matrix', fu
         ->and(Permissions::all())->toContain(...CrmPermissions::all())
         ->and(Permissions::defaultsFor(Role::AdminOrganisme))->toContain(...CrmPermissions::all())
         ->and(CrmPermissions::defaultsFor(Role::Direction))->toBe(['crm.fiches.view', 'crm.opportunities.view', 'crm.quotes.view', 'crm.activities.view', 'crm.activities.team', 'crm.revenue.view', 'crm.revenue.manage', 'crm.export', 'crm.gdpr', 'crm.dashboards.view'])
-        ->and(CrmPermissions::defaultsFor(Role::Commercial))->toBe([...CrmPermissions::domains(), 'crm.merge', 'crm.revenue.view', 'crm.import', 'crm.export', 'crm.dashboards.view'])
-        ->and(CrmPermissions::defaultsFor(Role::ChargeRelations))->toBe(CrmPermissions::defaultsFor(Role::Commercial))
+        ->and(CrmPermissions::defaultsFor(Role::ChargeRelations))->toBe([...CrmPermissions::domains(), 'crm.merge', 'crm.revenue.view', 'crm.import', 'crm.export', 'crm.dashboards.view'])
+        ->and(Permissions::defaultsFor(Role::Commercial))->toBe(Permissions::defaultsFor(Role::Direction))
         ->and(CrmPermissions::defaultsFor(Role::Assistant))->toBe(['crm.fiches.view', 'crm.opportunities.view', 'crm.quotes.view', 'crm.activities.view', 'crm.fiches.update', 'crm.opportunities.update', 'crm.quotes.update', 'crm.activities.update', 'crm.activities.delete', 'crm.dashboards.view'])
         ->and(CrmPermissions::defaultsFor(Role::ResponsableDas))->toBe(['crm.fiches.view', 'crm.opportunities.view', 'crm.quotes.view', 'crm.activities.view', 'crm.revenue.view', 'crm.export', 'crm.dashboards.view']);
 });
@@ -70,7 +70,7 @@ it('gives a new tenant the full matrix, CRM included', function () {
     expect($matrix['admin_organisme'])->toBe(collect(Permissions::all())->sort()->values()->all())
         ->and($matrix['direction'])->toBe(['admissions.candidatures.view', 'admissions.sensitive.view', 'audit.view', 'catalogue.delete', 'catalogue.manage', 'catalogue.view', 'crm.activities.team', 'crm.activities.view', 'crm.dashboards.view', 'crm.export', 'crm.fiches.view', 'crm.gdpr', 'crm.opportunities.view', 'crm.quotes.view', 'crm.revenue.manage', 'crm.revenue.view', 'documents.manage', 'documents.view', 'exports.run', 'finance.funders.manage', 'finance.funders.view', 'finance.invoices.manage', 'finance.invoices.validate', 'finance.invoices.view', 'finance.payments.manage', 'qualite.manage', 'qualite.view', 'questionnaires.manage', 'questionnaires.view', 'sessions.attendance.advance_entry', 'sessions.attendance.close', 'sessions.attendance.manage', 'sessions.dossiers.view', 'sessions.rooms.manage', 'sessions.seances.manage', 'sessions.seances.view', 'sessions.sessions.view', 'sessions.trainers.manage'])
         ->and($matrix['assistant'])->toBe(['admissions.candidatures.update', 'admissions.candidatures.view', 'catalogue.view', 'crm.activities.delete', 'crm.activities.update', 'crm.activities.view', 'crm.dashboards.view', 'crm.fiches.update', 'crm.fiches.view', 'crm.opportunities.update', 'crm.opportunities.view', 'crm.quotes.update', 'crm.quotes.view', 'documents.manage', 'documents.view', 'finance.invoices.manage', 'finance.invoices.view', 'questionnaires.view', 'sessions.attendance.manage', 'sessions.booklets.manage', 'sessions.dossiers.update', 'sessions.dossiers.view', 'sessions.rooms.manage', 'sessions.seances.manage', 'sessions.seances.view', 'sessions.sessions.update', 'sessions.sessions.view', 'sessions.trainers.manage'])
-        ->and($matrix['responsable_das'])->toBe(['admissions.candidatures.update', 'admissions.candidatures.view', 'catalogue.view', 'crm.activities.view', 'crm.dashboards.view', 'crm.export', 'crm.fiches.view', 'crm.opportunities.view', 'crm.quotes.view', 'crm.revenue.view', 'documents.manage', 'documents.view', 'questionnaires.view', 'sessions.attendance.advance_entry', 'sessions.booklets.manage', 'sessions.dossiers.view', 'sessions.seances.view', 'sessions.sessions.view', 'sessions.trainers.manage'])
+        ->and($matrix['responsable_das'])->toBe(['admissions.candidatures.update', 'admissions.candidatures.view', 'catalogue.view', 'crm.activities.view', 'crm.dashboards.view', 'crm.export', 'crm.fiches.view', 'crm.opportunities.view', 'crm.quotes.view', 'crm.revenue.view', 'documents.manage', 'documents.view', 'questionnaires.view', 'sessions.attendance.advance_entry', 'sessions.attendance.manage', 'sessions.booklets.manage', 'sessions.dossiers.view', 'sessions.seances.view', 'sessions.sessions.view', 'sessions.trainers.manage'])
         ->and($matrix['formateur'])->toBe(['crm.activities.update', 'crm.activities.view', 'sessions.attendance.manage', 'sessions.booklets.manage', 'sessions.seances.view']);
 });
 
@@ -79,12 +79,12 @@ it('sync adds new default permissions to existing tenants once', function () {
     forgetCrmOffers($tenant);
     PermissionModel::query()->where('name', 'like', 'crm.%')->delete();
 
-    expect(matrixOf($tenant)['commercial'])->toBe(['catalogue.view']);
+    expect(matrixOf($tenant)['charge_relations'])->toBe(['catalogue.view']);
 
     $this->artisan('tms:permissions:sync')->assertSuccessful();
 
     expect(PermissionModel::query()->where('name', 'like', 'crm.%')->count())->toBe(20)
-        ->and(matrixOf($tenant)['commercial'])->toBe(['catalogue.view', 'crm.activities.delete', 'crm.activities.update', 'crm.activities.view', 'crm.dashboards.view', 'crm.export', 'crm.fiches.delete', 'crm.fiches.update', 'crm.fiches.view', 'crm.import', 'crm.merge', 'crm.opportunities.delete', 'crm.opportunities.update', 'crm.opportunities.view', 'crm.quotes.delete', 'crm.quotes.update', 'crm.quotes.view', 'crm.revenue.view'])
+        ->and(matrixOf($tenant)['charge_relations'])->toBe(['catalogue.view', 'crm.activities.delete', 'crm.activities.update', 'crm.activities.view', 'crm.dashboards.view', 'crm.export', 'crm.fiches.delete', 'crm.fiches.update', 'crm.fiches.view', 'crm.import', 'crm.merge', 'crm.opportunities.delete', 'crm.opportunities.update', 'crm.opportunities.view', 'crm.quotes.delete', 'crm.quotes.update', 'crm.quotes.view', 'crm.revenue.view'])
         ->and(matrixOf($tenant)['direction'])->toBe(['audit.view', 'catalogue.delete', 'catalogue.manage', 'catalogue.view', 'crm.activities.team', 'crm.activities.view', 'crm.dashboards.view', 'crm.export', 'crm.fiches.view', 'crm.gdpr', 'crm.opportunities.view', 'crm.quotes.view', 'crm.revenue.manage', 'crm.revenue.view', 'exports.run', 'qualite.manage', 'qualite.view']);
 
     // Idempotent.
@@ -108,28 +108,28 @@ it('sync offers the catalogue permissions once to existing tenants', function ()
 
     PermissionSync::run();
 
-    expect(matrixOf($tenant)['commercial'])->toContain('catalogue.view')->not->toContain('catalogue.manage')
+    expect(matrixOf($tenant)['charge_relations'])->toContain('catalogue.view')->not->toContain('catalogue.manage')
         ->and(matrixOf($tenant)['direction'])->toContain('catalogue.view', 'catalogue.manage')
         ->and(matrixOf($tenant)['admin_organisme'])->toContain('catalogue.view', 'catalogue.manage')
         // Offered once: what an administrator removed earlier stays removed.
         ->and(matrixOf($tenant)['assistant'])->toBe(['catalogue.view', 'crm.activities.delete', 'crm.activities.update', 'crm.activities.view', 'crm.dashboards.view', 'crm.fiches.view', 'crm.opportunities.update', 'crm.opportunities.view', 'crm.quotes.update', 'crm.quotes.view']);
 
-    app(TenantContext::class)->run($tenant, fn () => RoleModel::findByName('commercial')->revokePermissionTo('catalogue.view'));
+    app(TenantContext::class)->run($tenant, fn () => RoleModel::findByName('charge_relations')->revokePermissionTo('catalogue.view'));
     PermissionSync::run();
-    expect(matrixOf($tenant)['commercial'])->not->toContain('catalogue.view');
+    expect(matrixOf($tenant)['charge_relations'])->not->toContain('catalogue.view');
 });
 
 it('sync never re-adds a permission an admin removed', function () {
     $tenant = Tenant::factory()->create();
 
     app(TenantContext::class)->run($tenant, function () {
-        RoleModel::findByName('commercial')->revokePermissionTo('crm.fiches.delete');
+        RoleModel::findByName('charge_relations')->revokePermissionTo('crm.fiches.delete');
         RoleModel::findByName('direction')->revokePermissionTo('exports.run');
     });
 
     PermissionSync::run();
 
-    expect(matrixOf($tenant)['commercial'])->not->toContain('crm.fiches.delete')
+    expect(matrixOf($tenant)['charge_relations'])->not->toContain('crm.fiches.delete')
         ->and(matrixOf($tenant)['direction'])->not->toContain('exports.run');
 });
 
@@ -154,7 +154,7 @@ it('keeps the offers of each tenant under row level security', function () {
 });
 
 it('shares the CRM permissions of the user with the frontend', function () {
-    $this->actingAs(commercial())->get('/dashboard')
+    $this->actingAs(chargeRelations())->get('/dashboard')
         ->assertInertia(fn ($page) => $page->where('auth.permissions', fn ($p) => collect($p)->contains('crm.fiches.view') && ! collect($p)->contains('crm.gdpr')));
 });
 
