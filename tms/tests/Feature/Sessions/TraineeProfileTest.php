@@ -27,7 +27,7 @@ it('saves and shows the education level and the professional situation on the pe
     $person = makePerson('Martin');
     $level = levelId('niveau-5-bac-2');
     $situation = crmItem(ReferenceList::ProfessionalSituation, 'Salarié');
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->get("/crm/people/{$person->id}/edit")->assertInertia(fn (Assert $page) => $page
         ->has('options.education_level', 7)->where('person.education_level_id', null));
@@ -44,7 +44,7 @@ it('saves and shows the education level and the professional situation on the pe
 
 it('rejects an education level that is not of the list', function () {
     $person = makePerson('Martin');
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->putJson("/crm/people/{$person->id}", ['last_name' => 'Martin', 'education_level_id' => crmItem(ReferenceList::ProfessionalSituation, 'Salarié')->id])
         ->assertJsonValidationErrors('education_level_id');

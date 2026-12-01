@@ -24,7 +24,7 @@ function kanbanColumns(mixed $response): array
 
 it('shows the active stages as columns with exact count, amount and weighted totals', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-14 10:00', 'Europe/Paris'));
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);
     $stages = app(OpportunityStage::class);
 
@@ -65,14 +65,14 @@ it('shows the active stages as columns with exact count, amount and weighted tot
 });
 
 it('leaves out empty inactive stages', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     pipelineStage('Étude')->forceFill(['is_active' => false])->save();
 
     expect(array_keys(kanbanColumns($this->get('/crm/opportunities/kanban'))))->not->toContain('Étude')->not->toContain('Étude (inactif)');
 });
 
 it('keeps the opportunities of a deactivated stage in a column of their own, not a drop target', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);
     $study = makeOpportunity($org, ['title' => 'En étude', 'amount' => 1000]);
     app(OpportunityStage::class)->move($study, pipelineStage('Étude'), null, null, null);
@@ -93,7 +93,7 @@ it('applies the same filters and visibility as the list', function () {
     $mine = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
     $other = crmItem(ReferenceList::Das, 'Métiers supports');
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);
-    $seller = commercial();
+    $seller = chargeRelations();
     makeOpportunity($org, ['title' => 'Cuisine', 'das_id' => $mine->id, 'amount' => 100, 'responsible_user_id' => $seller->id]);
     makeOpportunity($org, ['title' => 'Bureautique', 'das_id' => $other->id, 'amount' => 200]);
     $trashedFiche = Organisation::query()->create(['name' => 'Fermé']);
@@ -122,7 +122,7 @@ it('applies the same filters and visibility as the list', function () {
 });
 
 it('drag to lost through the endpoint without a reason is refused and the card stays', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $opportunity = makeOpportunity(Organisation::query()->create(['name' => 'Le Bistrot']));
 
     $this->from('/crm/opportunities/kanban')->post("/crm/opportunities/{$opportunity->id}/stage", ['stage_id' => pipelineStage('Perdu')->id])

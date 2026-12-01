@@ -21,7 +21,7 @@ function apeOrg(string $name, ?string $naf, array $attributes = []): Organisatio
 }
 
 it('normalises the APE filter: dots, spaces and case, junk ignored', function () {
-    $filter = fn (mixed $v) => OrganisationListQuery::filters(['ape' => $v], commercial())['ape'];
+    $filter = fn (mixed $v) => OrganisationListQuery::filters(['ape' => $v], chargeRelations())['ape'];
 
     expect($filter('5610A'))->toBe('5610A')
         ->and($filter(' 56.10a '))->toBe('5610A')
@@ -40,7 +40,7 @@ it('filters the entreprises by exact APE code or by family prefix', function () 
     apeOrg('Hôtel', '5510Z');
     apeOrg('Sans code', null);
 
-    $names = fn (string $query) => collect($this->actingAs(commercial())->get('/crm/organisations'.$query)->original->getData()['page']['props']['organisations']['data'])->pluck('name')->all();
+    $names = fn (string $query) => collect($this->actingAs(chargeRelations())->get('/crm/organisations'.$query)->original->getData()['page']['props']['organisations']['data'])->pluck('name')->all();
 
     expect($names('?ape=5610A'))->toBe(['Restaurant traditionnel'])
         ->and($names('?ape=56.10a'))->toBe(['Restaurant traditionnel'])
@@ -54,7 +54,7 @@ it('filters the entreprises by exact APE code or by family prefix', function () 
 });
 
 it('combines the APE filter with the other filters and keeps it in the props', function () {
-    $me = commercial();
+    $me = chargeRelations();
     apeOrg('Restaurant client', '5610A', ['status' => 'client', 'city' => 'Lyon']);
     apeOrg('Restaurant prospect', '5610A', ['status' => 'prospect', 'responsible_user_id' => $me->id]);
     apeOrg('Hôtel client', '5510Z', ['status' => 'client']);
@@ -84,7 +84,7 @@ it('keeps the visibility scope under the APE filter', function () {
 });
 
 it('applies the APE filter to the export and saved filters', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     apeOrg('Restaurant', '5610A');
     apeOrg('Hôtel', '5510Z');
 

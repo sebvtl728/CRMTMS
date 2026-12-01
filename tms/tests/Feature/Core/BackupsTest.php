@@ -30,8 +30,8 @@ function writeStatus(array $overrides = []): void
 
 it('is forbidden without settings.manage and requires authentication', function () {
     $this->get('/admin/backups')->assertRedirect('/login');
-    $this->actingAs(commercial())->get('/admin/backups')->assertForbidden();
-    $this->actingAs(commercial())->post('/admin/backups/request')->assertForbidden();
+    $this->actingAs(chargeRelations())->get('/admin/backups')->assertForbidden();
+    $this->actingAs(chargeRelations())->post('/admin/backups/request')->assertForbidden();
 });
 
 it('does not exist in multi mode', function () {
@@ -95,7 +95,7 @@ it('shares the banner with settings managers only', function () {
 
     $this->actingAs(admin(twoFactor: true))->get('/dashboard')
         ->assertInertia(fn (Assert $p) => $p->where('backup_alert', 'La dernière sauvegarde a échoué : Échec.')->where('backups_enabled', true));
-    $this->actingAs(commercial())->get('/dashboard')
+    $this->actingAs(chargeRelations())->get('/dashboard')
         ->assertInertia(fn (Assert $p) => $p->where('backup_alert', null));
 });
 

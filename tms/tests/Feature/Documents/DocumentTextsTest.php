@@ -52,7 +52,7 @@ it('fills fields literally, never as HTML', function () {
 });
 
 it('lets only settings.manage see and edit the texts', function () {
-    $this->actingAs(commercial())->get('/admin/document-texts')->assertForbidden();
+    $this->actingAs(chargeRelations())->get('/admin/document-texts')->assertForbidden();
 
     $this->actingAs(admin(twoFactor: true))->get('/admin/document-texts?type=contract&company='.$this->company->id)->assertOk()
         ->assertInertia(fn (Assert $p) => $p->component('admin/document-texts/index')

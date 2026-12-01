@@ -27,7 +27,7 @@ function gsSiret(): string
 }
 
 it('finds an entreprise without caring for accents or case', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     Organisation::query()->create(['name' => 'Hôtel du Lac', 'city' => 'Annecy']);
     Organisation::query()->create(['name' => 'Garage Martin']);
@@ -39,7 +39,7 @@ it('finds an entreprise without caring for accents or case', function () {
 });
 
 it('finds an entreprise by exact siret, with or without spaces', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $siret = gsSiret();
     Organisation::query()->create(['name' => 'Alpha', 'siret' => $siret]);
@@ -52,7 +52,7 @@ it('finds an entreprise by exact siret, with or without spaces', function () {
 });
 
 it('finds an entreprise by exact e-mail and by phone typed in any format', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     Organisation::query()->create(['name' => 'Alpha', 'email' => 'Contact@Alpha.fr', 'phone' => '04 50 12 34 56']);
     Organisation::query()->create(['name' => 'Beta']);
@@ -63,7 +63,7 @@ it('finds an entreprise by exact e-mail and by phone typed in any format', funct
 });
 
 it('finds a person by normalised phone typed with spaces', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     makePerson('Durand', ['first_name' => 'Léa', 'mobile' => '06 12 34 56 78']);
     makePerson('Autre');
@@ -74,7 +74,7 @@ it('finds a person by normalised phone typed with spaces', function () {
 });
 
 it('finds a person by name and e-mail, showing her entreprise', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $person = makePerson('Éléonore', ['first_name' => 'Marie', 'email' => 'marie@lac.fr']);
@@ -90,7 +90,7 @@ it('finds a person by name and e-mail, showing her entreprise', function () {
 });
 
 it('limits each group and ignores deleted and merged fiches', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     foreach (range(1, 12) as $i) {
         Organisation::query()->create(['name' => 'Camping '.$i]);
@@ -131,7 +131,7 @@ it('hides fiches outside the das of a responsable de das', function () {
 });
 
 it('serves the search as json, with a minimum of two characters', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     Organisation::query()->create(['name' => 'Hôtel du Lac']);
 
@@ -150,7 +150,7 @@ it('requires a crm view right and a signed-in user', function () {
 });
 
 it('throttles the search to 60 requests a minute', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     foreach (range(1, 60) as $i) {
         $this->getJson('/crm/search?q=zz')->assertOk();
@@ -159,7 +159,7 @@ it('throttles the search to 60 requests a minute', function () {
 });
 
 it('never returns fiches of another tenant', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $other = tenantOnHost('autre.test');
     app(TenantContext::class)->run($other, fn () => Organisation::query()->create(['name' => 'Hôtel étranger']));
@@ -169,7 +169,7 @@ it('never returns fiches of another tenant', function () {
 });
 
 it('answers a plain page, not a 500, to array or oversized search terms', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     Organisation::query()->create(['name' => 'Hôtel du Lac']);
     makePerson('Dupont');

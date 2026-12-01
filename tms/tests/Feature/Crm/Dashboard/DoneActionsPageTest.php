@@ -57,7 +57,7 @@ it('lists the actions done in the period, as many as the card counts', function 
     daAction('Rendez-vous physique', $me, ['done_at' => '2026-11-17 11:00']);
     daAction('Appel', $me, ['due_at' => '2026-11-25 09:00']); // not done
     daAction('Appel', $me, ['done_at' => '2026-10-28 09:00']); // last month
-    daAction('Appel', commercial(), ['done_at' => '2026-11-05 09:00']); // not his
+    daAction('Appel', chargeRelations(), ['done_at' => '2026-11-05 09:00']); // not his
 
     $this->actingAs($me)->get('/crm/dashboards/actions?kind=done&tab=month&preset=this_month')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('crm/dashboards/actions')
@@ -88,7 +88,7 @@ it('lists the calls done and the meetings fixed of the week, as many as their ca
     daAction('Appel', $me, ['due_at' => '2026-11-19 09:00']); // not done
     daAction('Appel', $me, ['done_at' => '2026-11-10 09:00']); // last week
     daAction('E-mail', $me, ['done_at' => '2026-11-17 09:00']); // not a call
-    daAction('Appel', commercial(), ['done_at' => '2026-11-17 09:00']); // not his
+    daAction('Appel', chargeRelations(), ['done_at' => '2026-11-17 09:00']); // not his
     daAction('Rendez-vous physique', $me, ['due_at' => '2026-12-01 10:00']); // fixed today
     $this->travelTo(CarbonImmutable::parse('2026-11-12 10:00', 'Europe/Paris'));
     daAction('Rendez-vous physique', $me, ['due_at' => '2026-11-20 10:00']); // fixed last week

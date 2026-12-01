@@ -92,7 +92,7 @@ function attachedCount(object $mail): int
 
 it('joins the chosen brochures to the e-mail and records them for the reminder', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $training = quoteTraining();
     $haccp = quoteBrochure('HACCP', "%PDF-1.4 haccp\n", [$training]);
     $quote = trainingQuote($training);
@@ -106,7 +106,7 @@ it('joins the chosen brochures to the e-mail and records them for the reminder',
 });
 
 it('prefills the window with the brochures of the lines, once each, and lets the user search others', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $training = quoteTraining();
     $other = Training::query()->create(['title' => 'Sécurité', 'das_id' => crmItem(ReferenceList::Das, 'Hôtellerie-restauration')->id]);
     // Attached to the training AND to its DAS, the training twice in the quote: once.
@@ -125,7 +125,7 @@ it('prefills the window with the brochures of the lines, once each, and lets the
 
 it('joins a brochure once even when it is sent twice in the request', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $training = quoteTraining();
     $haccp = quoteBrochure('HACCP', trainings: [$training], das: ['Hôtellerie-restauration']);
     $quote = trainingQuote($training, 2);
@@ -138,7 +138,7 @@ it('joins a brochure once even when it is sent twice in the request', function (
 
 it('joins nothing when the box is unticked or the field absent', function (array $extra) {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $training = quoteTraining();
     quoteBrochure('HACCP', trainings: [$training]);
     $quote = trainingQuote($training);
@@ -151,7 +151,7 @@ it('joins nothing when the box is unticked or the field absent', function (array
 
 it('refuses an unknown brochure version, in French, and sends nothing', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote();
 
     $this->postJson("/crm/quotes/{$quote->id}/send", quoteMessage(['brochure_version_ids' => [(string) Str::uuid()]]))
@@ -163,7 +163,7 @@ it('refuses an unknown brochure version, in French, and sends nothing', function
 
 it('refuses more than 20 Mo of attachments and leaves the quote a draft', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $a = quoteBrochure('Grosse A', size: 10 * 1024 * 1024);
     $b = quoteBrochure('Grosse B', size: 10 * 1024 * 1024);
     $quote = sendableQuote();
@@ -185,7 +185,7 @@ it('refuses more than 20 Mo of attachments and leaves the quote a draft', functi
 
 it('refuses when the quote pdf tips the total over 20 Mo', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     // 20 Mo exactly: the PDF (a few bytes) pushes it over.
     $a = quoteBrochure('Pile', size: 20 * 1024 * 1024);
     $quote = sendableQuote();
@@ -200,7 +200,7 @@ it('refuses when the quote pdf tips the total over 20 Mo', function () {
 
 it('re-joins the original version at the reminder after the brochure was replaced and trashed', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $training = quoteTraining();
     $v1 = quoteBrochure('HACCP', "%PDF-1.4 version un\n", [$training]);
     $quote = trainingQuote($training);
@@ -229,7 +229,7 @@ it('joins the same versions again on « Renvoyer »', function () {
             throw new RuntimeException('smtp down');
         }
     });
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $training = quoteTraining();
     $v1 = quoteBrochure('HACCP', "%PDF-1.4 un\n", [$training]);
     $quote = trainingQuote($training);
@@ -247,7 +247,7 @@ it('joins the same versions again on « Renvoyer »', function () {
 
 it('keeps the behaviour unchanged without any brochure', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote();
 
     $this->get("/crm/quotes/{$quote->id}")->assertInertia(fn (Assert $page) => $page->where('brochure_choices', []));
