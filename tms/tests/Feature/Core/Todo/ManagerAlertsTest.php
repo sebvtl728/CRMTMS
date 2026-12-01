@@ -71,7 +71,9 @@ it('alerts the Responsable DAS of the session and the whole-organisme manager, n
 
     expect(maCount($hotellerie, 'sessions.catch_ups'))->toBe(1)
         ->and(maCount($other, 'sessions.catch_ups'))->toBe(0)
-        ->and(maCount(direction(), 'sessions.catch_ups'))->toBe(1);
+        ->and(maCount(direction(), 'sessions.catch_ups'))->toBe(1)
+        // « Admin (bureau) » (technical name commercial): the direction's rights, in copy of every DAS.
+        ->and(maCount(userWithRole(Role::Commercial), 'sessions.catch_ups'))->toBe(1);
 });
 
 it('mails each user with something to do a morning digest, once a day, on weekdays', function () {

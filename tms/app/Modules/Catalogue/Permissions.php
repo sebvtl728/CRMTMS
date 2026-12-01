@@ -51,8 +51,10 @@ final class Permissions
     {
         return match ($role) {
             Role::AdminOrganisme, Role::Direction => [self::VIEW, self::MANAGE, self::DELETE],
-            Role::Commercial, Role::ChargeRelations, Role::Assistant, Role::ResponsableDas => [self::VIEW],
+            Role::ChargeRelations, Role::Assistant, Role::ResponsableDas => [self::VIEW],
             // A trainer reaches his séances only, never the catalogue.
+            // « Admin (bureau) »: the direction's defaults (Permissions::defaultsFor).
+            Role::Commercial => [],
             Role::Formateur => [],
         };
     }

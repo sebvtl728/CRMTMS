@@ -23,7 +23,7 @@ function sfFilter(string $name, array $attributes = []): SavedFilter
 }
 
 it('creates a saved filter for the signed-in user', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
 
     $this->postJson('/crm/saved-filters', [
@@ -41,7 +41,7 @@ it('creates a saved filter for the signed-in user', function () {
 });
 
 it('rejects keys, values and columns outside the allowed ones', function (array $payload, string $field) {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->postJson('/crm/saved-filters', ['resource' => 'organisations', 'name' => 'X', 'filters' => [], ...$payload])
         ->assertUnprocessable()->assertJsonValidationErrors($field);
@@ -61,7 +61,7 @@ it('rejects keys, values and columns outside the allowed ones', function (array 
 ]);
 
 it('validates the people keys on a people filter', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->postJson('/crm/saved-filters', ['resource' => 'people', 'name' => 'Particuliers', 'filters' => ['type' => 'individual'], 'columns' => ['last_name', 'mobile']])->assertCreated();
     $this->postJson('/crm/saved-filters', ['resource' => 'people', 'name' => 'Mauvais', 'filters' => ['sector' => '019b0000-0000-7000-8000-000000000000']])->assertUnprocessable();
@@ -69,7 +69,7 @@ it('validates the people keys on a people filter', function () {
 });
 
 it('shows a shared filter to every user of the organisme and a private one only to its author', function () {
-    $author = commercial();
+    $author = chargeRelations();
     $this->actingAs($author);
     $shared = sfFilter('Partagé', ['is_shared' => true]);
     $private = sfFilter('Privé');
@@ -88,7 +88,7 @@ it('shows a shared filter to every user of the organisme and a private one only 
 });
 
 it('lets only the author edit or delete a shared filter', function () {
-    $author = commercial();
+    $author = chargeRelations();
     $this->actingAs($author);
     $shared = sfFilter('Partagé', ['is_shared' => true]);
 
@@ -108,7 +108,7 @@ it('lets only the author edit or delete a shared filter', function () {
 });
 
 it('keeps the resource of a saved filter fixed and validates updates against it', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $filter = sfFilter('Entreprises');
 
     $this->putJson('/crm/saved-filters/'.$filter->id, ['resource' => 'people', 'filters' => ['type' => 'individual']])->assertUnprocessable();
@@ -116,7 +116,7 @@ it('keeps the resource of a saved filter fixed and validates updates against it'
 });
 
 it('does not see the saved filters of another tenant', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $mine = sfFilter('Mon filtre', ['is_shared' => true]);
 
     $other = tenantOnHost('autre.test');
@@ -131,7 +131,7 @@ it('does not see the saved filters of another tenant', function () {
 });
 
 it('is audited without keeping search terms', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->postJson('/crm/saved-filters', ['resource' => 'people', 'name' => 'Recherche', 'filters' => ['q' => 'Dupont Jean']])->assertCreated();
 
@@ -149,7 +149,7 @@ it('needs a crm view right', function () {
 });
 
 it('passes the saved filters and export rights to the list pages', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     sfFilter('Clients', ['is_shared' => true]);
 
@@ -167,7 +167,7 @@ it('passes the saved filters and export rights to the list pages', function () {
 });
 
 it('tells the list page which saved filter is active and exposes every exportable cell', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $filter = sfFilter('Clients', ['is_shared' => true, 'columns' => ['name', 'city']]);
     Organisation::query()->create(['name' => 'Alpha', 'city' => 'Lyon']);
 
@@ -183,7 +183,7 @@ it('tells the list page which saved filter is active and exposes every exportabl
 });
 
 it('does not expose another user private filter as active', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $private = sfFilter('Privé');
 
     $this->actingAs(assistant());
@@ -191,14 +191,14 @@ it('does not expose another user private filter as active', function () {
 });
 
 it('does not fail on an array resource and caps long search terms', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->getJson('/crm/saved-filters?resource[]=x')->assertOk();
     $this->get('/crm/organisations?q='.str_repeat('a', 300))->assertInertia(fn (Assert $page) => $page->where('filters.q', str_repeat('a', 100)));
 });
 
 it('shows the date cells of the lists as french text, not as export objects', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->travelTo(CarbonImmutable::parse('2026-11-14 00:30', 'Europe/Paris'));
     Organisation::query()->create(['name' => 'Alpha']);
     Person::query()->create(['last_name' => 'Dupont']);

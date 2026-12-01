@@ -49,7 +49,7 @@ it('refuses to erase anything outside a sandbox: command, page and action', func
 it('erases the working data, keeps the accounts and the settings, and makes the company fictitious', function () {
     sbOn();
     $admin = admin(twoFactor: true);
-    $other = commercial();
+    $other = chargeRelations();
     Organisation::query()->create(['name' => 'Hôtel du Parc']);
     makeOpportunity(Organisation::query()->firstOrFail());
     $company = Company::query()->where('is_default', true)->first() ?? Company::factory()->default()->create();
@@ -78,7 +78,7 @@ it('starts again from scratch, keeping only the administrator who asked, still s
     sbOn();
     $admin = admin(twoFactor: true);
     $password = $admin->password;
-    commercial();
+    chargeRelations();
     Organisation::query()->create(['name' => 'Hôtel du Parc']);
 
     $this->actingAs($admin)->post('/admin/sandbox/reset', ['mode' => 'all', 'confirmation' => 'RÉINITIALISER'])->assertRedirect('/admin/sandbox');
@@ -103,7 +103,7 @@ it('shows the page to settings managers of a sandbox only', function () {
     sbOn();
     $this->actingAs(admin(twoFactor: true))->get('/admin/sandbox')->assertOk()
         ->assertInertia(fn (Assert $p) => $p->component('admin/sandbox'));
-    $this->actingAs(commercial())->get('/admin/sandbox')->assertForbidden();
+    $this->actingAs(chargeRelations())->get('/admin/sandbox')->assertForbidden();
 });
 
 it('keeps no table pointing to an erased one (else the reset fails rather than empty it silently)', function () {

@@ -45,7 +45,7 @@ function tlNote(Organisation|Person $subject, string $body = 'Appel de suivi'): 
 }
 
 it('merges notes, attachments and audit entries, most recent first', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->travelTo(CarbonImmutable::parse('2026-11-12 09:00:00'));
     $org = tlOrg();
     $this->travelTo(CarbonImmutable::parse('2026-11-12 10:00:00'));
@@ -64,7 +64,7 @@ it('merges notes, attachments and audit entries, most recent first', function ()
 });
 
 it('translates audit entries: field names and status label, never values', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = tlOrg('Secret SA', ['status' => 'prospect']);
 
     $org->update(['status' => 'client']);
@@ -78,7 +78,7 @@ it('translates audit entries: field names and status label, never values', funct
 
 it('shows no personal value of a person in the feed', function () {
     // Fixed author name: a random (fr_FR) one could be « … Dupont » or « … Martin ».
-    $user = commercial();
+    $user = chargeRelations();
     $user->forceFill(['name' => 'Agent Commercial'])->save();
     $this->actingAs($user);
     $person = makePerson('Dupont', ['first_name' => 'Marie', 'email' => 'marie@example.org', 'city' => 'Lyon']);
@@ -95,7 +95,7 @@ it('shows no personal value of a person in the feed', function () {
 });
 
 it('never copies a note text into the journal', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = tlOrg();
     $note = tlNote($org, 'Mme Durand est malade, rappeler');
     $note->delete();
@@ -106,7 +106,7 @@ it('never copies a note text into the journal', function () {
 });
 
 it('records a contact on the entreprise when a note is written', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->travelTo(CarbonImmutable::parse('2026-11-12 10:00:00'));
     $org = tlOrg();
     expect($org->last_contact_at)->toBeNull();
@@ -120,7 +120,7 @@ it('records a contact on the entreprise when a note is written', function () {
 });
 
 it('records a contact on the person and on her entreprises with an active affiliation only', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Roux');
     $active = tlOrg('Active');
     $ended = tlOrg('Terminée');
@@ -138,7 +138,7 @@ it('records a contact on the person and on her entreprises with an active affili
 });
 
 it('does not rewrite the fiche modification date nor the journal when a note records a contact', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->travelTo(CarbonImmutable::parse('2026-11-12 09:00:00'));
     $org = tlOrg();
     $this->travelTo(CarbonImmutable::parse('2026-11-13 09:00:00'));
@@ -149,7 +149,7 @@ it('does not rewrite the fiche modification date nor the journal when a note rec
 });
 
 it('pages the feed by time cursor', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->travelTo(CarbonImmutable::parse('2026-11-12 09:00:00'));
     $org = tlOrg();
     foreach (range(1, 34) as $i) {
@@ -170,7 +170,7 @@ it('pages the feed by time cursor', function () {
 });
 
 it('does not skip entries created within the same second at a page boundary', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->travelTo(CarbonImmutable::parse('2026-11-12 09:00:00'));
     $org = tlOrg();
     $this->travelTo(CarbonImmutable::parse('2026-11-12 10:00:00.100000'));
@@ -186,7 +186,7 @@ it('does not skip entries created within the same second at a page boundary', fu
 
 it('falls back to the first page on a malformed cursor', function (string $cursor) {
     $org = tlOrg();
-    $this->actingAs(commercial())->getJson("/crm/organisations/{$org->id}/timeline?before=".urlencode($cursor))
+    $this->actingAs(chargeRelations())->getJson("/crm/organisations/{$org->id}/timeline?before=".urlencode($cursor))
         ->assertOk()->assertJsonCount(1, 'entries')->assertJsonPath('entries.0.title', 'Fiche créée')->assertJsonPath('next', null);
 })->with([
     'not base64' => 'pas-une-date!',
@@ -211,7 +211,7 @@ it('encodes the cursor as an opaque base64url string that round-trips', function
 });
 
 it('loses and repeats no entry of two providers at the same instant across a page boundary', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->travelTo(CarbonImmutable::parse('2026-11-12 09:00:00'));
     $org = tlOrg();
     $this->travelTo(CarbonImmutable::parse('2026-11-12 09:30:00.250000'));
@@ -237,7 +237,7 @@ it('loses and repeats no entry of two providers at the same instant across a pag
 });
 
 it('keeps over HTTP an entry of another provider at the instant of the last entry of a page', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->travelTo(CarbonImmutable::parse('2026-11-12 09:00:00'));
     $org = tlOrg();
     $this->travelTo(CarbonImmutable::parse('2026-11-12 09:30:00'));
@@ -259,7 +259,7 @@ it('keeps over HTTP an entry of another provider at the instant of the last entr
 });
 
 it('adds a note to an entreprise and to a person, authored by the user', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $org = tlOrg();
     $person = makePerson('Roux');
 
@@ -274,7 +274,7 @@ it('adds a note to an entreprise and to a person, authored by the user', functio
 
 it('validates the note text', function () {
     $org = tlOrg();
-    $this->actingAs(commercial())->postJson("/crm/organisations/{$org->id}/notes", ['body' => '   '])->assertJsonValidationErrors('body');
+    $this->actingAs(chargeRelations())->postJson("/crm/organisations/{$org->id}/notes", ['body' => '   '])->assertJsonValidationErrors('body');
     $this->postJson("/crm/organisations/{$org->id}/notes", ['body' => str_repeat('a', 10001)])->assertJsonValidationErrors('body');
     $this->postJson("/crm/organisations/{$org->id}/notes", ['body' => str_repeat('a', 10000)])->assertRedirect();
     expect(Note::count())->toBe(1);
@@ -305,7 +305,7 @@ it('hides the feed, the notes and the attachments of an invisible fiche from a R
 });
 
 it('soft-deletes a note and removes it from the feed', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = tlOrg();
     $note = tlNote($org);
 
@@ -316,7 +316,7 @@ it('soft-deletes a note and removes it from the feed', function () {
 });
 
 it('refuses notes on a deleted fiche and a note of another organisme', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = tlOrg();
     $org->delete();
     $this->post("/crm/organisations/{$org->id}/notes", ['body' => 'x'])->assertNotFound();
@@ -328,7 +328,7 @@ it('refuses notes on a deleted fiche and a note of another organisme', function 
 });
 
 it('does not bring back, on the next page, audit entries newer than the cursor (timezone)', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->travelTo(CarbonImmutable::parse('2026-11-12 09:00:00'));
     $org = tlOrg();
     $this->travelTo(CarbonImmutable::parse('2026-11-12 10:00:00'));
@@ -346,7 +346,7 @@ it('does not bring back, on the next page, audit entries newer than the cursor (
 });
 
 it('stores last_contact_at at the exact instant of the note, in the application timezone', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $frozen = CarbonImmutable::parse('2026-11-12 10:30:00', 'Europe/Paris');
     $this->travelTo($frozen);
     $org = tlOrg();
@@ -360,7 +360,7 @@ it('stores last_contact_at at the exact instant of the note, in the application 
 });
 
 it('pages across the autumn dst fold without skipping nor repeating an entry', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->travelTo(CarbonImmutable::parse('2026-10-24 09:00:00'));
     $org = tlOrg();
     // 02:30 twice in Paris on 25/10/2026: CEST (00:30 UTC) then CET (01:30 UTC).

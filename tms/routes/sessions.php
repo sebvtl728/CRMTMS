@@ -27,6 +27,7 @@ use App\Modules\Sessions\Resources\ResourceSettingsController;
 use App\Modules\Sessions\Sessions\SessionController;
 use App\Modules\Sessions\Sessions\SessionStatusController;
 use App\Modules\Sessions\Settings\AbandonRuleController;
+use App\Modules\Sessions\Trainers\MyLearnersController;
 use App\Modules\Sessions\Trainers\MyPlanningController;
 use App\Modules\Sessions\Trainers\TrainerController;
 use Illuminate\Support\Facades\Route;
@@ -244,6 +245,12 @@ Route::middleware(['auth'])->prefix('mon-planning')->name('my-planning.')->group
     Route::get('/', [MyPlanningController::class, 'show'])->name('show');
     Route::post('unavailabilities', [MyPlanningController::class, 'storeUnavailability'])->name('unavailabilities.store');
     Route::delete('unavailabilities/{unavailability}', [MyPlanningController::class, 'destroyUnavailability'])->name('unavailabilities.destroy');
+});
+
+// « Mes apprenants »: the trainees of the trainer linked to the account (MyLearners answers 404 out of his reach).
+Route::middleware(['auth'])->prefix('mes-apprenants')->name('my-learners.')->group(function () {
+    Route::get('/', [MyLearnersController::class, 'index'])->name('index');
+    Route::get('{learner}', [MyLearnersController::class, 'show'])->name('show');
 });
 
 // « Livrets »: follow-up booklets (centre pages, grid); BookletAccess answers 404 out of the user's scope.

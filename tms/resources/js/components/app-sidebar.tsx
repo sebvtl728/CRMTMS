@@ -104,6 +104,7 @@ const qualityNavItems: (NavItem & { permission: string })[] = [
 ];
 
 const myPlanningItem: NavItem = { title: 'Mon planning', url: '/mon-planning', icon: CalendarClock };
+const myLearnersItem: NavItem = { title: 'Mes apprenants', url: '/mes-apprenants', icon: Users };
 
 // Administration, in four sections. Each entry is shown only when the user holds the permission (the server stays the authority).
 type AdminSection = 'organisme' | 'reglages' | 'modeles' | 'technique';
@@ -117,6 +118,7 @@ const adminNavItems: (NavItem & { permission: string; section: AdminSection })[]
     { title: 'Sociétés', url: '/admin/companies', icon: Building2, permission: 'companies.manage', section: 'organisme' },
     { title: 'Utilisateurs', url: '/admin/users', icon: Users, permission: 'users.manage', section: 'organisme' },
     { title: 'Rôles et droits', url: '/admin/roles', icon: KeyRound, permission: 'roles.manage', section: 'organisme' },
+    { title: 'Documentation', url: '/admin/guide', icon: BookOpen, permission: 'users.manage', section: 'organisme' },
     { title: 'Référentiels', url: '/admin/references', icon: ListChecks, permission: 'references.manage', section: 'reglages' },
     { title: 'Champs personnalisés', url: '/admin/custom-fields', icon: SlidersHorizontal, permission: 'settings.manage', section: 'reglages' },
     { title: 'Réglages du CRM', url: '/admin/crm-settings', icon: Settings2, permission: 'settings.manage', section: 'reglages' },
@@ -142,6 +144,7 @@ export function AppSidebar() {
         .map((item) => (item.url === '/crm/todo' ? { ...item, badge: todo_count } : item));
     const trainingItems: NavItem[] = [
         ...(auth.my_planning ? [myPlanningItem] : []),
+        ...(auth.my_learners ? [myLearnersItem] : []),
         ...trainingNavItems
             .filter((item) => auth.permissions.includes(item.permission))
             // A DAS responsible: the candidatures of his DAS still « Identifié », in red.
@@ -188,6 +191,7 @@ export function AppSidebar() {
                     <NavMain
                         items={[
                             myPlanningItem,
+                            ...(auth.my_learners ? [myLearnersItem] : []),
                             ...trainingItems.filter((item) => item.url === '/livrets'),
                             ...commercialItems.filter((item) => item.url === '/crm/todo'),
                         ]}

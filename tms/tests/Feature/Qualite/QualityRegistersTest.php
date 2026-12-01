@@ -52,7 +52,7 @@ it('records a complaint, closes it only with its answer, and keeps it from a rea
 
     $this->get('/qualite/reclamations')->assertInertia(fn (Assert $p) => $p
         ->component('qualite/registers/complaints')->where('complaints.0.subject', 'Salle trop froide')->where('can.manage', true));
-    $this->actingAs(commercial())->get('/qualite/reclamations')->assertForbidden();
+    $this->actingAs(chargeRelations())->get('/qualite/reclamations')->assertForbidden();
 });
 
 it('records an improvement action from a complaint, done only with its date and result', function () {

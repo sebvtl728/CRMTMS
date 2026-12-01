@@ -29,7 +29,7 @@ beforeEach(function () {
 });
 
 it('admin deactivates a user and their sessions end', function () {
-    $user = commercial();
+    $user = chargeRelations();
     fakeSession($user, 'sess-1');
     fakeSession($user, 'sess-2');
 
@@ -41,7 +41,7 @@ it('admin deactivates a user and their sessions end', function () {
 });
 
 it('reactivates a user without restoring sessions', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $user->deactivate();
 
     $this->actingAs($this->admin)->postJson("/admin/users/{$user->id}/reactivate")->assertRedirect();
@@ -82,14 +82,14 @@ it('cannot deactivate oneself', function () {
 });
 
 it('changes a user role and records old and new', function () {
-    $user = commercial();
+    $user = chargeRelations();
     fakeSession($user, 'sess-x');
 
     $this->actingAs($this->admin)->patchJson("/admin/users/{$user->id}/role", ['role' => 'direction'])->assertRedirect();
 
     $log = AuditLog::query()->where('event', 'access.role_changed')->where('auditable_id', $user->id)->orderByDesc('id')->firstOrFail();
     expect($user->fresh()->role()?->systemRole())->toBe(Role::Direction)
-        ->and($log->old_values)->toMatchArray(['role' => 'commercial'])
+        ->and($log->old_values)->toMatchArray(['role' => 'charge_relations'])
         ->and($log->new_values)->toMatchArray(['role' => 'direction'])
         ->and(DB::table('sessions')->where('user_id', $user->id)->count())->toBe(0);
 });
@@ -115,7 +115,7 @@ it('keeps the acting admin session when they change their own role', function ()
 });
 
 it('rejects an unknown role', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($this->admin)->patchJson("/admin/users/{$user->id}/role", ['role' => 'dieu'])->assertStatus(422)->assertJsonValidationErrors('role');
 });
 
@@ -148,7 +148,7 @@ it('revokes a pending invitation', function () {
 });
 
 it('assistant cannot manage users', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $invitation = Invitation::issue('nouveau@cap.test', 'Nouveau', RoleModel::forSystem(Role::Commercial));
     $this->actingAs(assistant(twoFactor: true));
 
@@ -160,7 +160,7 @@ it('assistant cannot manage users', function () {
 });
 
 it('lists deactivated users as such', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $user->deactivate();
     $this->actingAs($this->admin)->get('/admin/users')->assertInertia(fn ($page) => $page
         ->where('users', fn ($users) => collect($users)->firstWhere('id', $user->id)['active'] === false));

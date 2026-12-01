@@ -7,7 +7,7 @@ const FR_THROTTLE = 'Trop de requêtes, réessayez dans quelques instants.';
 
 it('does not let import progress polling throttle the Sirene lookup or the search', function () {
     fakeImportDisk();
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $batch = uploadImport("Raison sociale;Ville\nHôtel du Lac;Annecy\n", ImportTarget::Organisations);
 
@@ -29,7 +29,7 @@ it('gives every plain-throttled route a named limiter', function () {
 });
 
 it('answers a throttled JSON request in french', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     foreach (range(1, 60) as $i) {
         $this->getJson('/crm/search?q=zz')->assertOk();

@@ -44,7 +44,7 @@ function oxRows(TestResponse $response): array
 }
 
 it('exports the opportunities with french headers and values', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $this->travelTo(CarbonImmutable::parse('2026-11-14 15:30', 'Europe/Paris'));
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);
@@ -62,7 +62,7 @@ it('exports the opportunities with french headers and values', function () {
 });
 
 it('export filtered identical to the list', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $mine = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
     $other = crmItem(ReferenceList::Das, 'Métiers supports');
@@ -93,7 +93,7 @@ it('export filtered identical to the list', function () {
 });
 
 it('neutralises formulas, audits without content and masks the search term', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => '=HYPERLINK("http://x")']);
     makeOpportunity($org, ['title' => '+cmd|calc']);
 
@@ -111,7 +111,7 @@ it('needs crm.export and pre-flights like the other lists', function () {
     $this->get('/crm/opportunities/export')->assertForbidden();
     $this->getJson('/crm/opportunities/export/check')->assertForbidden();
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->getJson('/crm/opportunities/export/check')->assertOk()->assertJson(['rows' => 1, 'allowed' => true]);
     config()->set('tms.crm.export_max_rows', 0);
     $this->getJson('/crm/opportunities/export/check')->assertOk()->assertJson(['allowed' => false]);
@@ -119,7 +119,7 @@ it('needs crm.export and pre-flights like the other lists', function () {
 });
 
 it('writes amounts, probability and dates as real numbers and dates with french formats', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $this->travelTo(CarbonImmutable::parse('2026-11-14 00:30', 'Europe/Paris'));
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);

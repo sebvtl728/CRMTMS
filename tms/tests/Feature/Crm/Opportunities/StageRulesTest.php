@@ -24,7 +24,7 @@ function stageOpportunity(): Opportunity
 it('moving to lost without a reason is refused', function () {
     $opportunity = stageOpportunity();
 
-    $this->actingAs(commercial())->postJson("/crm/opportunities/{$opportunity->id}/stage", ['stage_id' => pipelineStage('Perdu')->id])
+    $this->actingAs(chargeRelations())->postJson("/crm/opportunities/{$opportunity->id}/stage", ['stage_id' => pipelineStage('Perdu')->id])
         ->assertStatus(422)
         ->assertJsonValidationErrors(['loss_reason_id' => 'Le motif de perte est obligatoire.']);
 
@@ -42,7 +42,7 @@ it('moves to lost with a reason', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-13 23:30', 'Europe/Paris'));
     $opportunity = stageOpportunity();
 
-    $this->actingAs(commercial())->post("/crm/opportunities/{$opportunity->id}/stage", [
+    $this->actingAs(chargeRelations())->post("/crm/opportunities/{$opportunity->id}/stage", [
         'stage_id' => pipelineStage('Perdu')->id,
         'loss_reason_id' => crmItem(ReferenceList::LossReason, 'Prix')->id,
         'loss_comment' => 'Trop cher pour eux',
@@ -68,7 +68,7 @@ it('moves to won with today as default date and computes the cycle', function ()
     expect($opportunity->cycleDays())->toBeNull();
 
     $this->travelTo(CarbonImmutable::parse('2026-11-13 23:30', 'Europe/Paris'));
-    $this->actingAs(commercial())->post("/crm/opportunities/{$opportunity->id}/stage", ['stage_id' => pipelineStage('Gagné')->id])
+    $this->actingAs(chargeRelations())->post("/crm/opportunities/{$opportunity->id}/stage", ['stage_id' => pipelineStage('Gagné')->id])
         ->assertSessionHasNoErrors();
 
     $opportunity->refresh();
@@ -107,7 +107,7 @@ it('clears the closing fields when leaving won or lost', function () {
 
 it('keeps a manual probability at the next move, then follows the stages again', function () {
     $opportunity = stageOpportunity();
-    $this->actingAs(commercial())->put("/crm/opportunities/{$opportunity->id}", [
+    $this->actingAs(chargeRelations())->put("/crm/opportunities/{$opportunity->id}", [
         'title' => $opportunity->title, 'das_id' => $opportunity->das_id, 'probability' => 35,
     ])->assertSessionHasNoErrors();
 
@@ -120,7 +120,7 @@ it('keeps a manual probability at the next move, then follows the stages again',
 });
 
 it('writes the complete stage history without touching the last contact', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $this->actingAs($user);
     $opportunity = makeOpportunity($organisation);
@@ -151,7 +151,7 @@ it('refuses an inactive or foreign stage', function () {
     $etude = pipelineStage('Étude');
     $etude->update(['is_active' => false]);
 
-    $this->actingAs(commercial())->postJson("/crm/opportunities/{$opportunity->id}/stage", ['stage_id' => $etude->id])->assertJsonValidationErrors('stage_id');
+    $this->actingAs(chargeRelations())->postJson("/crm/opportunities/{$opportunity->id}/stage", ['stage_id' => $etude->id])->assertJsonValidationErrors('stage_id');
     $this->postJson("/crm/opportunities/{$opportunity->id}/stage", ['stage_id' => crmItem(ReferenceList::Priority, 'Bas')->id])->assertJsonValidationErrors('stage_id');
     $this->postJson("/crm/opportunities/{$opportunity->id}/stage", ['stage_id' => 'pas-un-id'])->assertJsonValidationErrors('stage_id');
 });
@@ -172,7 +172,7 @@ it('keeps the probability of a won or lost opportunity', function () {
     app(OpportunityStage::class)->move($opportunity, pipelineStage('Gagné'), null, null, null);
     $payload = ['title' => $opportunity->title, 'das_id' => $opportunity->das_id];
 
-    $this->actingAs(commercial())->putJson("/crm/opportunities/{$opportunity->id}", [...$payload, 'probability' => 50])
+    $this->actingAs(chargeRelations())->putJson("/crm/opportunities/{$opportunity->id}", [...$payload, 'probability' => 50])
         ->assertJsonValidationErrors(['probability' => 'La probabilité d\'une opportunité gagnée ou perdue est fixée par son étape.']);
     $this->put("/crm/opportunities/{$opportunity->id}", [...$payload, 'probability' => 100, 'title' => 'Renommée'])->assertSessionHasNoErrors();
 
@@ -187,7 +187,7 @@ it('keeps the probability of a won or lost opportunity', function () {
 it('never computes a negative cycle when won before it was entered', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-13 09:00', 'Europe/Paris'));
     $opportunity = stageOpportunity();
-    $this->actingAs(commercial())->post("/crm/opportunities/{$opportunity->id}/stage", ['stage_id' => pipelineStage('Gagné')->id, 'won_on' => '2026-11-02'])
+    $this->actingAs(chargeRelations())->post("/crm/opportunities/{$opportunity->id}/stage", ['stage_id' => pipelineStage('Gagné')->id, 'won_on' => '2026-11-02'])
         ->assertSessionHasNoErrors();
 
     expect($opportunity->refresh()->won_on?->toDateString())->toBe('2026-11-02')

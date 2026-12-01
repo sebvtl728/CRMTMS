@@ -18,7 +18,7 @@ beforeEach(function () {
     fakeImportDisk();
     CrmServiceProvider::registerReferenceUsage();
     CapFormationReferenceSeeder::run(tenant());
-    $this->colleague = commercial();
+    $this->colleague = chargeRelations();
     // A « Ses fiches » commercial: he sees and modifies only his own fiches.
     $this->me = userWithPermissions([Permissions::FICHES_VIEW, Permissions::FICHES_UPDATE, Permissions::IMPORT]);
     $role = $this->me->roles()->firstOrFail();

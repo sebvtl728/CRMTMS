@@ -112,12 +112,12 @@ it('fiche update without quote update', function () {
 });
 
 it('team todo needs activities.team', function () {
-    $seller = commercial();
+    $seller = chargeRelations();
     $this->actingAs($seller)->get('/crm/todo?team=1')->assertOk()
         ->assertInertia(fn (Assert $p) => $p->where('team', false)->where('can_team', false));
     $this->get('/crm/planning')->assertInertia(fn (Assert $p) => $p->where('can_team', false)->where('users', []));
 
-    RoleModel::query()->where('name', 'commercial')->sole()->givePermissionTo(Permissions::ACTIVITIES_TEAM);
+    RoleModel::query()->where('name', 'charge_relations')->sole()->givePermissionTo(Permissions::ACTIVITIES_TEAM);
     app(PermissionRegistrar::class)->forgetCachedPermissions();
 
     $this->actingAs($seller->fresh())->get('/crm/todo?team=1')->assertOk()
@@ -138,7 +138,7 @@ it('sidebar shows only allowed domains', function () {
             ->where('auth.permissions', fn ($p) => collect($p)->filter(fn (string $name) => str_starts_with($name, 'crm.'))->values()->all() === ['crm.quotes.view'])
             ->where('todo_count', 0));
 
-    $this->actingAs(commercial())->get('/dashboard')
+    $this->actingAs(chargeRelations())->get('/dashboard')
         ->assertInertia(fn (Assert $page) => $page->where('auth.permissions', fn ($p) => collect($p)->contains('crm.fiches.view')
             && collect($p)->contains('crm.activities.update') && ! collect($p)->contains('crm.activities.team')));
 });

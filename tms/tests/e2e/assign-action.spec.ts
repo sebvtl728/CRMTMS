@@ -35,12 +35,12 @@ test('« Attribuer à » and « Confier à… »: the colleague finds the action
     const context = await browser.newContext({ storageState: ADMIN_STATE, locale: 'fr-FR', timezoneId: 'Europe/Paris' });
     const page = await context.newPage();
 
-    // A colleague (commercial) is invited and signs in.
+    // A colleague (chargé de relations) is invited and signs in.
     await page.goto('/admin/users/invite');
     await page.getByLabel('Nom complet').fill(COLLEAGUE);
     await page.getByLabel('Adresse e-mail').fill(COLLEAGUE_EMAIL);
     await page.locator('#role').click();
-    await page.getByRole('option', { name: 'Commercial', exact: true }).click();
+    await page.getByRole('option', { name: 'Chargé de relations', exact: true }).click();
     await page.getByRole('button', { name: "Envoyer l'invitation" }).click();
     const link = await page.getByLabel("Lien d'activation").inputValue();
 
