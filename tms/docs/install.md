@@ -32,7 +32,7 @@ Un même e-mail peut exister dans plusieurs organismes ; chaque compte ne se con
 Sessions : `SESSION_DRIVER=database` (révocation à la désactivation d'un compte) et `SESSION_DOMAIN` vide
 (cookie limité à l'hôte, jamais partagé entre sous-domaines d'organismes).
 
-Application : http://localhost:8080 — santé : http://localhost:8080/health
+Application : http://localhost:8080 - santé : http://localhost:8080/health
 
 ## Rôles PostgreSQL
 
@@ -205,7 +205,7 @@ d'activation et des secrets à conserver.
 | `TMS_MODE` | `single` | `single` = un organisme ; `multi` = plateforme partagée (organisme trouvé par nom d'hôte) |
 | `TMS_PRINT_SECRETS` | `1` | `0` : ne pas afficher les secrets, seulement leur emplacement |
 | `TMS_NONINTERACTIVE` | `0` | `proxmox.sh` : `1` = pas de questions |
-| `CTID`, `CT_HOSTNAME`, `CT_CORES`, `CT_RAM`, `CT_DISK`, `CT_STORAGE`, `CT_BRIDGE`, `CT_IP`, `CT_GW`, `TEMPLATE_STORAGE` | prochain libre, `tms`, `2`, `4096`, `20`, 1er stockage actif, `vmbr0`, `dhcp`, —, `local` | `proxmox.sh` : conteneur (`CT_GW` obligatoire si `CT_IP` est une adresse fixe CIDR) |
+| `CTID`, `CT_HOSTNAME`, `CT_CORES`, `CT_RAM`, `CT_DISK`, `CT_STORAGE`, `CT_BRIDGE`, `CT_IP`, `CT_GW`, `TEMPLATE_STORAGE` | prochain libre, `tms`, `2`, `4096`, `20`, 1er stockage actif, `vmbr0`, `dhcp`, -, `local` | `proxmox.sh` : conteneur (`CT_GW` obligatoire si `CT_IP` est une adresse fixe CIDR) |
 
 Tant que le dépôt GitHub n'est pas renseigné dans les scripts (`TMS_GITHUB_REPO`), `TMS_DIST_URL` et
 `TMS_IMAGE_OWNER` sont obligatoires ; l'installateur s'arrête avec un message clair sinon.
