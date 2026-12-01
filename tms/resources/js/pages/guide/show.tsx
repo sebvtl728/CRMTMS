@@ -3,7 +3,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
 
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Ma documentation', href: route('guide.show') }];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Ma documentation', href: '/aide' }];
 
 /** « Ma documentation »: the guide limited to the rights of the signed-in user. */
 export default function Show({ document, settings }: { document: GuideDocumentData; settings: GuideSettingsData }) {
