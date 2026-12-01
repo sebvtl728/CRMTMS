@@ -65,12 +65,10 @@ it('finds the file of every section', function () {
         ->and($absent)->toBe([], "Fichiers absents :\n".implode("\n", $absent));
 });
 
-it('renders every section, its captures resolved', function () {
+it('renders every section, titled by its first line, its captures resolved', function () {
     foreach (UserGuide::sections() as $section) {
-        $html = app(GuideRenderer::class)->html($section);
-
-        expect($html)->toStartWith('<h1>')
-            ->and(str_contains($html, 'capture:'))->toBeFalse();
+        expect((string) file_get_contents(GuideRenderer::root().'/'.$section->file))->toStartWith('# ')
+            ->and(str_contains(app(GuideRenderer::class)->html($section), 'capture:'))->toBeFalse();
     }
 });
 
@@ -97,8 +95,16 @@ it('finds every cited capture', function () {
 it('never names a permission in the guide', function () {
     $named = [];
     foreach (guideMarkdownFiles() as $file) {
-        if (preg_match_all('/\b[a-z]+\.[a-z_]+\.(view|update|delete|manage)\b/', (string) file_get_contents(GuideRenderer::root().'/'.$file), $matches)) {
-            $named[] = "{$file} : ".implode(', ', array_unique($matches[0]));
+        $text = (string) file_get_contents(GuideRenderer::root().'/'.$file);
+        preg_match_all('/\b[a-z]+\.[a-z_]+\.(view|update|delete|manage)\b/', $text, $matches);
+        $found = $matches[0];
+        foreach (Permissions::all() as $permission) {
+            if (preg_match('/(?<!\w|\w\.)'.preg_quote($permission, '/').'(?!\w|\.\w)/', $text) === 1) {
+                $found[] = $permission;
+            }
+        }
+        if ($found !== []) {
+            $named[] = "{$file} : ".implode(', ', array_unique($found));
         }
     }
 

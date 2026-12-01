@@ -10,7 +10,7 @@ Votre compte est créé par l'administrateur de votre organisme : vous recevez u
 2. Sur l'écran **Activation de votre compte**, choisissez un **Mot de passe** d'au moins 12 caractères, puis saisissez-le à nouveau dans **Confirmer le mot de passe**.
 3. Cliquez sur **Activer mon compte**.
 
-> **Bon à savoir** : le lien d'invitation ne sert qu'une fois et reste valable 24 heures. S'il a expiré, demandez à votre administrateur de vous renvoyer une invitation.
+Le lien d'invitation ne sert qu'une fois et reste valable 24 heures : s'il a expiré, demandez à votre administrateur de vous renvoyer une invitation.
 
 ## Vous connecter
 

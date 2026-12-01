@@ -35,3 +35,11 @@ it('lists the captures of a file', function () {
 
     expect((new GuideRenderer)->captures($markdown))->toBe(['crm-devis-liste', 'crm-fiche']);
 });
+
+it('drops the leading title, already shown by the page', function () {
+    $html = app(GuideRenderer::class)->html(guideSectionFor('titled.md'));
+
+    expect($html)->not->toContain('Titre de la rubrique')
+        ->toStartWith('<p><strong>À quoi ça sert</strong>')
+        ->toContain('<h1>Autre titre</h1>');
+});

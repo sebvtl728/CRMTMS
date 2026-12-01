@@ -20,7 +20,8 @@ class GuideRenderer
 
     public function html(GuideSection $section): string
     {
-        $markdown = (string) file_get_contents(self::root().'/'.$section->file);
+        // The page prints the section title itself: the file's own « # Titre » first line is dropped.
+        $markdown = preg_replace('/\A# [^\n]*\n?/', '', (string) file_get_contents(self::root().'/'.$section->file)) ?? '';
 
         return Cache::remember('guide:html:'.sha1($markdown), now()->addDay(), fn (): string => Str::markdown(
             preg_replace(self::CAPTURE, '](/guide/captures/$1.png)', $markdown) ?? $markdown,

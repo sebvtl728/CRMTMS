@@ -22,7 +22,7 @@ La liste montre, pour chaque compte, son rôle, son **Statut** (**Actif**, **En 
 
 - Pour changer de rôle, choisissez le nouveau rôle dans la colonne **Rôle**. Le changement s'applique aussitôt ; la personne est déconnectée de ses autres sessions pour que ses nouveaux droits s'appliquent.
 - **Désactiver** (avec confirmation) : la personne ne peut plus se connecter et ses sessions sont fermées. Son historique est conservé. **Réactiver** lui rend l'accès.
-- DAS suivis (quand un droit de la personne est limité à « Ses DAS ») : cliquez sur le bouton de la colonne **DAS suivis**, cochez les DAS de la personne, puis **Enregistrer**. Elle ne voit alors que ce qui concerne ces DAS ; sans DAS suivi, elle ne voit rien pour ces droits.
+- DAS suivis (quand un droit de la personne est limité à « Ses DAS », c'est-à-dire aux domaines d'activité stratégiques, les grands domaines de formation dont elle s'occupe) : cliquez sur le bouton de la colonne **DAS suivis**, cochez les DAS de la personne, puis **Enregistrer**. Elle ne voit alors que ce qui concerne ces DAS ; sans DAS suivi, elle ne voit rien pour ces droits.
 - **Envoyer la documentation** envoie à la personne le lien vers sa documentation (voir « Transmettre la documentation »).
 
 > **Bon à savoir** : vous ne pouvez pas désactiver votre propre compte, et il reste toujours au moins un administrateur actif : Octopus-ERP refuse sinon, avec un message. Une adresse qui a déjà un compte actif ne peut pas être invitée une seconde fois.
