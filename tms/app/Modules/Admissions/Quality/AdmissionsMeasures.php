@@ -5,6 +5,7 @@ namespace App\Modules\Admissions\Quality;
 use App\Modules\Admissions\Alternance\AlternanceContract;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureStatus;
+use App\Modules\Admissions\Candidatures\PositioningRequirement;
 use App\Modules\Qualite\Public\Measures;
 use Carbon\CarbonImmutable;
 
@@ -24,14 +25,15 @@ final class AdmissionsMeasures
     public static function positioning(): array
     {
         $from = CarbonImmutable::now('Europe/Paris')->startOfDay()->subYear();
-        $query = Candidature::query()->where('created_at', '>=', $from)->where('status', '!=', CandidatureStatus::Withdrawn->value);
+        $query = PositioningRequirement::scope(Candidature::query())
+            ->where('created_at', '>=', $from)->where('status', '!=', CandidatureStatus::Withdrawn->value);
         $total = (clone $query)->count();
         $received = (clone $query)->whereNotNull('positioning_received_on')->count();
 
         return [
             'label' => 'Candidatures avec test de positionnement reçu (12 derniers mois)',
             ...Measures::ratio($received, $total),
-            'detail' => 'Candidatures créées depuis le '.$from->format('d/m/Y').', désistements exclus.',
+            'detail' => 'Candidatures créées depuis le '.$from->format('d/m/Y').' dont le test est demandé, désistements exclus.',
         ];
     }
 

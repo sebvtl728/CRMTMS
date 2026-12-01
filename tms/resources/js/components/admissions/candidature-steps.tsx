@@ -17,7 +17,9 @@ export function nextAction(c: Candidature): { label: string; anchor: string } | 
     if (c.dossier && !c.dossier.trashed) return { label: 'Suivre la formation', anchor: 'carte-suivi' };
     switch (c.status) {
         case 'identified':
-            return { label: 'Envoyer le test de positionnement', anchor: 'carte-test' };
+            return c.positioning_required
+                ? { label: 'Envoyer le test de positionnement', anchor: 'carte-test' }
+                : { label: "Planifier l'entretien", anchor: 'carte-entretien' };
         case 'positioning_sent':
             return { label: 'Noter la réception du test', anchor: 'carte-test' };
         case 'positioning_received':
@@ -42,19 +44,24 @@ export function CandidatureSteps({ c, onCreateDossier }: { c: Candidature; onCre
     const exited = STAGE_RANK[c.status] < 0;
     const current = c.dossier && !c.dossier.trashed ? 5 : STAGE_RANK[c.status];
     const next = exited ? null : nextAction(c);
+    // Without a test, its two steps go (kept while the candidature stands on one of them).
+    const onTest = c.status === 'positioning_sent' || c.status === 'positioning_received';
+    const steps = STEPS.map((step, i) => ({ ...step, i })).filter(
+        (step) => c.positioning_required || onTest || (step.key !== 'positioning_sent' && step.key !== 'positioning_received'),
+    );
 
     return (
         <nav
             aria-label="Étapes de la candidature"
-            className="flex flex-col gap-3 rounded-xl border border-green-200 bg-green-50 p-3 dark:border-green-900 dark:bg-green-950/40 lg:flex-row lg:items-center lg:justify-between"
+            className="flex flex-col gap-3 rounded-xl border border-green-200 bg-green-50 p-3 lg:flex-row lg:items-center lg:justify-between dark:border-green-900 dark:bg-green-950/40"
         >
             <ol className="flex flex-wrap items-center gap-1 text-sm">
-                {STEPS.map((step, i) => {
-                    const done = !exited && i < current;
-                    const isCurrent = !exited && i === current;
+                {steps.map((step, k) => {
+                    const done = !exited && step.i < current;
+                    const isCurrent = !exited && step.i === current;
                     return (
                         <li key={step.key} className="flex items-center gap-1">
-                            {i > 0 && <span aria-hidden className={cn('h-px w-4', done || isCurrent ? 'bg-primary' : 'bg-border')} />}
+                            {k > 0 && <span aria-hidden className={cn('h-px w-4', done || isCurrent ? 'bg-primary' : 'bg-border')} />}
                             <button
                                 type="button"
                                 onClick={() => go(step.anchor)}
