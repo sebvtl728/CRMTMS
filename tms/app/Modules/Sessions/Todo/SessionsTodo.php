@@ -12,6 +12,8 @@ use App\Modules\Sessions\Attendance\Signing\SignSlot;
 use App\Modules\Sessions\Booklets\BookletAccess;
 use App\Modules\Sessions\Booklets\BookletProfile;
 use App\Modules\Sessions\Booklets\CentrePages;
+use App\Modules\Sessions\Booklets\CompanyPages;
+use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Booklets\PlacementPages;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
@@ -28,6 +30,9 @@ final class SessionsTodo
 {
     /** A placement ending within these days (or ended) is to deal with. */
     public const PLACEMENT_HORIZON_DAYS = 7;
+
+    /** A page of a month ended for more days is to visa. */
+    public const VISA_AFTER_DAYS = 30;
 
     public static function register(): void
     {
@@ -56,6 +61,14 @@ final class SessionsTodo
                 ->whereIn('training_session_id', self::managed($u))->count(),
             fn (User $u): string => '/sessions', $manager);
 
+        TodoSources::register('sessions.booklet_visa', 'Sessions', 'Livrets avec des pages non visées depuis plus de 30 jours', Permissions::BOOKLETS_MANAGE,
+            fn (User $u): int => self::unvisaed($u),
+            fn (User $u): string => '/livrets');
+
+        TodoSources::register('sessions.booklet_legal', 'Sessions', 'Livrets d\'apprentissage : représentant légal sans e-mail pour signer', Permissions::BOOKLETS_MANAGE,
+            fn (User $u): int => self::legalWithoutEmail($u),
+            fn (User $u): string => '/livrets?partie=entreprise');
+
         TodoSources::register('sessions.placement_no_tutor', 'Sessions', 'Livrets de stage sans tuteur ou sans e-mail du tuteur', Permissions::BOOKLETS_MANAGE,
             fn (User $u): int => count(array_filter(self::placements($u), fn (array $rows) => array_filter($rows, fn (array $r) => ! self::signed($r, PlacementPages::TUTOR)
                 && ($r['tutor'] === null || ! $r['tutor']['email'])) !== [])),
@@ -74,6 +87,72 @@ final class SessionsTodo
                 }, ARRAY_FILTER_USE_BOTH));
             },
             fn (User $u): string => '/livrets?partie=placement');
+    }
+
+    /**
+     * The booklets the user follows (the Formation › Livrets list) with a
+     * centre or company page of a month ended more than VISA_AFTER_DAYS ago
+     * (Paris) not visaed; never a trainee in the trash or anonymised.
+     */
+    public static function unvisaed(User $user): int
+    {
+        $pairs = BookletAccess::parcours($user)->get()->map(fn (Enrolment $e) => ['dossier_id' => $e->dossier_id, 'person_id' => $e->person_id])->values()->all();
+        $personIds = array_values(array_unique(array_column($pairs, 'person_id')));
+        $fiches = app(Fiches::class);
+        $people = $fiches->personLabels($personIds);
+        $anonymised = array_flip($fiches->anonymisedIds($personIds));
+        $pairs = array_values(array_filter($pairs, fn (array $p) => ! ($people[$p['person_id']]['trashed'] ?? true) && ! isset($anonymised[$p['person_id']])));
+        // A month ended more than 30 days ago is a month before the one of that day.
+        $before = CentrePages::today()->subDays(self::VISA_AFTER_DAYS)->format('Y-m');
+        $profiles = BookletProfile::forMany($pairs);
+        $centre = CentrePages::pendingMany($pairs, $before);
+        $company = CompanyPages::unvisaedBeforeMany(array_values(array_filter($pairs,
+            fn (array $p) => $profiles[BookletProfile::key($p['dossier_id'], $p['person_id'])]['company'])), $before);
+
+        return count(array_filter($pairs, function (array $p) use ($profiles, $centre, $company): bool {
+            $key = BookletProfile::key($p['dossier_id'], $p['person_id']);
+
+            return ($profiles[$key]['centre'] && $centre[$key] > 0) || ($company[$key] ?? 0) > 0;
+        }));
+    }
+
+    /**
+     * The booklets the user follows with a company page the apprentice
+     * signed and his legal representative must sign (a minor), not signed
+     * yet, while the candidature gives no e-mail of the legal representative
+     * (his link cannot go). In a fixed number of queries.
+     */
+    public static function legalWithoutEmail(User $user): int
+    {
+        $pages = FollowUpPage::query()->where('part', FollowUpPage::COMPANY)
+            ->where(fn ($q) => $q->whereNotNull('trainee_signed_at')->orWhere('trainee_paper', true))
+            ->whereNull('legal_signed_at')->where('legal_paper', false)
+            ->whereIn('dossier_id', BookletAccess::parcours($user)->select('enrolments.dossier_id'))
+            ->get(['id', 'dossier_id', 'person_id', 'part', 'month']);
+        if ($pages->isEmpty()) {
+            return 0;
+        }
+        // The parcours the user follows (BookletAccess::allows for each page, in one query).
+        $allowed = BookletAccess::parcours($user)->whereIn('enrolments.dossier_id', $pages->pluck('dossier_id')->unique()->values()->all())
+            ->get(['enrolments.dossier_id', 'enrolments.person_id'])
+            ->mapWithKeys(fn (Enrolment $e) => [BookletProfile::key($e->dossier_id, $e->person_id) => true])->all();
+        $personIds = $pages->pluck('person_id')->unique()->values()->all();
+        $fiches = app(Fiches::class);
+        $people = $fiches->personLabels($personIds);
+        $anonymised = array_flip($fiches->anonymisedIds($personIds));
+        $pages = $pages->filter(fn (FollowUpPage $page) => isset($allowed[BookletProfile::key($page->dossier_id, $page->person_id)])
+            && ! ($people[$page->person_id]['trashed'] ?? true) && ! isset($anonymised[$page->person_id]));
+        $legal = CompanyPages::legalMany($pages->map(fn (FollowUpPage $page) => ['dossier_id' => $page->dossier_id, 'person_id' => $page->person_id])
+            ->unique(fn (array $p) => BookletProfile::key($p['dossier_id'], $p['person_id']))->values()->all());
+        $pairs = [];
+        foreach ($pages as $page) {
+            $key = BookletProfile::key($page->dossier_id, $page->person_id);
+            if (isset($legal[$key]) && $legal[$key]['email'] === null && CompanyPages::legalRequiredIn($legal[$key], $page->month->setTimezone('Europe/Paris')->startOfMonth())) {
+                $pairs[$key] = true;
+            }
+        }
+
+        return count($pairs);
     }
 
     /**

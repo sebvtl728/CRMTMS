@@ -53,14 +53,19 @@ final class BookletAnonymisation
     }
 
     /**
-     * What the booklet keeps of a candidature, for the RGPD export.
+     * What the apprenticeship booklet still keeps of a candidature and was
+     * not taken over by the follow-up booklet (exported there), for the RGPD
+     * export.
      *
      * @return array{mois: list<array<string, mixed>>, evaluations: list<array{cote: string, niveau: string}>, visites: list<array{date: string, points: ?string}>}
      */
     public static function export(string $candidatureId): array
     {
+        $visits = BookletVisit::query()->where('candidature_id', $candidatureId)->orderBy('visited_on')->get();
+        $taken = array_flip(FollowUpBooklets::takenOverVisitIds($visits->pluck('id')->map(fn ($id) => (string) $id)->all()));
+
         return [
-            'mois' => BookletMonth::query()->where('candidature_id', $candidatureId)->orderBy('month')->orderBy('place')->get()
+            'mois' => BookletMonth::query()->where('candidature_id', $candidatureId)->whereNull('taken_over_at')->orderBy('month')->orderBy('place')->get()
                 ->map(fn (BookletMonth $m) => [
                     'mois' => $m->month->format('Y-m'),
                     'page' => $m->place === BookletMonth::COMPANY ? 'entreprise' : 'centre',
@@ -72,9 +77,9 @@ final class BookletAnonymisation
                     'signe_sur_papier_tuteur' => $m->tutor_paper,
                     'vise_le' => $m->visa_at?->toIso8601String(),
                 ])->values()->all(),
-            'evaluations' => BookletEvaluation::query()->where('candidature_id', $candidatureId)->orderBy('side')->get()
+            'evaluations' => BookletEvaluation::query()->where('candidature_id', $candidatureId)->whereNull('taken_over_at')->orderBy('side')->get()
                 ->map(fn (BookletEvaluation $e) => ['cote' => $e->side === 'centre' ? 'centre' : 'entreprise', 'niveau' => $e->level])->values()->all(),
-            'visites' => BookletVisit::query()->where('candidature_id', $candidatureId)->orderBy('visited_on')->get()
+            'visites' => $visits->reject(fn (BookletVisit $v) => isset($taken[$v->id]))
                 ->map(fn (BookletVisit $v) => ['date' => $v->visited_on->toDateString(), 'points' => $v->points])->values()->all(),
         ];
     }

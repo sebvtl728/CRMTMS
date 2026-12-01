@@ -5,6 +5,19 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.42] - 2026-12-01
+
+### Modifié
+
+- **Livret d'apprentissage dans le livret de suivi** : la partie entreprise du livret d'un apprenti (pages du mois, liens à l'apprenti et au tuteur, signatures, visa, colonne entreprise de la grille) se suit désormais dans Formation › **Livrets**, sous-onglets **Entreprise** et **Visites** du livret de l'apprenti ; la carte Alternance de la candidature mène au livret par **Suivi du livret**. Tout ce qui avait été saisi est repris à la mise à jour, sans perte. Les liens déjà envoyés aux apprentis et aux tuteurs continuent de marcher (y compris le code déjà demandé) et les anciennes pages Livrets d'apprentissage redirigent vers les nouvelles. L'automatisme « Livret d'apprentissage » ne renvoie rien de ce qui était déjà parti. Guide : `sessions.md` § 13, `admissions.md` § 4 bis.
+- **Droit « Suivre les livrets »** : il couvre aussi le livret d'apprentissage (pages entreprise, visites, envoi des liens) et remplace « Suivre le livret d'apprentissage », retiré ; chaque rôle qui avait l'ancien droit reçoit le nouveau avec le même périmètre.
+- **PDF du livret d'apprentissage** : plus de lignes vierges ni de cases de signature vides à remplir à la main ; seules les parties saisies sont imprimées et chaque case indique « Signé en ligne le … par … », « Signé sur place le … par … », « Signé sur papier » ou « Non signée ».
+
+### Ajouté
+
+- **Signature du représentant légal en ligne** : quand l'apprenti est mineur, son représentant légal reçoit après lui le lien du mois, lit la page et la signe (code par e-mail et signature dessinée) ; le lien du tuteur suit. Nouveau modèle d'e-mail « Livret d'apprentissage : suivi du mois (représentant légal) » ; « À traiter » signale un représentant légal sans e-mail.
+- **Visites en entreprise signées sur place** : le tuteur, et l'apprenti s'il est présent, signent la visite sur l'écran du formateur ; une visite signée ne se modifie plus.
+
 ## [0.15.41] - 2026-11-30
 
 ### Ajouté

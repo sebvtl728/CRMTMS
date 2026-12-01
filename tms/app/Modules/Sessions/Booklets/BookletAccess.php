@@ -29,8 +29,8 @@ use Illuminate\Support\Str;
  * has a part: the training of the session has the booklet switch (centre),
  * the dossier an alternance contract (company) or the session a placement
  * period (placement); and, whatever the profile became (switch off,
- * enrolment cancelled), any enrolment of a parcours with a saved page or
- * mark, read only.
+ * enrolment cancelled), any enrolment of a parcours with a saved page,
+ * mark or company visit, read only.
  */
 final class BookletAccess
 {
@@ -61,7 +61,11 @@ final class BookletAccess
                     ->whereColumn('follow_up_pages.person_id', 'enrolments.person_id'))
                 ->orWhereExists(FollowUpEvaluation::query()->select('id')
                     ->whereColumn('follow_up_evaluations.dossier_id', 'enrolments.dossier_id')
-                    ->whereColumn('follow_up_evaluations.person_id', 'enrolments.person_id')));
+                    ->whereColumn('follow_up_evaluations.person_id', 'enrolments.person_id'))
+                // A company visit too (out of the trash).
+                ->orWhereExists(FollowUpVisit::query()->select('id')
+                    ->whereColumn('follow_up_visits.dossier_id', 'enrolments.dossier_id')
+                    ->whereColumn('follow_up_visits.person_id', 'enrolments.person_id')));
 
         $query = match (Scopes::of($user, Permissions::BOOKLETS_MANAGE)) {
             null => $query->whereRaw('false'),

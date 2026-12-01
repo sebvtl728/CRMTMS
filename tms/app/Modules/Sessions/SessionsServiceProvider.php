@@ -34,10 +34,12 @@ use App\Modules\Sessions\Attendance\Signing\SignSlot;
 use App\Modules\Sessions\Automation\DayBeforeMailTemplates;
 use App\Modules\Sessions\Automation\DayBeforeReminders;
 use App\Modules\Sessions\Automation\SigningAutoOpen;
+use App\Modules\Sessions\Booklets\CompanyAutomation;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpLink;
 use App\Modules\Sessions\Booklets\FollowUpMail;
 use App\Modules\Sessions\Booklets\FollowUpPage;
+use App\Modules\Sessions\Booklets\FollowUpVisit;
 use App\Modules\Sessions\Booklets\PlacementAutomation;
 use App\Modules\Sessions\Dashboard\Retention;
 use App\Modules\Sessions\Dossiers\Dossier;
@@ -132,6 +134,7 @@ class SessionsServiceProvider extends ServiceProvider
             FollowUpPage::MORPH_ALIAS => FollowUpPage::class,
             FollowUpEvaluation::MORPH_ALIAS => FollowUpEvaluation::class,
             FollowUpLink::MORPH_ALIAS => FollowUpLink::class,
+            FollowUpVisit::MORPH_ALIAS => FollowUpVisit::class,
             Attendance::MORPH_ALIAS => Attendance::class,
             MonthlyHour::MORPH_ALIAS => MonthlyHour::class,
             AttendanceClosure::MORPH_ALIAS => AttendanceClosure::class,
@@ -155,12 +158,15 @@ class SessionsServiceProvider extends ServiceProvider
         FollowUpMail::registerTemplates();
         SessionsTodo::register();
         DailyAutomations::register('day_before', fn (CarbonImmutable $today): int => app(DayBeforeReminders::class)->run($today));
+        // The apprenticeship booklet (company part): monthly link of the past month and reminders (« Livret d'apprentissage »).
+        DailyAutomations::register('booklet', fn (CarbonImmutable $today): int => app(CompanyAutomation::class)->run($today));
         DailyAutomations::register('placement_booklet', fn (CarbonImmutable $today): int => app(PlacementAutomation::class)->run($today));
         DailyAutomations::register('signing_open', fn (CarbonImmutable $today): int => app(SigningAutoOpen::class)->run($today));
         self::registerReferenceUsage();
         self::registerTrainingUsage();
         self::registerFicheBlocks();
         Quality\SessionsMeasures::register();
+        Quality\BookletMeasures::register();
         // « Sessions » block of the training page.
         TrainingBlocks::register('sessions', fn (string $trainingId, User $viewer) => TrainingSessionsBlock::for($trainingId, $viewer));
         self::registerFicheLinks();

@@ -61,6 +61,24 @@ final class Fiches
     }
 
     /**
+     * Birth date (Y-m-d or null) of these people keyed by id, trashed ones
+     * included; anonymised and unknown ones left out (as contactCard()).
+     *
+     * @param  list<string>  $ids
+     * @return array<string, ?string>
+     */
+    public function birthDates(array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter($ids, fn (string $id) => Str::isUuid($id))));
+        if ($ids === []) {
+            return [];
+        }
+
+        return Person::withTrashed()->whereKey($ids)->whereNull('people.anonymised_at')->get(['id', 'birth_date'])
+            ->mapWithKeys(fn (Person $p) => [$p->id => $p->birth_date?->toDateString()])->all();
+    }
+
+    /**
      * Contact card of an entreprise or a person for a printed document (the
      * apprenticeship booklet): name, address, phone, e-mail; sector for an
      * entreprise, birth date for a person. Trashed fiches included; null when

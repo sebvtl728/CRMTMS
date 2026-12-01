@@ -258,6 +258,20 @@ Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->
         Route::delete('{dossierId}/{personId}/mois/{month}/visa', [FollowUpBookletController::class, 'unvisa'])->where('month', '\d{4}-\d{2}')->name('unvisa');
         Route::put('{dossierId}/{personId}/mois/{month}/apprenant', [FollowUpBookletController::class, 'learnerEntries'])->where('month', '\d{4}-\d{2}')->name('learner');
         Route::post('{dossierId}/{personId}/mois/{month}/apprenant/signature', [FollowUpBookletController::class, 'learnerSignature'])->where('month', '\d{4}-\d{2}')->name('learner.sign');
+        // Company part (apprenticeship booklet): the PDF, visa, tutor's observations, links, « Signé sur papier », visits.
+        Route::get('{dossierId}/{personId}/apprentissage.pdf', [FollowUpBookletController::class, 'companyPdf'])->middleware('throttle:admissions-booklet')->name('company.pdf');
+        Route::put('{dossierId}/{personId}/mois/{month}/entreprise/observations', [FollowUpBookletController::class, 'companyObservations'])->where('month', '\d{4}-\d{2}')->name('company.observations');
+        Route::post('{dossierId}/{personId}/mois/{month}/entreprise/visa', [FollowUpBookletController::class, 'companyVisa'])->where('month', '\d{4}-\d{2}')->name('company.visa');
+        Route::delete('{dossierId}/{personId}/mois/{month}/entreprise/visa', [FollowUpBookletController::class, 'companyUnvisa'])->where('month', '\d{4}-\d{2}')->name('company.unvisa');
+        Route::post('{dossierId}/{personId}/mois/{month}/entreprise/envoyer/{signer}', [FollowUpBookletController::class, 'companySend'])
+            ->where(['month' => '\d{4}-\d{2}', 'signer' => 'trainee|tutor|legal'])->middleware('throttle:positioning-send')->name('company.send');
+        Route::post('{dossierId}/{personId}/mois/{month}/entreprise/papier/{signer}', [FollowUpBookletController::class, 'companyPaper'])
+            ->where(['month' => '\d{4}-\d{2}', 'signer' => 'trainee|tutor|legal'])->name('company.paper');
+        Route::post('{dossierId}/{personId}/visites', [FollowUpBookletController::class, 'storeVisit'])->name('company.visits.store');
+        Route::put('{dossierId}/{personId}/visites/{visitId}', [FollowUpBookletController::class, 'updateVisit'])->whereUuid('visitId')->name('company.visits.update');
+        Route::delete('{dossierId}/{personId}/visites/{visitId}', [FollowUpBookletController::class, 'destroyVisit'])->whereUuid('visitId')->name('company.visits.destroy');
+        Route::post('{dossierId}/{personId}/visites/{visitId}/signature/{signer}', [FollowUpBookletController::class, 'signVisit'])
+            ->whereUuid('visitId')->where('signer', 'tutor|trainee')->name('company.visits.sign');
         // Placement part: the PDF, the links to the trainee and the tutor, « Signé sur papier ».
         Route::get('{dossierId}/{personId}/stage.pdf', [FollowUpBookletController::class, 'placementPdf'])->name('placement.pdf');
         Route::post('{dossierId}/{personId}/stages/{periodId}/envoyer/{signer}', [FollowUpBookletController::class, 'placementSend'])
@@ -266,10 +280,17 @@ Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->
             ->whereUuid('periodId')->where('signer', 'trainee|tutor')->name('placement.paper');
     });
 
-// Public page of a follow-up booklet link (trainee, tutor; no account). livret/{token} is the apprenticeship booklet's.
+// Public page of a follow-up booklet link (trainee, tutor; no account): livret-suivi/{token}, and livret/{token}
+// (the address of the apprenticeship booklet's monthly links, kept): any valid link opens by both.
 Route::prefix(FollowUpLinks::PUBLIC_PATH)->name('follow-up-booklet.public.')->where(['token' => '[A-Za-z0-9]{40}'])->group(function () {
     Route::get('{token}', [PublicFollowUpBookletController::class, 'show'])->middleware('throttle:follow-up-booklet-public')->name('show');
     Route::post('{token}/save', [PublicFollowUpBookletController::class, 'save'])->middleware('throttle:follow-up-booklet-public')->name('save');
     Route::post('{token}/code', [PublicFollowUpBookletController::class, 'code'])->middleware('throttle:follow-up-booklet-public-post')->name('code');
     Route::post('{token}/sign', [PublicFollowUpBookletController::class, 'sign'])->middleware('throttle:follow-up-booklet-public-post')->name('sign');
+});
+Route::prefix(FollowUpLinks::COMPANY_PATH)->name('booklet.public.')->where(['token' => '[A-Za-z0-9]{40}'])->group(function () {
+    Route::get('{token}', [PublicFollowUpBookletController::class, 'show'])->middleware('throttle:booklet-public')->name('show');
+    Route::post('{token}/save', [PublicFollowUpBookletController::class, 'save'])->middleware('throttle:booklet-public')->name('save');
+    Route::post('{token}/code', [PublicFollowUpBookletController::class, 'code'])->middleware('throttle:booklet-public-post')->name('code');
+    Route::post('{token}/sign', [PublicFollowUpBookletController::class, 'sign'])->middleware('throttle:booklet-public-post')->name('sign');
 });

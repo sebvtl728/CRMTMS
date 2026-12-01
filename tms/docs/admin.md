@@ -344,7 +344,7 @@ Guide utilisateur : `sessions.md`.
 
 
 - **Référentiels** (Administration > Référentiels) : *Types de financeur*, *Motifs d'abandon*, *Motifs d'annulation*, *Catégories de stagiaires (BPF)*, *Niveaux de diplôme* et *Modalités de formation* (Présentiel, Distanciel (classe virtuelle), FOAD / e-learning, Mixte ; obligatoire sur une session). Les valeurs par défaut sont créées à la mise à jour pour les organismes existants (migration `seed_sessions_reference_lists`, sans toucher à ce qui existe ni recréer une valeur supprimée) et à l'installation par le jeu de valeurs CAP FORMATION. Un motif d'abandon porte la case **Force majeure** (par défaut : Maladie, Accident) : un abandon pour ce motif n'entraîne jamais de dédit. Un type de financeur porte le champ **Financement initial d'un dossier** (une valeur au plus pour une entreprise contractante, une pour un particulier ; par défaut « Entreprise » et « Personnel », posés une fois pour les organismes existants par la migration `flag_default_funding_types`) : c'est le type du financement créé avec un dossier issu d'un devis ; sans valeur marquée, pas de financement initial. La situation professionnelle d'un stagiaire réutilise la liste existante *Situations professionnelles*.
-- **Droits** : domaines *Dossiers* (`sessions.dossiers.*`) et *Sessions et inscriptions* (`sessions.sessions.*`), voir § 10. Thème *Livrets* : `sessions.booklets.manage` (« Suivre les livrets » : observations du centre, grille, visa des livrets de suivi), à périmètre « Ses fiches », « Ses DAS », « Ses séances » ou « Tout » ; par défaut administrateur, chargé de relations et assistant tout, responsable DAS ses DAS, formateur « Ses séances » (`sessions.md` § 13).
+- **Droits** : domaines *Dossiers* (`sessions.dossiers.*`) et *Sessions et inscriptions* (`sessions.sessions.*`), voir § 10. Thème *Livrets* : `sessions.booklets.manage` (« Suivre les livrets » : observations du centre, grille, visites, visa des pages centre, entreprise et stage, envoi des liens à l'apprenti, au représentant légal, au stagiaire et au tuteur), à périmètre « Ses fiches », « Ses DAS », « Ses séances » ou « Tout » ; par défaut administrateur, chargé de relations et assistant tout, responsable DAS ses DAS, formateur « Ses séances » (`sessions.md` § 13). L'ancien droit `admissions.booklet.manage` (« Suivre le livret d'apprentissage ») n'existe plus : à la mise à jour, chaque rôle ou utilisateur qui l'avait sans `sessions.booklets.manage` reçoit ce dernier avec le même périmètre.
 - **Export RGPD d'une personne** : il contient aussi ses inscriptions et ses dossiers ; toujours complet, il exige désormais, en plus des quatre droits « Consulter » du CRM, « Consulter les dossiers » et « Consulter les sessions » sur « Tout l'organisme ».
 - **Corbeille et fusion** : une personne inscrite peut aller à la corbeille (ses inscriptions restent et reviennent avec elle) ; une fusion déplace sessions, dossiers, inscriptions et financements, et est refusée pour deux personnes inscrites sur la même session. L'annulation d'un import conserve les fiches qu'un dossier, une session, une inscription ou un financement nomme.
 - **Règle d'abandon** (Administration > Règle d'abandon, droit `settings.manage`) : *prorata seulement* (défaut) ou *prorata et dédit* de 1 à 100 %. Réglage `sessions.abandon_rule` de l'organisme (changement journalisé) ; un dossier pourra la remplacer par la sienne. Le lot 2a l'enregistre et l'affiche ; les heures suivies (2d) et la facturation (lot 3) l'appliqueront.
@@ -390,7 +390,7 @@ Guide utilisateur : `finance.md`.
 
 Guide utilisateur : `admissions.md`.
 
-- **Droits** (Rôles et droits, thèmes « Candidatures » et « Données sensibles des candidats ») : `admissions.candidatures.view`, `admissions.candidatures.update` (créer, modifier, changer d'étape, contrat, fichiers), `admissions.candidatures.delete` (corbeille), à périmètre (« Ses fiches » : responsable ou créateur ; « Ses DAS » : DAS de la candidature) ; `admissions.sensitive.view` (RQTH, besoins d'adaptation, compte rendu d'entretien), sans périmètre ; `admissions.booklet.manage` (thème « Livret d'apprentissage » : suivre le livret en ligne, à périmètre, avec « Ses séances » en plus ; par défaut : administrateur tout, responsable DAS ses DAS, chargé de relations et assistant tout, formateur « Ses séances »). Par défaut : administrateur tout ; direction consulter + données sensibles ; responsable DAS consulter et modifier sur ses DAS ; commercial, chargé de relations et assistant consulter et modifier ; formateur rien. « Créer le dossier » exige en plus `sessions.dossiers.update`. L'export CSV exige `crm.export`. L'**export RGPD** d'une personne exige désormais aussi `admissions.candidatures.view` et `admissions.sensitive.view` sur « Tout l'organisme ».
+- **Droits** (Rôles et droits, thèmes « Candidatures » et « Données sensibles des candidats ») : `admissions.candidatures.view`, `admissions.candidatures.update` (créer, modifier, changer d'étape, contrat, fichiers), `admissions.candidatures.delete` (corbeille), à périmètre (« Ses fiches » : responsable ou créateur ; « Ses DAS » : DAS de la candidature) ; `admissions.sensitive.view` (RQTH, besoins d'adaptation, compte rendu d'entretien), sans périmètre. Le suivi en ligne du livret d'apprentissage relève du droit `sessions.booklets.manage` (§ 15). Par défaut : administrateur tout ; direction consulter + données sensibles ; responsable DAS consulter et modifier sur ses DAS ; commercial, chargé de relations et assistant consulter et modifier ; formateur rien. « Créer le dossier » exige en plus `sessions.dossiers.update`. L'export CSV exige `crm.export`. L'**export RGPD** d'une personne exige désormais aussi `admissions.candidatures.view` et `admissions.sensitive.view` sur « Tout l'organisme ».
 - **Administration › Champs personnalisés** (droit `settings.manage`) : champs propres à l'organisme sur la fiche candidat (texte court ou long, nombre, date, oui/non, liste de choix, fichier joint, **N° de sécurité sociale**), ordonnés, « obligatoire pour l'admission » au choix. Le type **N° de sécurité sociale** vérifie les 15 caractères et la clé (Corse 2A / 2B comprise), l'affiche par groupes (« 1 85 05 78 006 084 91 ») et le traite en **donnée sensible** : sans le droit « Voir les données sensibles », il n'apparaît pas et ne se modifie pas. Un numéro de téléphone ou un autre identifiant se met en **Texte court**, jamais en **Nombre** (12 chiffres au plus). Un champ rempli sur au moins une candidature ne se supprime pas : **masquez-le** (ses valeurs restent dans l'historique et l'export RGPD) ; son type ne change plus et un choix utilisé ne peut pas être retiré.
 - **Référentiel « Motifs de non-admission (candidatures) »** : Niveau insuffisant, Projet non adapté, Pas d'entreprise d'accueil, Places complètes, Autre (ajoutés à chaque organisme existant par la mise à jour).
 - **Catalogue** : champ **Code RNCP** sur la fiche formation (`RNCP` suivi de chiffres), repris par les candidatures ; champ **Code RS** (`RS` suivi de chiffres), vérifié de la même façon.
@@ -449,10 +449,13 @@ Réglages dans `tenants.settings.admissions.booklet`.
     lendemain matin ; la veille du début, plus rien ne part. Une convocation déjà émise, envoyée à la main ou
     **annulée** n'est jamais refaite ; un stagiaire sans e-mail reçoit une convocation émise mais non envoyée.
   - **Livret d'apprentissage** (désactivé par défaut) : le 1er du mois, ou les jours suivants s'il n'a pas pu partir,
-    le lien du mois écoulé à chaque apprenti dont le contrat couvre ce mois (sauf page déjà signée, en ligne ou sur
-    papier, ou lien ouvert) ; le lien du tuteur suit la signature de l'apprenti. Rappel à 7 puis 14 jours du premier
-    lien à qui n'a pas signé, avec un nouveau lien (l'ancien est fermé). Jamais deux fois le même envoi ; un apprenti
-    sans e-mail est retenté les jours suivants.
+    le lien du mois écoulé à chaque apprenti dont le contrat couvre ce mois (sauf page entreprise déjà signée, en
+    ligne ou sur papier, ou lien ouvert ; jamais à un apprenti à la corbeille ou anonymisé) ; le lien du représentant
+    légal (apprenti mineur) suit la signature de l'apprenti, celui du tuteur la sienne (ou celle de l'apprenti sans
+    représentant). Un mois signé sur papier par l'apprenti envoie le lien du représentant légal le lendemain matin.
+    Rappel à 7 puis 14 jours du premier lien à qui n'a pas signé, avec un nouveau lien (l'ancien est fermé). Jamais
+    deux fois le même envoi, y compris ce que l'automatisme d'avant la mise à jour avait déjà envoyé ; un apprenti sans
+    e-mail est retenté les jours suivants. Lu dans le livret de suivi (`Sessions\Booklets\CompanyAutomation`).
   - **Livret de stage** (désactivé par défaut) : le **dernier jour de stage du stagiaire** (ses propres dates s'il en a,
     sinon celles de la période) à 13 h 30 (`tms:automation:last-day`), le lien de sa page de stage part à son e-mail,
     sauf page déjà signée par lui (en ligne ou sur papier) ou lien ouvert ; un passage manqué est rattrapé pendant
@@ -485,13 +488,17 @@ Réglages dans `tenants.settings.admissions.booklet`.
   - **Exécuter maintenant** lance les mêmes automatismes tout de suite (mêmes règles). Rien ne part deux fois : chaque
     envoi automatique est noté (`automation_sends`). Les réglages sont journalisés (`automation.settings.updated`).
 - **Modèles d'e-mails** : « Rappel la veille (stagiaire) », « Rappel la veille (formateur) », « Relance de signature en
-  ligne » (`{lien}` obligatoire) ; la convocation reprend le modèle « Convocation ».
+  ligne » (`{lien}` obligatoire) ; la convocation reprend le modèle « Convocation ». Livret d'apprentissage : « suivi
+  du mois (apprenti) », « (tuteur) », « (représentant légal) » (`booklet_legal`, nouveau) et « code de signature » ;
+  les modèles déjà personnalisés par l'organisme (mêmes clés) continuent de servir.
 - **À traiter** (menu, sous Accueil, avec un compteur) : ce qui attend l'utilisateur selon ses droits et son périmètre —
   sessions qui démarrent dans 7 jours avec des étapes à faire, rattrapages d'émargement à confirmer, demi-journées
   passées non validées, devis sans réponse depuis plus de 15 jours, actions commerciales à faire, candidatures
   identifiées, montants à facturer, factures à relancer, livrets de stage sans tuteur (ou sans e-mail du tuteur) et
   sans e-mail du stagiaire (stages finis ou finissant dans 7 jours, non signés, mêmes stagiaires que Formation ›
-  Livrets filtré sur « Stage »). Lecture seule ; chaque ligne mène à l'écran concerné.
+  Livrets filtré sur « Stage »), livrets dont une page centre ou entreprise d'un mois fini depuis plus de 30 jours
+  n'est pas visée (`sessions.booklet_visa`) et livrets d'apprentissage dont le représentant légal n'a pas d'e-mail pour
+  signer (`sessions.booklet_legal`). Lecture seule ; chaque ligne mène à l'écran concerné.
 
 ## 24. Répertoire RNCP (données ouvertes)
 

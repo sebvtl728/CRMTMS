@@ -3,8 +3,9 @@
 namespace App\Modules\Sessions\Booklets;
 
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Permissions;
-use App\Modules\Sessions\Public\FollowUpBooklets;
+use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
 
 /**
@@ -12,20 +13,21 @@ use Carbon\CarbonImmutable;
  * tab of the trainee's « Suivi » page and the Formation › Livrets page use
  * this one builder. Its sub-tabs follow the profile: « centre » (centre part,
  * or centre pages already saved, read only), « entreprise » (the company
- * months of the apprenticeship booklet, given by Admissions through
- * FollowUpBooklets::companyPart, when the viewer may follow it), « stage »
- * (one card per placement, PlacementPages::of) and « grille » (one read-only
- * column per placement). Only the asked sub-tab's data is read. Null when the viewer
+ * months of the apprenticeship booklet, CompanyPages: the apprentice of the
+ * contract, or company pages already typed, read only), « visites » (the
+ * trainer's company visits, FollowUpVisits), « stage » (one card per
+ * placement, PlacementPages::of) and « grille » (read-only company column
+ * and one read-only column per placement). Only the asked sub-tab's data is read. Null when the viewer
  * may not follow booklets, the parcours is out of his scope or (with
  * $requirePart, the « Suivi » tab) the trainee has no booklet; the Livrets
  * page still opens a listed parcours without part on its grid.
  */
 final class BookletView
 {
-    public const TABS = ['centre', 'entreprise', 'stage', 'grille'];
+    public const TABS = ['centre', 'entreprise', 'visites', 'stage', 'grille'];
 
     /**
-     * @return array{dossier_id: string, person_id: string, parts: array{centre: bool, company: bool, placement: bool}, centre: array{shown: bool, editable: bool}, tabs: list<string>, tab: string, months: list<array<string, mixed>>, placements: list<array<string, mixed>>, grid: ?array<string, mixed>, company: ?array<string, mixed>}|null
+     * @return array{dossier_id: string, person_id: string, parts: array{centre: bool, company: bool, placement: bool}, centre: array{shown: bool, editable: bool}, tabs: list<string>, tab: string, months: list<array<string, mixed>>, placements: list<array<string, mixed>>, grid: ?array<string, mixed>, company: ?array<string, mixed>, visits: list<array<string, mixed>>}|null
      */
     public static function for(string $dossierId, string $personId, User $viewer, ?string $asked, bool $requirePart = true): ?array
     {
@@ -36,25 +38,23 @@ final class BookletView
         $centre = ['shown' => $parts['centre'] || CentrePages::hasSaved($dossierId, $personId), 'editable' => $parts['centre']];
         // The placements: those of his live enrolments, or a page typed (read only).
         $placements = PlacementPages::of($dossierId, $personId);
-        if ($requirePart && ! $centre['shown'] && ! $parts['company'] && $placements === []) {
+        // Only the apprentice of the contract has a company part; pages typed stay readable once the contract is gone.
+        $companyShown = $parts['company'] || CompanyPages::hasSaved($dossierId, $personId);
+        $visitsShown = $companyShown || FollowUpVisit::query()->where('dossier_id', $dossierId)->where('person_id', $personId)->exists();
+        if ($requirePart && ! $centre['shown'] && ! $companyShown && ! $visitsShown && $placements === []) {
             return null;
         }
-        // Only the apprentice of the contract has a company part; Admissions says whether the viewer follows it.
-        $company = $parts['company'] ? FollowUpBooklets::companyPart($dossierId, $personId, $viewer, $asked === 'entreprise') : null;
         $tabs = array_values(array_filter(self::TABS, fn (string $t) => match ($t) {
             'centre' => $centre['shown'],
-            'entreprise' => $company !== null,
+            'entreprise' => $companyShown,
+            'visites' => $visitsShown,
             'stage' => $placements !== [],
             default => true,
         }));
         $tab = $asked !== null && in_array($asked, $tabs, true) ? $asked : $tabs[0];
-        if ($tab === 'entreprise' && $asked !== 'entreprise') {
-            // The first sub-tab by default (no centre part): its months are needed after all.
-            $company = FollowUpBooklets::companyPart($dossierId, $personId, $viewer);
-        }
         $sides = array_values(array_filter([
             $centre['shown'] ? FollowUpPage::CENTRE : null,
-            $parts['company'] ? FollowUpPage::COMPANY : null,
+            $companyShown ? FollowUpPage::COMPANY : null,
         ]));
         $grid = null;
         if ($tab === 'grille') {
@@ -74,7 +74,58 @@ final class BookletView
             'upcoming' => $tab === 'centre' ? CentrePages::upcoming($dossierId, $personId) : null,
             'placements' => $tab === 'stage' ? self::placementCards($placements, $parts['placement']) : [],
             'grid' => $grid,
-            'company' => $company,
+            'company' => $companyShown ? self::company($dossierId, $personId, $parts['company'], $tab === 'entreprise') : null,
+            // Never a drawing's path on screen.
+            'visits' => $tab === 'visites' ? array_map(fn (array $v) => [
+                ...$v,
+                'tutor' => $v['tutor'] === null ? null : ['at' => $v['tutor']['at'], 'name' => $v['tutor']['name']],
+                'trainee' => $v['trainee'] === null ? null : ['at' => $v['trainee']['at'], 'name' => $v['trainee']['name']],
+            ], FollowUpVisits::list($dossierId, $personId)) : [],
+        ];
+    }
+
+    /**
+     * The « Entreprise » sub-tab: who signs (the apprentice, the tutor of the
+     * contract, the legal representative of a minor, whether each has an
+     * e-mail), the employer, the months (only
+     * when shown: what the apprentice and the tutor typed, how each signed,
+     * their last link, the visa, whether a finished month is still to visa;
+     * never a drawing) and the PDF.
+     *
+     * @return array{header: array{apprentice: string, apprentice_email: bool, tutor: ?string, tutor_email: bool, legal: ?string, legal_email: bool, employer: ?string}, editable: bool, months: list<array<string, mixed>>, pdf_url: ?string}
+     */
+    private static function company(string $dossierId, string $personId, bool $editable, bool $withMonths): array
+    {
+        $fiches = app(Fiches::class);
+        $contract = $editable ? Paperwork::alternance($dossierId) : null;
+        $card = fn (string $type, mixed $id): ?array => is_string($id) ? $fiches->contactCard($type, $id) : null;
+        $apprentice = $card('person', $personId);
+        $tutor = $card('person', $contract['tutor_person_id'] ?? null);
+        $employer = $card('organisation', $contract['employer_organisation_id'] ?? null);
+        $current = CentrePages::today()->format('Y-m');
+        $state = fn (array $s) => ['status' => $s['status'], 'at' => $s['at'], 'name' => $s['name']];
+        $legal = $editable ? CompanyPages::legal($dossierId, $personId) : null;
+
+        return [
+            'header' => [
+                'apprentice' => (string) ($apprentice['label'] ?? 'Apprenti'),
+                'apprentice_email' => is_string($apprentice['email'] ?? null) && $apprentice['email'] !== '',
+                'tutor' => $tutor['label'] ?? null,
+                'tutor_email' => is_string($tutor['email'] ?? null) && $tutor['email'] !== '',
+                'legal' => $legal['name'] ?? null,
+                'legal_email' => ($legal['email'] ?? null) !== null,
+                'employer' => $employer['label'] ?? null,
+            ],
+            'editable' => $editable,
+            'months' => ! $withMonths ? [] : array_map(fn (array $m) => [
+                'month' => $m['month'],
+                'label' => $m['label'],
+                'to_visa' => $m['month'] < $current && $m['page']['visa'] === null,
+                'legal_required' => $m['legal_required'],
+                'page' => [...$m['page'], 'trainee' => $state($m['page']['trainee']), 'tutor' => $state($m['page']['tutor']), 'legal' => $state($m['page']['legal'])],
+                'links' => $m['links'],
+            ], CompanyPages::months($dossierId, $personId)),
+            'pdf_url' => $editable ? route('sessions.booklets.company.pdf', [$dossierId, $personId], false) : null,
         ];
     }
 

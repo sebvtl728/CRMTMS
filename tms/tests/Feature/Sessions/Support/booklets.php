@@ -16,3 +16,21 @@ function fbAlternance(Dossier $dossier, string $apprenticeId, ?string $trainingI
         'employer_organisation_id' => null, 'tutor_person_id' => null, 'opco_organisation_id' => null, 'rncp_code' => null, 'training_id' => $trainingId,
     ] : null);
 }
+
+/**
+ * Declares an alternance contract of the dossier from $starts to $ends
+ * ($apprenticeId its apprentice, $tutorId its tutor), as Admissions does,
+ * the covering contracts included (Paperwork::alternanceCovering). Called
+ * again, it replaces the contract (shortened, tutor changed).
+ *
+ * @param  array<string, mixed>  $extra  more facts of the contract (legal_first_name, legal_last_name, legal_email)
+ */
+function fbContract(Dossier $dossier, string $apprenticeId, string $starts, string $ends, ?string $tutorId = null, ?string $trainingId = null, array $extra = []): void
+{
+    fbAlternance($dossier, $apprenticeId, $trainingId);
+    Paperwork::registerAlternance(fn (string $id): ?array => $id === $dossier->id ? [
+        'contract_type' => 'apprenticeship', 'starts_on' => $starts, 'ends_on' => $ends, 'apprentice_person_id' => $apprenticeId,
+        'employer_organisation_id' => null, 'tutor_person_id' => $tutorId, 'opco_organisation_id' => null, 'rncp_code' => null, 'training_id' => $trainingId, ...$extra,
+    ] : null);
+    Paperwork::registerAlternanceCovering(fn (string $from, string $to): array => $starts <= $to && $ends >= $from ? [$dossier->id => $apprenticeId] : []);
+}

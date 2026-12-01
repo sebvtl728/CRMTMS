@@ -226,11 +226,12 @@ it('answers the same 404 for an unknown or closed link', function () {
     $this->postJson(pbUrl($token, 'save'), ['missions' => 'Après coup'])->assertNotFound();
 });
 
-it('does not take the apprenticeship booklet\'s route', function () {
+it('opens a placement link by the apprenticeship booklet\'s address too (both prefixes serve any valid link)', function () {
     [$page] = pbPage();
     $token = pbToken($page, 'trainee');
 
-    $this->get('/livret/'.$token)->assertNotFound()->assertInertia(fn (Assert $p) => $p->component('public/booklet'));
+    $this->get('/livret/'.$token)->assertOk()->assertInertia(fn (Assert $p) => $p->component('public/follow-up-booklet')
+        ->where('part', 'placement')->where('save_url', pbUrl($token, 'save')));
 });
 
 it('ignores the marks of unknown skills and keeps the last of each skill, in a bounded number of queries', function () {

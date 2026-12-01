@@ -233,7 +233,7 @@ it('keeps Sessions, Crm, Catalogue, Core and Connectors free of any reference to
  */
 const SESSIONS_TABLES_LIST = 'training_sessions|session_sequences|dossiers|dossier_lines|dossier_sequences|enrolments|fundings|session_modules|seances'
     .'|attendances|monthly_hours|attendance_closures|attendance_sheet_scans|placement_periods|placement_period_hosts|rooms|closure_periods'
-    .'|trainers|trainer_das|trainer_unavailabilities|session_tasks|session_notes|follow_up_pages|follow_up_evaluations|follow_up_links';
+    .'|trainers|trainer_das|trainer_unavailabilities|session_tasks|session_notes|follow_up_pages|follow_up_evaluations|follow_up_links|follow_up_visits';
 
 const SESSIONS_TABLES = '/[\'"`](?:public\.)?(?:'.SESSIONS_TABLES_LIST.')(?:[\'"`.]|\s+as\b)'
     .'|\b(?:exists|unique):(?:public\.)?(?:'.SESSIONS_TABLES_LIST.')\b'
@@ -349,6 +349,38 @@ it('keeps every other module free of any reference to the Admissions module or i
             // The local sandbox reset names every table it keeps, by design (Core\Platform\Sandbox::KEPT).
             ->and(array_values(array_filter(moduleFilesMatching($module, ADMISSIONS_TABLES), fn (string $f) => ! str_ends_with($f, 'Core/Platform/Sandbox.php'))), $module)->toBe([]);
     }
+});
+
+/**
+ * The former apprenticeship booklet (booklet_months, booklet_links,
+ * booklet_evaluations, booklet_visits) stays read only until a later
+ * version: only its models and the code that takes it over, wipes it (RGPD,
+ * merge), exports it or sends a link queued before the switch reach it.
+ */
+const LEGACY_BOOKLET = '/[\'"`](?:public\.)?booklet_(?:months|links|evaluations|visits)(?:[\'"`.]|\s+as\b)|\b(?:from|join|into|update)\s+(?:public\.)?["`]?booklet_(?:months|links|evaluations|visits)\b|\bBooklet(?:Month|Link|Evaluation|Visit)\b/';
+
+const LEGACY_BOOKLET_READERS = ['Booklet/BookletMonth.php', 'Booklet/BookletLink.php', 'Booklet/BookletEvaluation.php', 'Booklet/BookletVisit.php',
+    'Booklet/BookletTakeOver.php', 'Booklet/BookletAnonymisation.php', 'Booklet/SendBookletLink.php', 'Crm/CandidatureLinks.php',
+    'Gdpr/PersonCandidaturesExport.php', 'AdmissionsServiceProvider.php'];
+
+it('keeps the former apprenticeship booklet to its take-over, RGPD and export code', function () {
+    $readers = array_map(fn (string $f) => app_path('Modules/Admissions/'.$f), LEGACY_BOOKLET_READERS);
+    expect(array_values(array_diff(moduleFilesMatching('Admissions', LEGACY_BOOKLET), $readers)))->toBe([]);
+    foreach (['Sessions', 'Crm', 'Catalogue', 'Core', 'Connectors', 'Finance', 'Documents', 'Qualite', 'Questionnaires'] as $module) {
+        expect(is_dir(app_path('Modules/'.$module)) ? moduleFilesMatching($module, LEGACY_BOOKLET) : [], $module)->toBe([]);
+    }
+});
+
+it('keeps the follow-up booklet tables to Sessions', function () {
+    $tables = '/[\'"`](?:public\.)?follow_up_(?:pages|evaluations|links|visits)(?:[\'"`.]|\s+as\b)|\b(?:from|join|into|update)\s+(?:public\.)?["`]?follow_up_(?:pages|evaluations|links|visits)\b/';
+    foreach (['Admissions', 'Crm', 'Catalogue', 'Core', 'Connectors', 'Finance', 'Documents', 'Qualite', 'Questionnaires'] as $module) {
+        expect(is_dir(app_path('Modules/'.$module)) ? moduleFilesMatching($module, $tables) : [], $module)->toBe([]);
+    }
+    expect(preg_match($tables, "DB::table('follow_up_pages')"))->toBe(1)
+        ->and(preg_match(LEGACY_BOOKLET, 'BookletMonth::query()'))->toBe(1)
+        ->and(preg_match(LEGACY_BOOKLET, "DB::table('booklet_links')"))->toBe(1)
+        ->and(preg_match(LEGACY_BOOKLET, 'BookletSettings::get()'))->toBe(0)
+        ->and(preg_match(LEGACY_BOOKLET, "'booklet_signatures'"))->toBe(0);
 });
 
 it('lets Admissions reach the other modules through their public services only, never their tables', function () {
