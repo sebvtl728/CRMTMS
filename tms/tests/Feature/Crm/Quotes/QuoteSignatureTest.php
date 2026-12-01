@@ -33,7 +33,7 @@ beforeEach(function () {
 /** A quote sent through the real endpoint, awaiting the customer's answer. */
 function signatureQuote(): Quote
 {
-    test()->actingAs(commercial());
+    test()->actingAs(chargeRelations());
     $quote = sendableQuote('Étude');
     test()->post("/crm/quotes/{$quote->id}/send", quoteMessage())->assertSessionHasNoErrors();
 
@@ -67,7 +67,7 @@ it('sends a « Bon pour accord » link; once signed the quote is accepted with i
 
 it('invalidates the link of a quote refused, replaced or expired meanwhile', function () {
     $quote = signatureQuote();
-    app(QuoteSignatures::class)->request(commercial(), $quote, 'lea.durand@example.test');
+    app(QuoteSignatures::class)->request(chargeRelations(), $quote, 'lea.durand@example.test');
     $request = SignatureRequest::query()->sole();
     preg_match('#/signature/([A-Za-z0-9]{40})#', Mail::sent(SignatureMail::class)->first()->text, $m);
     expect(Signatures::find($m[1]))->not->toBeNull();
@@ -125,7 +125,7 @@ it('erases the drawn signature and the frozen HTML of an anonymised customer', f
 });
 
 it('sends the quote and its signature link in one e-mail when asked', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote('Étude');
 
     $this->post("/crm/quotes/{$quote->id}/send", quoteMessage(['sign_online' => true]))->assertSessionHasNoErrors();
@@ -140,7 +140,7 @@ it('sends the quote and its signature link in one e-mail when asked', function (
 });
 
 it('keeps the two separate steps when the box is unticked', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = sendableQuote('Étude');
 
     $this->post("/crm/quotes/{$quote->id}/send", quoteMessage())->assertSessionHasNoErrors();

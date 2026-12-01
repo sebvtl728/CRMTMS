@@ -18,7 +18,7 @@ beforeEach(function () {
     fakeImportDisk();
     CrmServiceProvider::registerReferenceUsage();
     CapFormationReferenceSeeder::run(tenant());
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 });
 
 it('proposes the column mapping from the headers', function (ImportTarget $target, array $headers, array $expected) {

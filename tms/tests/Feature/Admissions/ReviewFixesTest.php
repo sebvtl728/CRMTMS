@@ -17,7 +17,7 @@ it('saves the orientation of a candidate whose CRM fiche is in the trash or anon
     $person = Person::query()->findOrFail($c->person_id);
     $person->delete();
 
-    $this->actingAs(commercial())->put("/admissions/candidatures/{$c->id}", [
+    $this->actingAs(chargeRelations())->put("/admissions/candidatures/{$c->id}", [
         'rncp_code' => 'RNCP11111', 'education_level_id' => null, 'professional_situation_id' => null,
     ])->assertRedirect()->assertSessionHasNoErrors();
     expect($c->fresh()->rncp_code)->toBe('RNCP11111');

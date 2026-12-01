@@ -25,7 +25,7 @@ it('das visibility on opportunities', function () {
     followDas($responsable, $mine);
 
     expect(CrmVisibility::opportunities(Opportunity::query(), $responsable)->pluck('id')->all())->toBe([$visible->id])
-        ->and(CrmVisibility::opportunities(Opportunity::query(), commercial())->count())->toBe(2);
+        ->and(CrmVisibility::opportunities(Opportunity::query(), chargeRelations())->count())->toBe(2);
 
     $this->actingAs($responsable);
     $titles = collect($this->get('/crm/opportunities')->assertOk()->original->getData()['page']['props']['opportunities']['data'])->pluck('title')->all();
@@ -53,7 +53,7 @@ it('answers 404 for a malformed id or an opportunity of a trashed fiche', functi
     expect(collect($this->get('/crm/opportunities')->original->getData()['page']['props']['opportunities']['data']))->toBeEmpty();
 
     // With crm.fiches.delete / crm.opportunities.delete the fiche (and its opportunity) stays readable.
-    $this->actingAs(commercial())->get("/crm/opportunities/{$opportunity->id}")->assertOk();
+    $this->actingAs(chargeRelations())->get("/crm/opportunities/{$opportunity->id}")->assertOk();
 });
 
 it('refuses to create on a fiche the user cannot see', function () {
@@ -62,7 +62,7 @@ it('refuses to create on a fiche the user cannot see', function () {
     $trashed = Organisation::query()->create(['name' => 'Supprimée']);
     $trashed->delete();
 
-    $this->actingAs(commercial())->postJson('/crm/opportunities', [
+    $this->actingAs(chargeRelations())->postJson('/crm/opportunities', [
         'organisation_id' => $trashed->id, 'title' => 'X', 'das_id' => $mine->id, 'stage_id' => pipelineStage('Nouveau')->id,
     ])->assertJsonValidationErrors('organisation_id');
     $this->get("/crm/opportunities/create?organisation={$trashed->id}")->assertNotFound();
@@ -83,7 +83,7 @@ it('refuses to edit an opportunity of a trashed fiche', function () {
     $organisation->delete();
 
     // crm.opportunities.delete reads it, but nothing is edited on a trashed fiche.
-    $this->actingAs(commercial())->get("/crm/opportunities/{$opportunity->id}")
+    $this->actingAs(chargeRelations())->get("/crm/opportunities/{$opportunity->id}")
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('can.update', false)->where('can.delete', false));
     $this->get("/crm/opportunities/{$opportunity->id}/edit")->assertForbidden();
@@ -94,7 +94,7 @@ it('refuses to edit an opportunity of a trashed fiche', function () {
 });
 
 it('the opportunity history provider fails closed without a signed-in user', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     makeOpportunity($org, ['title' => 'HACCP']);
     expect(app(OpportunitiesProvider::class)->entriesFor($org, null, 30))->toHaveCount(1);
