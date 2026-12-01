@@ -1,0 +1,37 @@
+<?php
+
+use App\Modules\Core\Guide\GuideRenderer;
+use App\Modules\Core\Guide\GuideSection;
+
+function guideSectionFor(string $file): GuideSection
+{
+    config()->set('guide.path', base_path('tests/Fixtures/guide'));
+
+    return new GuideSection('k', 'Chapitre', 'Titre', 1, $file);
+}
+
+it('renders markdown to html', function () {
+    expect(app(GuideRenderer::class)->html(guideSectionFor('simple.md')))->toContain('<h2>Titre</h2>');
+});
+
+it('resolves capture images', function () {
+    $html = app(GuideRenderer::class)->html(guideSectionFor('simple.md'));
+
+    expect($html)->toContain('src="/guide/captures/crm-devis-liste.png"')->toContain('alt="Liste"');
+});
+
+it('escapes raw html', function () {
+    $html = app(GuideRenderer::class)->html(guideSectionFor('raw-html.md'));
+
+    expect($html)->not->toContain('<img')->toContain('&lt;img');
+});
+
+it('drops javascript links', function () {
+    expect(app(GuideRenderer::class)->html(guideSectionFor('js-link.md')))->not->toContain('href="javascript:');
+});
+
+it('lists the captures of a file', function () {
+    $markdown = file_get_contents(base_path('tests/Fixtures/guide/simple.md'));
+
+    expect((new GuideRenderer)->captures($markdown))->toBe(['crm-devis-liste', 'crm-fiche']);
+});
