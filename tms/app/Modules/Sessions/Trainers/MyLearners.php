@@ -178,6 +178,7 @@ final class MyLearners
             foreach ($planned[$e->id] ?? [] as $p) {
                 $halves = Halves::of($p->start, $p->end);
                 $missing = $slots->first(fn (SignSlot $slot) => $slot->training_session_id === $e->training_session_id
+                    && $slot->training_session_id === $p->seance->training_session_id
                     && in_array($slot->half, $halves, true) && ! isset($signed[$e->id][$slot->id]));
                 if ($missing !== null) {
                     $out[$e->id] = true;

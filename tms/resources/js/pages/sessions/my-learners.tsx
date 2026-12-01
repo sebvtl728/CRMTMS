@@ -48,8 +48,15 @@ function hoursLabel(minutes: number): string {
     return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`;
 }
 
+/** « 09:00 » → « 9 h », « 09:30 » → « 9 h 30 ». */
+function timeLabel(time: string): string {
+    const [h, m] = time.split(':');
+
+    return m === undefined || m === '00' ? `${Number(h)} h` : `${Number(h)} h ${m}`;
+}
+
 function nextLabel(next: LearnerRow['next_seance']): string {
-    return next === null ? '-' : `${formatDate(next.date)}, ${next.starts_at.replace(':', ' h ')} à ${next.ends_at.replace(':', ' h ')}`;
+    return next === null ? 'Aucune' : `${formatDate(next.date)}, ${timeLabel(next.starts_at)} à ${timeLabel(next.ends_at)}`;
 }
 
 function Actions({ row }: { row: LearnerRow }) {
@@ -99,14 +106,14 @@ export default function MyLearners({ rows, total, per_page: perPage, page, filte
                             </button>
                         ))}
                     </div>
-                    <form onSubmit={submit} role="search" className="flex gap-2">
+                    <form onSubmit={submit} role="search" className="flex w-full gap-2 sm:w-auto">
                         <Input
                             type="search"
                             value={q}
                             onChange={(e) => setQ(e.target.value)}
                             placeholder="Rechercher un apprenant"
                             aria-label="Rechercher un apprenant"
-                            className="w-64"
+                            className="w-full sm:w-64"
                         />
                         <Button type="submit" variant="outline">
                             Rechercher

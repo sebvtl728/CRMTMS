@@ -4,6 +4,7 @@ use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Access\Role;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
+use App\Modules\Sessions\Planning\EnrolmentAdjustment;
 use App\Modules\Sessions\Planning\Seances;
 use App\Modules\Sessions\Public\RealisedHours;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -183,6 +184,20 @@ it('flags a trainee who has not signed the half-day open today', function () {
 
     $slot->forceFill(['status' => 'closed'])->save();
     expect($flags())->toBe([$lea->id => false, $paul->id => false]);
+});
+
+it('does not flag a trainee added to a séance of another session on the half-day open in his own', function () {
+    [$user, $trainer] = mlTrainer();
+    $session = mlSession($trainer, '2026-09-01', '2026-09-30', '2026-09-15');
+    $own = \App\Modules\Sessions\Planning\Seance::query()->where('training_session_id', $session->id)->firstOrFail();
+    $lea = mlEnrol($session);
+    $host = plSession('2026-09-01', '2026-09-30');
+    $guest = plSeance(plModule($host), '2026-09-15', '09:00', '12:00');
+    EnrolmentAdjustment::query()->create(['enrolment_id' => $lea->id, 'kind' => EnrolmentAdjustment::EXEMPT_SEANCE, 'seance_id' => $own->id]);
+    EnrolmentAdjustment::query()->create(['enrolment_id' => $lea->id, 'kind' => EnrolmentAdjustment::ADDED_SEANCE, 'seance_id' => $guest->id]);
+    sgOpen($session, '2026-09-15');
+
+    expect(MyLearners::rows($user, 'current', null, 1)['rows'][0]['signature_missing'])->toBeFalse();
 });
 
 it('lists a page in a fixed number of queries', function () {
