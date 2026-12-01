@@ -13,6 +13,7 @@ use App\Modules\Core\Access\RoleScopesChanged;
 use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Automation\DailyAutomations;
+use App\Modules\Core\Platform\Demo\DemoData;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Users\InvitationAccepted;
@@ -42,6 +43,7 @@ use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Booklets\FollowUpVisit;
 use App\Modules\Sessions\Booklets\PlacementAutomation;
 use App\Modules\Sessions\Dashboard\Retention;
+use App\Modules\Sessions\Demo\SessionsDemo;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Dossiers\DossierFromQuote;
 use App\Modules\Sessions\Dossiers\DossierLine;
@@ -150,6 +152,7 @@ class SessionsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        DemoData::register('sessions', SessionsDemo::seed(...), ['core', 'catalogue', 'crm']);
         // Lot 1e: the retention card of the CRM dashboards.
         Retention::register();
         // E-mails of the remote signing catch-up (2026-11-21).

@@ -1,5 +1,9 @@
 <?php
 
+use App\Modules\Admissions\Alternance\AlternanceContract;
+use App\Modules\Admissions\Candidatures\Candidature;
+use App\Modules\Admissions\Candidatures\CandidatureStatus;
+use App\Modules\Admissions\Candidatures\Pathway;
 use App\Modules\Catalogue\Brochures;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Access\Role;
@@ -20,6 +24,16 @@ use App\Modules\Crm\People\Person;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Crm\Quotes\Quote;
 use App\Modules\Crm\Quotes\QuoteStatus;
+use App\Modules\Documents\Document;
+use App\Modules\Documents\Texts\DocumentType;
+use App\Modules\Sessions\Attendance\Attendance;
+use App\Modules\Sessions\Attendance\AttendanceClosure;
+use App\Modules\Sessions\Dossiers\Dossier;
+use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Planning\Seance;
+use App\Modules\Sessions\Sessions\SessionStatus;
+use App\Modules\Sessions\Sessions\TrainingSession;
+use App\Modules\Sessions\Trainers\Trainers;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
@@ -135,6 +149,48 @@ it('fills the CRM and the catalogue through their services', function () {
     expect($meetings)->toHaveCount(2);
 });
 
+it('fills admissions, sessions and documents through their services', function () {
+    [$code, $output] = demoSeed();
+    expect($code)->toBe(0, $output)
+        ->and($output)->not->toContain('Admissions :')->not->toContain('Sessions :')->not->toContain('Documents :');
+
+    // Admissions: 3 candidatures, one admitted on the alternance pathway with its contract.
+    expect(Candidature::query()->count())->toBe(3);
+    $contract = AlternanceContract::query()->sole();
+    $alternance = Candidature::query()->findOrFail($contract->candidature_id);
+    expect($alternance->pathway)->toBe(Pathway::Alternance)
+        ->and($alternance->status)->toBe(CandidatureStatus::Admitted)
+        ->and(Candidature::query()->whereNull('training_id')->count())->toBe(0);
+
+    // Sessions: 2 confirmed sessions with séances given to the demo formateur, trainees enrolled.
+    $trainer = Trainers::forUser(User::query()->where('email', 'formateur@demo.test')->sole());
+    expect($trainer)->not->toBeNull();
+    $sessions = TrainingSession::query()->get();
+    expect($sessions)->toHaveCount(2)
+        ->and($sessions->every(fn (TrainingSession $s) => $s->status === SessionStatus::Confirmed))->toBeTrue();
+    foreach ($sessions as $session) {
+        $seances = Seance::query()->where('training_session_id', $session->id)->get();
+        expect($seances)->not->toBeEmpty()
+            ->and($seances->every(fn (Seance $s) => $s->trainer_id === $trainer->id))->toBeTrue()
+            ->and(Enrolment::query()->where('training_session_id', $session->id)->count())->toBeGreaterThanOrEqual(1);
+    }
+    // Attendance of the past month (November), the month closed.
+    $lastMonth = CarbonImmutable::now('Europe/Paris')->subMonthNoOverflow()->startOfMonth();
+    $pastSeances = Seance::query()->whereBetween('date', [$lastMonth->toDateString(), $lastMonth->endOfMonth()->toDateString()])->pluck('id');
+    expect($pastSeances)->not->toBeEmpty()
+        ->and(Attendance::query()->whereIn('seance_id', $pastSeances)->count())->toBeGreaterThanOrEqual(2 * $pastSeances->count())
+        ->and(AttendanceClosure::query()->where('month', $lastMonth->toDateString())->whereNotNull('closed_at')->count())->toBe(1);
+    // The dossier of the accepted quote, its trainee on the intra session.
+    $accepted = Quote::query()->where('status', QuoteStatus::Accepted)->sole();
+    $fromQuote = Dossier::query()->where('quote_id', $accepted->id)->sole();
+    expect(Enrolment::query()->where('dossier_id', $fromQuote->id)->count())->toBeGreaterThanOrEqual(1);
+    // The custom role sees the sessions.
+    expect(User::query()->where('email', 'custom@demo.test')->sole()->role()?->hasPermissionTo('sessions.sessions.view'))->toBeTrue();
+
+    // Documents: the convention of the dossier of the accepted quote.
+    expect(Document::query()->where('dossier_id', $fromQuote->id)->where('type', DocumentType::Convention->value)->count())->toBe(1);
+});
+
 it('says when the PDF engine is missing and keeps the quotes as drafts', function () {
     config(['documents.gotenberg_url' => 'http://absent:3000']);
     Http::fake(['absent:3000/*' => Http::response('indisponible', 503)]);
@@ -145,6 +201,12 @@ it('says when the PDF engine is missing and keeps the quotes as drafts', functio
         ->and($output)->toContain('moteur PDF indisponible')
         ->and(Quote::query()->count())->toBe(3)
         ->and(Quote::query()->where('status', QuoteStatus::Draft)->count())->toBe(3);
+    // No accepted quote: the dossier is made by hand; no convention without the PDF engine.
+    expect(Dossier::query()->whereNotNull('quote_id')->count())->toBe(0)
+        ->and(Dossier::query()->count())->toBe(2)
+        ->and(Document::query()->count())->toBe(0)
+        ->and($output)->toContain('Sessions : aucun devis accepté')
+        ->and($output)->toContain('Documents : moteur PDF indisponible');
 });
 
 it('is idempotent', function () {
@@ -191,7 +253,10 @@ it('runs Core first and each contributor after those it waits for', function () 
     $order = DemoData::order();
 
     expect($order[0])->toBe('core')
-        ->and(array_search('catalogue', $order, true))->toBeLessThan(array_search('crm', $order, true));
+        ->and(array_search('catalogue', $order, true))->toBeLessThan(array_search('crm', $order, true))
+        ->and(array_search('crm', $order, true))->toBeLessThan(array_search('admissions', $order, true))
+        ->and(array_search('crm', $order, true))->toBeLessThan(array_search('sessions', $order, true))
+        ->and(array_search('sessions', $order, true))->toBeLessThan(array_search('documents', $order, true));
 });
 
 it('respects module boundaries: the Core registry names no module', function () {

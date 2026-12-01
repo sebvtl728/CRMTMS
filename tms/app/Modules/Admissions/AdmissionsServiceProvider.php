@@ -12,6 +12,7 @@ use App\Modules\Admissions\Candidatures\CandidatureFile;
 use App\Modules\Admissions\Crm\CandidatureLinks;
 use App\Modules\Admissions\Crm\CandidaturesBlock;
 use App\Modules\Admissions\CustomFields\CustomFieldValues;
+use App\Modules\Admissions\Demo\AdmissionsDemo;
 use App\Modules\Admissions\Gdpr\CandidatureAnonymisation;
 use App\Modules\Admissions\Gdpr\PersonCandidaturesExport;
 use App\Modules\Admissions\History\CandidatureHistory;
@@ -26,6 +27,7 @@ use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Access\Role;
 use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Audit\MorphAliases;
+use App\Modules\Core\Platform\Demo\DemoData;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Users\User;
@@ -84,6 +86,7 @@ class AdmissionsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         AdmissionsTodo::register();
+        DemoData::register('admissions', AdmissionsDemo::seed(...), ['core', 'catalogue', 'crm']);
         self::registerReferenceUsage();
         self::registerTrainingUsage();
         self::registerCrm();

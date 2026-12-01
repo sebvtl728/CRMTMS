@@ -6,12 +6,14 @@ use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Automation\DailyAutomations;
 use App\Modules\Core\Documents\Previews;
+use App\Modules\Core\Platform\Demo\DemoData;
 use App\Modules\Core\Signatures\Events\SignatureCompleted;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\FicheLinks;
 use App\Modules\Documents\Automation\CertificateAutomation;
 use App\Modules\Documents\Automation\ConventionAutomation;
 use App\Modules\Documents\Automation\ConvocationAutomation;
+use App\Modules\Documents\Demo\DocumentsDemo;
 use App\Modules\Documents\Gdpr\DocumentAnonymisation;
 use App\Modules\Documents\Texts\DocumentText;
 use App\Modules\Sessions\Public\DossierBlocks;
@@ -45,6 +47,7 @@ class DocumentsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        DemoData::register('documents', DocumentsDemo::seed(...), ['core', 'sessions']);
         DailyAutomations::register('convocations', fn (CarbonImmutable $today): int => app(ConvocationAutomation::class)->run($today));
         DailyAutomations::register('certificates', fn (CarbonImmutable $today): int => app(CertificateAutomation::class)->run($today));
         DossierHooks::onCreatedFromQuote('documents.convention', function (string $dossierId, User $by): void {
