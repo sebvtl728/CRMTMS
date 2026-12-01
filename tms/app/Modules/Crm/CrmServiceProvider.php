@@ -11,6 +11,8 @@ use App\Modules\Core\Access\Role;
 use App\Modules\Core\Access\RoleScopesChanged;
 use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Audit\MorphAliases;
+use App\Modules\Core\Guide\GuideSection;
+use App\Modules\Core\Guide\UserGuide;
 use App\Modules\Core\Platform\Demo\DemoData;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
@@ -145,6 +147,9 @@ class CrmServiceProvider extends ServiceProvider
     public function boot(): void
     {
         CrmTodo::register();
+        foreach (self::guideSections() as $section) {
+            UserGuide::register($section);
+        }
         // Demo data of the sandbox (tms:demo:seed): its quotes use the catalogue's trainings.
         DemoData::register('crm', CrmDemo::seed(...), ['core', 'catalogue']);
         // Lot 1e: the dashboard cards of the CRM.
@@ -455,6 +460,54 @@ class CrmServiceProvider extends ServiceProvider
      * Consents are never created by an import: any consent of the person was
      * recorded since, and must stay with her fiche (proof, RGPD).
      */
+    /**
+     * The CRM chapters of the user guide, each section shown to whoever holds
+     * every right it requires (see UserGuideCoverageTest).
+     *
+     * @return list<GuideSection>
+     */
+    private static function guideSections(): array
+    {
+        $fiches = 'Entreprises et interlocuteurs';
+        $opportunities = 'Opportunités et pipeline';
+        $quotes = 'Devis';
+        $activities = 'Actions et agenda';
+        $revenue = "Chiffre d'affaires et tableaux de bord";
+        $data = 'Imports, exports et RGPD';
+
+        return [
+            new GuideSection('crm.fiches.read', $fiches, 'Consulter les entreprises et les interlocuteurs', 1, 'entreprises-et-interlocuteurs/consulter.md', [Permissions::FICHES_VIEW]),
+            new GuideSection('crm.fiches.write', $fiches, 'Créer et modifier une fiche', 2, 'entreprises-et-interlocuteurs/creer-et-modifier.md', [Permissions::FICHES_UPDATE, Permissions::FICHES_VIEW]),
+            new GuideSection('crm.fiches.trainings', $fiches, "Les formations d'intérêt", 3, 'entreprises-et-interlocuteurs/formations-d-interet.md', [Permissions::FICHES_UPDATE, Permissions::FICHES_VIEW]),
+            new GuideSection('crm.fiches.brochures', $fiches, 'Envoyer une plaquette', 4, 'entreprises-et-interlocuteurs/envoyer-une-plaquette.md', [Permissions::ACTIVITIES_UPDATE, Permissions::FICHES_VIEW]),
+            new GuideSection('crm.fiches.trash', $fiches, 'Supprimer et restaurer une fiche', 5, 'entreprises-et-interlocuteurs/supprimer-et-restaurer.md', [Permissions::FICHES_DELETE, Permissions::FICHES_VIEW]),
+            new GuideSection('crm.fiches.merge', $fiches, 'Fusionner deux fiches en double', 6, 'entreprises-et-interlocuteurs/fusionner.md', [Permissions::MERGE, Permissions::FICHES_VIEW, Permissions::FICHES_UPDATE, Permissions::FICHES_DELETE]),
+
+            new GuideSection('crm.opportunities.read', $opportunities, 'Suivre le pipeline et les opportunités', 1, 'opportunites/consulter.md', [Permissions::OPPORTUNITIES_VIEW]),
+            new GuideSection('crm.opportunities.write', $opportunities, 'Créer une opportunité et la faire avancer', 2, 'opportunites/creer-et-faire-avancer.md', [Permissions::OPPORTUNITIES_UPDATE, Permissions::OPPORTUNITIES_VIEW]),
+            new GuideSection('crm.opportunities.remove', $opportunities, 'Supprimer une opportunité', 3, 'opportunites/supprimer.md', [Permissions::OPPORTUNITIES_DELETE, Permissions::OPPORTUNITIES_VIEW]),
+
+            new GuideSection('crm.quotes.read', $quotes, 'Consulter les devis', 1, 'devis/consulter.md', [Permissions::QUOTES_VIEW]),
+            new GuideSection('crm.quotes.write', $quotes, 'Préparer, envoyer et relancer un devis', 2, 'devis/preparer-et-envoyer.md', [Permissions::QUOTES_UPDATE, Permissions::QUOTES_VIEW, Permissions::OPPORTUNITIES_VIEW]),
+            new GuideSection('crm.quotes.answer', $quotes, 'Enregistrer la réponse du client', 3, 'devis/reponse-du-client.md', [Permissions::QUOTES_UPDATE, Permissions::QUOTES_VIEW]),
+            new GuideSection('crm.quotes.remove', $quotes, 'Supprimer un brouillon de devis', 4, 'devis/supprimer-un-brouillon.md', [Permissions::QUOTES_DELETE, Permissions::QUOTES_VIEW]),
+
+            new GuideSection('crm.activities.read', $activities, 'Vos actions commerciales et votre agenda', 1, 'actions/mes-actions.md', [Permissions::ACTIVITIES_VIEW]),
+            new GuideSection('crm.activities.write', $activities, 'Noter, planifier et terminer une action', 2, 'actions/creer-et-terminer.md', [Permissions::ACTIVITIES_UPDATE, Permissions::ACTIVITIES_VIEW]),
+            new GuideSection('crm.activities.report', $activities, 'Le compte rendu de rendez-vous', 3, 'actions/compte-rendu.md', [Permissions::ACTIVITIES_UPDATE, Permissions::ACTIVITIES_VIEW]),
+            new GuideSection('crm.activities.remove', $activities, 'Supprimer une action', 4, 'actions/supprimer.md', [Permissions::ACTIVITIES_DELETE, Permissions::ACTIVITIES_VIEW, Permissions::FICHES_VIEW]),
+            new GuideSection('crm.activities.team', $activities, "Les actions de l'équipe", 5, 'actions/equipe.md', [Permissions::ACTIVITIES_TEAM, Permissions::ACTIVITIES_VIEW]),
+
+            new GuideSection('crm.revenue.read', $revenue, "Le chiffre d'affaires par DAS", 1, 'chiffre-d-affaires/chiffre-d-affaires.md', [Permissions::REVENUE_VIEW]),
+            new GuideSection('crm.revenue.targets', $revenue, "Fixer les objectifs de chiffre d'affaires", 2, 'chiffre-d-affaires/objectifs.md', [Permissions::REVENUE_MANAGE, Permissions::REVENUE_VIEW]),
+            new GuideSection('crm.dashboards', $revenue, 'Les tableaux de bord commerciaux', 3, 'chiffre-d-affaires/tableaux-de-bord.md', [Permissions::DASHBOARDS_VIEW]),
+
+            new GuideSection('crm.data.import', $data, 'Importer un fichier', 1, 'imports-exports-rgpd/importer.md', [Permissions::IMPORT]),
+            new GuideSection('crm.data.export', $data, 'Exporter une liste vers Excel', 2, 'imports-exports-rgpd/exporter.md', [Permissions::EXPORT]),
+            new GuideSection('crm.data.gdpr', $data, 'Le RGPD : conservation, export et anonymisation', 3, 'imports-exports-rgpd/rgpd.md', [Permissions::GDPR]),
+        ];
+    }
+
     public static function registerLinkedData(): void
     {
         $except = fn (Builder $query, array $ids): Builder => $ids === [] ? $query : $query->whereKeyNot($ids);

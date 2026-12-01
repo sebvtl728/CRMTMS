@@ -8,6 +8,8 @@ use App\Modules\Catalogue\Brochures\BrochureVersion;
 use App\Modules\Catalogue\Demo\CatalogueDemo;
 use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Audit\MorphAliases;
+use App\Modules\Core\Guide\GuideSection;
+use App\Modules\Core\Guide\UserGuide;
 use App\Modules\Core\Platform\Demo\DemoData;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
@@ -44,6 +46,9 @@ class CatalogueServiceProvider extends ServiceProvider
     public function boot(): void
     {
         self::registerReferenceUsage();
+        foreach (self::guideSections() as $section) {
+            UserGuide::register($section);
+        }
         Quality\CatalogueMeasures::register();
         // Demo data of the sandbox (tms:demo:seed): trainings and a brochure.
         DemoData::register('catalogue', CatalogueDemo::seed(...), ['core']);
@@ -79,6 +84,23 @@ class CatalogueServiceProvider extends ServiceProvider
 
             return $query->findOrFail($value);
         });
+    }
+
+    /**
+     * The « Catalogue et plaquettes » chapter of the user guide.
+     *
+     * @return list<GuideSection>
+     */
+    private static function guideSections(): array
+    {
+        $chapter = 'Catalogue et plaquettes';
+
+        return [
+            new GuideSection('catalogue.read', $chapter, 'Consulter le catalogue de formations', 1, 'catalogue/consulter.md', [Permissions::VIEW]),
+            new GuideSection('catalogue.write', $chapter, 'Créer et modifier une formation', 2, 'catalogue/gerer.md', [Permissions::MANAGE, Permissions::VIEW]),
+            new GuideSection('catalogue.brochures', $chapter, 'Déposer et mettre à jour les plaquettes', 3, 'catalogue/plaquettes.md', [Permissions::MANAGE, Permissions::VIEW]),
+            new GuideSection('catalogue.remove', $chapter, 'Supprimer une formation ou une plaquette', 4, 'catalogue/supprimer.md', [Permissions::DELETE, Permissions::VIEW]),
+        ];
     }
 
     /**
