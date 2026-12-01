@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Corrigé
+
+- Jeu de démonstration : le mot de passe généré s'affiche désormais tel qu'il est enregistré. Environ un mot de passe sur 250 contenait `\<` ou `</>`, que la console retirait, et le mot de passe affiché était alors refusé à la connexion.
+
 ## [0.15.51] - 2026-12-01
 
 ### Ajouté

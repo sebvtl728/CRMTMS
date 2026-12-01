@@ -56,6 +56,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 
 beforeEach(function () {
     config(['tms.sandbox' => true, 'tms.demo_password' => null, 'tms.demo_totp_secret' => null]);
@@ -312,6 +313,15 @@ it('never stores a fixed password', function () {
         ->and(Hash::check($passwordB, $hashIn($default)))->toBeFalse()
         ->and(Hash::check($passwordB, $hashIn($other)))->toBeTrue()
         ->and($hashIn($default))->not->toBe($hashIn($other));
+});
+
+it('prints the generated password as stored, even with console markup characters', function () {
+    // Str::password may yield `\\<` or `</>`, which the console formatter would eat (about 1 password in 250).
+    $formatter = new OutputFormatter(false);
+    foreach (['ab\\<cd', 'ab</>cd', 'x<info>y', 'tail\\'] as $password) {
+        expect($formatter->format(OutputFormatter::escape($password)))->toBe($password);
+    }
+    expect(file_get_contents(app_path('Console/Commands/DemoSeed.php')))->toContain('OutputFormatter::escape($context->password)');
 });
 
 it('asks which organisme when there are several and none is given', function () {
