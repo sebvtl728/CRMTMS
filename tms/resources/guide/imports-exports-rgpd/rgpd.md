@@ -15,7 +15,7 @@
 
 ## Sur la fiche d'une personne
 
-Dans la section **RGPD** de la fiche :
+Cette partie demande aussi de pouvoir ouvrir les fiches des interlocuteurs. Dans la section **RGPD** de la fiche :
 
 - **Exporter ses données** télécharge tout ce qu'Octopus-ERP détient sur la personne (fiche, opportunités, actions, devis, plaquettes envoyées, formations suivies, dossiers, candidatures…), pour répondre à une demande d'accès. Cet export étant toujours complet, il n'est proposé qu'aux personnes qui voient tout l'organisme, y compris les formations et les candidatures ;
 - **Anonymiser maintenant** efface définitivement les données personnelles de la personne : nom, coordonnées, notes, pièces jointes, comptes rendus, PDF des devis… Pour confirmer, tapez son nom, puis **Anonymiser définitivement**. Seules des données statistiques restent (montants, étapes, dates).

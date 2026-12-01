@@ -479,7 +479,7 @@ class CrmServiceProvider extends ServiceProvider
             new GuideSection('crm.fiches.read', $fiches, 'Consulter les entreprises et les interlocuteurs', 1, 'entreprises-et-interlocuteurs/consulter.md', [Permissions::FICHES_VIEW]),
             new GuideSection('crm.fiches.write', $fiches, 'Créer et modifier une fiche', 2, 'entreprises-et-interlocuteurs/creer-et-modifier.md', [Permissions::FICHES_UPDATE, Permissions::FICHES_VIEW]),
             new GuideSection('crm.fiches.trainings', $fiches, "Les formations d'intérêt", 3, 'entreprises-et-interlocuteurs/formations-d-interet.md', [Permissions::FICHES_UPDATE, Permissions::FICHES_VIEW]),
-            new GuideSection('crm.fiches.brochures', $fiches, 'Envoyer une plaquette', 4, 'entreprises-et-interlocuteurs/envoyer-une-plaquette.md', [Permissions::ACTIVITIES_UPDATE, Permissions::FICHES_VIEW]),
+            new GuideSection('crm.fiches.brochures', $fiches, 'Envoyer une plaquette', 4, 'entreprises-et-interlocuteurs/envoyer-une-plaquette.md', [Permissions::FICHES_VIEW, Permissions::ACTIVITIES_UPDATE]),
             new GuideSection('crm.fiches.trash', $fiches, 'Supprimer et restaurer une fiche', 5, 'entreprises-et-interlocuteurs/supprimer-et-restaurer.md', [Permissions::FICHES_DELETE, Permissions::FICHES_VIEW]),
             new GuideSection('crm.fiches.merge', $fiches, 'Fusionner deux fiches en double', 6, 'entreprises-et-interlocuteurs/fusionner.md', [Permissions::MERGE, Permissions::FICHES_VIEW, Permissions::FICHES_UPDATE, Permissions::FICHES_DELETE]),
 
@@ -503,7 +503,7 @@ class CrmServiceProvider extends ServiceProvider
             new GuideSection('crm.dashboards', $revenue, 'Les tableaux de bord commerciaux', 3, 'chiffre-d-affaires/tableaux-de-bord.md', [Permissions::DASHBOARDS_VIEW]),
 
             new GuideSection('crm.data.import', $data, 'Importer un fichier', 1, 'imports-exports-rgpd/importer.md', [Permissions::IMPORT]),
-            new GuideSection('crm.data.export', $data, 'Exporter une liste vers Excel', 2, 'imports-exports-rgpd/exporter.md', [Permissions::EXPORT]),
+            new GuideSection('crm.data.export', $data, 'Exporter une liste vers Excel', 2, 'imports-exports-rgpd/exporter.md', [Permissions::EXPORT, Permissions::FICHES_VIEW]),
             new GuideSection('crm.data.gdpr', $data, 'Le RGPD : conservation, export et anonymisation', 3, 'imports-exports-rgpd/rgpd.md', [Permissions::GDPR]),
         ];
     }

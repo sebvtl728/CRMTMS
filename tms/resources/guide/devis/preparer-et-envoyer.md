@@ -13,7 +13,7 @@
 
 Tant qu'il est brouillon, le devis se modifie (**Modifier**) et se relit avec **Aperçu PDF**. Une fois envoyé, il ne se modifie plus.
 
-> **Bon à savoir** : une formation sans tarif est signalée : indiquez vous-même le prix de la ligne. Si la société émettrice est exonérée de TVA, toutes les lignes sont à 0 % et la mention légale s'imprime sur le devis.
+Une formation sans tarif est signalée : indiquez vous-même le prix de la ligne. Si la société émettrice est exonérée de TVA, toutes les lignes sont à 0 % et la mention légale s'imprime sur le devis.
 
 ## Envoyer le devis
 

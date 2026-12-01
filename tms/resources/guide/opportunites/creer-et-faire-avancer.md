@@ -33,4 +33,4 @@ La probabilité suit l'étape choisie. Une probabilité saisie à la main est ga
 
 Sur la page de l'opportunité, cliquez sur **Modifier**, changez ce qu'il faut, puis **Enregistrer**.
 
-> **Bon à savoir** : si le mode de financement choisi n'est pas prévu au catalogue pour une des formations, un avertissement s'affiche. Rien n'est bloqué : vérifiez simplement que le financement est possible.
+Si le mode de financement choisi n'est pas prévu au catalogue pour une des formations, un avertissement s'affiche. Rien n'est bloqué : vérifiez simplement que le financement est possible.

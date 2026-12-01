@@ -11,7 +11,7 @@
 
 ![Déposer le fichier](capture:imports-depot)
 
-> **Bon à savoir** : un fichier exporté depuis Octopus-ERP, retouché dans Excel, se réimporte tel quel : toutes ses colonnes sont reconnues.
+Un fichier exporté depuis Octopus-ERP, retouché dans Excel, se réimporte tel quel : toutes ses colonnes sont reconnues.
 
 ## Associer les colonnes et les valeurs
 

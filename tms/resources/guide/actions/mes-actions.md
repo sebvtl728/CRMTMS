@@ -24,6 +24,6 @@ Une action qu'un collègue vous a confiée, ou à laquelle il vous a associé, a
 ## Recevoir vos actions ailleurs
 
 - **Récapitulatif par e-mail** : dans **Paramètres**, page **Profil**, cochez **Recevoir le récapitulatif quotidien**. Chaque matin, un e-mail liste vos actions en retard et du jour (rien les jours où il n'y a rien).
-- **Votre agenda habituel** : dans **Paramètres**, page **Mon agenda**, **Créer mon lien d'abonnement** donne une adresse à ajouter dans Outlook, Google Agenda ou Apple Calendrier (les instructions sont sur la page). Si votre organisme l'a activé, **Connecter Outlook** place directement vos rendez-vous dans votre agenda Outlook.
+- **Votre agenda habituel** : dans **Paramètres**, page **Mon agenda** (si cet écran vous est proposé), **Créer mon lien d'abonnement** donne une adresse à ajouter dans Outlook, Google Agenda ou Apple Calendrier (les instructions sont sur la page). Si votre organisme l'a activé, **Connecter Outlook** place directement vos rendez-vous dans votre agenda Outlook.
 
 > **Bon à savoir** : le lien d'abonnement donne accès à votre agenda sans mot de passe. Ne le partagez pas ; **Révoquer le lien** coupe l'accès, **Créer un nouveau lien** remplace l'ancien.
