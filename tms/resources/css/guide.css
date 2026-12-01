@@ -53,6 +53,13 @@
     }
 }
 
+/* Smooth anchors, unless the reader asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+    html:has(.guide-document) {
+        scroll-behavior: smooth;
+    }
+}
+
 @media print {
     /* Menu, search header and sidebar gap do not belong on paper. */
     body:has(.guide-document) [data-sidebar='sidebar'],
@@ -61,6 +68,10 @@
     body:has(.guide-document) header,
     .guide-document .guide-screen-only {
         display: none !important;
+    }
+
+    .guide-document .guide-toc {
+        position: static !important;
     }
 
     .guide-document .guide-chapter {
