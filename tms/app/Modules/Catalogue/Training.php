@@ -49,6 +49,7 @@ use Illuminate\Support\Facades\Auth;
  * @property string|null $nsf_code NSF group of specialities (Nsf::CODES), BPF cadre F-4
  * @property bool $is_active
  * @property bool $follow_up_booklet a follow-up booklet is opened for every enrolled trainee
+ * @property bool $positioning_test its candidatures go through the positioning test (Admissions)
  * @property string|null $created_by
  * @property string|null $updated_by
  * @property string|null $source_system software an import took it from
@@ -77,7 +78,7 @@ class Training extends Model
     /** @var list<string> */
     protected $fillable = [
         'code', 'title', 'das_id', 'duration_hours', 'duration_days', 'centre_hours', 'company_hours', 'audience', 'prerequisites',
-        'price_company', 'price_individual', 'is_active', 'follow_up_booklet',
+        'price_company', 'price_individual', 'is_active', 'follow_up_booklet', 'positioning_test',
         'description', 'objectives', 'methods', 'evaluation', 'sanction', 'accessibility', 'access_terms', 'results', 'rncp_code', 'rs_code', 'bpf_objective', 'nsf_code', 'competences', 'custom_values',
     ];
 
@@ -85,6 +86,7 @@ class Training extends Model
     protected $attributes = [
         'is_active' => true,
         'follow_up_booklet' => false,
+        'positioning_test' => true,
         'custom_values' => '{}',
     ];
 
@@ -131,6 +133,7 @@ class Training extends Model
             'price_individual' => 'decimal:2',
             'is_active' => 'boolean',
             'follow_up_booklet' => 'boolean',
+            'positioning_test' => 'boolean',
             'objectives' => 'array',
             'bpf_objective' => BpfObjective::class,
             'competences' => 'array',

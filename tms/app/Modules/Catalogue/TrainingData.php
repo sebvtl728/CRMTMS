@@ -29,6 +29,8 @@ final readonly class TrainingData
         public ?string $centre_hours = null,
         /** A follow-up booklet is opened for every enrolled trainee. */
         public bool $followUpBooklet = false,
+        /** Its candidatures go through the positioning test (Admissions). */
+        public bool $positioningTest = true,
     ) {}
 
     public static function fromModel(Training $training): self
@@ -49,6 +51,7 @@ final readonly class TrainingData
             rs_code: $training->rs_code,
             centre_hours: $training->centre_hours,
             followUpBooklet: $training->follow_up_booklet,
+            positioningTest: $training->positioning_test,
         );
     }
 
