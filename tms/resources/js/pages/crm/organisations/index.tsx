@@ -119,7 +119,7 @@ export default function OrganisationsIndex({ organisations, filters, options, ca
 
     const visit = (changes: Partial<Filters>) => {
         latest.current = { ...latest.current, ...changes };
-        const next: Record<string, unknown> = latest.current;
+        const next: Record<string, unknown> = { ...latest.current };
         const query: Record<string, string> = {};
         Object.entries(next).forEach(([key, value]) => {
             if (key === 'sort' || key === 'dir') return;
