@@ -5,15 +5,20 @@ namespace App\Modules\Sessions\Trainers;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Attendance\Signing\AttendanceSignature;
+use App\Modules\Sessions\Attendance\Signing\Halves;
+use App\Modules\Sessions\Attendance\Signing\SignSlot;
 use App\Modules\Sessions\Booklets\BookletAccess;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Enrolments\EnrolmentStatus;
 use App\Modules\Sessions\Permissions;
+use App\Modules\Sessions\Planning\IndividualPlanning;
 use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Public\RealisedHours;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -44,7 +49,7 @@ final class MyLearners
 
         return Enrolment::query()->whereKey($enrolmentId)
             ->whereNotIn('status', [EnrolmentStatus::Cancelled->value, EnrolmentStatus::Waitlisted->value])
-            ->whereIn('training_session_id', self::sessionIds($trainer)->select('id'))
+            ->whereIn('training_session_id', self::sessions($trainer)->select('id'))
             ->first();
     }
 
@@ -57,7 +62,7 @@ final class MyLearners
             return ['rows' => [], 'total' => 0];
         }
         $today = TrainingSession::today();
-        $sessions = self::sessionIds($trainer)->tap(fn ($q) => match ($filter) {
+        $sessions = self::sessions($trainer)->tap(fn ($q) => match ($filter) {
             'upcoming' => $q->whereDate('starts_on', '>', $today->toDateString()),
             'ended' => $q->whereDate('ends_on', '<', $today->toDateString())
                 ->whereDate('ends_on', '>=', $today->subDays(self::ENDED_DAYS)->toDateString()),
@@ -76,17 +81,18 @@ final class MyLearners
         $next = self::nextSeances($trainer, $sessions->keys()->all());
         $sorted = $enrolments->sortBy([
             fn (Enrolment $a, Enrolment $b) => self::startKey($next[$a->training_session_id] ?? null) <=> self::startKey($next[$b->training_session_id] ?? null),
-            fn (Enrolment $a, Enrolment $b) => strcmp($labels[$a->person_id]['label'] ?? '', $labels[$b->person_id]['label'] ?? ''),
+            fn (Enrolment $a, Enrolment $b) => self::sortKey($labels[$a->person_id]['label'] ?? '') <=> self::sortKey($labels[$b->person_id]['label'] ?? ''),
         ])->values();
         $slice = $sorted->slice(max(0, $page - 1) * self::PER_PAGE, self::PER_PAGE)->values();
 
         $hours = RealisedHours::forEnrolments($slice->pluck('id')->all());
         $titles = app(Trainings::class)->findMany($sessions->pluck('training_id')->filter()->unique()->values()->all());
+        $unsigned = self::unsigned($slice, $today);
         $parcours = BookletAccess::parcours($user)->whereIn('enrolments.dossier_id', $slice->pluck('dossier_id')->all())->get()
             ->mapWithKeys(fn (Enrolment $e) => [$e->dossier_id.'|'.$e->person_id => true]);
 
         return [
-            'rows' => $slice->map(function (Enrolment $e) use ($sessions, $next, $labels, $hours, $titles, $parcours): array {
+            'rows' => $slice->map(function (Enrolment $e) use ($sessions, $next, $labels, $hours, $titles, $parcours, $unsigned): array {
                 $session = $sessions[$e->training_session_id];
                 $seance = $next[$e->training_session_id] ?? null;
 
@@ -107,6 +113,7 @@ final class MyLearners
                         'realised_minutes' => $hours[$e->id]['realised_minutes'],
                         'planned_minutes' => $hours[$e->id]['enrolment_planned_minutes'],
                     ],
+                    'signature_missing' => isset($unsigned[$e->id]),
                     'booklet_href' => isset($parcours[$e->dossier_id.'|'.$e->person_id]) ? "/livrets/{$e->dossier_id}/{$e->person_id}" : null,
                     'suivi_href' => "/mes-apprenants/{$e->id}",
                 ];
@@ -120,7 +127,7 @@ final class MyLearners
      *
      * @return Builder<TrainingSession>
      */
-    private static function sessionIds(Trainer $trainer)
+    private static function sessions(Trainer $trainer)
     {
         return TrainingSession::query()->whereIn('id', Seance::query()
             ->where('trainer_id', $trainer->id)->where('status', '<>', Seance::CANCELLED)->select('training_session_id'));
@@ -146,6 +153,44 @@ final class MyLearners
         }
 
         return $next;
+    }
+
+    /**
+     * The trainees expected today at a half-day open today of their session and who have not signed it.
+     *
+     * @param  Collection<int, Enrolment>  $enrolments
+     * @return array<string, true> keyed by enrolment id
+     */
+    private static function unsigned(Collection $enrolments, CarbonImmutable $today): array
+    {
+        $day = $today->toDateString();
+        $slots = SignSlot::query()->whereIn('training_session_id', $enrolments->pluck('training_session_id')->unique()->values()->all())
+            ->whereDate('date', $day)->where('status', SignSlot::OPEN)->get();
+        if ($slots->isEmpty()) {
+            return [];
+        }
+        $signed = AttendanceSignature::query()->whereIn('slot_id', $slots->pluck('id')->all())
+            ->whereIn('enrolment_id', $enrolments->pluck('id')->all())->get()->groupBy('enrolment_id')
+            ->map(fn ($rows) => $rows->pluck('slot_id')->flip());
+        $planned = IndividualPlanning::seancesOf($enrolments, $day, $day);
+        $out = [];
+        foreach ($enrolments as $e) {
+            foreach ($planned[$e->id] ?? [] as $p) {
+                $halves = Halves::of($p->start, $p->end);
+                $missing = $slots->first(fn (SignSlot $slot) => $slot->training_session_id === $e->training_session_id
+                    && in_array($slot->half, $halves, true) && ! isset($signed[$e->id][$slot->id]));
+                if ($missing !== null) {
+                    $out[$e->id] = true;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    private static function sortKey(string $label): string
+    {
+        return Str::ascii(Str::lower($label));
     }
 
     private static function startKey(?Seance $seance): string

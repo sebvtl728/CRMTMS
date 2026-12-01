@@ -13,6 +13,7 @@ use App\Modules\Core\Todo\TodoSources;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Activities\TodoQuery;
 use App\Modules\Crm\Permissions as CrmPermissions;
+use App\Modules\Sessions\Permissions as SessionsPermissions;
 use App\Modules\Sessions\Trainers\Trainers;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -71,6 +72,8 @@ class HandleInertiaRequests extends Middleware
                 'trainer_only' => $user !== null && Scopes::trainerOnly($user),
                 // Linked to a trainer: « Mon planning » in the menu.
                 'my_planning' => $trainer !== null,
+                // « Mes apprenants »: the linked trainer holds the séances right (the trainer already looked up).
+                'my_learners' => $trainer !== null && $user->can(SessionsPermissions::SEANCES_VIEW),
                 // « Mon agenda » in the settings: CRM actions or a calendar source (a trainer's séances);
                 // the sources are asked only for a user who is neither of the CRM nor a trainer.
                 'calendar_feed' => $user !== null && ($trainer !== null || $user->can(CrmPermissions::ACTIVITIES_VIEW) || CalendarSources::serves($user)),

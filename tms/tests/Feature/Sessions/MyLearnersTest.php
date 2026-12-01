@@ -12,6 +12,7 @@ use App\Modules\Sessions\Trainers\Trainer;
 use App\Modules\Sessions\Trainers\Trainers;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 require_once __DIR__.'/Support/lot2a.php';
 require_once __DIR__.'/Support/planning.php';
@@ -152,9 +153,42 @@ it('searches by trainee name ignoring accents', function () {
         ->and(MyLearners::rows($user, 'current', null, 1)['total'])->toBe(2);
 });
 
-it('lists a page in a fixed number of queries', function () {
+it('sorts names ignoring accents', function () {
     [$user, $trainer] = mlTrainer();
     $session = mlSession($trainer, '2026-09-01', '2026-09-30', '2026-09-20');
+    $zoe = mlEnrol($session, 'Zoé', 'Zoé');
+    $emile = mlEnrol($session, 'Émile', 'Émile');
+    $bob = mlEnrol($session, 'Bernard', 'Bob');
+
+    expect(array_column(MyLearners::rows($user, 'current', null, 1)['rows'], 'enrolment_id'))->toBe([$bob->id, $emile->id, $zoe->id]);
+});
+
+it('flags a trainee who has not signed the half-day open today', function () {
+    [$user, $trainer] = mlTrainer();
+    $session = mlSession($trainer, '2026-09-01', '2026-09-30', '2026-09-15');
+    $lea = mlEnrol($session, 'Durand');
+    $paul = mlEnrol($session, 'Petit', 'Paul');
+    $flags = fn () => collect(MyLearners::rows($user, 'current', null, 1)['rows'])->pluck('signature_missing', 'enrolment_id')->all();
+
+    expect($flags())->toBe([$lea->id => false, $paul->id => false]); // nothing open
+
+    $slot = sgOpen($session, '2026-09-15')['slot'];
+    expect($flags())->toBe([$lea->id => true, $paul->id => true]);
+
+    DB::table('attendance_signatures')->insert([
+        'id' => (string) Str::uuid7(), 'tenant_id' => tenant()->id, 'slot_id' => $slot->id, 'enrolment_id' => $lea->id,
+        'signed_at' => now(), 'drawing_path' => 'x/y.png', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    expect($flags())->toBe([$lea->id => false, $paul->id => true]);
+
+    $slot->forceFill(['status' => 'closed'])->save();
+    expect($flags())->toBe([$lea->id => false, $paul->id => false]);
+});
+
+it('lists a page in a fixed number of queries', function () {
+    [$user, $trainer] = mlTrainer();
+    $session = mlSession($trainer, '2026-09-01', '2026-09-30', '2026-09-15');
+    sgOpen($session, '2026-09-15');
     foreach (range(1, 3) as $i) {
         mlEnrol($session, "Nom{$i}");
     }
