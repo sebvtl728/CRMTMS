@@ -166,6 +166,12 @@ it('fills the CRM and the catalogue through their services', function () {
     $meetings = Activity::query()->whereBetween('due_at', [$weekStart, $weekStart->endOfWeek()])->get()
         ->filter(fn (Activity $a) => (ReferenceItem::query()->findOrFail($a->type_id)->meta['planning'] ?? null) === 'meeting');
     expect($meetings)->toHaveCount(2);
+
+    // The Chargé de relations owns the CRM records: his « Ses fiches » screens are full.
+    $charge = User::query()->where('email', 'charge@demo.test')->sole()->id;
+    expect(Organisation::query()->where('responsible_user_id', '!=', $charge)->count())->toBe(0)
+        ->and(Opportunity::query()->where('created_by', '!=', $charge)->count())->toBe(0)
+        ->and(Activity::query()->where('responsible_user_id', '!=', $charge)->count())->toBe(0);
 });
 
 it('fills admissions, sessions and documents through their services', function () {

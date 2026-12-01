@@ -37,7 +37,7 @@ final class DemoContext
         return $key.'@'.self::DOMAIN;
     }
 
-    /** Whether the demo data is already there (its commercial account exists). */
+    /** Whether the demo data is already there (its `commercial` account, role Admin (bureau), exists). */
     public static function present(): bool
     {
         return User::query()->where('email', self::email('commercial'))->exists();

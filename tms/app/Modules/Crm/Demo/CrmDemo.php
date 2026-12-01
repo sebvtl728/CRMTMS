@@ -34,7 +34,8 @@ use Illuminate\Support\Str;
  * pipeline (one won, one lost), 3 quotes (draft, sent, accepted) on the
  * catalogue's trainings and 8 actions (2 meetings this week). Grants the
  * custom role « Consulter les fiches » and the DAS followed by the
- * responsable DAS.
+ * responsable DAS. Everything is made by, and belongs to, the Chargé de
+ * relations account (`charge`), so that his « Ses fiches » screens are full.
  *
  * Sending a quote renders its PDF: without the PDF engine, the sent and the
  * accepted quotes stay drafts and a note says so. Gives `crm.organisation_ids`,
@@ -83,11 +84,11 @@ final class CrmDemo
         self::grantCustomRole($context);
         self::followDas($context, $das[0]);
 
-        [$organisations, $people] = $context->as('commercial', fn () => self::fiches($context, $das));
+        [$organisations, $people] = $context->as('charge', fn () => self::fiches($context, $das));
         $context->set('crm.organisation_ids', array_map(fn (Organisation $o) => $o->id, $organisations));
         $context->set('crm.person_ids', array_map(fn (Person $p) => $p->id, $people));
 
-        $context->as('commercial', function () use ($context, $organisations, $people, $das, $open, $won, $lost): void {
+        $context->as('charge', function () use ($context, $organisations, $people, $das, $open, $won, $lost): void {
             $opportunities = self::opportunities($context, $organisations, $people, $das, $open, $won, $lost);
             self::quotes($context, $opportunities, $people, $won);
             self::activities($context, $organisations, $opportunities);
@@ -113,13 +114,13 @@ final class CrmDemo
     private static function fiches(DemoContext $context, array $das): array
     {
         $links = app(DasLinks::class);
-        $responsible = [$context->user('commercial')->id, $context->user('charge')->id];
+        $responsible = $context->user('charge')->id;
         $organisations = [];
         foreach (self::ORGANISATIONS as $i => [$name, $postalCode, $city]) {
             $organisation = Organisation::query()->create([
                 'name' => $name, 'postal_code' => $postalCode, 'city' => $city, 'address_line1' => ($i + 1).' rue de la Démonstration',
                 'email' => 'contact@'.Str::slug($name).'.test', 'status' => $i < 5 ? 'client' : 'prospect',
-                'responsible_user_id' => $responsible[$i % 2],
+                'responsible_user_id' => $responsible,
             ]);
             $links->sync($organisation, [$das[$i % count($das)]]);
             $organisations[] = $organisation;
@@ -259,7 +260,7 @@ final class CrmDemo
         $result = ReferenceItem::query()->where('list', ReferenceList::ActionResult)->where('is_active', true)->orderBy('position')->value('id');
         $now = CarbonImmutable::now(config('app.timezone'));
         $week = $now->startOfWeek();
-        $commercial = $context->user('commercial')->id;
+        $charge = $context->user('charge')->id;
 
         $actions = [
             [$meeting, 'Rendez-vous de présentation de l\'offre', 2, $week->addDays(3)->setTime(10, 0), null, 'Hôtel des Tilleuls, Annecy'],
@@ -280,7 +281,7 @@ final class CrmDemo
                 'result_id' => $done === true && is_string($result) ? $result : null,
                 'report' => $done === true ? 'Échange positif, besoin confirmé.' : null,
                 'duration_minutes' => $type->is($meeting) ? 60 : null, 'location' => $location,
-                'responsible_user_id' => $commercial,
+                'responsible_user_id' => $charge,
             ]);
         }
     }
