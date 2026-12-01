@@ -1,3 +1,4 @@
+import { ColumnFilters, columnFilterKeys, shownColumnFilters, type ColumnFilter } from '@/components/crm/column-filters';
 import { FilterSelect } from '@/components/crm/filter-select';
 import { ListToolbar, useListColumns, type ColumnChoice, type SavedFilterRow } from '@/components/crm/filters';
 import { ListTable, type TableRow } from '@/components/crm/list-table';
@@ -43,12 +44,57 @@ interface Filters {
     trashed: boolean;
     sort: string;
     dir: 'asc' | 'desc';
+    siret: string;
+    idcc: string;
+    email: string;
+    phone: string;
+    website: string;
+    address: string;
+    city: string;
+    country: string;
+    postal_code: string;
+    legal_form: string | null;
+    establishment_type: string | null;
+    company_size: string | null;
+    last_contact_from: string | null;
+    last_contact_to: string | null;
+    created_from: string | null;
+    created_to: string | null;
 }
+
+/** Export columns that bring their own criterion once ticked (the others already have a fixed filter). */
+const COLUMN_FILTERS: Record<string, ColumnFilter> = {
+    siret: { kind: 'text', key: 'siret' },
+    idcc: { kind: 'text', key: 'idcc' },
+    legal_form: { kind: 'reference', key: 'legal_form' },
+    establishment_type: { kind: 'reference', key: 'establishment_type' },
+    company_size: { kind: 'reference', key: 'company_size' },
+    email: { kind: 'text', key: 'email' },
+    phone: { kind: 'text', key: 'phone' },
+    website: { kind: 'text', key: 'website' },
+    address: { kind: 'text', key: 'address' },
+    postal_code: { kind: 'text', key: 'postal_code', placeholder: 'Commence par… (69 = Rhône)', maxLength: 10 },
+    city: { kind: 'text', key: 'city' },
+    country: { kind: 'text', key: 'country', placeholder: 'Code pays, ex. FR', maxLength: 2 },
+    last_contact_at: { kind: 'date', from: 'last_contact_from', to: 'last_contact_to' },
+    created_at: { kind: 'date', from: 'created_from', to: 'created_to' },
+};
 
 interface IndexProps {
     organisations: Paginated<Row>;
     filters: Filters;
-    options: { status: Option[]; das: Option[]; type: Option[]; sector: Option[]; origin: Option[]; responsible: Option[]; training: Option[] };
+    options: {
+        status: Option[];
+        das: Option[];
+        type: Option[];
+        sector: Option[];
+        origin: Option[];
+        responsible: Option[];
+        training: Option[];
+        legal_form: Option[];
+        establishment_type: Option[];
+        company_size: Option[];
+    };
     can: { create: boolean; delete: boolean; export: boolean; import: boolean };
     savedFilters: SavedFilterRow[];
     activeSavedId: string | null;
@@ -66,22 +112,35 @@ export default function OrganisationsIndex({ organisations, filters, options, ca
     const [selected, setSelected] = useListColumns('organisations', columns, savedFilters, activeSavedId);
 
     const visit = (changes: Partial<Filters>) => {
-        const next = { ...filters, ...changes };
+        const next: Record<string, unknown> = { ...filters, ...changes };
         const query: Record<string, string> = {};
-        if (next.q) query.q = next.q;
-        if (next.ape) query.ape = next.ape;
-        (['status', 'das', 'type', 'sector', 'responsible', 'origin', 'training'] as const).forEach((k) => {
-            if (next[k]) query[k] = String(next[k]);
+        Object.entries(next).forEach(([key, value]) => {
+            if (key === 'sort' || key === 'dir') return;
+            if (value === true) query[key] = '1';
+            else if (typeof value === 'string' && value !== '') query[key] = value;
         });
-        if (next.mine) query.mine = '1';
         if (activeSavedId) query.saved = activeSavedId;
-        if (next.trashed) query.trashed = '1';
         if (next.sort !== 'name' || next.dir !== 'asc') {
-            query.sort = next.sort;
-            query.dir = next.dir;
+            query.sort = String(next.sort);
+            query.dir = String(next.dir);
         }
         router.get(route('crm.organisations.index'), query, { preserveState: true, replace: true });
     };
+
+    // Unticking a column also drops its criterion.
+    const changeColumns = (next: string[]) => {
+        setSelected(next);
+        const cleared: Record<string, null> = {};
+        selected
+            .filter((c) => !next.includes(c) && COLUMN_FILTERS[c])
+            .forEach((c) =>
+                columnFilterKeys(COLUMN_FILTERS[c]).forEach((k) => {
+                    if (filters[k as keyof Filters]) cleared[k] = null;
+                }),
+            );
+        if (Object.keys(cleared).length > 0) visit(cleared as Partial<Filters>);
+    };
+    const shownColumns = shownColumnFilters(COLUMN_FILTERS, selected, filters as unknown as Record<string, string | boolean | null>);
 
     // Debounced text search.
     useEffect(() => {
@@ -107,19 +166,7 @@ export default function OrganisationsIndex({ organisations, filters, options, ca
 
     const sortBy = (column: string) => visit({ sort: column, dir: filters.sort === column && filters.dir === 'asc' ? 'desc' : 'asc' });
 
-    const filtered = Boolean(
-        filters.q ||
-            filters.ape ||
-            filters.status ||
-            filters.das ||
-            filters.type ||
-            filters.sector ||
-            filters.responsible ||
-            filters.origin ||
-            filters.training ||
-            filters.mine ||
-            filters.trashed,
-    );
+    const filtered = Object.entries(filters).some(([key, value]) => key !== 'sort' && key !== 'dir' && Boolean(value));
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -156,7 +203,7 @@ export default function OrganisationsIndex({ organisations, filters, options, ca
                     canExport={can.export}
                     activeId={activeSavedId}
                     selected={selected}
-                    onSelectedChange={setSelected}
+                    onSelectedChange={changeColumns}
                 />
 
                 <section aria-label="Filtres" className="bg-muted grid gap-3 rounded-lg p-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -201,6 +248,14 @@ export default function OrganisationsIndex({ organisations, filters, options, ca
                         value={filters.training}
                         options={options.training}
                         onChange={(v) => visit({ training: v })}
+                    />
+                    <ColumnFilters
+                        spec={COLUMN_FILTERS}
+                        columns={shownColumns}
+                        labels={columns.options}
+                        values={filters as unknown as Record<string, string | boolean | null>}
+                        options={options}
+                        onChange={(changes) => visit(changes as Partial<Filters>)}
                     />
                     <div className="flex items-end gap-4 sm:col-span-2">
                         <Label className="flex items-center gap-2 text-sm font-normal">
