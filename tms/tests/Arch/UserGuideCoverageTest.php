@@ -27,17 +27,27 @@ function guideMarkdownFiles(): array
     return $files;
 }
 
+/**
+ * A right is covered only by a section it opens (first right): someone who
+ * holds it without the other rights of a section would not see that section.
+ */
 function guideCovers(GuideSection $section, string $permission, ?AccessScope $scope): bool
 {
-    if (! in_array($permission, $section->requires, true)) {
+    if (($section->requires[0] ?? null) !== $permission) {
         return false;
     }
-    if ($section->requires[0] !== $permission || $section->scopes === null) {
-        return true;
-    }
 
-    return $scope !== null && in_array($scope, $section->scopes, true);
+    return $section->scopes === null || $scope === null || in_array($scope, $section->scopes, true);
 }
+
+it('counts a right as covered only by a section it opens', function () {
+    $section = new GuideSection('k', 'Chapitre', 'Titre', 1, 'f.md', ['a.view', 'b.view'], [AccessScope::Own]);
+
+    expect(guideCovers($section, 'a.view', AccessScope::Own))->toBeTrue()
+        ->and(guideCovers($section, 'a.view', AccessScope::All))->toBeFalse()
+        ->and(guideCovers($section, 'b.view', AccessScope::Own))->toBeFalse()
+        ->and(guideCovers($section, 'b.view', null))->toBeFalse();
+});
 
 it('covers every permission and each of its scopes with a section', function () {
     $sections = UserGuide::sections();
