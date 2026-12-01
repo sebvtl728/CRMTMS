@@ -37,7 +37,7 @@
     }
 
     img {
-        @apply border-border my-4 h-auto max-w-full rounded-lg border;
+        @apply border-border my-4 h-auto max-w-full rounded-sm border;
     }
 
     blockquote {
