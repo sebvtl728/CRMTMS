@@ -18,6 +18,8 @@ use App\Modules\Sessions\Public\Paperwork;
 use App\Modules\Sessions\Resources\ClosurePeriods;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use App\Modules\Sessions\SessionsVisibility;
+use App\Modules\Sessions\Trainers\Trainer;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
@@ -35,15 +37,16 @@ final class IndividualAgenda
     /**
      * @return array<string, mixed>
      */
-    public static function of(Enrolment $enrolment, PlanningPeriod $period, User $user): array
+    public static function of(Enrolment $enrolment, PlanningPeriod $period, User $user, ?Trainer $asTrainer = null): array
     {
         $session = TrainingSession::withTrashed()->findOrFail($enrolment->training_session_id);
         $from = $period->from->toDateString();
         $to = $period->to->toDateString();
         $entered = $enrolment->entered_on?->toDateString();
         $left = $enrolment->left_on?->toDateString();
-        $canEdit = SessionsVisibility::allows($user, Permissions::SESSIONS_UPDATE, $session);
-        $canAttendance = TraineeFollowUp::mayReadAttendance($session, $user);
+        // Trainer mode (« Mes apprenants »): attendance read, nothing changed, recording on his own séances only.
+        $canEdit = $asTrainer === null && SessionsVisibility::allows($user, Permissions::SESSIONS_UPDATE, $session);
+        $canAttendance = $asTrainer !== null || TraineeFollowUp::mayReadAttendance($session, $user);
 
         // His séances of the period (cancelled shown) and the exempted ones of his session.
         $his = collect(IndividualPlanning::seancesOf(collect([$enrolment]), $from, $to, withCancelled: true)[$enrolment->id] ?? [])
@@ -74,7 +77,9 @@ final class IndividualAgenda
             ->whereKey($seances->pluck('training_session_id')->unique()->reject(fn ($id) => $id === $session->id)->values()->all())->get());
 
         $rows = collect(PlanningRows::rows(new \Illuminate\Database\Eloquent\Collection($seances->all()), $user, false))->keyBy('id');
-        $out = $seances->map(function (Seance $s) use ($rows, $his, $bySeance, $modulesExempted, $marks, $signed, $closed, $labels, $canEdit, $canAttendance): array {
+        $mayRecord = $asTrainer !== null && $user->can(Permissions::ATTENDANCE_MANAGE);
+        $now = CarbonImmutable::now('Europe/Paris');
+        $out = $seances->map(function (Seance $s) use ($rows, $his, $bySeance, $modulesExempted, $marks, $signed, $closed, $labels, $canEdit, $canAttendance, $asTrainer, $mayRecord, $now): array {
             $planned = $his->get($s->id);
             $adjustment = $bySeance->get($s->id);
             $kind = $planned === null ? 'exempted' : ($planned->added ? 'added' : 'normal');
@@ -87,7 +92,15 @@ final class IndividualAgenda
                 default => null,
             };
 
-            return [...$rows[$s->id], 'individual' => [
+            $row = $rows[$s->id];
+            if ($asTrainer !== null) {
+                $row['session']['href'] = null;
+                $row['can_attendance'] = $mayRecord && $s->trainer_id === $asTrainer->id && ! $s->isCancelled()
+                    && $s->endsAtInstant()->lessThanOrEqualTo($now)
+                    && ! isset($closed[$s->training_session_id.'|'.$s->date->format('Y-m')]);
+            }
+
+            return [...$row, 'individual' => [
                 'kind' => $kind,
                 'own_hours' => $adjustment?->hasOwnHours() ?? false,
                 'start' => $planned->start ?? $s->start(),
