@@ -21,6 +21,7 @@ interface AutomationProps {
         booklet: boolean;
         placement_booklet: boolean;
         signing_open: boolean;
+        todo_digest: boolean;
     };
     status?: string;
 }
@@ -39,6 +40,7 @@ export default function Automation({ settings }: AutomationProps) {
         booklet: settings.booklet,
         placement_booklet: settings.placement_booklet,
         signing_open: settings.signing_open,
+        todo_digest: settings.todo_digest,
     });
     const [running, setRunning] = useState(false);
     const number = (v: string) => (v === '' ? null : Number(v));
@@ -55,6 +57,7 @@ export default function Automation({ settings }: AutomationProps) {
             booklet: d.booklet,
             placement_booklet: d.placement_booklet,
             signing_open: d.signing_open,
+            todo_digest: d.todo_digest,
         }));
         put(route('admin.automation.update'), { preserveScroll: true });
     };
@@ -112,6 +115,19 @@ export default function Automation({ settings }: AutomationProps) {
                             ensuite par « Faire un rattrapage » dans les présences de la séance.
                         </p>
                         <InputError message={errors.signing_open} />
+                    </section>
+
+                    <section className="grid gap-2 rounded-md border p-4">
+                        <h3 className="font-medium">Alertes des responsables</h3>
+                        <div className="flex items-center gap-2">
+                            <Checkbox id="todo_digest" checked={data.todo_digest} onCheckedChange={(v) => setData('todo_digest', v === true)} />
+                            <Label htmlFor="todo_digest">Envoyer chaque matin, du lundi au vendredi, le récapitulatif « À traiter » par e-mail</Label>
+                        </div>
+                        <p className="text-muted-foreground text-xs">
+                            Chaque utilisateur qui a des éléments en attente reçoit leur liste et leur nombre, selon ses droits : le responsable d'un
+                            DAS pour ses DAS, la direction et Admin (bureau) pour tout l'organisme. Aucun nom de stagiaire dans l'e-mail.
+                        </p>
+                        <InputError message={errors.todo_digest} />
                     </section>
 
                     <section className="grid gap-2 rounded-md border p-4">

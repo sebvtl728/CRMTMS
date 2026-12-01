@@ -35,6 +35,9 @@ final class AutomationSends
     /** A reminder of a placement booklet link (Sessions). */
     public const PLACEMENT_BOOKLET_REMINDER = 'placement_booklet_reminder';
 
+    /** The morning digest of « À traiter » to a user (Core, subject = user). */
+    public const TODO_DIGEST = 'todo_digest';
+
     public static function claim(string $kind, string $subjectId, string $occurrence): bool
     {
         return DB::table('automation_sends')->insertOrIgnore([

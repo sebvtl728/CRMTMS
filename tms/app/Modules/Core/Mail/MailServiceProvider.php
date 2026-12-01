@@ -5,6 +5,7 @@ namespace App\Modules\Core\Mail;
 use App\Modules\Core\Automation\DailyAutomations;
 use App\Modules\Core\Signatures\SignatureMailTemplates;
 use App\Modules\Core\Signatures\SignatureReminders;
+use App\Modules\Core\Todo\TodoDigest;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -55,6 +56,8 @@ class MailServiceProvider extends ServiceProvider
     {
         SignatureMailTemplates::register();
         DailyAutomations::register('signature_reminders', fn (CarbonImmutable $today): int => app(SignatureReminders::class)->run(CarbonImmutable::now()));
+        // The morning digest of « À traiter » (Responsable DAS, Admin (bureau)…), after the other automations.
+        TodoDigest::register();
         // « Exécuter maintenant » (Administration › Automatismes): 6 a minute per administrator.
         RateLimiter::for('automation-run', fn (Request $request) => Limit::perMinute(6)->by('automation-run:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
         // Saves, resets and previews: 60 a minute per administrator.
