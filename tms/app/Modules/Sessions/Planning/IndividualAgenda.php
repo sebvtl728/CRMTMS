@@ -95,7 +95,8 @@ final class IndividualAgenda
             $row = $rows[$s->id];
             if ($asTrainer !== null) {
                 $row['session']['href'] = null;
-                $row['can_attendance'] = $mayRecord && $s->trainer_id === $asTrainer->id && ! $s->isCancelled()
+                // can_attendance already holds the endpoints' scope check (PlanningRows).
+                $row['can_attendance'] = $row['can_attendance'] && $mayRecord && $s->trainer_id === $asTrainer->id && ! $s->isCancelled()
                     && $s->endsAtInstant()->lessThanOrEqualTo($now)
                     && ! isset($closed[$s->training_session_id.'|'.$s->date->format('Y-m')]);
             }

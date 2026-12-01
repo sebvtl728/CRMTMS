@@ -63,7 +63,9 @@ final class TraineeFollowUp
     /**
      * The follow-up of one enrolment (the « Suivi » of the trainees step of a
      * session); null for a cancelled or waitlisted enrolment, or a session
-     * out of the view scope.
+     * out of the view scope. With $asTrainer (« Mes apprenants ») the caller
+     * has already decided the access (MyLearners::enrolment): the visibility
+     * check is skipped.
      *
      * @return array<string, mixed>|null
      */
@@ -81,12 +83,16 @@ final class TraineeFollowUp
         // is read, never managed (no catch-up action), recorded only on his own séances (can_record).
         $attendance = $asTrainer !== null || self::mayReadAttendance($session, $user);
         $manage = $asTrainer === null && $attendance && SlotRows::mayCatchUpOn($session->id, $user);
-        $mayRecord = $asTrainer !== null && $user->can(Permissions::ATTENDANCE_MANAGE);
         $closed = $attendance ? RealisedHours::forEnrolment($enrolment->id)['closed_months'] : [];
 
         // His individual planning (cancelled séances shown): exempted ones out, added ones in, at his hours.
         $planned = collect(IndividualPlanning::seancesOf(collect([$enrolment]), withCancelled: true)[$enrolment->id] ?? [])->keyBy(fn (PlannedSeance $p) => $p->seance->id);
         $seances = $planned->map(fn (PlannedSeance $p) => $p->seance)->values();
+
+        // Same check as the attendance endpoints (AttendanceController::authorizeSeance): never offer what they refuse.
+        $reach = $asTrainer !== null && $user->can(Permissions::ATTENDANCE_MANAGE)
+            ? array_flip(SessionsVisibility::seances(Seance::query()->whereIn('id', $seances->pluck('id')->all()), $user, Permissions::ATTENDANCE_MANAGE)->pluck('id')->all())
+            : [];
 
         $modules = SessionModule::withTrashed()->whereIn('id', $seances->pluck('session_module_id')->unique()->values()->all())->pluck('title', 'id');
         $rooms = Room::withTrashed()->whereIn('id', $seances->pluck('room_id')->filter()->unique()->values()->all())->pluck('name', 'id');
@@ -98,7 +104,7 @@ final class TraineeFollowUp
         $now = CarbonImmutable::now('Europe/Paris');
         $location = SessionLocation::tryFrom($session->location_kind);
 
-        $rows = $seances->map(function (Seance $s) use ($planned, $modules, $rooms, $trainers, $names, $marks, $attendance, $manage, $mayRecord, $asTrainer, $closed, $now, $session, $location): array {
+        $rows = $seances->map(function (Seance $s) use ($planned, $modules, $rooms, $trainers, $names, $marks, $attendance, $manage, $reach, $asTrainer, $closed, $now, $session, $location): array {
             $trainerPerson = $s->trainer_id === null ? null : ($trainers[$s->trainer_id] ?? null);
             $his = $planned[$s->id];
             $row = [
@@ -122,7 +128,7 @@ final class TraineeFollowUp
                     'label' => Attendance::label($mark->status),
                     'minutes' => $mark->minutes,
                 ];
-                $row['can_record'] = ($asTrainer !== null ? $mayRecord && $s->trainer_id === $asTrainer->id : $manage)
+                $row['can_record'] = ($asTrainer !== null ? isset($reach[$s->id]) && $s->trainer_id === $asTrainer->id : $manage)
                     && $row['past'] && ! $row['cancelled'] && ! in_array($s->date->format('Y-m'), $closed, true);
             }
 
@@ -196,7 +202,7 @@ final class TraineeFollowUp
             ->whereNull('revoked_at')->orderBy('created_at')->get()->keyBy('slot_id');
         $today = TrainingSession::today()->toDateString();
 
-        return $slots->map(function (SignSlot $slot) use ($signatures, $links, $manage, $closed, $today): array {
+        return $slots->map(function (SignSlot $slot) use ($signatures, $links, $manage, $stateOnly, $closed, $today): array {
             $signature = $signatures->get($slot->id);
             $link = $links->get($slot->id);
             $open = $manage && ! in_array($slot->date->format('Y-m'), $closed, true);
@@ -212,7 +218,7 @@ final class TraineeFollowUp
                 'signed_at' => $signature?->signed_at?->toIso8601String(),
                 'kind' => $signature?->kind,
                 'state' => self::state($signature),
-                'drawing_url' => $signature?->drawing_path === null ? null : "/sessions/signatures/{$signature->id}/dessin",
+                'drawing_url' => $stateOnly || $signature?->drawing_path === null ? null : "/sessions/signatures/{$signature->id}/dessin",
                 'catch_up_link' => $link === null ? null : [
                     'sent_at' => $link->created_at?->toIso8601String(),
                     'email_status' => $link->email_status,

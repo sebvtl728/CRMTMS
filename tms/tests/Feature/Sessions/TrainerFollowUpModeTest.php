@@ -6,14 +6,18 @@ use App\Modules\Core\Users\User;
 use App\Modules\Sessions\Attendance\AttendanceClosure;
 use App\Modules\Sessions\Attendance\Attendances;
 use App\Modules\Sessions\Attendance\TraineeFollowUp;
+use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Modules\SessionModule;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Planning\IndividualAgenda;
 use App\Modules\Sessions\Planning\IndividualPlanningWriter as Writer;
 use App\Modules\Sessions\Planning\PlanningPeriod;
 use App\Modules\Sessions\Planning\Seances;
+use App\Modules\Sessions\Sessions\TrainingSession;
 use App\Modules\Sessions\Trainers\Trainers;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 require_once __DIR__.'/Support/lot2a.php';
 require_once __DIR__.'/Support/planning.php';
@@ -56,6 +60,18 @@ function tfEditor(): User
     return userWithPermissions([
         Permissions::SESSIONS_VIEW, Permissions::SESSIONS_UPDATE, Permissions::SEANCES_VIEW, Permissions::SEANCES_MANAGE,
         Permissions::ATTENDANCE_MANAGE, Permissions::ATTENDANCE_CLOSE,
+    ]);
+}
+
+/** Opens the half-day of the 8th and signs it with a drawing, a catch-up link on the 9th. */
+function tfSign(Enrolment $lea): void
+{
+    sgNow('2026-09-08 10:00');
+    $slot = sgOpen(TrainingSession::query()->findOrFail($lea->training_session_id), '2026-09-08')['slot'];
+    sgNow('2026-09-15 12:00');
+    DB::table('attendance_signatures')->insert([
+        'id' => (string) Str::uuid7(), 'tenant_id' => tenant()->id, 'slot_id' => $slot->id, 'enrolment_id' => $lea->id,
+        'signed_at' => now(), 'drawing_path' => 'x/y.png', 'created_at' => now(), 'updated_at' => now(),
     ]);
 }
 
@@ -121,8 +137,15 @@ it('never sends e-mail, planning id or reasons', function () {
     $follow = TraineeFollowUp::forEnrolment($lea->refresh(), $user, $trainer);
     $agenda = collect(IndividualAgenda::of($lea, $period, $user, $trainer)['seances'])->keyBy('id');
     $manager = IndividualAgenda::of($lea, $period, tfEditor());
+    tfSign($lea);
+    $signed = TraineeFollowUp::forEnrolment($lea->refresh(), $user, $trainer)['signatures'];
 
-    expect($follow)->not->toHaveKeys(['email', 'planning_enrolment_id'])
+    expect($signed)->not->toBeEmpty()
+        ->and(collect($signed)->pluck('drawing_url')->filter()->all())->toBe([])
+        ->and(collect($signed)->pluck('catch_up_link')->filter()->all())->toBe([])
+        ->and(collect($signed)->pluck('can_confirm')->unique()->all())->toBe([false])
+        ->and(collect($signed)->pluck('can_send_link')->unique()->all())->toBe([false])
+        ->and($follow)->not->toHaveKeys(['email', 'planning_enrolment_id'])
         ->and($agenda[$future->id]['individual']['kind'])->toBe('exempted')
         ->and($agenda[$future->id]['individual']['reason'])->toBeNull()
         ->and(IndividualAgenda::of($lea, $period, $user, $trainer)['can_edit'])->toBeFalse()
@@ -140,4 +163,26 @@ it('keeps the manager follow-up unchanged', function () {
         ->and($without['session']['href'])->toBe("/sessions/{$session->id}")
         ->and($without)->toHaveKey('planning_enrolment_id')
         ->and(tfRows($without)[$own->id]['can_record'])->toBeTrue();
+
+    tfSign($lea);
+    $signed = TraineeFollowUp::forEnrolment($lea->refresh(), $manager)['signatures'];
+    expect(array_key_exists('email', TraineeFollowUp::forEnrolment($lea, $manager)))->toBeTrue()
+        ->and($signed)->not->toBeEmpty()
+        ->and($signed[0])->toHaveKeys(['catch_up_link', 'drawing_url', 'can_confirm', 'can_send_link'])
+        ->and($signed[0]['drawing_url'])->not->toBeNull();
+});
+
+it('never offers a recording outside the scope of the attendance endpoints', function () {
+    ['trainer' => $trainer, 'own' => $own, 'lea' => $lea] = tfSetUp();
+    $user = l2User([Permissions::SEANCES_VIEW => AccessScope::Das, Permissions::ATTENDANCE_MANAGE => AccessScope::Das]);
+    $mine = Trainers::forUser($user) ?? Trainers::ensureForUser($user);
+    $own->forceFill(['trainer_id' => $mine->id])->save();
+    $period = PlanningPeriod::of('month', CarbonImmutable::parse('2026-09-15'));
+
+    $follow = TraineeFollowUp::forEnrolment($lea, $user, $mine);
+    $agenda = collect(IndividualAgenda::of($lea, $period, $user, $mine)['seances'])->keyBy('id');
+
+    expect(tfRows($follow)[$own->id]['can_record'])->toBeFalse()
+        ->and($agenda[$own->id]['can_attendance'])->toBeFalse();
+    test()->actingAs($user)->postJson("/seances/{$own->id}/attendance", ['enrolment_id' => $lea->id, 'status' => 'present'])->assertNotFound();
 });
