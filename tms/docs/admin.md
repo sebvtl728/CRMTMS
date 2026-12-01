@@ -12,6 +12,7 @@ Ce guide s'adresse à l'**administrateur de l'organisme** (rôle « Administrate
 | Connecteurs | `/admin/connectors` | `connectors.manage` |
 | Journal d'audit | `/admin/audit` | `audit.view` |
 | Sécurité | `/admin/security` | `settings.manage` |
+| Documentation | `/admin/guide` | `users.manage` |
 
 Par défaut, l'administrateur détient toutes les permissions d'administration ; la direction a seulement `audit.view` et `exports.run` ; les autres rôles n'ont aucune permission d'administration. Les droits propres au CRM (fiches, import, RGPD, devis) et au catalogue font l'objet de la section 10 ci-dessous.
 
@@ -517,3 +518,16 @@ Le serveur doit pouvoir joindre `www.data.gouv.fr` et `static.data.gouv.fr`. Tan
 - Les champs se remplissent dans la carte **Présentation** de la fiche formation (Catalogue › Modifier), s'affichent sur la page de la formation, sont proposés comme colonnes de l'export du catalogue et, remplis, figurent dans le programme (PDF). **Dupliquer** les copie.
 - Un champ rempli sur au moins une formation (supprimée comprise) ne se supprime pas : **masquez-le** (il disparaît de la fiche, de l'export et du programme, ses valeurs restent) ; son type ne change plus et un choix utilisé ne peut pas être retiré.
 - Technique : socle commun `Core\CustomFields` (registre `CustomFieldEntities`, chaque module déclare sa fiche) ; valeurs dans `trainings.custom_values`.
+
+## 26. Documentation des utilisateurs
+
+Chaque utilisateur a sa documentation, **Ma documentation** (`/aide`, dans le menu de l'utilisateur), limitée à ce que son rôle lui permet de faire : une section n'apparaît que si l'utilisateur détient le droit qu'elle décrit, au périmètre voulu (« Ses fiches », « Ses DAS », « Tout l'organisme », « Ses séances »). Un utilisateur qui n'a de droits que sur ses séances (formateur) ne voit que les sections de son menu : son planning, ses livrets, ses appels de suivi, jamais les écrans commerciaux. Elle suit donc les droits et périmètres réglés dans **Rôles et droits** (§ 10), rôles personnalisés compris : changer un droit change aussitôt la documentation, sans rien republier. Elle s'imprime (aperçu avant impression du navigateur).
+
+**Administration › Documentation** (`/admin/guide`, droit `users.manage`) :
+
+- **Mot d'accueil et contact** : un texte d'accueil (2 000 caractères au plus) et un contact pour toute question (300 au plus), affichés en tête de la documentation de tous les utilisateurs de l'organisme. Ils s'affichent en texte brut (aucune balise n'est interprétée) ; seuls les champs modifiés sont journalisés (`guide.settings.updated`), jamais leur texte.
+- **Aperçu** : la documentation d'un **rôle** (système ou personnalisé) ou d'un **utilisateur** actif, telle qu'il la verra, avec un bandeau « Aperçu ». Pratique pour contrôler ce qu'un rôle personnalisé voit avant d'envoyer le lien.
+- **Envoyer la documentation** : à **un utilisateur** actif, ou à **tout un rôle** (les utilisateurs actifs dont c'est le rôle principal, après confirmation du nombre de destinataires ; un rôle sans utilisateur actif est refusé). Chaque envoi est un e-mail mis en file (`SendUserGuide`) qui porte le lien vers `/aide` (connexion requise : aucune donnée n'est jointe) ; chaque appel est journalisé (`guide.sent`) et limité à 20 envois par minute et par administrateur.
+- **E-mail** : le modèle **Lien vers la documentation** (`user_guide`, § 8 « Modèles d'e-mails ») est modifiable ; `{lien}` est obligatoire ; variables `{destinataire}`, `{role}`, `{organisme}`.
+
+Le contenu lui-même est livré avec l'application (une section par fonction, saisie d'écrans comprise) ; il n'est pas modifiable depuis l'interface. Technique : `Core\Guide` (registre `UserGuide`), sections Markdown dans `resources/guide`, réglages dans `tenants.settings.guide` (voir `data-dictionary.md`).

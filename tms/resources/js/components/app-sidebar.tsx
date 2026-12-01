@@ -117,6 +117,7 @@ const adminNavItems: (NavItem & { permission: string; section: AdminSection })[]
     { title: 'Sociétés', url: '/admin/companies', icon: Building2, permission: 'companies.manage', section: 'organisme' },
     { title: 'Utilisateurs', url: '/admin/users', icon: Users, permission: 'users.manage', section: 'organisme' },
     { title: 'Rôles et droits', url: '/admin/roles', icon: KeyRound, permission: 'roles.manage', section: 'organisme' },
+    { title: 'Documentation', url: '/admin/guide', icon: BookOpen, permission: 'users.manage', section: 'organisme' },
     { title: 'Référentiels', url: '/admin/references', icon: ListChecks, permission: 'references.manage', section: 'reglages' },
     { title: 'Champs personnalisés', url: '/admin/custom-fields', icon: SlidersHorizontal, permission: 'settings.manage', section: 'reglages' },
     { title: 'Réglages du CRM', url: '/admin/crm-settings', icon: Settings2, permission: 'settings.manage', section: 'reglages' },
