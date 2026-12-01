@@ -4,9 +4,11 @@ namespace App\Modules\Questionnaires;
 
 use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Audit\MorphAliases;
+use App\Modules\Core\Platform\Demo\DemoData;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\FicheLinks;
 use App\Modules\Questionnaires\Campaigns\SurveyMailTemplates;
+use App\Modules\Questionnaires\Demo\QuestionnairesDemo;
 use App\Modules\Questionnaires\Gdpr\SurveyPersonData;
 use App\Modules\Questionnaires\Results\SessionSurveysBlock;
 use App\Modules\Questionnaires\Results\SurveyMeasures;
@@ -49,6 +51,8 @@ class QuestionnairesServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Demo data of the sandbox (tms:demo:seed): a questionnaire of Sessions' inter session.
+        DemoData::register('questionnaires', QuestionnairesDemo::seed(...), ['core', 'sessions']);
         SurveyMailTemplates::register();
         SessionBlocks::register('questionnaires.session', fn (string $sessionId, User $viewer) => SessionSurveysBlock::for($sessionId, $viewer));
         EnrolmentSatisfaction::register(fn (array $enrolmentIds) => SurveySatisfaction::forEnrolments($enrolmentIds));

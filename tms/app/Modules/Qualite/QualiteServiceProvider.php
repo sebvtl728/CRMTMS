@@ -4,8 +4,10 @@ namespace App\Modules\Qualite;
 
 use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Audit\MorphAliases;
+use App\Modules\Core\Platform\Demo\DemoData;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
+use App\Modules\Qualite\Demo\QualiteDemo;
 use App\Modules\Qualite\Qualiopi\QualityIndicator;
 use App\Modules\Qualite\Qualiopi\QualityProof;
 use App\Modules\Qualite\Registers\Complaint;
@@ -34,6 +36,7 @@ class QualiteServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        DemoData::register('qualite', QualiteDemo::seed(...), ['core']);
         ReferenceUsage::register(ReferenceList::ComplaintChannel, 'quality_complaints', 'channel_id');
         ReferenceUsage::register(ReferenceList::ImprovementSource, 'quality_actions', 'source_id');
         RegisterMeasures::register();

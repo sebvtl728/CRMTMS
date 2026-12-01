@@ -5,10 +5,12 @@ namespace App\Modules\Finance;
 use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Companies\PrefixUsage;
+use App\Modules\Core\Platform\Demo\DemoData;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\FicheLinks;
+use App\Modules\Finance\Demo\FinanceDemo;
 use App\Modules\Finance\Funders\FunderProfile;
 use App\Modules\Finance\Funders\FunderProfiles;
 use App\Modules\Finance\Invoices\FinanceMailTemplates;
@@ -70,6 +72,8 @@ class FinanceServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Demo data of the sandbox (tms:demo:seed): bills a dossier of Sessions' contributor.
+        DemoData::register('finance', FinanceDemo::seed(...), ['core', 'sessions']);
         FinanceTodo::register();
         // A payment method in use is never deleted.
         ReferenceUsage::register(ReferenceList::PaymentMethod, 'payments', 'method_id');

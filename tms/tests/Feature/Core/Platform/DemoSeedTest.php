@@ -26,6 +26,14 @@ use App\Modules\Crm\Quotes\Quote;
 use App\Modules\Crm\Quotes\QuoteStatus;
 use App\Modules\Documents\Document;
 use App\Modules\Documents\Texts\DocumentType;
+use App\Modules\Finance\Invoices\Invoice;
+use App\Modules\Finance\Invoices\InvoiceStatus;
+use App\Modules\Finance\Payments\Balances;
+use App\Modules\Finance\Payments\Payment;
+use App\Modules\Qualite\Qualiopi\QualityIndicator;
+use App\Modules\Qualite\Registers\Complaint;
+use App\Modules\Questionnaires\Surveys\SurveyCampaign;
+use App\Modules\Questionnaires\Surveys\SurveyResponse;
 use App\Modules\Sessions\Attendance\Attendance;
 use App\Modules\Sessions\Attendance\AttendanceClosure;
 use App\Modules\Sessions\Dossiers\Dossier;
@@ -191,6 +199,32 @@ it('fills admissions, sessions and documents through their services', function (
     expect(Document::query()->where('dossier_id', $fromQuote->id)->where('type', DocumentType::Convention->value)->count())->toBe(1);
 });
 
+it('fills finance, questionnaires and qualite through their services', function () {
+    [$code, $output] = demoSeed();
+    expect($code)->toBe(0, $output)
+        ->and($output)->not->toContain('Finance :')->not->toContain('Questionnaires :')->not->toContain('Qualité :');
+
+    // Finance: one validated invoice of the inter dossier (last month, closed), settled by one payment.
+    $invoice = Invoice::query()->where('status', InvoiceStatus::Validated)->sole();
+    $inter = TrainingSession::query()->where('kind', 'inter')->sole();
+    expect($invoice->dossier_id)->toBe(Enrolment::query()->where('training_session_id', $inter->id)->distinct()->sole('dossier_id')->dossier_id)
+        ->and($invoice->number)->not->toBeNull()
+        ->and($invoice->total_ttc_cents)->toBeGreaterThan(0);
+    $payment = Payment::query()->sole();
+    expect($payment->allocations()->pluck('invoice_id')->all())->toBe([$invoice->id])
+        ->and($payment->amount_cents)->toBe($invoice->total_ttc_cents)
+        ->and(Balances::of([$invoice->id])[$invoice->id]['remaining_cents'])->toBe(0);
+
+    // Questionnaires: the hot campaign of the trainees of a session, two answers.
+    $campaign = SurveyCampaign::query()->where('kind', SurveyCampaign::HOT)->where('audience', SurveyCampaign::TRAINEE)->sole();
+    expect(SurveyResponse::query()->whereIn('invitation_id', $campaign->invitations()->select('id'))->count())->toBe(2);
+
+    // Qualité: two indicators worked on, one complaint.
+    expect(QualityIndicator::query()->count())->toBe(2)
+        ->and(QualityIndicator::query()->where('status', '!=', 'todo')->count())->toBe(2)
+        ->and(Complaint::query()->count())->toBe(1);
+});
+
 it('says when the PDF engine is missing and keeps the quotes as drafts', function () {
     config(['documents.gotenberg_url' => 'http://absent:3000']);
     Http::fake(['absent:3000/*' => Http::response('indisponible', 503)]);
@@ -207,6 +241,13 @@ it('says when the PDF engine is missing and keeps the quotes as drafts', functio
         ->and(Document::query()->count())->toBe(0)
         ->and($output)->toContain('Sessions : aucun devis accepté')
         ->and($output)->toContain('Documents : moteur PDF indisponible');
+    // No invoice validated (its draft kept), no payment; the other modules are filled.
+    expect(Invoice::query()->where('status', InvoiceStatus::Validated)->count())->toBe(0)
+        ->and(Invoice::query()->where('status', InvoiceStatus::Draft)->count())->toBe(1)
+        ->and(Payment::query()->count())->toBe(0)
+        ->and($output)->toContain('Finance : moteur PDF indisponible')
+        ->and(SurveyResponse::query()->count())->toBe(2)
+        ->and(Complaint::query()->count())->toBe(1);
 });
 
 it('is idempotent', function () {
@@ -256,7 +297,10 @@ it('runs Core first and each contributor after those it waits for', function () 
         ->and(array_search('catalogue', $order, true))->toBeLessThan(array_search('crm', $order, true))
         ->and(array_search('crm', $order, true))->toBeLessThan(array_search('admissions', $order, true))
         ->and(array_search('crm', $order, true))->toBeLessThan(array_search('sessions', $order, true))
-        ->and(array_search('sessions', $order, true))->toBeLessThan(array_search('documents', $order, true));
+        ->and(array_search('sessions', $order, true))->toBeLessThan(array_search('documents', $order, true))
+        ->and(array_search('sessions', $order, true))->toBeLessThan(array_search('finance', $order, true))
+        ->and(array_search('sessions', $order, true))->toBeLessThan(array_search('questionnaires', $order, true))
+        ->and(array_search('qualite', $order, true))->not->toBeFalse();
 });
 
 it('respects module boundaries: the Core registry names no module', function () {
