@@ -16,7 +16,7 @@ Une fiche existante de même nom ou de même SIRET est reprise, jamais dupliqué
 
 Sur la page du financeur, dans **Règles de facturation** :
 
-1. Cochez **Paie directement l’organisme** s'il vous règle lui-même (sinon, il rembourse le client, qui reçoit la facture). Ce choix est repris sur chaque nouveau financement de ce financeur.
+1. Cochez **Paie directement l'organisme** s'il vous règle lui-même (sinon, il rembourse le client, qui reçoit la facture). Ce choix est repris sur chaque nouveau financement de ce financeur.
 2. Cochez **Dépôt sur Chorus Pro** (le portail des factures de l'administration) et renseignez son **SIRET sur Chorus Pro** et son **Code service** : ils sont repris sur ses factures, avec le numéro de prise en charge.
 3. Indiquez le **Délai de paiement (jours)** (vide : celui de la société) et les **Pièces à joindre aux factures**.
 4. Dans **Contact facturation**, l'**E-mail de facturation** remplace l'adresse de la fiche sur ses factures.

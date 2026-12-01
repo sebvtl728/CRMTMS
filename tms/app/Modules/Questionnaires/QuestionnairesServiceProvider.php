@@ -73,8 +73,8 @@ class QuestionnairesServiceProvider extends ServiceProvider
     }
 
     /**
-     * The sections of the user guide on satisfaction questionnaires. Launching
-     * them on a session follows the rights on that session, named by their key
+     * The sections of the user guide on satisfaction questionnaires. Reading and
+     * launching them on a session follow the rights on that session, named by their key
      * (Questionnaires reaches Sessions through its public services only).
      *
      * @return list<GuideSection>
@@ -84,9 +84,10 @@ class QuestionnairesServiceProvider extends ServiceProvider
         $chapter = 'Questionnaires de satisfaction';
 
         return [
-            new GuideSection('questionnaires.session', $chapter, "Les questionnaires d'une session", 1, 'questionnaires/session.md', ['sessions.sessions.update', 'sessions.sessions.view']),
-            new GuideSection('questionnaires.results', $chapter, 'Les résultats de toutes les sessions', 2, 'questionnaires/resultats.md', [Permissions::VIEW]),
-            new GuideSection('questionnaires.templates', $chapter, 'Les modèles de questionnaires', 3, 'questionnaires/modeles.md', [Permissions::MANAGE]),
+            new GuideSection('questionnaires.session', $chapter, "Lire les réponses d'une session", 1, 'questionnaires/reponses-session.md', ['sessions.sessions.view']),
+            new GuideSection('questionnaires.launch', $chapter, 'Faire remplir un questionnaire en salle', 2, 'questionnaires/remplir-en-salle.md', ['sessions.sessions.update', 'sessions.sessions.view']),
+            new GuideSection('questionnaires.results', $chapter, 'Les résultats de toutes les sessions', 3, 'questionnaires/resultats.md', [Permissions::VIEW]),
+            new GuideSection('questionnaires.templates', $chapter, 'Les modèles de questionnaires', 4, 'questionnaires/modeles.md', [Permissions::MANAGE]),
         ];
     }
 }
