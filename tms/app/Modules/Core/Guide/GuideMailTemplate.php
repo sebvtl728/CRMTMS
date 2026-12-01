@@ -20,7 +20,7 @@ final class GuideMailTemplate
             body: "Bonjour {destinataire},\n\nVotre documentation d'utilisation d'Octopus-ERP est prête : elle décrit ce que votre rôle ({role}) vous permet de faire.\n\nOuvrez-la avec ce lien (connexion requise) :\n{lien}\n\nCordialement,\n{organisme}",
             variables: [
                 'destinataire' => ['nom du destinataire', 'Claire Martin'],
-                'role' => ['rôle du destinataire', 'Commercial'],
+                'role' => ['rôle du destinataire', 'Chargé de relations'],
                 'lien' => ['lien vers la documentation', 'https://tms.example/aide'],
                 'organisme' => ["nom de l'organisme", 'CAP FORMATION'],
             ],

@@ -50,9 +50,9 @@ function userOfRole(RoleModel $role, array $attributes = []): User
 }
 
 it('is reserved to users.manage', function () {
-    $user = commercial(twoFactor: true);
+    $user = chargeRelations(twoFactor: true);
     $other = User::factory()->create();
-    $role = RoleModel::forSystem(Role::Commercial);
+    $role = RoleModel::forSystem(Role::ChargeRelations);
 
     $this->actingAs($user)->get('/admin/guide')->assertForbidden();
     $this->put('/admin/guide/settings', ['welcome' => 'x'])->assertForbidden();
