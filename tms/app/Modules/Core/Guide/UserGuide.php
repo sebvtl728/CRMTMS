@@ -15,9 +15,16 @@ final class UserGuide
     /** @var array<string, GuideSection> */
     private static array $sections = [];
 
+    /**
+     * The same section again is ignored (the application boots again, in the
+     * tests, with the registry kept); another one under the same key is refused.
+     */
     public static function register(GuideSection $section): void
     {
         if (isset(self::$sections[$section->key])) {
+            if (self::$sections[$section->key] == $section) {
+                return;
+            }
             throw new LogicException("Section de guide déjà déclarée : {$section->key}.");
         }
         self::$sections[$section->key] = $section;

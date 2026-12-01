@@ -11,6 +11,7 @@ use Inertia\Testing\AssertableInertia;
 beforeEach(function () {
     tenant();
     config(['guide.path' => base_path('tests/Fixtures/guide')]);
+    $this->realSections = withoutGuideSections();
     UserGuide::register(new GuideSection('test.general', 'Général', 'Prise en main', 1, 'simple.md'));
     UserGuide::register(new GuideSection('test.quotes', 'Devis', 'Les devis', 1, 'simple.md', ['crm.quotes.view']));
 });
@@ -18,6 +19,7 @@ beforeEach(function () {
 afterEach(function () {
     UserGuide::forget('test.general');
     UserGuide::forget('test.quotes');
+    restoreGuideSections($this->realSections);
 });
 
 it('requires authentication', function () {

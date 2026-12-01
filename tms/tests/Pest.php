@@ -4,6 +4,8 @@ use App\Modules\Core\Access\Role;
 use App\Modules\Core\Access\RoleModel;
 use App\Modules\Core\Access\RoleSeeder;
 use App\Modules\Core\Companies\Company;
+use App\Modules\Core\Guide\GuideSection;
+use App\Modules\Core\Guide\UserGuide;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Tenancy\Tenant;
@@ -476,4 +478,34 @@ function sigDrawing(bool $blank = false, int $width = 600, int $height = 200): s
     imagepng($image);
 
     return 'data:image/png;base64,'.base64_encode((string) ob_get_clean());
+}
+
+/*
+|--------------------------------------------------------------------------
+| User guide helpers
+|--------------------------------------------------------------------------
+*/
+
+/**
+ * Takes the real guide sections out of the registry, for a test that reads
+ * its own fake sections only; give the result back to restoreGuideSections().
+ *
+ * @return list<GuideSection>
+ */
+function withoutGuideSections(): array
+{
+    $sections = UserGuide::sections();
+    foreach ($sections as $section) {
+        UserGuide::forget($section->key);
+    }
+
+    return $sections;
+}
+
+/** @param  list<GuideSection>  $sections  the real sections, in their order */
+function restoreGuideSections(array $sections): void
+{
+    foreach ($sections as $section) {
+        UserGuide::register($section);
+    }
 }

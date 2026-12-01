@@ -1,0 +1,106 @@
+<?php
+
+use App\Modules\Core\Access\AccessScope;
+use App\Modules\Core\Access\Permissions;
+use App\Modules\Core\Guide\GuideRenderer;
+use App\Modules\Core\Guide\GuideSection;
+use App\Modules\Core\Guide\UserGuide;
+
+/**
+ * The user guide covers every right: a new permission (or a new scope of a
+ * permission) cannot arrive without the section that explains it. Only the
+ * real sections are read: the tests that register fake ones forget them.
+ */
+
+/** @return list<string> the Markdown files of the guide, relative to its root */
+function guideMarkdownFiles(): array
+{
+    $root = GuideRenderer::root();
+    $files = [];
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)) as $file) {
+        if ($file->getExtension() === 'md') {
+            $files[] = substr($file->getPathname(), strlen($root) + 1);
+        }
+    }
+    sort($files);
+
+    return $files;
+}
+
+function guideCovers(GuideSection $section, string $permission, ?AccessScope $scope): bool
+{
+    if (! in_array($permission, $section->requires, true)) {
+        return false;
+    }
+    if ($section->requires[0] !== $permission || $section->scopes === null) {
+        return true;
+    }
+
+    return $scope !== null && in_array($scope, $section->scopes, true);
+}
+
+it('covers every permission and each of its scopes with a section', function () {
+    $sections = UserGuide::sections();
+    $missing = [];
+    foreach (Permissions::all() as $permission) {
+        $scopes = Permissions::scopesFor($permission);
+        foreach ($scopes === [] ? [null] : $scopes as $scope) {
+            $covered = array_filter($sections, fn (GuideSection $s) => guideCovers($s, $permission, $scope));
+            if ($covered === []) {
+                $missing[] = $scope === null ? $permission : "{$permission} / {$scope->value}";
+            }
+        }
+    }
+
+    expect($missing)->toBe([], "Droits sans section dans le guide :\n".implode("\n", $missing));
+});
+
+it('finds the file of every section', function () {
+    $absent = array_values(array_filter(
+        array_map(fn (GuideSection $s) => $s->file, UserGuide::sections()),
+        fn (string $file) => ! is_file(GuideRenderer::root().'/'.$file),
+    ));
+
+    expect(UserGuide::sections())->not->toBe([])
+        ->and($absent)->toBe([], "Fichiers absents :\n".implode("\n", $absent));
+});
+
+it('renders every section, its captures resolved', function () {
+    foreach (UserGuide::sections() as $section) {
+        $html = app(GuideRenderer::class)->html($section);
+
+        expect($html)->toStartWith('<h1>')
+            ->and(str_contains($html, 'capture:'))->toBeFalse();
+    }
+});
+
+it('opens the guide with « Prise en main » and closes it with « Administration »', function () {
+    $chapters = array_values(array_unique(array_map(fn (GuideSection $s) => $s->chapter, UserGuide::sections())));
+
+    expect($chapters[0])->toBe('Prise en main')
+        ->and($chapters[count($chapters) - 1])->toBe('Administration');
+});
+
+it('finds every cited capture', function () {
+    $absent = [];
+    foreach (guideMarkdownFiles() as $file) {
+        foreach (app(GuideRenderer::class)->captures((string) file_get_contents(GuideRenderer::root().'/'.$file)) as $capture) {
+            if (! is_file(public_path("guide/captures/{$capture}.png"))) {
+                $absent[] = "{$file} : {$capture}";
+            }
+        }
+    }
+
+    expect($absent)->toBe([], "Captures absentes :\n".implode("\n", $absent));
+})->skip('Les captures sont produites par le script de captures (tâche 8).');
+
+it('never names a permission in the guide', function () {
+    $named = [];
+    foreach (guideMarkdownFiles() as $file) {
+        if (preg_match_all('/\b[a-z]+\.[a-z_]+\.(view|update|delete|manage)\b/', (string) file_get_contents(GuideRenderer::root().'/'.$file), $matches)) {
+            $named[] = "{$file} : ".implode(', ', array_unique($matches[0]));
+        }
+    }
+
+    expect($named)->toBe([], "Noms de droits dans le guide :\n".implode("\n", $named));
+});

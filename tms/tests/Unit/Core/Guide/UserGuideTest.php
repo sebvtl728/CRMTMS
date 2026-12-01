@@ -38,6 +38,7 @@ function guideSectionKeys(array $chapters): array
 }
 
 beforeEach(function () {
+    $this->realSections = withoutGuideSections();
     $this->keys = [];
     $this->add = function (string $key, string $chapter = 'C', int $order = 1, array $requires = [], ?array $scopes = null) {
         UserGuide::register(new GuideSection($key, $chapter, $key, $order, "$key.md", $requires, $scopes));
@@ -49,6 +50,7 @@ afterEach(function () {
     foreach ($this->keys as $key) {
         UserGuide::forget($key);
     }
+    restoreGuideSections($this->realSections);
 });
 
 it('shows a common section to everyone', function () {
@@ -104,5 +106,13 @@ it('adds the scope note of the first permission', function () {
 it('refuses a duplicate key', function () {
     ($this->add)('t.dup');
 
-    expect(fn () => ($this->add)('t.dup'))->toThrow(LogicException::class);
+    expect(fn () => ($this->add)('t.dup', 'Autre chapitre'))->toThrow(LogicException::class);
+});
+
+it('accepts the same section again, in its place (the application boots again for each test)', function () {
+    ($this->add)('t.same', 'A');
+    ($this->add)('t.other', 'B');
+    ($this->add)('t.same', 'A');
+
+    expect(array_column(UserGuide::for(guideFakeReader()), 'chapter'))->toBe(['A', 'B']);
 });

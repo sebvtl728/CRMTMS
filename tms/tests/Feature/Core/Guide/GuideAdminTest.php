@@ -20,6 +20,7 @@ beforeEach(function () {
     tenant();
     Queue::fake();
     config(['guide.path' => base_path('tests/Fixtures/guide')]);
+    $this->realSections = withoutGuideSections();
     UserGuide::register(new GuideSection('test.general', 'Général', 'Prise en main', 1, 'simple.md'));
     UserGuide::register(new GuideSection('test.quotes', 'Devis', 'Les devis', 1, 'simple.md', ['crm.quotes.view']));
     UserGuide::register(new GuideSection('test.quotes-edit', 'Devis', 'Modifier les devis', 2, 'simple.md', ['crm.quotes.update']));
@@ -29,6 +30,7 @@ afterEach(function () {
     foreach (['test.general', 'test.quotes', 'test.quotes-edit'] as $key) {
         UserGuide::forget($key);
     }
+    restoreGuideSections($this->realSections);
 });
 
 function customRoleWith(array $permissions): RoleModel
