@@ -8,6 +8,8 @@ export interface Auth {
     trainer_only: boolean;
     /** Linked to a trainer: « Mon planning » in the menu. */
     my_planning: boolean;
+    /** A linked trainer holding the séances right: « Mes apprenants » in the menu. */
+    my_learners: boolean;
     /** « Mon agenda » (iCal feed): CRM actions or séances to publish. */
     calendar_feed: boolean;
 }

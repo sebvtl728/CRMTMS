@@ -17,6 +17,8 @@ interface EnrolmentFollowUpProps {
     agenda: AgendaProps;
     /** His follow-up booklet (BookletView, sub-tab of ?partie=); null: no « Livret » tab. */
     booklet: FollowUpBookletData | null;
+    /** Replaces the default trail (« Mes apprenants » for a trainer). */
+    breadcrumbs?: BreadcrumbItem[];
 }
 
 type Tab = 'agenda' | 'suivi' | 'livret';
@@ -39,13 +41,13 @@ function Figure({ value, label }: { value: string; label: string }) {
 }
 
 /** « Suivi » of a trainee: his agenda (individual planning), his attendance and signatures, and his follow-up booklet. */
-export default function EnrolmentFollowUp({ trainee, back, follow_up: followUp, agenda, booklet }: EnrolmentFollowUpProps) {
+export default function EnrolmentFollowUp({ trainee, back, follow_up: followUp, agenda, booklet, breadcrumbs: trail }: EnrolmentFollowUpProps) {
     const [tab, setTab] = useState<Tab>(() => {
         const asked = new URLSearchParams(window.location.search).get('onglet');
 
         return asked === 'suivi' ? 'suivi' : asked === 'livret' && booklet ? 'livret' : 'agenda';
     });
-    const breadcrumbs: BreadcrumbItem[] = [
+    const breadcrumbs: BreadcrumbItem[] = trail ?? [
         { title: 'Sessions', href: route('sessions.index') },
         { title: followUp.session.label, href: back },
         { title: `Suivi de ${trainee.label}`, href: '' },
@@ -76,7 +78,7 @@ export default function EnrolmentFollowUp({ trainee, back, follow_up: followUp, 
                     <Button asChild variant="outline" size="sm">
                         <Link href={back}>
                             <ArrowLeft className="h-4 w-4" />
-                            Retour aux stagiaires
+                            {trail ? 'Retour à mes apprenants' : 'Retour aux stagiaires'}
                         </Link>
                     </Button>
                 </div>
