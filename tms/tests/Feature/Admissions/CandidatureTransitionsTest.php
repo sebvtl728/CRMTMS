@@ -69,7 +69,7 @@ it('refuses to withdraw an admitted candidate or to stay on the same stage', fun
 
 it('journals the change of stage and moves through the route', function () {
     $c = adCandidature();
-    $this->actingAs(commercial())->post("/admissions/candidatures/{$c->id}/status", ['status' => 'positioning_sent'])->assertRedirect();
+    $this->actingAs(chargeRelations())->post("/admissions/candidatures/{$c->id}/status", ['status' => 'positioning_sent'])->assertRedirect();
 
     expect($c->fresh()->status)->toBe(CandidatureStatus::PositioningSent)
         ->and(AuditLog::query()->where('auditable_id', $c->id)->where('event', 'updated')->latest('id')->first()?->new_values['status'] ?? null)->toBe('positioning_sent');

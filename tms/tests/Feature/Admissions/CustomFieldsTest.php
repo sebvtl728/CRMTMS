@@ -149,14 +149,14 @@ it('manages the fields through the admin screen, for settings.manage only', func
     $this->delete("/admin/custom-fields/{$field->id}")->assertRedirect();
     expect(CustomFieldDefinition::query()->count())->toBe(0);
 
-    $this->actingAs(commercial())->get('/admin/custom-fields')->assertForbidden();
+    $this->actingAs(chargeRelations())->get('/admin/custom-fields')->assertForbidden();
 });
 
 it('shows the active fields with their value on the candidature page', function () {
     $permis = adField(['label' => 'Permis', 'type' => 'choice', 'options' => ['B']]);
     $c = adCandidature(['custom_values' => [$permis->id => 'B']]);
 
-    $this->actingAs(commercial())->get("/admissions/candidatures/{$c->id}")->assertInertia(fn (Assert $p) => $p
+    $this->actingAs(chargeRelations())->get("/admissions/candidatures/{$c->id}")->assertInertia(fn (Assert $p) => $p
         ->where('custom_fields.0.label', 'Permis')
         ->where('custom_fields.0.value', 'B')
         ->where('custom_fields.0.options', ['B']));
@@ -191,7 +191,7 @@ it('keeps a social security number away from users without the sensitive data ri
     $nir = adField(['label' => 'N° de sécurité sociale', 'type' => 'nir']);
     $c = adCandidature(['custom_values' => [$nir->id => '185057800608491']]);
 
-    $this->actingAs(commercial())->get("/admissions/candidatures/{$c->id}")->assertInertia(fn (Assert $p) => $p
+    $this->actingAs(chargeRelations())->get("/admissions/candidatures/{$c->id}")->assertInertia(fn (Assert $p) => $p
         ->where('custom_fields.0.type', 'nir')
         ->where('custom_fields.0.value', null)
         ->where('custom_fields.0.hidden', true));
@@ -200,6 +200,6 @@ it('keeps a social security number away from users without the sensitive data ri
         ->where('custom_fields.0.hidden', false));
 
     // Written without the right: ignored, the stored number stays.
-    app(CandidatureWriter::class)->update($c, ['custom_values' => [$nir->id => '269022A00512333']], commercial());
+    app(CandidatureWriter::class)->update($c, ['custom_values' => [$nir->id => '269022A00512333']], chargeRelations());
     expect($c->refresh()->custom_values[$nir->id])->toBe('185057800608491');
 });

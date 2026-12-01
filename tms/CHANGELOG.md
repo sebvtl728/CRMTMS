@@ -10,6 +10,22 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - **Documentation par rôle** : chaque utilisateur a **Ma documentation** (`/aide`, imprimable), un guide d'utilisation limité à ce que ses droits et périmètres lui permettent de faire (rôles personnalisés compris), avec captures d'écran ; un formateur n'y trouve que les écrans de son menu (son planning, ses livrets, ses appels de suivi). Administration › **Documentation** : mot d'accueil et contact, aperçu de la documentation d'un rôle ou d'un utilisateur, envoi du lien par e-mail à un utilisateur ou à tout un rôle (modèle « Lien vers la documentation »). Guide : `admin.md` § 26.
 - **Jeu de démonstration du bac à sable** (`tms:demo:seed`) et captures d'écran de la documentation (`npm run guide:captures`) : voir `install.md`.
 
+## [0.15.46] - 2026-12-01
+
+### Modifié
+
+- **Rôle « Admin (bureau) »** : le rôle système « Commercial » s'appelle désormais « Admin (bureau) » partout (Rôles et droits, Utilisateurs, invitations), avec pour le moment les droits et périmètres par défaut de la direction. Dans un organisme existant, le rôle est complété à la mise à jour par les droits que détient sa direction (hors gestion des utilisateurs, des rôles et des connecteurs), sans rien retirer ni réduire ; la double authentification reste au choix de l'administrateur. Le nom technique `commercial` ne change pas (`--role commercial`). Guide : `admin.md` § 10.
+
+## [0.15.45] - 2026-12-01
+
+### Modifié
+
+- **Rattrapage d'émargement plus simple** : possible dès qu'une demi-journée du jour est validée (avant, il fallait attendre le lendemain) ; bouton **Signer ici** sur la ligne d'un stagiaire qui n'a pas signé (page de signature dans un nouvel onglet) à côté de **Envoyer un lien** ; dans les présences de la séance, **Faire un rattrapage** mène à la demi-journée validée où il manque des signatures.
+
+### Corrigé
+
+- **Rattrapage de plusieurs demi-journées** : une demi-journée validée sans la signature du stagiaire est de nouveau proposée (l'absence écrite par la validation l'excluait) ; seule une absence saisie à la main l'exclut.
+
 ## [0.15.44] - 2026-12-01
 
 ### Ajouté

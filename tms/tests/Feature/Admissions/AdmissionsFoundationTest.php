@@ -56,10 +56,10 @@ it('grants the default rights and scopes per role', function () {
     expect(Permissions::defaultsFor(Role::AdminOrganisme))->toEqualCanonicalizing(Permissions::all())
         ->and(Permissions::defaultsFor(Role::Direction))->toEqualCanonicalizing([Permissions::CANDIDATURES_VIEW, Permissions::SENSITIVE_VIEW])
         ->and(Permissions::defaultsFor(Role::ResponsableDas))->toEqualCanonicalizing([Permissions::CANDIDATURES_VIEW, Permissions::CANDIDATURES_UPDATE])
-        ->and(Permissions::defaultsFor(Role::Commercial))->toEqualCanonicalizing([Permissions::CANDIDATURES_VIEW, Permissions::CANDIDATURES_UPDATE])
+        ->and(Permissions::defaultsFor(Role::ChargeRelations))->toEqualCanonicalizing([Permissions::CANDIDATURES_VIEW, Permissions::CANDIDATURES_UPDATE])
         ->and(Permissions::defaultsFor(Role::Formateur))->toBe([]);
 
-    $commercial = commercial();
+    $commercial = chargeRelations();
     expect($commercial->can(Permissions::CANDIDATURES_UPDATE))->toBeTrue()
         ->and($commercial->can(Permissions::SENSITIVE_VIEW))->toBeFalse()
         ->and(direction()->can(Permissions::SENSITIVE_VIEW))->toBeTrue()

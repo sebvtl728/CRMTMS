@@ -65,7 +65,7 @@ it('seeds the roles and the default matrix for a tenant', function () {
 
         expect($matrix['admin_organisme'])->toBe(collect(Permissions::all())->reject(fn ($p) => str_starts_with($p, 'crm.') || str_starts_with($p, 'catalogue.') || str_starts_with($p, 'sessions.') || str_starts_with($p, 'finance.') || str_starts_with($p, 'admissions.') || str_starts_with($p, 'qualite.') || str_starts_with($p, 'documents.') || str_starts_with($p, 'questionnaires.'))->sort()->values()->all())
             ->and($matrix['direction'])->toBe(['audit.view', 'exports.run'])
-            ->and($matrix['commercial'])->toBe([])
+            ->and($matrix['commercial'])->toBe(['audit.view', 'exports.run'])
             ->and($matrix['charge_relations'])->toBe([])
             ->and($matrix['assistant'])->toBe([])
             ->and($matrix['responsable_das'])->toBe([]);
@@ -118,7 +118,7 @@ it('refuses everything to a deactivated user, whatever the role', function () {
 
 it('gives each user one primary role and replaces it on assignment', function () {
     Event::fake([PrimaryRoleChanged::class]);
-    $user = commercial();
+    $user = userWithRole(Role::Commercial);
 
     expect($user->role()?->systemRole())->toBe(Role::Commercial);
     Event::assertDispatched(PrimaryRoleChanged::class, fn ($e) => $e->user->is($user) && $e->previous === null && $e->role->systemRole() === Role::Commercial);
@@ -199,7 +199,7 @@ it('roles are isolated per tenant', function () {
 it('cannot attach a role of another tenant', function () {
     $other = Tenant::factory()->create();
     $foreignRoleId = app(TenantContext::class)->run($other, fn () => RoleModel::findByName('admin_organisme')->id);
-    $user = commercial();
+    $user = chargeRelations();
 
     DB::table('model_has_roles')->insert([
         'role_id' => $foreignRoleId, 'model_type' => $user->getMorphClass(), 'model_id' => $user->id, 'tenant_id' => tenant()->id,
@@ -207,7 +207,7 @@ it('cannot attach a role of another tenant', function () {
 })->throws(QueryException::class);
 
 it('hides the roles and assignments without tenant context (RLS)', function () {
-    commercial();
+    chargeRelations();
     app(TenantContext::class)->clear();
 
     expect(RoleModel::withoutGlobalScopes()->count())->toBe(0)

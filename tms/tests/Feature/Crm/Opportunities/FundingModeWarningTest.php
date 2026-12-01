@@ -13,7 +13,7 @@ beforeEach(function () {
     CrmServiceProvider::registerReferenceUsage();
     CatalogueServiceProvider::registerReferenceUsage();
     CapFormationReferenceSeeder::run(tenant());
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $das = crmItem(ReferenceList::Das, 'Hôtellerie-restauration')->id;
     $this->haccp = Training::query()->create(['title' => 'HACCP 3 jours', 'das_id' => $das]);
     $this->haccp->syncFundingModes([crmItem(ReferenceList::FundingMode, 'OPCO')->id]);

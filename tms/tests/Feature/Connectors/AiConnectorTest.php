@@ -486,7 +486,7 @@ it('refuses to call without a configuration, with a French message', function ()
 });
 
 it('journals each call with purpose, provider and duration, never the content', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     aiConfig();
     aiHttp(['*' => Http::sequence()
@@ -519,7 +519,7 @@ it('accepts only a short machine purpose (no content in the journal)', function 
 });
 
 it('registers the ai limiter: 20 requests an hour per user and organisme', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $request = Illuminate\Http\Request::create('/x');
     $request->setUserResolver(fn () => $user);
 

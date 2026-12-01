@@ -45,7 +45,7 @@ function dashWon(Organisation|Person $account, string $amount, string $on, array
 }
 
 it('rates the conversion of the opportunities created in the period', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $hotel = Organisation::query()->create(['name' => 'Hôtel du Parc']);
     dashWon($hotel, '1000', '2026-11-12');
     makeOpportunity($hotel);
@@ -57,7 +57,7 @@ it('rates the conversion of the opportunities created in the period', function (
 });
 
 it('sums the forecast of the open opportunities closing in the period', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $hotel = Organisation::query()->create(['name' => 'Hôtel du Parc']);
     makeOpportunity($hotel, ['amount' => '1200', 'expected_close_on' => '2026-11-28']);
     makeOpportunity($hotel, ['amount' => '800.50', 'expected_close_on' => '2026-11-02']);
@@ -68,7 +68,7 @@ it('sums the forecast of the open opportunities closing in the period', function
 });
 
 it('measures the sales cycle of the opportunities won in the period, mean and median in days', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $hotel = Organisation::query()->create(['name' => 'Hôtel du Parc']);
     foreach ([['2026-11-01', '2026-11-11'], ['2026-10-20', '2026-11-09'], ['2026-09-30', '2026-11-29']] as [$created, $won]) {
         $this->travelTo(CarbonImmutable::parse($created.' 10:00', 'Europe/Paris'));
@@ -82,7 +82,7 @@ it('measures the sales cycle of the opportunities won in the period, mean and me
 });
 
 it('counts the trainings sold, by training: accepted quote lines, else the trainings of the opportunity', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $hotel = Organisation::query()->create(['name' => 'Hôtel du Parc']);
     $haccp = l2TrainingFor('HACCP 3 jours');
     $service = l2TrainingFor('Service en salle');
@@ -101,7 +101,7 @@ it('counts the trainings sold, by training: accepted quote lines, else the train
 });
 
 it('splits the signed revenue between entreprises and particuliers, and by lead origin', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $fair = crmItem(ReferenceList::ContactOrigin, 'Salon');
     $hotel = Organisation::query()->create(['name' => 'Hôtel du Parc', 'origin_id' => $fair->id]);
     $ana = makePerson('Roux', ['first_name' => 'Ana', 'is_individual' => true]);
@@ -118,7 +118,7 @@ it('splits the signed revenue between entreprises and particuliers, and by lead 
 });
 
 it('counts the lost opportunities of the period by loss reason', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $hotel = Organisation::query()->create(['name' => 'Hôtel du Parc']);
     $price = crmItem(ReferenceList::LossReason, 'Prix');
     foreach (['2026-11-03', '2026-11-04', '2026-10-30'] as $on) {
@@ -130,7 +130,7 @@ it('counts the lost opportunities of the period by loss reason', function () {
 });
 
 it('shows the revenue by DAS and its target, only with crm.revenue.view', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $hotel = Organisation::query()->create(['name' => 'Hôtel du Parc']);
     // His revenue only (« Ses fiches » for crm.revenue.view): the sale is his.
     dashWon($hotel, '1000', '2026-11-12', ['responsible_user_id' => $user->id]);
@@ -146,7 +146,7 @@ it('shows the revenue by DAS and its target, only with crm.revenue.view', functi
 
 it('follows the commercial and the target filters in the revenue by DAS, without the team target', function () {
     $boss = userWithRole(Role::Direction);
-    $lea = commercial();
+    $lea = chargeRelations();
     $hotel = Organisation::query()->create(['name' => 'Hôtel du Parc']);
     dashWon($hotel, '1000', '2026-11-12', ['responsible_user_id' => $lea->id]);
     dashWon($hotel, '3000', '2026-11-12');

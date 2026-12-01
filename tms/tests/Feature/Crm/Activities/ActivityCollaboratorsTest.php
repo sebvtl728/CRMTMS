@@ -38,11 +38,11 @@ function colType(string $label = 'Rendez-vous physique'): string
 }
 
 it('adds collaborators to a meeting: only active users who may work on the actions, never the responsible', function () {
-    $me = commercial();
+    $me = chargeRelations();
     $boss = direction();
     $relations = userWithRole(Role::ChargeRelations);
     $trainer = userWithRole(Role::Formateur);
-    $gone = commercial();
+    $gone = chargeRelations();
     $gone->forceFill(['deactivated_at' => now()])->save();
     $this->actingAs($me);
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);

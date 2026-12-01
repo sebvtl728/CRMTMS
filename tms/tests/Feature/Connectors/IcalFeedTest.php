@@ -82,7 +82,7 @@ function icalEvents(string $ics): array
 
 it('serves the meetings and calls of its owner as an RFC 5545 calendar', function () {
     $this->travelTo(icalAt('2026-11-18 10:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $opportunity = makeOpportunity(Organisation::query()->create(['name' => 'Hôtel du Lac']), ['title' => 'Formation HACCP']);
     $meeting = icalAction($user, 'Rendez-vous physique', '2026-11-19 09:00:00', [
         'location' => 'Annecy', 'opportunity_id' => $opportunity->id, 'organisation_id' => null,
@@ -129,7 +129,7 @@ it('serves the meetings and calls of its owner as an RFC 5545 calendar', functio
 
 it('ical event across dst keeps local time', function () {
     $this->travelTo(icalAt('2026-10-20 10:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     // Summer time ends on Sunday 25/10/2026 at 3:00, starts again on 28/03/2027.
     icalAction($user, 'Rendez-vous physique', '2026-10-24 09:00:00', ['subject' => 'Été']);
     icalAction($user, 'Rendez-vous physique', '2026-10-26 09:00:00', ['subject' => 'Hiver', 'duration_minutes' => null]);
@@ -155,14 +155,14 @@ it('ical event across dst keeps local time', function () {
 
 it('only lists the dated meetings and calls of its owner from 30 days back to 180 days ahead', function () {
     $this->travelTo(icalAt('2026-11-18 10:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     icalAction($user, 'Rendez-vous physique', '2026-10-19 08:00:00', ['subject' => 'J-30']);
     icalAction($user, 'Rendez-vous physique', '2026-10-18 23:00:00', ['subject' => 'J-31']);
     icalAction($user, 'Appel', '2027-05-17 18:00:00', ['subject' => 'J+180']);
     icalAction($user, 'Appel', '2027-05-18 08:00:00', ['subject' => 'J+181']);
     icalAction($user, 'E-mail', '2026-11-19 10:00:00', ['subject' => 'E-mail']);
     icalAction($user, 'Appel', '2026-11-17 10:00:00', ['subject' => 'Sans échéance', 'due_at' => null, 'done_at' => icalAt('2026-11-17 10:00:00')]);
-    icalAction(commercial(), 'Rendez-vous physique', '2026-11-19 10:00:00', ['subject' => 'D\'un collègue']);
+    icalAction(chargeRelations(), 'Rendez-vous physique', '2026-11-19 10:00:00', ['subject' => 'D\'un collègue']);
     icalAction($user, 'Rendez-vous physique', '2026-11-19 11:00:00', ['subject' => 'Supprimé'])->delete();
     $gone = Organisation::query()->create(['name' => 'À la corbeille']);
     icalAction($user, 'Rendez-vous physique', '2026-11-19 12:00:00', ['subject' => 'Fiche supprimée', 'organisation_id' => $gone->id]);
@@ -196,7 +196,7 @@ it('lists the own meetings of a responsable das, even out of his das', function 
 
 it('escapes special characters and line breaks (RFC 5545)', function () {
     $this->travelTo(icalAt('2026-11-18 10:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $organisation = Organisation::query()->create(['name' => 'Dupont, Fils; & Cie \\ Lyon']);
     icalAction($user, 'Rendez-vous physique', '2026-11-19 09:00:00', ['organisation_id' => $organisation->id, 'location' => "Salle A; bât. B, 2e\r\nporte\ngauche"]);
 
@@ -209,7 +209,7 @@ it('escapes special characters and line breaks (RFC 5545)', function () {
 
 it('folds lines at 75 octets without splitting a character', function () {
     $this->travelTo(icalAt('2026-11-18 10:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $location = str_repeat('Château éé ', 20);
     icalAction($user, 'Rendez-vous physique', '2026-11-19 09:00:00', ['location' => $location]);
 
@@ -229,7 +229,7 @@ it('folds lines at 75 octets without splitting a character', function () {
 });
 
 it('answers 404 to an unknown, malformed or revoked token and to a deactivated user', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $old = CalendarToken::issue($user);
     $new = CalendarToken::issue($user); // regenerating revokes the previous link
 
@@ -243,7 +243,7 @@ it('answers 404 to an unknown, malformed or revoked token and to a deactivated u
     CalendarToken::revoke($user);
     $this->get(feedPath($new))->assertNotFound();
 
-    $other = commercial();
+    $other = chargeRelations();
     $token = CalendarToken::issue($other);
     $other->deactivate();
     $this->get(feedPath($token))->assertNotFound();
@@ -264,7 +264,7 @@ it('never serves the token of another organisme', function () {
 
 it('stores only the hash and records the use at most once a minute', function () {
     $this->travelTo(icalAt('2026-11-18 10:00:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $token = CalendarToken::issue($user);
     $row = CalendarToken::query()->sole();
     expect($row->token_hash)->toBe(hash('sha256', $token))->and($row->last_used_at)->toBeNull()
@@ -284,7 +284,7 @@ it('stores only the hash and records the use at most once a minute', function ()
 });
 
 it('limits the feed to 30 requests a minute', function () {
-    $token = CalendarToken::issue(commercial());
+    $token = CalendarToken::issue(chargeRelations());
 
     for ($i = 0; $i < 30; $i++) {
         $this->get(feedPath($token))->assertOk();
@@ -293,7 +293,7 @@ it('limits the feed to 30 requests a minute', function () {
 });
 
 it('limits the feed per address too, without starving a shared calendar server', function () {
-    $token = CalendarToken::issue(commercial());
+    $token = CalendarToken::issue(chargeRelations());
 
     // Links rotated by one client: each one is new, the address is not.
     for ($i = 0; $i < 40; $i++) {
@@ -313,7 +313,7 @@ it('limits the feed per address too, without starving a shared calendar server',
 });
 
 it('lets a user generate, regenerate and revoke his link from « Mon agenda »', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
 
     $this->get('/settings/calendar')->assertOk()
@@ -357,7 +357,7 @@ it('lets a user generate, regenerate and revoke his link from « Mon agenda »',
 it('keeps « Mon agenda » and the feed to the users of the CRM', function () {
     $this->get('/settings/calendar')->assertRedirect('/login');
 
-    $user = commercial();
+    $user = chargeRelations();
     $token = CalendarToken::issue($user);
     $user->syncRoles([]); // no crm.activities.view any more
 

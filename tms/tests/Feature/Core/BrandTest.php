@@ -36,7 +36,7 @@ function brandLogo(Company $company, string $png): void
 
 it('shares the name of the default company and no logo with a signed-in user', function () {
     brandCompany('CAP FORMATION');
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->get('/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('brand.name', 'CAP FORMATION')
@@ -47,7 +47,7 @@ it('falls back to the application name without a default company', function () {
     inTenant();
     Company::query()->get()->each(fn (Company $c) => $c->forceFill(['is_default' => false])->saveQuietly());
     Cache::flush();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->get('/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('brand.name', config('app.name'))
@@ -64,7 +64,7 @@ it('serves the logo of the default company with browser cache headers', function
     $company = brandCompany();
     $png = brandPng();
     brandLogo($company, $png);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $hash = hash('sha256', $png);
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page
@@ -84,7 +84,7 @@ it('answers 404 without a logo and sends guests to the login', function () {
 
     $this->get('/branding/logo')->assertRedirect('/login');
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->get('/branding/logo')->assertNotFound();
 });
 

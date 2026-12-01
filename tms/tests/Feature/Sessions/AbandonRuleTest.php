@@ -24,7 +24,7 @@ it('shows the rule to settings managers only', function () {
         ->assertInertia(fn (Assert $page) => $page->component('admin/abandon-rule')->where('rule.mode', 'prorata')->where('rule.dedit_percent', null));
 
     $this->actingAs(direction(twoFactor: true))->get('/admin/abandon-rule')->assertForbidden();
-    $this->actingAs(commercial())->put('/admin/abandon-rule', ['mode' => 'prorata'])->assertForbidden();
+    $this->actingAs(chargeRelations())->put('/admin/abandon-rule', ['mode' => 'prorata'])->assertForbidden();
 });
 
 it('requires authentication', function () {

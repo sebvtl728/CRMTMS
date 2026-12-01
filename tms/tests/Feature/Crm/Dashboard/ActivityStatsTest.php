@@ -53,7 +53,7 @@ function statOwnUser(): User
 
 it('counts the actions created and done and the meetings fixed in the paris month, within the scope', function () {
     $me = statOwnUser();
-    $colleague = commercial();
+    $colleague = chargeRelations();
     $this->actingAs($colleague);
     $other = Organisation::query()->create(['name' => 'Autre', 'responsible_user_id' => $colleague->id]);
     $this->actingAs($me);
@@ -77,7 +77,7 @@ it('counts the actions created and done and the meetings fixed in the paris mont
 });
 
 it('shows the stats on the dashboard to who may see the actions, not the trashed fiches', function () {
-    $me = commercial();
+    $me = chargeRelations();
     $this->actingAs($me);
     $hotel = Organisation::query()->create(['name' => 'Hôtel du Lac', 'responsible_user_id' => $me->id]);
     $gone = Organisation::query()->create(['name' => 'Corbeille', 'responsible_user_id' => $me->id]);
@@ -92,7 +92,7 @@ it('shows the stats on the dashboard to who may see the actions, not the trashed
 
 it('never counts an action for a collaborator, only for its scope', function () {
     $me = statOwnUser();
-    $colleague = commercial();
+    $colleague = chargeRelations();
     $other = Organisation::query()->create(['name' => 'Autre', 'responsible_user_id' => $colleague->id]);
     $action = statAction($colleague, $other, 'Appel', '2026-11-03 09:00');
     DB::table('activity_collaborators')->insert(['tenant_id' => tenant()->id, 'activity_id' => $action->id, 'user_id' => $me->id]);

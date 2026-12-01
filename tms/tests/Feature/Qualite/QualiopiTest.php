@@ -18,7 +18,7 @@ it('holds the 2026 referential: 7 criteria, 33 indicators, the CFA ones and the 
 });
 
 it('shows the 33 indicators by criterion to who may see the quality file, never to the others', function () {
-    $this->actingAs(commercial())->get('/qualite/qualiopi')->assertForbidden();
+    $this->actingAs(chargeRelations())->get('/qualite/qualiopi')->assertForbidden();
 
     $this->actingAs(admin(twoFactor: true))->get('/qualite/qualiopi')->assertOk()->assertInertia(fn (Assert $p) => $p
         ->component('qualite/qualiopi/index')

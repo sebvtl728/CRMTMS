@@ -33,7 +33,7 @@ it('das visibility on quotes and pdf', function () {
     followDas($responsable, $mine);
 
     expect(CrmVisibility::quotes(Quote::query(), $responsable)->pluck('id')->all())->toBe([$visible->id])
-        ->and(CrmVisibility::quotes(Quote::query(), commercial())->count())->toBe(2);
+        ->and(CrmVisibility::quotes(Quote::query(), chargeRelations())->count())->toBe(2);
 
     $this->actingAs($responsable);
     $numbers = collect($this->get('/crm/quotes')->assertOk()->original->getData()['page']['props']['quotes']['data'])->pluck('number')->all();
@@ -81,7 +81,7 @@ it('answers 404 for a malformed id, another organisme or a quote of a trashed fi
     expect(collect($this->get('/crm/quotes')->original->getData()['page']['props']['quotes']['data']))->toBeEmpty();
 
     // With crm.quotes.delete the quote stays readable, but nothing is changed on a trashed fiche.
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->get("/crm/quotes/{$quote->id}")->assertOk()->assertInertia(fn (Assert $page) => $page->where('can.update', false)->where('can.delete', false));
     $this->get("/crm/quotes/{$quote->id}/edit")->assertForbidden();
     $this->delete("/crm/quotes/{$quote->id}")->assertForbidden();
@@ -95,7 +95,7 @@ it('hides the quotes of a trashed opportunity and shows none without a viewer', 
 
     expect(Timeline::for($organisation)->where('type', 'quote'))->toBeEmpty();
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     expect(Timeline::for($organisation)->where('type', 'quote'))->toHaveCount(1);
 
     $opportunity->delete();

@@ -95,7 +95,7 @@ it('numbers the sessions per organisme and Paris year', function () {
 
 it('gives the number back when the creation fails inside its transaction', function () {
     $training = sessTraining();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->travelTo(CarbonImmutable::parse('2026-06-01 10:00', 'Europe/Paris'));
     // The number is taken, then the insert fails: the sequence must roll back with it.
     $fail = true;
@@ -115,7 +115,7 @@ it('gives the number back when the creation fails inside its transaction', funct
 
 it('creates an inter session from the form, hours and DAS taken from the training', function () {
     $training = sessTraining();
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
 
     $this->post('/sessions', sessPayload($training))->assertRedirect();
@@ -144,7 +144,7 @@ it('creates an inter session from the form, hours and DAS taken from the trainin
 
 it('keeps the hours typed (French decimal) instead of the training ones', function () {
     $training = sessTraining();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $session = app(SessionWriter::class)->create(sessPayload($training, ['planned_hours' => '17,5']));
 
@@ -154,7 +154,7 @@ it('keeps the hours typed (French decimal) instead of the training ones', functi
 it('creates an intra session for an entreprise, without places', function () {
     $training = sessTraining();
     $organisation = Organisation::query()->create(['name' => 'Hôtel du Parc']);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $session = app(SessionWriter::class)->create(sessPayload($training, ['kind' => 'intra', 'organisation_id' => $organisation->id, 'capacity' => 12, 'location_kind' => 'client', 'location_text' => null]));
 
@@ -171,7 +171,7 @@ it('refuses an intra session without an entreprise, or with a trashed or unknown
     $training = sessTraining();
     $trashed = Organisation::query()->create(['name' => 'Fermée']);
     $trashed->delete();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->post('/sessions', sessPayload($training, ['kind' => 'intra', 'organisation_id' => null]))
         ->assertSessionHasErrors(['organisation_id' => 'Choisissez l\'entreprise de la session intra.']);
@@ -185,7 +185,7 @@ it('refuses an intra session without an entreprise, or with a trashed or unknown
 
 it('refuses an end date before the start date, in French', function () {
     $training = sessTraining();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->post('/sessions', sessPayload($training, ['starts_on' => '2026-12-09', 'ends_on' => '2026-12-07']))
         ->assertSessionHasErrors(['ends_on' => 'La date de fin doit être postérieure ou égale à la date de début.']);
@@ -197,7 +197,7 @@ it('refuses an end date before the start date, in French', function () {
 
 it('requires places for an inter session and an address for an address location', function () {
     $training = sessTraining();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->post('/sessions', sessPayload($training, ['capacity' => null]))
         ->assertSessionHasErrors(['capacity' => 'Indiquez le nombre de places de la session inter.']);
@@ -215,7 +215,7 @@ it('refuses an unknown or inactive training, or one of another organisme', funct
     CapFormationReferenceSeeder::run($other);
     $theirs = app(TenantContext::class)->run($other, fn () => Training::query()->create(['title' => 'Chez eux', 'das_id' => crmItem(ReferenceList::Das, 'Métiers supports')->id]));
     inTenant();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->post('/sessions', sessPayload($inactive))->assertSessionHasErrors(['training_id' => 'Cette formation est désactivée.']);
     $this->post('/sessions', sessPayload($theirs))->assertSessionHasErrors(['training_id' => 'Formation introuvable.']);
@@ -237,7 +237,7 @@ it('refuses the creation without sessions.sessions.update', function () {
 it('updates a session, the training change bringing its DAS', function () {
     $training = sessTraining();
     $other = sessTraining('Sauveteur secouriste', ['das_id' => crmItem(ReferenceList::Das, 'Métiers supports')->id, 'duration_hours' => '14.00']);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $session = app(SessionWriter::class)->create(sessPayload($training));
 
     $this->put("/sessions/{$session->id}", sessPayload($other, ['status' => 'confirmed', 'capacity' => 8]))->assertRedirect("/sessions/{$session->id}");
@@ -254,7 +254,7 @@ it('updates a session, the training change bringing its DAS', function () {
 it('cancels a session with a reason of the list, then refuses to change it', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-20 10:00', 'Europe/Paris'));
     $training = sessTraining();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $session = app(SessionWriter::class)->create(sessPayload($training));
 
     $this->post("/sessions/{$session->id}/cancel", [])->assertSessionHasErrors(['cancel_reason_id' => 'Choisissez le motif d\'annulation.']);
@@ -284,14 +284,14 @@ it('sends a session to the trash and restores it with sessions.sessions.delete o
     $training = sessTraining();
     $session = app(SessionWriter::class)->create(sessPayload($training));
 
-    $this->actingAs(commercial())->delete("/sessions/{$session->id}")->assertForbidden();
+    $this->actingAs(chargeRelations())->delete("/sessions/{$session->id}")->assertForbidden();
 
     $this->actingAs(admin(twoFactor: true))->delete("/sessions/{$session->id}")->assertRedirect('/sessions');
     expect($session->fresh()->trashed())->toBeTrue();
 
     $this->get('/sessions')->assertInertia(fn (Assert $page) => $page->has('sessions.data', 0));
     $this->get('/sessions?trashed=1')->assertInertia(fn (Assert $page) => $page->has('sessions.data', 1));
-    $this->actingAs(commercial())->get("/sessions/{$session->id}")->assertNotFound();
+    $this->actingAs(chargeRelations())->get("/sessions/{$session->id}")->assertNotFound();
 
     $this->actingAs(admin(twoFactor: true))->post("/sessions/{$session->id}/restore")->assertRedirect("/sessions/{$session->id}");
     expect($session->fresh()->trashed())->toBeFalse();
@@ -328,7 +328,7 @@ it('shows the sessions of a month in the calendar, with French month names', fun
     $before = $writer->create(sessPayload($training, ['starts_on' => '2026-11-28', 'ends_on' => '2026-12-02']));
     $inside = $writer->create(sessPayload($training, ['starts_on' => '2026-12-15', 'ends_on' => '2026-12-15']));
     $writer->create(sessPayload($training, ['starts_on' => '2027-01-04', 'ends_on' => '2027-01-05']));
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     $this->get('/sessions/calendar?month=2026-12')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('sessions/sessions/calendar')
@@ -385,14 +385,14 @@ it('searches the entreprises of an intra session, identity only, with the update
 
     $this->actingAs(direction(twoFactor: true))->getJson('/sessions/organisations?q=parc')->assertForbidden();
 
-    $this->actingAs(commercial())->getJson('/sessions/organisations?q=parc')->assertOk()
+    $this->actingAs(chargeRelations())->getJson('/sessions/organisations?q=parc')->assertOk()
         ->assertExactJson(['entreprises' => [['id' => Organisation::query()->where('name', 'Hôtel du Parc')->value('id'), 'label' => 'Hôtel du Parc', 'siret' => '12345678900011']]]);
     $this->getJson('/sessions/organisations?q=p')->assertExactJson(['entreprises' => []]);
 });
 
 it('keeps showing the entreprise of an intra session once trashed', function () {
     $organisation = Organisation::query()->create(['name' => 'Hôtel du Parc']);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $session = app(SessionWriter::class)->create(sessPayload(sessTraining(), ['kind' => 'intra', 'organisation_id' => $organisation->id]));
     $organisation->delete();
 
@@ -404,7 +404,7 @@ it('links the entreprise of an intra session only when the user can open its fic
     $organisation = Organisation::query()->create(['name' => 'Hôtel du Parc']);
     $session = app(SessionWriter::class)->create(sessPayload(sessTraining(), ['kind' => 'intra', 'organisation_id' => $organisation->id]));
 
-    $this->actingAs(commercial())->get("/sessions/{$session->id}")->assertInertia(fn (Assert $page) => $page
+    $this->actingAs(chargeRelations())->get("/sessions/{$session->id}")->assertInertia(fn (Assert $page) => $page
         ->where('session.organisation.label', 'Hôtel du Parc')->where('session.organisation.can_open', true));
     $this->actingAs(userWithPermissions([Permissions::SESSIONS_VIEW]))->get("/sessions/{$session->id}")->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('session.organisation.label', 'Hôtel du Parc')->where('session.organisation.can_open', false));
