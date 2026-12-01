@@ -51,7 +51,7 @@ class SendUserGuide implements ShouldQueue
         $mail = $templates->render(GuideMailTemplate::KEY, [
             'destinataire' => $user->name,
             'organisme' => (string) $tenants->current()?->name,
-            'role' => $user->role()?->label() ?? '—',
+            'role' => $user->role()?->label() ?? '-',
             'lien' => route('guide.show'),
         ]);
 

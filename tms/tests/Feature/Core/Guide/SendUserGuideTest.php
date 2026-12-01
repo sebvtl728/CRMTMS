@@ -27,7 +27,7 @@ it('mails the link with the template', function () {
     $mail->assertHasSubject('Votre documentation Octopus-ERP');
     $mail->assertSeeInText(route('guide.show'));
     $mail->assertSeeInText('Bonjour Claire Martin,');
-    $mail->assertSeeInText('(—)');
+    $mail->assertSeeInText('(-)');
     expect($mail->textView)->toBe('mail.plain-text')->and($mail->view)->toBeNull();
 });
 
