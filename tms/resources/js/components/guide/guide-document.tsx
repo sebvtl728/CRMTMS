@@ -171,10 +171,19 @@ function useGuideScroll(enabled: boolean) {
         let scrolled = false;
         let current: string | null = null;
 
+        // Inertia rewrites the address (without hash) while the page scrolls: write ours once the scroll settles.
+        let settle: number | undefined;
+        const writeHash = () => {
+            if (current !== null && window.location.hash !== `#${current}`) {
+                window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${current}`);
+            }
+        };
         const onScroll = () => {
             scrolled = true;
+            window.clearTimeout(settle);
+            settle = window.setTimeout(writeHash, 400);
         };
-        window.addEventListener('scroll', onScroll, { passive: true, once: true });
+        window.addEventListener('scroll', onScroll, { passive: true });
 
         const sections = new IntersectionObserver(
             (entries) => {
@@ -191,9 +200,9 @@ function useGuideScroll(enabled: boolean) {
                 }
                 current = first.id;
                 setActiveId(first.id);
-                // The hash only follows after the reader has scrolled: opening /aide#x must not be overwritten.
                 if (scrolled) {
-                    window.history.replaceState(window.history.state, '', `#${first.id}`);
+                    window.clearTimeout(settle);
+                    settle = window.setTimeout(writeHash, 400);
                 }
             },
             { rootMargin: '-10% 0px -70% 0px' },
@@ -210,6 +219,7 @@ function useGuideScroll(enabled: boolean) {
 
         return () => {
             window.removeEventListener('scroll', onScroll);
+            window.clearTimeout(settle);
             sections.disconnect();
             tocObserver.disconnect();
         };
