@@ -111,8 +111,15 @@ export default function OrganisationsIndex({ organisations, filters, options, ca
     const firstApe = useRef(true);
     const [selected, setSelected] = useListColumns('organisations', columns, savedFilters, activeSavedId);
 
+    // Latest criteria asked for: two debounced fields changed in a row must not undo each other.
+    const latest = useRef<Filters>(filters);
+    useEffect(() => {
+        latest.current = filters;
+    }, [filters]);
+
     const visit = (changes: Partial<Filters>) => {
-        const next: Record<string, unknown> = { ...filters, ...changes };
+        latest.current = { ...latest.current, ...changes };
+        const next: Record<string, unknown> = latest.current;
         const query: Record<string, string> = {};
         Object.entries(next).forEach(([key, value]) => {
             if (key === 'sort' || key === 'dir') return;
