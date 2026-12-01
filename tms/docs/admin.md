@@ -219,6 +219,10 @@ Les séances et présences suivent le périmètre de leur session (« Ses fiches
 
 Les droits d'**administration** (`users.manage`, `roles.manage`, `companies.manage`, `references.manage`, `connectors.manage`, `audit.view`, `settings.manage`, `exports.run`) sont inchangés.
 
+**Mes apprenants (formateur)** : aucun droit nouveau. La page suit le droit « Consulter les séances » et le lien entre l'utilisateur et sa fiche
+formateur ; elle ne donne jamais le droit de voir les sessions des autres. La saisie d'une présence depuis le suivi exige
+« Saisir les présences » (sur ses seules séances).
+
 ### Périmètres
 
 Les droits **Consulter**, **Créer et modifier**, **Supprimer** des quatre domaines, ainsi que « Consulter le chiffre d'affaires », ont un **périmètre**, réglé par une liste à côté de la case :
