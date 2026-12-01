@@ -108,6 +108,16 @@ final class Trainings
     }
 
     /**
+     * Ids of the trainings (archived included) whose « Test de
+     * positionnement » switch is off, as a subquery for whereIn() (the
+     * candidatures of Admissions), never naming the table outside the catalogue.
+     */
+    public function withoutPositioningTest(): QueryBuilder
+    {
+        return Training::withTrashed()->where('trainings.positioning_test', false)->select('trainings.id')->toBase();
+    }
+
+    /**
      * Ticks « Livret de suivi » on these trainings (active or not, archived
      * included), audited one by one; returns how many were changed.
      *

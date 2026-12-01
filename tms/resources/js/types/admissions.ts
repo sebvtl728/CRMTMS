@@ -68,6 +68,11 @@ export interface Candidature {
     positioning_sent_on: string | null;
     positioning_received_on: string | null;
     positioning_result: string | null;
+    /** The test is asked for this candidature (its switch, else its training). */
+    positioning_required: boolean;
+    /** Its own switch: null follows the training. */
+    positioning_override: boolean | null;
+    training_positioning_test: boolean;
     interview_at: string | null;
     interviewer_user_id: string | null;
     decision_reason_id: string | null;

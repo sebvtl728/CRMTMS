@@ -24,6 +24,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 - **Responsable DAS** : il reçoit par défaut « Saisir les présences » sur « Ses DAS » (valider une demi-journée d'émargement, confirmer un rattrapage), accordé une fois à la mise à jour ; « Clôturer les présences » reste à la direction.
 
+- **Test de positionnement facultatif** : case **Test de positionnement** sur la fiche formation (cochée par défaut, comportement inchangé) et, sur la candidature, case « Test demandé pour ce candidat » pour faire une exception d'un clic. Sans test, les étapes « Test envoyé » / « Test reçu » disparaissent, l'entretien et l'admission ne le réclament plus et la mesure Qualiopi (indicateur 8) ne compte que les candidatures avec test ; un test déjà envoyé ou reçu reste affiché.
+
 ## [0.15.45] - 2026-12-01
 
 ### Modifié

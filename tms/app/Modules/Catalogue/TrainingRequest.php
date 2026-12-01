@@ -167,6 +167,7 @@ class TrainingRequest extends FormRequest
             'rncp_code' => ['nullable', 'string', 'regex:/^RNCP\d{1,6}$/'],
             'rs_code' => ['nullable', 'string', 'regex:/^RS\d{1,6}$/'],
             'follow_up_booklet' => ['sometimes', 'boolean'],
+            'positioning_test' => ['sometimes', 'boolean'],
             'competences_text' => ['nullable', 'string', 'max:300000'],
             'custom_values' => ['sometimes', 'nullable', 'array'],
             'bpf_objective' => ['nullable', Rule::enum(BpfObjective::class)],

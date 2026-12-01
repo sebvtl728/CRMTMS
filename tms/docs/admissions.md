@@ -9,10 +9,12 @@ Une **candidature** relie une personne du CRM à une formation visée. Elle avan
 1. **Identifié** — la candidature est ouverte ;
 2. **Test envoyé** — le test de positionnement est parti (par **Envoyer le test**, ou hors d'Octopus-ERP) ;
 3. **Test reçu** — le candidat l'a renvoyé ;
-4. **Entretien** — le **test est obligatoire** : on ne passe à Entretien (ni à Admis) qu'une fois sa date de réception enregistrée (à la main, ou par la copie / les réponses du candidat) ;
+4. **Entretien** — quand le **test est demandé**, on ne passe à Entretien (ni à Admis) qu'une fois sa date de réception enregistrée (à la main, ou par la copie / les réponses du candidat) ;
 5. **Admis** — ou **Non retenu** (motif obligatoire, référentiel « Motifs de non-admission ») ou **Désisté**.
 
-On peut sauter une étape (admettre sans test) et revenir en arrière tant que le dossier de formation n'existe pas. Saisir une date (envoi ou retour du test, entretien) **propose** de passer à l'étape correspondante, sans le faire tout seul.
+**Test demandé ou non** : la case **Test de positionnement** de la fiche formation (Catalogue, bloc « Admission », cochée par défaut) le règle pour toutes ses candidatures ; sur la candidature, la case en tête de la carte « Test de positionnement » le change pour ce seul candidat (« Pas de test pour ce candidat »), d'un clic, enregistré tout de suite ; la remettre comme la formation reprend le réglage de la formation. Sans formation choisie, le test est demandé. Sans test : « Test envoyé » et « Test reçu » disparaissent de la barre d'étapes, la prochaine action après « Identifié » est « Planifier l'entretien », la carte Entretien s'ouvre dès la formation choisie et rien n'est envoyé au candidat. Un test déjà envoyé ou reçu reste affiché (dates, copies, étape) : rien n'est effacé. La mesure Qualiopi de l'indicateur 8 ne compte que les candidatures dont le test est demandé.
+
+On peut sauter une étape (sans test : directement à l'entretien) et revenir en arrière tant que le dossier de formation n'existe pas. Saisir une date (envoi ou retour du test, entretien) **propose** de passer à l'étape correspondante, sans le faire tout seul.
 
 Une fois admis, **Créer le dossier** fait du candidat un **stagiaire** de la formation continue (dossier de formation, inscription à la session visée) ou, avec un contrat d'alternance, un **alternant**. Ces deux mots ne sont pas des étapes : ils se lisent dans le dossier et le contrat.
 

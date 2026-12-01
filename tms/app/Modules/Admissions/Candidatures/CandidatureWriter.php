@@ -33,7 +33,7 @@ final class CandidatureWriter
     private const FIELDS = [
         'training_id', 'rncp_code', 'target_session_id', 'das_id', 'responsible_user_id', 'origin_id',
         'prescriber_organisation_id', 'france_travail_id', 'last_diploma', 'legal_representative', 'rqth',
-        'adaptation_needs', 'positioning_sent_on', 'positioning_received_on', 'positioning_result', 'interview_at',
+        'adaptation_needs', 'positioning_sent_on', 'positioning_received_on', 'positioning_result', 'positioning_required', 'interview_at',
         'interviewer_user_id', 'interview_report', 'pathway',
     ];
 
@@ -120,6 +120,7 @@ final class CandidatureWriter
             'positioning_sent_on' => ['nullable', 'date_format:Y-m-d'],
             'positioning_received_on' => ['nullable', 'date_format:Y-m-d'],
             'positioning_result' => ['nullable', 'string', 'max:100'],
+            'positioning_required' => ['nullable', 'boolean'],
             'interview_at' => ['nullable', 'date'],
             'interviewer_user_id' => ['nullable', ...Rules::user($current?->interviewer_user_id)],
             'interview_report' => ['nullable', 'string', 'max:10000'],

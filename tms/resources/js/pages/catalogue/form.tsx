@@ -35,6 +35,7 @@ interface FormProps {
         price_individual: string | null;
         is_active: boolean;
         follow_up_booklet: boolean;
+        positioning_test: boolean;
         description: string | null;
         objectives: string[];
         methods: string | null;
@@ -97,6 +98,7 @@ type TrainingForm = {
     price_company: string;
     price_individual: string;
     follow_up_booklet: boolean;
+    positioning_test: boolean;
     funding_mode_ids: string[];
     custom_values: Record<string, string>;
 };
@@ -138,6 +140,7 @@ export default function TrainingFormPage({ training, options, assistant, brochur
         price_company: amountInput(training?.price_company),
         price_individual: amountInput(training?.price_individual),
         follow_up_booklet: training?.follow_up_booklet ?? false,
+        positioning_test: training?.positioning_test ?? true,
         funding_mode_ids: training?.funding_mode_ids ?? [],
         // Every visible field is sent, an empty one clears its value.
         custom_values: Object.fromEntries(custom_fields.map((f) => [f.id, training?.custom_values?.[f.id] ?? ''])),
@@ -722,6 +725,18 @@ export default function TrainingFormPage({ training, options, assistant, brochur
                             </Label>
                             <p className="text-muted-foreground text-sm">Ouvre un livret de suivi pour tous les inscrits de cette formation</p>
                             <InputError message={errors.follow_up_booklet} />
+                        </fieldset>
+
+                        <fieldset className="grid gap-2 rounded-xl border p-4">
+                            <legend className="px-2 text-sm font-semibold">Admission</legend>
+                            <Label className="flex items-center gap-2 font-normal">
+                                <Checkbox checked={data.positioning_test} onCheckedChange={(v) => setData('positioning_test', v === true)} />
+                                Test de positionnement
+                            </Label>
+                            <p className="text-muted-foreground text-sm">
+                                Les candidats de cette formation passent un test avant l’entretien (modifiable candidat par candidat)
+                            </p>
+                            <InputError message={errors.positioning_test} />
                         </fieldset>
 
                         {editing && (
