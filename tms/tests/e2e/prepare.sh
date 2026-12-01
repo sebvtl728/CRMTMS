@@ -17,6 +17,9 @@ E2E_DEMO_TOTP_SECRET="JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 
 COMPOSE=(docker compose -f compose.yaml -f compose.e2e.yaml)
 ADMIN_EMAIL="${E2E_ADMIN_EMAIL:-admin@e2e.test}"
+# The demo data set is shown in the user-guide screenshots: its organisme gets a demo name.
+TENANT_NAME="Organisme E2E"
+[ "$DEMO" -eq 1 ] && TENANT_NAME="Organisme de démonstration"
 
 "${COMPOSE[@]}" up -d --wait postgres redis app-e2e caddy-e2e >&2
 
@@ -35,7 +38,7 @@ SQL
 
 "${COMPOSE[@]}" exec -T app-e2e php artisan migrate --force --database=pgsql_owner >&2
 ACTIVATION_URL="$("${COMPOSE[@]}" exec -T app-e2e php artisan tms:install \
-    --tenant-name="Organisme E2E" --slug=e2e \
+    --tenant-name="$TENANT_NAME" --slug=e2e \
     --admin-name="Admin E2E" --admin-email="$ADMIN_EMAIL" --seed-cap | grep -Eo 'https?://[^ ]+/activation/[A-Za-z0-9]+' | tail -n 1)"
 
 if [ "$DEMO" -eq 1 ]; then
