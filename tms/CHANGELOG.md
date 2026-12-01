@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.49] - 2026-12-01
+
 ### Ajouté
 
 - **Alertes des responsables** : une **cloche** en haut de chaque page donne le total « À traiter » et y mène ; chaque matin du lundi au vendredi, un **récapitulatif « À traiter » par e-mail** part à chaque utilisateur qui a des éléments en attente (liste et nombres, lien vers la page, aucune donnée personnelle ; Administration › Automatismes, activé par défaut ; modèle d'e-mail « Récapitulatif À traiter »). Les lignes suivent les droits et leur périmètre : le responsable d'un DAS pour ses DAS, la direction et Admin (bureau) pour tout l'organisme.
