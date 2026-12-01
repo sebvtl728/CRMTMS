@@ -30,7 +30,7 @@ La situation avant la formation et le niveau de diplôme sont enregistrés sur l
 
 ## Changer l'étape
 
-Quand vous saisissez une date (envoi ou retour du test, entretien), un bouton **Passer à l'étape « … »** vous propose l'étape correspondante : rien ne change tant que vous ne cliquez pas dessus.
+Quand vous saisissez une date (envoi ou retour du test, entretien), un bouton **Passer à l'étape « … »** vous propose l'étape correspondante : rien ne change tant que vous ne cliquez pas dessus. À l'étape **Entretien**, la carte **Dossier de formation** propose aussi **Non retenu** : il ouvre le changement d'étape sur **Non retenu**, il reste à choisir le **Motif**.
 
 Pour choisir vous-même l'étape :
 

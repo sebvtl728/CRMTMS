@@ -654,7 +654,15 @@ export default function CandidatureShow({
                                           : `Candidat admis : créez son dossier pour qu'il devienne ${c.alternance ? 'alternant' : 'stagiaire'}.`}
                                 </p>
                             )}
-                            {!c.dossier && c.status === 'interview' && <Suggest c={c} to="admitted" label="Admis" canUpdate={can.update} />}
+                            {!c.dossier && c.status === 'interview' && can.update && (
+                                <div className="flex flex-wrap gap-2">
+                                    <Suggest c={c} to="admitted" label="Admis" canUpdate={can.update} />
+                                    {/* Refusing needs a reason: the stage dialog opens on « Non retenu ». */}
+                                    <Button type="button" variant="outline" size="sm" onClick={() => setStage('rejected')}>
+                                        Non retenu
+                                    </Button>
+                                </div>
+                            )}
                         </Card>
 
                         {followUp && (
