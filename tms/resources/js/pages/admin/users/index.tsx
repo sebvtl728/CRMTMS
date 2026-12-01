@@ -260,7 +260,17 @@ export default function UsersIndex({ users, dasOptions, roleOptions, invitations
                                             )}
                                         </td>
                                     )}
-                                    <td className="px-4 py-2.5">
+                                    <td className="flex gap-2 px-4 py-2.5">
+                                        {user.active && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => act('post', route('admin.guide.send-user', user.id))}
+                                            >
+                                                Envoyer la documentation
+                                            </Button>
+                                        )}
                                         {user.active ? (
                                             !user.is_self && (
                                                 <Button type="button" variant="outline" size="sm" onClick={() => deactivate(user)}>
