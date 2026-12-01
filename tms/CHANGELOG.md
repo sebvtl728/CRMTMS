@@ -5,6 +5,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.45] - 2026-12-01
+
+### Modifié
+
+- **Rattrapage d'émargement plus simple** : possible dès qu'une demi-journée du jour est validée (avant, il fallait attendre le lendemain) ; bouton **Signer ici** sur la ligne d'un stagiaire qui n'a pas signé (page de signature dans un nouvel onglet) à côté de **Envoyer un lien** ; dans les présences de la séance, **Faire un rattrapage** mène à la demi-journée validée où il manque des signatures.
+
+### Corrigé
+
+- **Rattrapage de plusieurs demi-journées** : une demi-journée validée sans la signature du stagiaire est de nouveau proposée (l'absence écrite par la validation l'excluait) ; seule une absence saisie à la main l'exclut.
+
 ## [0.15.44] - 2026-12-01
 
 ### Ajouté

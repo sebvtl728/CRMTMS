@@ -15,7 +15,8 @@ use Illuminate\Support\Str;
 /**
  * The on-site catch-up of a past half-day (2026-11-21): an attendance
  * manager opens a link of its own (never the normal one, only its SHA-256
- * kept) on a past half-day (prepared when never opened), in an open month; the device
+ * kept) on a past half-day (prepared when never opened) or on today's once
+ * validated (2026-12-01), in an open month; the device
  * passed round lists the expected trainees who have not signed. The link
  * dies when closed, at the end of the opening day (Paris), or when the
  * month is closed. Each signature waits for a confirmation.
@@ -25,6 +26,17 @@ final class OnsiteCatchUp
     public const TODAY = 'Le jour même, utilisez l\'émargement en ligne.';
 
     /**
+     * A half-day may be caught up when its day is past, or today once it is
+     * validated (the online signing is then closed: no other way to sign).
+     */
+    public static function allowed(string $date, ?SignSlot $slot): bool
+    {
+        $today = TrainingSession::today()->toDateString();
+
+        return $date < $today || ($date === $today && $slot?->isValidated() === true);
+    }
+
+    /**
      * The half-day of a past day for a catch-up, created closed (no signing
      * link) when it was never opened; the existing one otherwise.
      *
@@ -32,7 +44,8 @@ final class OnsiteCatchUp
      */
     public function prepare(TrainingSession $session, string $date, string $half, User $by): SignSlot
     {
-        if ($date >= TrainingSession::today()->toDateString()) {
+        $existing = SignSlot::query()->where('training_session_id', $session->id)->where('date', $date)->where('half', $half)->first();
+        if (! self::allowed($date, $existing)) {
             throw new UserFacingHttpException(409, self::TODAY);
         }
 
@@ -66,7 +79,7 @@ final class OnsiteCatchUp
      */
     public function open(SignSlot $slot, User $by): string
     {
-        if ($slot->date->toDateString() >= TrainingSession::today()->toDateString()) {
+        if (! self::allowed($slot->date->toDateString(), $slot)) {
             throw new UserFacingHttpException(409, self::TODAY);
         }
         $token = Str::random(40);
