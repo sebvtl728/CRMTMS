@@ -11,6 +11,7 @@ use App\Modules\Core\Users\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -67,7 +68,7 @@ class GuideAdminController extends Controller
         assert($by instanceof User);
         $this->sending->toUser($user, $by);
 
-        return to_route('admin.guide.index')->with('status', '1 e-mail(s) mis en file.');
+        return back(fallback: route('admin.guide.index'))->with('status', '1 e-mail(s) mis en file.');
     }
 
     public function sendRole(Request $request, RoleModel $role): RedirectResponse
@@ -79,19 +80,22 @@ class GuideAdminController extends Controller
             throw ValidationException::withMessages(['role' => 'Aucun utilisateur actif n\'a ce rôle.']);
         }
 
-        return to_route('admin.guide.index')->with('status', "{$count} e-mail(s) mis en file.");
+        return back(fallback: route('admin.guide.index'))->with('status', "{$count} e-mail(s) mis en file.");
     }
 
     /** @return array{document: array<string, mixed>, banner: string}|null */
     private function preview(Request $request): ?array
     {
-        if ($request->filled('role')) {
-            $role = RoleModel::query()->findOrFail($request->string('role')->toString());
+        $roleId = $request->string('role')->toString();
+        $userId = $request->string('user')->toString();
+        abort_if(($roleId !== '' && ! Str::isUuid($roleId)) || ($userId !== '' && ! Str::isUuid($userId)), 404);
+        if ($roleId !== '') {
+            $role = RoleModel::query()->findOrFail($roleId);
 
             return ['document' => $this->guide->documentFor(new RoleGuideReader($role)), 'banner' => "Aperçu : documentation du rôle {$role->label()}"];
         }
-        if ($request->filled('user')) {
-            $user = User::query()->whereNull('deactivated_at')->findOrFail($request->string('user')->toString());
+        if ($userId !== '') {
+            $user = User::query()->whereNull('deactivated_at')->findOrFail($userId);
 
             return ['document' => $this->guide->documentFor(new UserGuideReader($user)), 'banner' => "Aperçu : documentation de {$user->name}"];
         }

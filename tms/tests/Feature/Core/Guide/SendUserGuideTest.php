@@ -28,7 +28,7 @@ it('mails the link with the template', function () {
     $mail->assertSeeInText(route('guide.show'));
     $mail->assertSeeInText('Bonjour Claire Martin,');
     $mail->assertSeeInText('(—)');
-    $mail->assertDontSeeInHtml('<');
+    expect($mail->textView)->toBe('mail.plain-text')->and($mail->view)->toBeNull();
 });
 
 it('sends nothing to a user deactivated after queuing', function () {

@@ -66,7 +66,10 @@ export default function GuideAdmin({ roles, users, settings, preview }: GuideAdm
                 preserveScroll: true,
                 onError: (errors) => setError(Object.values(errors)[0] ?? 'Envoi impossible.'),
                 onSuccess: onDone,
-                onFinish: () => setSending(false),
+                onFinish: () => {
+                    setSending(false);
+                    setConfirmRole(false);
+                },
             },
         );
     };
@@ -109,7 +112,7 @@ export default function GuideAdmin({ roles, users, settings, preview }: GuideAdm
                 <section className="flex flex-col gap-4">
                     <h3 className="text-base font-semibold">Envoyer la documentation</h3>
                     {error && (
-                        <div role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">
+                        <div role="alert" className="text-destructive text-sm font-medium">
                             {error}
                         </div>
                     )}

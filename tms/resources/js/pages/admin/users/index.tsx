@@ -260,33 +260,35 @@ export default function UsersIndex({ users, dasOptions, roleOptions, invitations
                                             )}
                                         </td>
                                     )}
-                                    <td className="flex gap-2 px-4 py-2.5">
-                                        {user.active && (
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => act('post', route('admin.guide.send-user', user.id))}
-                                            >
-                                                Envoyer la documentation
-                                            </Button>
-                                        )}
-                                        {user.active ? (
-                                            !user.is_self && (
-                                                <Button type="button" variant="outline" size="sm" onClick={() => deactivate(user)}>
-                                                    Désactiver
+                                    <td className="px-4 py-2.5">
+                                        <div className="flex gap-2">
+                                            {user.active && (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => act('post', route('admin.guide.send-user', user.id))}
+                                                >
+                                                    Envoyer la documentation
                                                 </Button>
-                                            )
-                                        ) : (
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => act('post', route('admin.users.reactivate', user.id))}
-                                            >
-                                                Réactiver
-                                            </Button>
-                                        )}
+                                            )}
+                                            {user.active ? (
+                                                !user.is_self && (
+                                                    <Button type="button" variant="outline" size="sm" onClick={() => deactivate(user)}>
+                                                        Désactiver
+                                                    </Button>
+                                                )
+                                            ) : (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => act('post', route('admin.users.reactivate', user.id))}
+                                                >
+                                                    Réactiver
+                                                </Button>
+                                            )}
+                                        </div>
                                     </td>
                                 </tr>
                             ))}

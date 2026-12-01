@@ -9,6 +9,7 @@ use App\Modules\Core\Guide\GuideSettings;
 use App\Modules\Core\Guide\SendUserGuide;
 use App\Modules\Core\Guide\UserGuide;
 use App\Modules\Core\Tenancy\Tenant;
+use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Users\Invitation;
 use App\Modules\Core\Users\User;
 use Illuminate\Support\Facades\Queue;
@@ -152,4 +153,23 @@ it('refuses texts that are too long', function () {
     $this->actingAs(admin(twoFactor: true))->put('/admin/guide/settings', ['welcome' => str_repeat('a', 2001)])
         ->assertSessionHasErrors(['welcome' => '2 000 caractères au plus.']);
     expect(GuideSettings::get()['welcome'])->toBe('');
+});
+
+it('goes back to the page that sent', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs(admin(twoFactor: true))->from('/admin/users')->post("/admin/guide/users/{$user->id}")->assertRedirect('/admin/users');
+});
+
+it('cannot send to a role of another organisme', function () {
+    $foreign = Tenant::factory()->create();
+    $role = app(TenantContext::class)->run($foreign, fn () => customRoleWith(['crm.quotes.view']));
+
+    $this->actingAs(admin(twoFactor: true))->post("/admin/guide/roles/{$role->id}")->assertNotFound();
+    Queue::assertNothingPushed();
+});
+
+it('answers 404 to a malformed preview identifier', function () {
+    $this->actingAs(admin(twoFactor: true))->get('/admin/guide?role=pas-un-uuid')->assertNotFound();
+    $this->get('/admin/guide?user=pas-un-uuid')->assertNotFound();
 });
