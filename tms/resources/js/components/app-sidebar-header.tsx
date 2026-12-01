@@ -1,6 +1,7 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { GlobalSearch } from '@/components/crm/global-search';
 import { QuickActionButton, QuickActionDialog } from '@/components/crm/quick-action';
+import { TodoBell } from '@/components/todo-bell';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { type BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
@@ -13,6 +14,7 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Breadcrum
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-2">
                 <GlobalSearch />
+                <TodoBell />
                 <QuickActionButton />
                 <QuickActionDialog />
             </div>

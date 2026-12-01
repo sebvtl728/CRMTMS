@@ -48,7 +48,7 @@ export interface FollowUpSignature {
 }
 
 export interface TrainingFollowUpProps {
-    session: { id: string; label: string; href: string; starts_on: string; ends_on: string };
+    session: { id: string; label: string; /** null in trainer mode (« Mes apprenants »). */ href: string | null; starts_on: string; ends_on: string };
     seances: FollowUpSeance[];
     hours?: { realised_minutes: number; planned_minutes: number };
     signatures?: FollowUpSignature[];
@@ -124,9 +124,13 @@ export function TrainingFollowUp({
             <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-sm font-semibold">Suivi de formation</h2>
                 <p className="text-sm">
-                    <Link href={session.href} className="font-medium hover:underline">
-                        {session.label}
-                    </Link>
+                    {session.href ? (
+                        <Link href={session.href} className="font-medium hover:underline">
+                            {session.label}
+                        </Link>
+                    ) : (
+                        <span className="font-medium">{session.label}</span>
+                    )}
                     <span className="text-muted-foreground">
                         {' '}
                         du {formatDay(session.starts_on)} au {formatDay(session.ends_on)}

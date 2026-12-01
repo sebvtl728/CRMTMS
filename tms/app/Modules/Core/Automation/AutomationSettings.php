@@ -24,6 +24,7 @@ final class AutomationSettings
         'booklet' => false,
         'placement_booklet' => false,
         'signing_open' => true,
+        'todo_digest' => true,
     ];
 
     public const MAX_DAYS = 30;
@@ -82,6 +83,14 @@ final class AutomationSettings
         return is_bool($value) ? $value : self::DEFAULTS['signing_open'];
     }
 
+    /** The morning digest of « À traiter » by e-mail, Monday to Friday (2026-12-01): on by default. */
+    public static function todoDigest(): bool
+    {
+        $value = data_get(self::settings(), 'automation.todo_digest');
+
+        return is_bool($value) ? $value : self::DEFAULTS['todo_digest'];
+    }
+
     public static function signatureReminderDays(): int
     {
         return self::int('signature_reminder_days', self::MAX_DAYS);
@@ -92,7 +101,7 @@ final class AutomationSettings
         return self::int('signature_reminder_max', self::MAX_REMINDERS);
     }
 
-    /** @return array{convocation_days: int, day_before: bool, signature_reminder_days: int, signature_reminder_max: int, certificates: bool, convention_on_quote: bool, booklet: bool, placement_booklet: bool, signing_open: bool} */
+    /** @return array{convocation_days: int, day_before: bool, signature_reminder_days: int, signature_reminder_max: int, certificates: bool, convention_on_quote: bool, booklet: bool, placement_booklet: bool, signing_open: bool, todo_digest: bool} */
     public static function all(): array
     {
         return [
@@ -105,6 +114,7 @@ final class AutomationSettings
             'booklet' => self::booklet(),
             'placement_booklet' => self::placementBooklet(),
             'signing_open' => self::signingOpen(),
+            'todo_digest' => self::todoDigest(),
         ];
     }
 
@@ -127,6 +137,7 @@ final class AutomationSettings
             'booklet' => ['sometimes', 'boolean'],
             'placement_booklet' => ['sometimes', 'boolean'],
             'signing_open' => ['sometimes', 'boolean'],
+            'todo_digest' => ['sometimes', 'boolean'],
         ], [
             '*.integer' => 'Indiquez un nombre entier.',
             '*.min' => 'Indiquez un nombre positif.',

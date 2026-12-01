@@ -14,6 +14,7 @@ use App\Modules\Sessions\Planning\IndividualPlanning;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
@@ -53,6 +54,18 @@ final class RealisedHours
         $hours = self::compute(new Collection([$enrolment]), self::month($month));
 
         return $hours[$enrolment->id];
+    }
+
+    /**
+     * The hours of several enrolments in one go (a page of a list), keyed by
+     * enrolment id; unknown ids are left out. A fixed number of queries.
+     *
+     * @param  list<string>  $enrolmentIds
+     * @return array<string, Hours>
+     */
+    public static function forEnrolments(array $enrolmentIds): array
+    {
+        return self::compute(Enrolment::query()->whereIn('id', array_values(array_filter($enrolmentIds, fn (string $id) => Str::isUuid($id))))->get(), null);
     }
 
     /**

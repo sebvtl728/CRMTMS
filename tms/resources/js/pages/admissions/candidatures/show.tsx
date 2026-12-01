@@ -9,6 +9,7 @@ import { FichePicker, type Picked } from '@/components/sessions/fiche-picker';
 import { HistoryList } from '@/components/sessions/history-list';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
@@ -70,6 +71,41 @@ function SaveButton({ onClick, processing }: { onClick: () => void; processing: 
     );
 }
 
+/**
+ * « Test de positionnement » for this candidate, saved on click. Ticked as
+ * its training says; a choice equal to the training's goes back to it (null).
+ */
+function PositioningSwitch({ c, canUpdate }: { c: Candidature; canUpdate: boolean }) {
+    const [processing, setProcessing] = useState(false);
+    const toggle = (asked: boolean) => {
+        setProcessing(true);
+        router.put(
+            `/admissions/candidatures/${c.id}`,
+            { positioning_required: asked === c.training_positioning_test ? null : asked },
+            { preserveScroll: true, onFinish: () => setProcessing(false) },
+        );
+    };
+
+    return (
+        <div className="grid gap-1">
+            <Label className="flex items-center gap-2 font-normal">
+                <Checkbox
+                    checked={c.positioning_required}
+                    onCheckedChange={(v) => toggle(v === true)}
+                    disabled={!canUpdate || processing}
+                    aria-label="Test de positionnement demandé pour ce candidat"
+                />
+                {c.positioning_required ? 'Test demandé pour ce candidat' : 'Pas de test pour ce candidat'}
+            </Label>
+            <p className="text-muted-foreground text-xs">
+                {c.positioning_override === null
+                    ? `Comme la formation (${c.training_positioning_test ? 'avec test' : 'sans test'}).`
+                    : `Choix propre à ce candidat (formation : ${c.training_positioning_test ? 'avec test' : 'sans test'}).`}
+            </p>
+        </div>
+    );
+}
+
 /** Proposes the stage that a date just entered calls for (never automatic). */
 function Suggest({ c, to, label, canUpdate }: { c: Candidature; to: string; label: string; canUpdate: boolean }) {
     if (!canUpdate || STAGE_RANK[c.status] < 0 || STAGE_RANK[c.status] >= STAGE_RANK[to]) return null;
@@ -114,7 +150,10 @@ export default function CandidatureShow({
     const rank = STAGE_RANK[c.status];
     const exited = rank < 0;
     const showTest = exited || rank >= 1 || c.training !== null || c.positioning_sent_on !== null;
-    const showInterview = exited || rank >= 2 || c.positioning_received_on !== null || c.interview_at !== null;
+    // A test already sent or received stays on the page even if it is no longer asked.
+    const testStarted = rank === 1 || rank === 2 || c.positioning_sent_on !== null || c.positioning_received_on !== null;
+    const showInterview =
+        exited || rank >= 2 || c.positioning_received_on !== null || c.interview_at !== null || (!c.positioning_required && c.training !== null);
     const showAfterInterview = exited || rank >= 3 || c.interview_at !== null;
 
     const breadcrumbs: BreadcrumbItem[] = [
@@ -367,53 +406,60 @@ export default function CandidatureShow({
 
                         {showTest && (
                             <Card title="Test de positionnement" id="carte-test">
-                                <PositioningPanel candidatureId={c.id} positioning={positioningTests} />
-                                <div className="grid gap-3 sm:grid-cols-3">
-                                    <TextField
-                                        id="positioning_sent_on"
-                                        type="date"
-                                        label="Envoyé le"
-                                        value={positioning.str('positioning_sent_on')}
-                                        onChange={(v) => positioning.set('positioning_sent_on', v)}
-                                        error={errors.positioning_sent_on}
-                                        disabled={disabled}
-                                    />
-                                    <TextField
-                                        id="positioning_received_on"
-                                        type="date"
-                                        label="Reçu le"
-                                        value={positioning.str('positioning_received_on')}
-                                        onChange={(v) => positioning.set('positioning_received_on', v)}
-                                        error={errors.positioning_received_on}
-                                        disabled={disabled}
-                                    />
-                                    <TextField
-                                        id="positioning_result"
-                                        label="Score ou niveau"
-                                        value={positioning.str('positioning_result')}
-                                        onChange={(v) => positioning.set('positioning_result', v)}
-                                        disabled={disabled}
-                                    />
-                                </div>
-                                {can.update && <SaveButton onClick={() => positioning.save()} processing={positioning.processing} />}
-                                {c.positioning_received_on ? (
-                                    <Suggest c={c} to="positioning_received" label="Test reçu" canUpdate={can.update} />
-                                ) : (
-                                    c.positioning_sent_on && <Suggest c={c} to="positioning_sent" label="Test envoyé" canUpdate={can.update} />
-                                )}
-                                {/* The copies the candidate deposited through his link (no manual upload here). */}
-                                <CandidatureFiles
-                                    candidatureId={c.id}
-                                    kind="positioning"
-                                    files={c.files}
-                                    canUpdate={can.update}
-                                    allowUpload={false}
-                                />
-                                {!showInterview && (
-                                    <p className="text-muted-foreground text-xs">
-                                        Le test est obligatoire : l’entretien s’ouvre une fois la date de réception enregistrée (ou la copie du
-                                        candidat reçue).
-                                    </p>
+                                <PositioningSwitch c={c} canUpdate={can.update} />
+                                {(c.positioning_required || testStarted) && (
+                                    <>
+                                        <PositioningPanel candidatureId={c.id} positioning={positioningTests} />
+                                        <div className="grid gap-3 sm:grid-cols-3">
+                                            <TextField
+                                                id="positioning_sent_on"
+                                                type="date"
+                                                label="Envoyé le"
+                                                value={positioning.str('positioning_sent_on')}
+                                                onChange={(v) => positioning.set('positioning_sent_on', v)}
+                                                error={errors.positioning_sent_on}
+                                                disabled={disabled}
+                                            />
+                                            <TextField
+                                                id="positioning_received_on"
+                                                type="date"
+                                                label="Reçu le"
+                                                value={positioning.str('positioning_received_on')}
+                                                onChange={(v) => positioning.set('positioning_received_on', v)}
+                                                error={errors.positioning_received_on}
+                                                disabled={disabled}
+                                            />
+                                            <TextField
+                                                id="positioning_result"
+                                                label="Score ou niveau"
+                                                value={positioning.str('positioning_result')}
+                                                onChange={(v) => positioning.set('positioning_result', v)}
+                                                disabled={disabled}
+                                            />
+                                        </div>
+                                        {can.update && <SaveButton onClick={() => positioning.save()} processing={positioning.processing} />}
+                                        {c.positioning_received_on ? (
+                                            <Suggest c={c} to="positioning_received" label="Test reçu" canUpdate={can.update} />
+                                        ) : (
+                                            c.positioning_sent_on && (
+                                                <Suggest c={c} to="positioning_sent" label="Test envoyé" canUpdate={can.update} />
+                                            )
+                                        )}
+                                        {/* The copies the candidate deposited through his link (no manual upload here). */}
+                                        <CandidatureFiles
+                                            candidatureId={c.id}
+                                            kind="positioning"
+                                            files={c.files}
+                                            canUpdate={can.update}
+                                            allowUpload={false}
+                                        />
+                                        {!showInterview && (
+                                            <p className="text-muted-foreground text-xs">
+                                                Le test est obligatoire : l’entretien s’ouvre une fois la date de réception enregistrée (ou la copie
+                                                du candidat reçue).
+                                            </p>
+                                        )}
+                                    </>
                                 )}
                             </Card>
                         )}
