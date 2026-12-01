@@ -1,4 +1,4 @@
-# Dictionnaire de données — lots 1a (socle), 1b (fiches, import, RGPD), 1c (pipeline, actions, agenda), 1d (catalogue, devis) et 0.5.0 (droits, rôles, chiffre d'affaires)
+# Dictionnaire de données - lots 1a (socle), 1b (fiches, import, RGPD), 1c (pipeline, actions, agenda), 1d (catalogue, devis) et 0.5.0 (droits, rôles, chiffre d'affaires)
 
 Identifiants : UUID v7 (`uuid`). Dates : `timestamp` (UTC en base ; affichage en heure de Paris). Suppression logique : colonne `deleted_at` (les lignes supprimées restent en base).
 
@@ -14,7 +14,7 @@ tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid   -- using 
 
 ## Plateforme (hors RLS)
 
-### `tenants` — organismes
+### `tenants` - organismes
 | Colonne | Type | Rôle |
 |---|---|---|
 | `id` | uuid, PK | Identifiant de l'organisme |
@@ -24,13 +24,13 @@ tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid   -- using 
 | `settings` | jsonb, défaut `{}` | Paramètres : `security.force_2fa` (bool), `security.idle_timeout_minutes` (15–480, défaut 120), `gdpr.retention_years` (entier 1–10, défaut 3 : conservation RGPD, lot 1b), `guide.welcome` (texte, 2 000 caractères au plus) et `guide.contact` (300 au plus) : mot d'accueil et contact de « Ma documentation » (`Core\Guide\GuideSettings`, texte brut, jamais journalisé) |
 | `created_at`, `updated_at` | timestamp | |
 
-### `tenant_domains` — noms d'hôte (mode `multi`)
+### `tenant_domains` - noms d'hôte (mode `multi`)
 `id` (uuid PK) · `tenant_id` (FK, cascade) · `host` (string, unique : nom d'hôte servi pour cet organisme) · horodatages.
 
-### `permissions` — catalogue des permissions (spatie, global)
+### `permissions` - catalogue des permissions (spatie, global)
 `id` (uuid PK) · `name` (ex. `users.manage`) · `guard_name` · horodatages ; unique (`name`, `guard_name`). Noms globaux sans donnée d'organisme ; la matrice rôle → permission, elle, est isolée.
 
-### `sessions` — sessions web
+### `sessions` - sessions web
 `id` (string PK) · `user_id` (uuid, nullable, indexé) · `ip_address` · `user_agent` · `payload` · `last_activity` (int, indexé). Le dernier instant d'activité utilisé pour l'expiration par inactivité est conservé dans le contenu de la session (clé `last_activity_at`).
 
 ### Tables techniques
@@ -38,7 +38,7 @@ tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid   -- using 
 
 ## Accès et utilisateurs (RLS)
 
-### `users` — comptes
+### `users` - comptes
 | Colonne | Type | Rôle |
 |---|---|---|
 | `id`, `tenant_id` | uuid | |
@@ -56,30 +56,30 @@ tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid   -- using 
 | `daily_digest` | bool, défaut `false` | Récapitulatif quotidien des actions par e-mail (7 h 30, Paris), choisi par l'utilisateur dans son profil |
 | `created_at`, `updated_at` | timestamp | |
 
-### `password_reset_tokens` — réinitialisation de mot de passe
+### `password_reset_tokens` - réinitialisation de mot de passe
 PK (`tenant_id`, `email`) · `token` (haché) · `created_at`. `tenant_id` est renseigné par défaut depuis `app.tenant_id`.
 
-### `invitations` — invitations
+### `invitations` - invitations
 `id`, `tenant_id` · `email`, `name` · `role` (nom du rôle proposé : un des sept rôles système ou un rôle personnalisé `custom_<uuid>`) · `token_hash` (char 64, unique : sha256 du jeton, jamais le jeton) · `expires_at` (+24 h) · `accepted_at` (null tant qu'en attente) · `user_id` (FK users, null) compte créé · `invited_by` (FK users, null) · horodatages ; index (`tenant_id`, `email`).
 
-### `external_identities` — identités externes (SSO, préparées)
+### `external_identities` - identités externes (SSO, préparées)
 `id`, `tenant_id` · `user_id` (FK, cascade) · `provider` · `subject` · horodatages ; unique (`provider`, `subject`).
 
-### `roles` — rôles de l'organisme
+### `roles` - rôles de l'organisme
 `id`, `tenant_id` · `name` (rôle système : `admin_organisme`, `direction`, `commercial` (libellé « Admin (bureau) »), `charge_relations`, `assistant`, `responsable_das`, `formateur` ; rôle personnalisé : `custom_<uuid>`, jamais affiché) · `label` (string 80, null : libellé du rôle ; null = libellé par défaut du rôle système) · `guard_name` · `requires_2fa` (bool : double authentification obligatoire ; toujours vraie pour `admin_organisme` et `direction`) · `system` (bool : les sept rôles système, jamais supprimés) · horodatages ; unique (`tenant_id`, `name`, `guard_name`) ; libellé unique par organisme (contrôle applicatif sérialisé).
 
-### `role_has_permissions` — matrice rôle → permission
+### `role_has_permissions` - matrice rôle → permission
 `permission_id` · `role_id` · `tenant_id` ; PK (`permission_id`, `role_id`). Clés étrangères composites (`role_id`, `tenant_id`) : un rôle ne peut pas recevoir de permission d'un autre organisme.
 
-### `model_has_roles` — rôle d'un utilisateur
+### `model_has_roles` - rôle d'un utilisateur
 `role_id` · `model_type` · `model_id` (utilisateur) · `tenant_id` ; PK (`tenant_id`, `role_id`, `model_id`, `model_type`). Un rôle principal par utilisateur.
 
-### `model_has_permissions` — permissions directes
+### `model_has_permissions` - permissions directes
 Mêmes colonnes que ci-dessus avec `permission_id`. Non utilisée au lot 1a.
 
 ## Sociétés (RLS)
 
-### `companies` — entités juridiques
+### `companies` - entités juridiques
 | Colonne | Type | Rôle |
 |---|---|---|
 | `id`, `tenant_id` | uuid | |
@@ -105,36 +105,36 @@ Mêmes colonnes que ci-dessus avec `permission_id`. Non utilisée au lot 1a.
 
 ## Modèles d'e-mails (0.4.2, RLS)
 
-### `mail_templates` — textes d'e-mails modifiés par l'organisme
+### `mail_templates` - textes d'e-mails modifiés par l'organisme
 `id`, `tenant_id` · `key` string(100) (`quote.send`, `quote.remind`, `users.invitation`, `crm.daily_digest` ; déclarés par les modules via `Core\Mail\MailTemplateRegistry`) · `subject` string(200) · `body` text (≤ 10 000, texte brut avec `{variables}`) · `updated_by` (FK `users`, null à la suppression) · `created_at`, `updated_at`. Unique (`tenant_id`, `key`). Pas de ligne = modèle par défaut du code. Journalisée (`mail_template`). Cache par organisme (`<tenant_id>:mail-template:<key>`), vidé à l'enregistrement.
 
 ## Référentiels (RLS)
 
-### `reference_items` — valeurs des listes paramétrables
-`id`, `tenant_id` · `list` (liste : `das`, `pipeline_stage`, `action_type`, `action_result`, `contact_origin`, `loss_reason`, `establishment_type`, `sector`, `company_size`, `priority`, `funding_mode`, `professional_situation`, `legal_form_org`, `decision_role`) · `code` (slug, CHECK `^[a-z0-9]+(-[a-z0-9]+)*$`) · `label` · `position` (ordre) · `is_system` (non modifiable / supprimable) · `is_active` · `meta` (jsonb selon la liste : `probability` et `outcome` (`won` / `lost`) des étapes du pipeline ; `planning` (`meeting` / `call`) des types d'action affichés au planning, dans le flux iCal et envoyés vers Outlook ; `color`) · horodatages · `deleted_at`. Unique (`tenant_id`, `list`, `code`) — le code d'une valeur supprimée reste réservé.
+### `reference_items` - valeurs des listes paramétrables
+`id`, `tenant_id` · `list` (liste : `das`, `pipeline_stage`, `action_type`, `action_result`, `contact_origin`, `loss_reason`, `establishment_type`, `sector`, `company_size`, `priority`, `funding_mode`, `professional_situation`, `legal_form_org`, `decision_role`) · `code` (slug, CHECK `^[a-z0-9]+(-[a-z0-9]+)*$`) · `label` · `position` (ordre) · `is_system` (non modifiable / supprimable) · `is_active` · `meta` (jsonb selon la liste : `probability` et `outcome` (`won` / `lost`) des étapes du pipeline ; `planning` (`meeting` / `call`) des types d'action affichés au planning, dans le flux iCal et envoyés vers Outlook ; `color`) · horodatages · `deleted_at`. Unique (`tenant_id`, `list`, `code`) - le code d'une valeur supprimée reste réservé.
 
 ## Connecteurs (RLS)
 
-### `connector_configs` — configuration d'un connecteur
+### `connector_configs` - configuration d'un connecteur
 `id`, `tenant_id` · `connector_key` (ex. `smtp`) · `company_id` (FK companies, null = tout l'organisme) · `enabled` · `settings` (jsonb, paramètres non secrets) · `secrets` (text, tableau **chiffré** `APP_KEY`) · horodatages. Unique (`tenant_id`, `connector_key`, `company_id`) avec `NULLS NOT DISTINCT`.
 
-### `connector_runs` — journal d'exécution
+### `connector_runs` - journal d'exécution
 `id`, `tenant_id` · `connector_config_id` (FK, cascade) · `direction` (`in` / `out`) · `status` (`pending` / `success` / `failed`) · `summary` · `error` (sans secret) · `payload_ref` · `started_at`, `finished_at` · horodatages ; index (`tenant_id`, `started_at`).
 
 ## Connecteurs : agenda (lot 1c, RLS)
 
-### `calendar_tokens` — liens d'abonnement iCal (« Mon agenda »)
+### `calendar_tokens` - liens d'abonnement iCal (« Mon agenda »)
 `id`, `tenant_id` · `user_id` (FK, cascade) · `token_hash` (char 64, unique : **empreinte sha256** du jeton ; le jeton lui-même n'est jamais stocké ni journalisé) · `created_at`, `last_used_at` (au plus une écriture par minute), `revoked_at` (timestamptz, µs). Index unique partiel (`user_id`) tant que `revoked_at` est null : un seul lien actif par utilisateur ; en créer un nouveau révoque l'ancien.
 
-### `calendar_links` — connexion Microsoft 365 d'un utilisateur
+### `calendar_links` - connexion Microsoft 365 d'un utilisateur
 `id`, `tenant_id` · `user_id` (FK, cascade, unique) · `provider` (`microsoft365`) · `status` (`active`, `reconnect` : Microsoft a refusé le renouvellement, jetons effacés) · `access_token`, `refresh_token` (text, **chiffrés** `APP_KEY`) · `expires_at`, `connected_at` · horodatages (timestamptz, µs). **Volontairement hors journal d'audit** (pas `Auditable`) : la ligne porte des jetons ; la connexion, la déconnexion et la reconnexion demandée sont journalisées à part (`calendar.outlook_*`, sans jeton).
 
-### `calendar_link_events` — évènements Outlook créés pour un élément (action du CRM, séance)
+### `calendar_link_events` - évènements Outlook créés pour un élément (action du CRM, séance)
 `id`, `tenant_id` · `calendar_link_id` (FK, cascade : déconnecter supprime les lignes) · `source` varchar(40) (non nul, sans valeur par défaut : `crm.activity` pour une action du CRM, `sessions.seance` pour une séance ; 0.8.1) · `source_id` (uuid de l'élément, ex-`activity_id`, **sans clé étrangère** : le module Connecteurs ne lit pas les tables des autres modules) · `transaction_id` (uuid envoyé à Microsoft Graph, créé avant l'envoi pour qu'une reprise ne duplique pas l'évènement) · `outlook_event_id` (512, null tant que Graph n'a pas répondu) · horodatages. Unique (`calendar_link_id`, `source`, `source_id`) ; index (`source`, `source_id`).
 
 ## Audit (RLS)
 
-### `audit_logs` — journal d'audit (append-only)
+### `audit_logs` - journal d'audit (append-only)
 | Colonne | Type | Rôle |
 |---|---|---|
 | `id`, `tenant_id` | uuid | |
@@ -154,7 +154,7 @@ Conventions communes : UUID v7, `tenant_id`, suppression logique (`deleted_at`) 
 
 **Colonnes générées (clés de recherche et de détection de doublons).** Sous RLS, PostgreSQL n'utilise un index que pour des conditions faites de fonctions « leakproof » : `lower()`, `regexp_replace()` ou `unaccent()` ne le sont pas, un index d'expression ne servirait donc à rien. Les clés de comparaison sont donc des **colonnes générées stockées** (comparaison `=` sur du texte, leakproof) avec leur index partiel (`where … is not null and deleted_at is null`). L'application ne les écrit jamais.
 
-### `organisations` — entreprises (clients et prospects)
+### `organisations` - entreprises (clients et prospects)
 | Colonne | Type | Rôle |
 |---|---|---|
 | `id`, `tenant_id` | uuid | |
@@ -178,17 +178,17 @@ Conventions communes : UUID v7, `tenant_id`, suppression logique (`deleted_at`) 
 | `naf_key` | text collation C, générée | Code NAF normalisé (sans point ni espace, majuscules) pour le filtre « Code APE » (comparé par intervalle : index utilisable sous RLS) |
 | `created_at`, `updated_at`, `deleted_at` | timestamp | |
 
-### `organisation_types` — types d'une entreprise
+### `organisation_types` - types d'une entreprise
 
 `tenant_id`, `organisation_id` (→ `organisations`, cascade), `type_id` (→ `reference_items`, liste `organisation_type`, `meta.funder` pour les financeurs) ; clé primaire (`organisation_id`, `type_id`). Écrit par la fiche (`type_ids`), réuni par la fusion (`Merger::uniteTypes`).
 
-### `organisation_das` — DAS d'une entreprise
+### `organisation_das` - DAS d'une entreprise
 `tenant_id` · `organisation_id` (FK, cascade) · `das_id` (FK `reference_items`) ; PK (`organisation_id`, `das_id`).
 
-### `user_das` — DAS suivis par un utilisateur
+### `user_das` - DAS suivis par un utilisateur
 `tenant_id` · `user_id` (FK, cascade) · `das_id` (FK `reference_items`) ; PK (`user_id`, `das_id`). Un utilisateur au rôle **Responsable DAS** ne voit que les fiches rattachées aux DAS de cette table. Géré depuis **Administration › Utilisateurs** (« DAS suivis »).
 
-### `people` — personnes (particuliers et interlocuteurs)
+### `people` - personnes (particuliers et interlocuteurs)
 | Colonne | Type | Rôle |
 |---|---|---|
 | `id`, `tenant_id` | uuid | |
@@ -213,30 +213,30 @@ Conventions communes : UUID v7, `tenant_id`, suppression logique (`deleted_at`) 
 | `search_vector`, `dup_email`, `dup_email_secondary`, `dup_postal_code`, `dup_city` | text, générées | Comme `organisations` |
 | horodatages, `deleted_at` | | |
 
-### `person_das` — DAS d'une personne
+### `person_das` - DAS d'une personne
 `tenant_id` · `person_id` (FK, cascade) · `das_id` ; PK (`person_id`, `das_id`).
 
-### `fiche_trainings` — formations d'intérêt d'une entreprise ou d'une personne (0.4.2)
-`id`, `tenant_id` · `organisation_id` (FK, cascade, null) · `person_id` (FK, cascade, null) — CHECK `fiche_trainings_one_fiche_check` : exactement l'un des deux · `training_id` (FK `trainings`, restrict ; lue par `Catalogue\Trainings` uniquement) · `created_by` (FK `users`, null à la suppression) · `created_at`, `updated_at`. Uniques (`organisation_id`, `training_id`) et (`person_id`, `training_id`), index `training_id`. 50 au plus par fiche (validation). Journalisée (`fiche_training`, identifiants seulement) ; chaque changement de la liste est aussi journalisé sur la fiche (`crm.organisation_trainings_changed` / `crm.person_trainings_changed`, `training_ids` avant/après), affiché dans l'historique « Formations d'intérêt modifiées ». Une formation présente ici ne peut pas être supprimée du catalogue (`TrainingUsage` « fiches »). Fusion : lignes déplacées sur la fiche conservée, dédoublonnées ; anonymisation d'une personne : lignes supprimées ; export RGPD : section `formations_d_interet`.
+### `fiche_trainings` - formations d'intérêt d'une entreprise ou d'une personne (0.4.2)
+`id`, `tenant_id` · `organisation_id` (FK, cascade, null) · `person_id` (FK, cascade, null) - CHECK `fiche_trainings_one_fiche_check` : exactement l'un des deux · `training_id` (FK `trainings`, restrict ; lue par `Catalogue\Trainings` uniquement) · `created_by` (FK `users`, null à la suppression) · `created_at`, `updated_at`. Uniques (`organisation_id`, `training_id`) et (`person_id`, `training_id`), index `training_id`. 50 au plus par fiche (validation). Journalisée (`fiche_training`, identifiants seulement) ; chaque changement de la liste est aussi journalisé sur la fiche (`crm.organisation_trainings_changed` / `crm.person_trainings_changed`, `training_ids` avant/après), affiché dans l'historique « Formations d'intérêt modifiées ». Une formation présente ici ne peut pas être supprimée du catalogue (`TrainingUsage` « fiches »). Fusion : lignes déplacées sur la fiche conservée, dédoublonnées ; anonymisation d'une personne : lignes supprimées ; export RGPD : section `formations_d_interet`.
 
-### `affiliations` — rattachement d'une personne à une entreprise
+### `affiliations` - rattachement d'une personne à une entreprise
 `id`, `tenant_id` · `person_id`, `organisation_id` (FK, cascade) · `job_title` · `decision_role_id` (FK `reference_items`, liste `decision_role`) · `work_email`, `work_phone` · `is_referent` (bool) · `started_on`, `ended_on` (dates ; un rattachement terminé est conservé comme ancien) · `created_by`, `updated_by` · horodatages, `deleted_at`. Index unique partiel (`tenant_id`, `person_id`, `organisation_id`) tant que le rattachement est actif et non supprimé : une personne n'a qu'un rattachement actif par entreprise.
 
-### `notes` — notes de l'historique
+### `notes` - notes de l'historique
 `id`, `tenant_id` · `notable_type`, `notable_id` (fiche concernée : alias `organisation` ou `person`) · `body` (text) · `author_id` (FK `users`) · `created_at`, `updated_at` (timestamptz, µs), `deleted_at`.
 
-### `attachments` — pièces jointes
+### `attachments` - pièces jointes
 `id`, `tenant_id` · `notable_type`, `notable_id` · `original_name`, `mime`, `size` (octets), `path` (chemin dans le stockage de l'organisme, hors dossier public) · `uploaded_by` · horodatages, `deleted_at` · `file_deleted_at` (fichier effacé du stockage par la purge de conservation : fiche en corbeille depuis plus de 12 mois ; la ligne reste, affichée « Fichier supprimé »). Le fichier est lu uniquement via l'application (contrôle des droits).
 
-### `saved_filters` — filtres enregistrés
+### `saved_filters` - filtres enregistrés
 `id`, `tenant_id` · `user_id` (auteur, cascade) · `resource` (`organisations` ou `people`, CHECK) · `name` (100) · `filters` (jsonb, clés validées) · `columns` (jsonb, null : colonnes de liste et d'export) · `is_shared` (visible de tout l'organisme) · horodatages. Le journal ne garde pas les termes de recherche.
 
-### `recent_views` — dernières fiches consultées
+### `recent_views` - dernières fiches consultées
 `id` (entier) · `tenant_id` · `user_id` (FK, cascade) · `subject_type` (alias `organisation` ou `person`), `subject_id` · `viewed_at` (timestamptz, µs). Unique (`user_id`, `subject_type`, `subject_id`) ; **20 lignes conservées par utilisateur**, 5 affichées sur l'**Accueil**. Aucun nom ni donnée de la fiche n'est copié : l'affichage relit la fiche, et ne montre pas celles qui sont supprimées, fusionnées ou hors du périmètre de l'utilisateur.
 
 ## CRM : pipeline et actions (lot 1c, RLS)
 
-### `opportunities` — opportunités (affaires)
+### `opportunities` - opportunités (affaires)
 | Colonne | Type | Rôle |
 |---|---|---|
 | `id`, `tenant_id` | uuid | |
@@ -257,16 +257,16 @@ Conventions communes : UUID v7, `tenant_id`, suppression logique (`deleted_at`) 
 
 Index : (`tenant_id`, `stage_id`), (`tenant_id`, `das_id`), (`tenant_id`, `responsible_user_id`), (`tenant_id`, `expected_close_on`), `organisation_id`, `person_id`.
 
-### `opportunity_contacts` — interlocuteurs d'une opportunité
+### `opportunity_contacts` - interlocuteurs d'une opportunité
 `tenant_id` · `opportunity_id` (FK, cascade) · `person_id` (FK, cascade) ; PK (`opportunity_id`, `person_id`). Un particulier est automatiquement son propre contact.
 
-### `opportunity_trainings` — formations d'une opportunité
+### `opportunity_trainings` - formations d'une opportunité
 `id`, `tenant_id` · `opportunity_id` (FK, cascade) · `training_id` (FK `trainings`, restrict ; lue par `Catalogue\Trainings` uniquement) · `quantity` numeric(8,2), défaut 1 (CHECK > 0 ; saisie ≤ 9 999,99) · `position` smallint (ordre) · `created_at`, `updated_at`. Unique (`opportunity_id`, `training_id`), index `training_id`. Journalisée (`opportunity_training`). Une formation présente ici (opportunité supprimée comprise) ne peut pas être supprimée du catalogue (`TrainingUsage` « opportunities »). Montant proposé = Σ tarif (entreprise ou particulier selon le compte) × quantité, jamais enregistré.
 
-### `opportunity_stage_changes` — historique des étapes
+### `opportunity_stage_changes` - historique des étapes
 `id`, `tenant_id` · `opportunity_id` (FK, cascade) · `from_stage_id` (null à la création), `to_stage_id` (FK `reference_items`) · `loss_reason_id` (null ; motif donné lors de ce passage à perdu, gardé même si l'affaire est rouverte) · `changed_by` · `changed_at` (timestamptz, µs). Index (`opportunity_id`, `changed_at`). Alimente l'**Historique** des fiches.
 
-### `activities` — actions (appels, rendez-vous, e-mails, relances)
+### `activities` - actions (appels, rendez-vous, e-mails, relances)
 | Colonne | Type | Rôle |
 |---|---|---|
 | `id`, `tenant_id` | uuid | |
@@ -290,10 +290,10 @@ Index : partiel « À faire » (`tenant_id`, `responsible_user_id`, `due_at`) `w
 
 Module `Catalogue` : le Crm ne lit jamais ces tables directement (service `Catalogue\Trainings`, test d'architecture).
 
-### `activity_collaborators` — collaborateurs d'une action
+### `activity_collaborators` - collaborateurs d'une action
 (`activity_id` cascade, `user_id` cascade) clé primaire, `tenant_id` + RLS. Utilisateurs actifs ayant `crm.activities.view` (`ActivityCollaborators`) ; personnes à qui l'action est aussi attribuée (« Attribuer à » multiple, le premier choisi = `responsible_user_id`) : elles la voient et la modifient (`CrmVisibility::activities`, `allows` : droits « Consulter » et « Modifier », jamais « Supprimer »), dans « À faire » et le planning ; jamais comptées dans `ActivityStats`.
 
-### `trainings` — formations
+### `trainings` - formations
 | Colonne | Type | Rôle |
 |---|---|---|
 | `id`, `tenant_id` | uuid | |
@@ -314,18 +314,18 @@ Module `Catalogue` : le Crm ne lit jamais ces tables directement (service `Catal
 
 Index : (`tenant_id`, `das_id`), (`tenant_id`, `title`). Journalisée (`training`). Cible d'import `trainings` (« Catalogue de formations »).
 
-### `training_funding_modes` — financements possibles d'une formation
+### `training_funding_modes` - financements possibles d'une formation
 `tenant_id` · `training_id` (FK, cascade) · `funding_mode_id` (FK `reference_items`, `ReferenceUsage`) ; PK (`training_id`, `funding_mode_id`), index `funding_mode_id`.
 
-### `training_modules` — modules d'une formation (0.7)
+### `training_modules` - modules d'une formation (0.7)
 `id`, `tenant_id` · `training_id` (FK, cascade) · `position` smallint (ordre, à partir de 0) · `title` string(200) · `duration_hours` numeric(6,2), null · `modality_id` (FK `reference_items`, null ; référentiel `training_modality`, `ReferenceUsage`) · `content` text, null · `created_at`, `updated_at`. Index (`training_id`, `position`), `modality_id`. 30 au plus par formation. Journalisée (`training_module`, sans le contenu). Lue par les autres modules par `Catalogue\Trainings::modules()`. La somme des durées est comparée à celle de la formation : écart signalé, jamais bloquant.
 
 ## CRM : devis (lot 1d, RLS)
 
-### `quote_sequences` — compteurs de numérotation
+### `quote_sequences` - compteurs de numérotation
 `tenant_id` (FK `tenants`, cascade) · `prefix` string(10) · `year` smallint (année civile de Paris, CHECK 2000–2999) · `last_number` int (CHECK > 0) · `created_at`, `updated_at`. PK (`tenant_id`, `prefix`, `year`). Incrément atomique (`insert … on conflict do update … returning`) dans la transaction de création du devis : numéros sans trou ; un numéro annulé par une transaction en échec est réutilisé. L'année est celle du jour de création (heure de Paris), pas la date du devis.
 
-### `quotes` — devis
+### `quotes` - devis
 | Colonne | Type | Rôle |
 |---|---|---|
 | `id`, `tenant_id` | uuid | |
@@ -358,7 +358,7 @@ Index : (`tenant_id`, `das_id`), (`tenant_id`, `title`). Journalisée (`training
 
 Index : `opportunity_id`, `organisation_id`, `person_id`, `contact_person_id`, (`tenant_id`, `issued_on`), (`tenant_id`, `status`). Journalisé (`quote`) : les changements de statut alimentent l'**Historique** des fiches et de l'opportunité. Fusion : `organisation_id`, `person_id` et `contact_person_id` suivent la fiche conservée (le destinataire figé ne change pas).
 
-### `quote_lines` — lignes d'un devis
+### `quote_lines` - lignes d'un devis
 | Colonne | Type | Rôle |
 |---|---|---|
 | `id`, `tenant_id` | uuid | |
@@ -378,7 +378,7 @@ Index : `opportunity_id`, `organisation_id`, `person_id`, `contact_person_id`, (
 
 Index : `quote_id`, `training_id`, `das_id`. Journalisée (`quote_line`). La TVA se calcule **par taux** sur la somme des lignes du même taux, pas ligne par ligne.
 
-### `brochure_sendings` — plaquettes envoyées depuis une fiche
+### `brochure_sendings` - plaquettes envoyées depuis une fiche
 | Colonne | Type | Rôle |
 |---|---|---|
 | `id`, `tenant_id` | uuid | |
@@ -391,7 +391,7 @@ Index : `quote_id`, `training_id`, `das_id`. Journalisée (`quote_line`). La TVA
 
 Journalisée (`brochure_sending`). `brochure_sending_versions` (`brochure_sending_id`, `brochure_version_id` FK restrict, `position`) garde les versions exactement envoyées.
 
-### `quote_brochures` — plaquettes jointes à l'e-mail d'un devis
+### `quote_brochures` - plaquettes jointes à l'e-mail d'un devis
 | Colonne | Type | Rôle |
 |---|---|---|
 | `id`, `tenant_id` | uuid | |
@@ -402,7 +402,7 @@ Journalisée (`brochure_sending`). `brochure_sending_versions` (`brochure_sendin
 
 Unique (`quote_id`, `brochure_version_id`). Journalisée (`quote_brochure`).
 
-### `revenue_targets` — objectifs de chiffre d'affaires par DAS
+### `revenue_targets` - objectifs de chiffre d'affaires par DAS
 | Colonne | Type | Rôle |
 |---|---|---|
 | `id`, `tenant_id` | uuid | |
@@ -419,10 +419,10 @@ Unique (`tenant_id`, `das_id`, `period_type`, `period_start`) : l'objectif d'un 
 
 ## CRM : import (lot 1b, RLS)
 
-### `import_profiles` — profils d'import
+### `import_profiles` - profils d'import
 `id`, `tenant_id` · `name` (100, unique par organisme) · `target` (`organisations`, `people`, `affiliations`, `notes`, `trainings` ; CHECK, même liste pour `import_batches`) · `field_map` (jsonb : colonne du fichier → champ) · `value_map` (jsonb : valeurs du fichier → valeurs des listes) · `options` (jsonb : séparateur, encodage, stratégie de doublon) · `created_by` · horodatages. Un profil d'import Formevol est un simple enregistrement de cette table.
 
-### `import_batches` — imports
+### `import_batches` - imports
 | Colonne | Rôle |
 |---|---|
 | `id`, `tenant_id`, `user_id` | Import et auteur |
@@ -436,29 +436,29 @@ Unique (`tenant_id`, `das_id`, `period_type`, `period_start`) : l'objectif d'un 
 | `report_path` | Rapport Excel |
 | `started_at`, `finished_at`, `undone_at` | Dates |
 
-### `import_rows` — lignes d'un import
+### `import_rows` - lignes d'un import
 `id`, `tenant_id`, `batch_id` (cascade) · `line` (numéro de ligne du fichier) · `source` (jsonb : valeurs brutes de la ligne, **effacées** avec le fichier ou à l'anonymisation de la personne) · `status` (`created`, `updated`, `skipped`, `error`) · `messages` (jsonb) · `subject_type`, `subject_id` (fiche concernée) · `created_subject` · `created_refs`, `touched_refs` (jsonb : objets créés / modifiés, index GIN `jsonb_path_ops`).
 
-### `import_stamps` — traces par fiche
+### `import_stamps` - traces par fiche
 `id` (entier, l'ordre d'insertion fait foi), `tenant_id`, `batch_id` · `subject_type`, `subject_id` · `stamped_at` (date de mise à jour laissée par l'import : détecte une modification ultérieure) · `created` · `batch_undone` · `trashed_by_undo_at`. Colonnes simples et indexées : un `@>` sur du jsonb n'est pas leakproof et ne serait pas utilisé sous RLS. Sert à l'annulation d'un import et à la réimportation.
 
-### `import_header_choices` — choix de colonnes mémorisés (0.7.1)
+### `import_header_choices` - choix de colonnes mémorisés (0.7.1)
 `id` (uuid v7), `tenant_id` · `target` (30, type d'import) · `header_key` (200, en-tête normalisé : sans accents, casse ni ponctuation) · `field` (60, champ choisi ; **null = « Ignorer »**) · `uses` (nombre de validations) · `last_used_at` (timestamptz). Unique (`tenant_id`, `target`, `header_key`). Écrit quand l'utilisateur valide l'étape « Colonnes », pour ses seuls choix délibérés (comparés à la proposition recalculée par le serveur) ; relu en premier pour proposer la correspondance du fichier suivant. Aucune valeur de cellule n'y est stockée, seulement des en-têtes et des codes de champ.
 
 ## CRM : RGPD (lot 1b, RLS)
 
-### `consents` — consentements
+### `consents` - consentements
 `id`, `tenant_id` · `person_id` (FK, cascade) · `channel` (`email`, `sms`, `phone`, `prospecting`) · `granted` (bool) · `source` (facultatif) · `recorded_by` · `recorded_at` (µs). **Historique en ajout** : un nouveau choix s'ajoute, le dernier par canal fait foi.
 
-### `gdpr_pending` — liste « À anonymiser »
+### `gdpr_pending` - liste « À anonymiser »
 `person_id` (PK, FK cascade) · `tenant_id` · `listed_at`. Une personne y est inscrite par le traitement de nuit quand sa durée de conservation est dépassée ; elle est anonymisée 30 jours après `listed_at` si elle y est toujours.
 
-### `brochures`, `brochure_versions`, `brochure_trainings`, `brochure_das` — bibliothèque de plaquettes (0.5.2, Catalogue)
+### `brochures`, `brochure_versions`, `brochure_trainings`, `brochure_das` - bibliothèque de plaquettes (0.5.2, Catalogue)
 `brochures` : `id`, `tenant_id`, `title` (200) · `kind` (`brochure` plaquette, `positioning_test` test de positionnement, CHECK, défaut `brochure` ; un test n'est jamais proposé comme plaquette) · `current_version_id` (FK `brochure_versions`, null à la suppression) · `created_by`, `updated_by` (FK `users`) · `created_at`, `updated_at`, `deleted_at` (corbeille). Journalisée (`brochure`, titre seulement). `brochure_versions` : `id`, `tenant_id`, `brochure_id` (FK cascade), `path` (disque privé `tenants/<tenant_id>/brochures/<plaquette>/<version>.pdf`, nom généré), `original_name` (affichage), `size`, `sha256`, `uploaded_by`, `created_at` ; jamais modifiée ni effacée (une version envoyée reste lisible) ; l'ajout est journalisé (`brochure.version_added` : version, taille, SHA-256, jamais le nom). `brochure_trainings` (`brochure_id`, `training_id`, FK cascade ; la suppression d'une formation détache ses plaquettes) et `brochure_das` (`brochure_id`, `das_id` FK `reference_items`, déclaré à `ReferenceUsage`) : tables d'association, `tenant_id` + RLS. Lues par les autres modules par `Catalogue\Brochures` uniquement. Une version présente dans `quote_brochures` ou `brochure_sending_versions` reste téléchargeable même si sa plaquette est à la corbeille (`Brochures::registerSentCheck`, déclaré par le Crm, et par Admissions pour `positioning_sending_versions`).
 
 ## Sessions : sessions de formation (lot 2a, RLS)
 
-### `training_sessions` — sessions de formation
+### `training_sessions` - sessions de formation
 Nommée ainsi pour ne pas se confondre avec la table `sessions` (sessions web). Module `Sessions` (`TrainingSession`, écrite par `SessionWriter`) ; il lit la formation par `Catalogue\Trainings` et l'entreprise par `Crm\Public\Fiches`, jamais par leurs tables.
 
 | Colonne | Type | Rôle |
@@ -486,7 +486,7 @@ Nommée ainsi pour ne pas se confondre avec la table `sessions` (sessions web). 
 
 Une formation utilisée par une session (corbeille comprise) ne se supprime pas du catalogue (`TrainingUsage` « sessions »).
 
-### `session_modules` — modules d'une session (0.8.0)
+### `session_modules` - modules d'une session (0.8.0)
 Module `Sessions` (`Modules\SessionModule`, écrite par `Modules\SessionModules`). Copiés de `Catalogue\Trainings::modules()` à la création de la session (et au changement de formation), puis propres à la session ; la migration `2026_12_17_000002` a donné à chaque session existante un module `interval` (intitulé de la formation, heures et dates de la session).
 
 | Colonne | Type | Rôle |
@@ -501,40 +501,40 @@ Module `Sessions` (`Modules\SessionModule`, écrite par `Modules\SessionModules`
 | `starts_on`, `ends_on` | date, null | Dates d'un module en intervalle, dans celles de la session à l'enregistrement (CHECK `ends_on >= starts_on`) ; hors des dates après un changement de la session : signalé, pas déplacé |
 | `created_by`, `updated_by`, `created_at`, `updated_at`, `deleted_at` | | Suppression logique ; journalisé (`session_module`) |
 
-### `rooms` — salles de formation (0.8.0)
+### `rooms` - salles de formation (0.8.0)
 Module `Sessions` (`Resources\Room`, écrite par `Resources\Rooms`). `id`, `tenant_id` · `name` string(120) · `capacity` int, null (CHECK > 0, places) · `address` string(500), null · `active` bool (seules les salles actives sont proposées, `Rooms::active()`) · `created_by`, `updated_by`, horodatages, `deleted_at` (suppression logique, refusée pour une salle utilisée : `Rooms::registerUsage`). Journalisée (`room`).
 
-### `closure_periods` — périodes de fermeture (0.8.0)
+### `closure_periods` - périodes de fermeture (0.8.0)
 Module `Sessions` (`Resources\ClosurePeriod`, `Resources\ClosurePeriods`). `id`, `tenant_id` · `starts_on`, `ends_on` date (jours de Paris, bornes incluses, CHECK `ends_on >= starts_on`) · `label` string(120) · `created_by`, `updated_by`, horodatages. Suppression définitive. `ClosurePeriods::covering($date)` donne la fermeture d'un jour. Journalisée (`closure_period`).
 
-### `trainers` — formateurs (0.8.0)
+### `trainers` - formateurs (0.8.0)
 Module `Sessions` (`Trainers\Trainer`, écrite par `Trainers\Trainers`) ; la personne est lue par `Crm\Public\Fiches`, jamais par les tables du CRM. `id`, `tenant_id` · `person_id` (FK `people`) : une personne n'est formateur qu'une fois par organisme parmi les formateurs hors corbeille (index unique partiel `trainers_person_unique`) · `status` string(10) `employee` | `freelance` (CHECK) · `active` bool · `user_id` (FK `users`, null, unique par organisme) compte lié, à la main ou à l'acceptation d'une invitation (une seule fiche formateur avec l'e-mail) · `created_by`, `updated_by`, horodatages, `deleted_at` (suppression logique, refusée pour un formateur utilisé : `Trainers::registerUsage` ; le compte est délié). Journalisée (`trainer`). Une fusion de personnes repointe `person_id` (refusée si les deux sont formateurs).
 
-### `trainer_unavailabilities` — indisponibilités des formateurs (0.8.0)
+### `trainer_unavailabilities` - indisponibilités des formateurs (0.8.0)
 `id`, `tenant_id` · `trainer_id` (FK `trainers`, cascade) · `starts_at`, `ends_at` timestamptz (CHECK `ends_at > starts_at`, saisis en heure de Paris) · `reason` string(200), null (donnée personnelle : journalisée sans valeur, effacée par l'anonymisation de la personne) · `created_by`, horodatages ; index (`trainer_id`, `starts_at`). `Trainers::available($id, $from, $to)` : aucune indisponibilité ne chevauche [début, fin[.
 
-### `trainer_das` — DAS des formateurs (0.8.0)
+### `trainer_das` - DAS des formateurs (0.8.0)
 `id`, `tenant_id` · `trainer_id` (FK `trainers`, cascade) · `das_id` (FK `reference_items`, liste DAS ; `ReferenceUsage` : un DAS utilisé ne se supprime pas) · horodatages ; unique (`trainer_id`, `das_id`). Écrite par `Trainers::setDas` ; `Trainers::ofDas(?string)` filtre. Un formateur sans ligne = sans DAS, visible de tous. Journalisée (`trainer_das`), rien de personnel.
 
-### `seances` — séances des modules (0.8.0)
+### `seances` - séances des modules (0.8.0)
 Module `Sessions` (`Planning\Seance`, écrite par `Planning\Seances` et `Planning\SeanceGenerator`). `id`, `tenant_id` · `training_session_id` (FK `training_sessions`, cascade) · `session_module_id` (FK `session_modules`, cascade ; module en mode `seances`) · `date` date (jour de Paris) · `starts_at`, `ends_at` time sans fuseau (heure murale de Paris, CHECK `ends_at > starts_at`) · `break_minutes` int (CHECK ≥ 0) · `duration_minutes` int **générée** (`ends_at − starts_at − break_minutes`, CHECK > 0) · `trainer_id` (FK `trainers`, null) · `room_id` (FK `rooms`, null) · `place_text` string(300), null · `status` `planned` | `cancelled` (CHECK) · `cancel_reason` string(300), null (seulement annulée) · `note` string(1000), null · `created_by`, `updated_by`, horodatages, `deleted_at`. Index unique partiel `seances_module_slot_unique` (`session_module_id`, `date`, `starts_at`) hors corbeille ; index (`training_session_id`, `date`), (`trainer_id`, `date`), (`room_id`, `date`). Journalisée (`seance`) sans `note` ni `cancel_reason` en clair. Une séance rend son module « actif » (`SessionModule::hasActivity()`), sa salle et son formateur « utilisés ». Évènement `Planning\Events\SeanceChanged` (après commit) quand ses horaires changent ou qu'elle est annulée.
 
-### `placement_periods` — périodes de stage (0.8.0)
+### `placement_periods` - périodes de stage (0.8.0)
 `id`, `tenant_id` · `training_session_id` (FK, cascade) · `starts_on`, `ends_on` date (dates communes, dans celles de la session, CHECK) · `label` string(120) · `created_by`, `updated_by`, horodatages. Suppression définitive. Journalisée (`placement_period`).
 
-### `placement_period_hosts` — stage d'un stagiaire (0.8.0)
+### `placement_period_hosts` - stage d'un stagiaire (0.8.0)
 `id`, `tenant_id` · `placement_period_id` (FK, cascade) · `enrolment_id` (FK `enrolments`, cascade), unique avec la période · `organisation_id` (FK `organisations`, null : entreprise d'accueil, lue par `Crm\Public\Fiches`, repointée à la fusion, gardée par l'annulation d'un import) · `tutor_person_id` uuid null, sans FK (tuteur du stage : personne du CRM, vivante quand elle est choisie, lue par `Crm\Public\Fiches`, repointée à la fusion, gardée par l'annulation d'un import ; destinataire du lien du livret de stage) · `starts_on`, `ends_on` date, null (dates propres, les deux ou aucune, CHECK) · `created_by`, `updated_by`, horodatages. `PlacementPeriods::datesFor()` : dates propres, sinon communes. Journalisée (`placement_period_host`). Une période dont une page de livret de stage est saisie (entrées, observations, signature, ou une note de la grille de la période) ne se supprime plus (409).
 
-### `attendances` — présences aux séances (0.8.0)
+### `attendances` - présences aux séances (0.8.0)
 Module `Sessions` (`Attendance\Attendance`, écrite par `Attendance\Attendances` et l'écouteur de `SeanceChanged`). `id`, `tenant_id` · `seance_id` (FK `seances`, sans cascade) · `enrolment_id` (FK `enrolments`, sans cascade), unique avec la séance · `status` `present` | `absent` | `partial` | `excused` (CHECK) · `minutes` int (CHECK ≥ 0 ; `absent`/`excused` = 0, CHECK) : présent = durée de la séance, partiel 0 < m < durée, séance annulée = 0 · `reason` string(300), null (donnée personnelle, effacée par l'anonymisation) · `needs_review` bool (la séance a changé d'horaires depuis) · `recorded_by` (FK `users`, null) · `source` string(20), null (`null` = saisie à la main, `signing` = écrite par l'émargement en ligne : seules ces lignes sont recalculées à la validation d'une demi-journée) · horodatages. Journalisée (`attendance`) sans `reason` en clair ; historique du dossier.
 
-### `monthly_hours` — heures du mois des modules en intervalle (0.8.0)
+### `monthly_hours` - heures du mois des modules en intervalle (0.8.0)
 `Attendance\MonthlyHour`, écrite par `Attendance\MonthlyHours`. `id`, `tenant_id` · `enrolment_id` (FK `enrolments`) · `session_module_id` (FK `session_modules`, module `interval`) · `month` date (1er du mois de Paris, CHECK) · `minutes` int (CHECK ≥ 0, ≤ 44 640 par l'application) · `trainer_id` (FK `trainers`, null) · `recorded_by` (FK `users`, null) · horodatages. Unique (`enrolment_id`, `session_module_id`, `month`). Journalisée (`monthly_hour`) ; historique du dossier.
 
-### `attendance_closures` — mois clôturés d'une session (0.8.0)
+### `attendance_closures` - mois clôturés d'une session (0.8.0)
 `Attendance\AttendanceClosure`, écrite par `Attendance\Closures`. `id`, `tenant_id` · `training_session_id` (FK `training_sessions`) · `month` date (1er du mois de Paris, CHECK), unique avec la session · `closed_at` timestamptz, null (non nul = clôturé) · `closed_by` (FK `users`, null) · `reopened_at` timestamptz, null · `reopened_by` (FK `users`, null) · `reopen_reason` string(300), null (motif de la dernière réouverture, donnée personnelle) · horodatages. Journalisée (`attendance_closure`) sans le motif en clair. Un mois clôturé refuse (409) présences, heures du mois et création, suppression, annulation ou changement d'horaires de ses séances. Service public `Sessions\Public\RealisedHours` (`forEnrolment`, `forSession`) : minutes réalisées (dans les dates d'entrée et de sortie du stagiaire) et prévues (somme des modules, null = 0), mois clôturés.
 
-### `attendance_proofs` — justificatifs d'absence (0.14.4)
+### `attendance_proofs` - justificatifs d'absence (0.14.4)
 
 | Colonne | Type | Rôle |
 |---|---|---|
@@ -547,28 +547,28 @@ Module `Sessions` (`Attendance\Attendance`, écrite par `Attendance\Attendances`
 
 Lu et écrit par les gestionnaires de présences seulement (périmètre ≠ « Ses séances ») ; non journalisé ; supprimé par l'anonymisation du stagiaire.
 
-### `attendance_sheet_scans` — feuilles d'émargement signées, scannées (0.8.0)
+### `attendance_sheet_scans` - feuilles d'émargement signées, scannées (0.8.0)
 `Attendance\AttendanceSheetScan`, écrite par `Attendance\AttendanceScans`. `id`, `tenant_id` · `training_session_id` (FK `training_sessions`) · `seance_id` (FK `seances`, sans cascade, null = scan de toute la journée de la session) · `date` date (jour de Paris) · `path` string(300) (fichier privé `tenants/<tenant_id>/attendance_sheets/<session>/<date>/<uuid>.<pdf|png|jpg>`) · `original_name` string(200) (nom envoyé, jamais journalisé) · `mime` string(100) · `size_bytes` int (≤ 10 Mo) · `uploaded_by` (FK `users`, null) · horodatages. Journalisée (`attendance_sheet_scan`) sans le chemin ni le nom du fichier. Supprimée par un gestionnaire, ou par l'anonymisation du stagiaire d'une session individuelle (fichier compris) ; gardée sinon.
 
-### `attendance_sign_slots` — demi-journées d'émargement en ligne
+### `attendance_sign_slots` - demi-journées d'émargement en ligne
 `Attendance\Signing\SignSlot`, écrite par `Signing\AttendanceSigning` et `Signing\SlotValidation`. `id`, `tenant_id` · `training_session_id` (FK `training_sessions`) · `date` date (jour de Paris) · `half` `morning` | `afternoon` (CHECK ; coupure à 13 h) · `status` `open` | `closed` | `validated` (CHECK) · `token_hash` char(64), null, unique (sha256 du lien partagé ; null une fois fermé ou validé) · `token_encrypted` text, null (le jeton chiffré par `APP_KEY`, pour réafficher le QR code au formateur) · `opened_at`, `opened_by` (FK `users`, null) · `validated_at`, `validated_by` (FK `users`, null ; null pour un connecteur) · `trainer_name` string(200) (nom du valideur, figé, donnée personnelle) · `validator_role` `trainer` | `manager` (CHECK) · `trainer_signature_path` string(300), `trainer_signature_sha256` (dessin du valideur, zone `attendance_signatures`) · `catch_up_token_hash` char(64), null, unique, `catch_up_opened_at`, `catch_up_opened_by`, `catch_up_expires_at` (rattrapage sur place, jusqu'à minuit) · horodatages. Unique (`tenant_id`, `training_session_id`, `date`, `half`). Journalisée (`attendance_sign_slot`) sans jeton ni chemin.
 
-### `attendance_signatures` — signatures des stagiaires
+### `attendance_signatures` - signatures des stagiaires
 `Attendance\Signing\AttendanceSignature`. `id`, `tenant_id` · `slot_id` (FK `attendance_sign_slots`) · `enrolment_id` (FK `enrolments`), unique avec le créneau · `drawing_path` string(300), null (PNG privé `tenants/<tenant_id>/attendance_signatures/<session>/<créneau>/<id>.png`) · `drawing_sha256` char(64), null · `signed_at` timestamptz (heure du serveur) · `source` string(40) (`online` = lien partagé, sinon la clé d'un connecteur) · `ip` string(45), `user_agent` string(300), null · horodatages. Journalisée (`attendance_signature`) sans dessin, adresse ni navigateur (`$auditPersonal`). L'anonymisation efface dessin, adresse et navigateur (fichier compris) et garde l'heure. Rattrapage (2026-11-21) : `kind` `on_time` (défaut) | `catch_up_onsite` | `catch_up_remote` (CHECK) · `confirmed_at`, `confirmed_by` (FK `users`) · `refused_at`, `refused_by`, `refusal_reason` string(300) (`$auditPersonal`) ; CHECK : une signature à l'heure n'est ni confirmée ni refusée, un rattrapage pas les deux.
 
-### `attendance_catch_up_links` — liens de rattrapage à distance
+### `attendance_catch_up_links` - liens de rattrapage à distance
 `Attendance\Signing\CatchUpLink`, écrite par `Signing\RemoteCatchUp`. `id`, `tenant_id` · `slot_id` (FK `attendance_sign_slots`) · `enrolment_id` (FK `enrolments`) · `email` string(254), null (donnée personnelle, effacée par l'anonymisation) · `token_hash` char(64) unique (sha256 du lien) · `expires_at` (7 jours) · `used_at`, `revoked_at` · `code_hash` (HMAC), `code_expires_at`, `code_attempts`, `code_sent_at` · `email_status` (`pending` | `sent` | `failed`), `email_error_code` · `created_by` (FK `users`) · horodatages. Un seul lien actif (ni utilisé ni révoqué) par créneau et stagiaire (index unique partiel). Journalisée sans adresse ni empreintes.
 
-### `attendance_signed_sheets` — feuilles d'émargement signées archivées
+### `attendance_signed_sheets` - feuilles d'émargement signées archivées
 `Attendance\Signing\SignedSheet`, écrite par `Signing\SignedSheetPdf`. `id`, `tenant_id` · `training_session_id` (FK `training_sessions`) · `month` date (1er du mois de Paris) · `path` string(300) (PDF privé, zone `attendance_sheets`, `signed-<AAAA-MM>-<horodatage>.pdf`) · `pdf_sha256` char(64) · `generated_by` (FK `users`, null) · horodatages. Chaque génération est une nouvelle version, jamais écrasée ; servie depuis l'archive et vérifiée par sha256 (410 sinon). Supprimée (fichier compris) par l'anonymisation du stagiaire d'une session individuelle ; gardée sur une session collective (preuve collective).
 
-### `session_tasks` et `session_notes` — tâches et notes d'une session (0.8.1)
+### `session_tasks` et `session_notes` - tâches et notes d'une session (0.8.1)
 `Notes\SessionTask` et `Notes\SessionNote`, écrites par `Notes\SessionNotes` (droit de modifier la session, session non annulée). Suppression logique, RLS. `session_tasks` : `id`, `tenant_id` · `training_session_id` (FK `training_sessions`) · `title` string(200) · `due_on` date null (jour de Paris) · `assignee_user_id` (FK `users`, null, utilisateur actif de l'organisme) · `done_at` timestamptz null, `done_by` (FK `users`, null) · `created_by` · horodatages. `session_notes` : `id`, `tenant_id` · `training_session_id` · `body` text (≤ 5 000) · `author_user_id` (FK `users`, null) · horodatages. Journalisées (`session_task`, `session_note`) sans l'intitulé ni le texte (`[donnée personnelle]`) ; non concernées par l'anonymisation ni l'export RGPD.
 
-### `session_sequences` — compteurs de numérotation des sessions
+### `session_sequences` - compteurs de numérotation des sessions
 `tenant_id` (FK `tenants`, cascade) · `year` smallint (année civile de Paris à la création, CHECK 2000–2999) · `last_number` int (CHECK > 0) · `created_at`, `updated_at`. PK (`tenant_id`, `year`). Même mécanique que `quote_sequences` (incrément atomique dans la transaction de création, numéro rendu en cas d'échec).
 
-### `dossiers` — dossiers de formation
+### `dossiers` - dossiers de formation
 Module `Sessions` (`Dossier`, écrit par `DossierWriter`, états par `DossierTransitions`) ; contractant et contact lus par `Crm\Public\Fiches`, jamais par les tables du CRM.
 
 | Colonne | Type | Rôle |
@@ -591,13 +591,13 @@ Module `Sessions` (`Dossier`, écrit par `DossierWriter`, états par `DossierTra
 
 Prix du dossier = somme des `total_ht` de ses lignes (`Dossier::priceCents()`, centimes entiers).
 
-### `dossier_lines` — lignes d'un dossier
-`id`, `tenant_id` · `dossier_id` (FK, cascade) · `position` smallint · `kind` (`training` : formation du catalogue, `training_id` obligatoire, `pricing_mode` `per_trainee` ou `group` ; `fee` : frais sans formation ni mode de prix — CHECK) · `training_id` (FK `trainings`, null) · `das_id` (FK `reference_items`, null : DAS de la formation, ou du dossier pour des frais) · `label` string(255) · `quantity` numeric(8,2) > 0 · `unit` (`stagiaire`, `jour`, `heure`, `forfait`, `session`) · `unit_price` numeric(12,2) · `discount_percent` numeric(5,2) 0–100 · `total_ht` numeric(12,2) = arrondi au demi supérieur de quantité × prix × (1 − remise), en centimes entiers · `created_at`, `updated_at`. Mode de prix proposé d'après l'unité (« stagiaire » → par stagiaire, sinon de groupe). Une formation utilisée par une ligne (dossier à la corbeille compris) ne se supprime pas du catalogue.
+### `dossier_lines` - lignes d'un dossier
+`id`, `tenant_id` · `dossier_id` (FK, cascade) · `position` smallint · `kind` (`training` : formation du catalogue, `training_id` obligatoire, `pricing_mode` `per_trainee` ou `group` ; `fee` : frais sans formation ni mode de prix - CHECK) · `training_id` (FK `trainings`, null) · `das_id` (FK `reference_items`, null : DAS de la formation, ou du dossier pour des frais) · `label` string(255) · `quantity` numeric(8,2) > 0 · `unit` (`stagiaire`, `jour`, `heure`, `forfait`, `session`) · `unit_price` numeric(12,2) · `discount_percent` numeric(5,2) 0–100 · `total_ht` numeric(12,2) = arrondi au demi supérieur de quantité × prix × (1 − remise), en centimes entiers · `created_at`, `updated_at`. Mode de prix proposé d'après l'unité (« stagiaire » → par stagiaire, sinon de groupe). Une formation utilisée par une ligne (dossier à la corbeille compris) ne se supprime pas du catalogue.
 
-### `dossier_sequences` — compteurs de numérotation des dossiers
+### `dossier_sequences` - compteurs de numérotation des dossiers
 Même forme et même mécanique que `session_sequences`.
 
-### `enrolments` — inscriptions des stagiaires
+### `enrolments` - inscriptions des stagiaires
 Module `Sessions` (`Enrolment`, écrit par `Enrolments` et `PriceShares` seulement) ; le stagiaire est une personne du CRM, lue par `Crm\Public\Fiches` / `Trainees`.
 
 | Colonne | Type | Rôle |
@@ -606,7 +606,7 @@ Module `Sessions` (`Enrolment`, écrit par `Enrolments` et `PriceShares` seuleme
 | `person_id` | uuid (FK `people`) | Stagiaire ; une seule inscription non annulée par session (index unique partiel `training_session_id, person_id where status <> 'cancelled'`) |
 | `training_session_id` | uuid (FK `training_sessions`) | Session (sa formation est celle de la ligne ; une session intra ne prend que les dossiers de son entreprise) |
 | `dossier_id`, `dossier_line_id` | uuid (FK `dossiers`, `dossier_lines`) | Dossier et ligne de formation ; une ligne avec des inscriptions non annulées ne se supprime pas et ne change pas de formation |
-| `status` | string(20) | `enrolled` (Inscrit), `waitlisted` (En attente), `confirmed` (Confirmé), `abandoned` (Abandon), `cancelled` (Annulé) — CHECK. Une session inter complète (inscrits + confirmés ≥ places) met l'inscription suivante en attente ; une annulation ne promeut personne (promotion à la main) |
+| `status` | string(20) | `enrolled` (Inscrit), `waitlisted` (En attente), `confirmed` (Confirmé), `abandoned` (Abandon), `cancelled` (Annulé) - CHECK. Une session inter complète (inscrits + confirmés ≥ places) met l'inscription suivante en attente ; une annulation ne promeut personne (promotion à la main) |
 | `waitlist_position` | integer, null | Ordre d'arrivée sur la liste d'attente ; renseigné si et seulement si `waitlisted` (CHECK) |
 | `entered_on`, `left_on` | date, null | Entrée (début de la session par défaut) et sortie ; sortie ≥ entrée (CHECK) |
 | `abandon_reason_id` | uuid, null (FK `reference_items`, motifs d'abandon) | Obligatoire avec la date de sortie pour un abandon (CHECK) ; gardé si l'abandon est ensuite annulé |
@@ -619,33 +619,33 @@ Module `Sessions` (`Enrolment`, écrit par `Enrolments` et `PriceShares` seuleme
 
 Une session avec des inscriptions non annulées garde sa formation, son type et son entreprise et ne va pas à la corbeille. « En cours » / « Réalisé » d'un dossier se calculent d'après la première date de début et la dernière date de fin des sessions de ses inscriptions non annulées (sessions annulées ou à la corbeille exclues : `DossierSchedule`).
 
-### `enrolment_adjustments` — planning individuel d'un stagiaire (2026-11-24)
+### `enrolment_adjustments` - planning individuel d'un stagiaire (2026-11-24)
 Module `Sessions` (`EnrolmentAdjustment`, écrit par `IndividualPlanningWriter`, lu par `IndividualPlanning` seulement).
 
 | Colonne | Type | Rôle |
 |---|---|---|
 | `id`, `tenant_id` | uuid | |
 | `enrolment_id` | uuid (FK `enrolments`, cascade) | Inscription concernée |
-| `kind` | string(20) | `exempt_seance` (dispensé d'une séance), `exempt_module` (d'un module entier, séances futures comprises), `own_hours` (ses horaires à une séance de sa session), `added_seance` (séance d'une autre session ajoutée) — CHECK |
+| `kind` | string(20) | `exempt_seance` (dispensé d'une séance), `exempt_module` (d'un module entier, séances futures comprises), `own_hours` (ses horaires à une séance de sa session), `added_seance` (séance d'une autre session ajoutée) - CHECK |
 | `seance_id` | uuid, null (FK `seances`) | Séance visée ; nulle seulement pour `exempt_module` (CHECK) ; unique par inscription |
 | `session_module_id` | uuid, null (FK `session_modules`) | Module dispensé (`exempt_module` seulement) ; unique par inscription |
-| `starts_at`, `ends_at`, `break_minutes` | time, time, smallint, null | Ses horaires (obligatoires pour `own_hours`, facultatifs pour `added_seance`, interdits pour une dispense — CHECK) ; toujours dans ceux de la séance |
+| `starts_at`, `ends_at`, `break_minutes` | time, time, smallint, null | Ses horaires (obligatoires pour `own_hours`, facultatifs pour `added_seance`, interdits pour une dispense - CHECK) ; toujours dans ceux de la séance |
 | `duration_minutes` | integer, générée | Fin − début − pause |
 | `reason` | string(300), null | Motif : donnée personnelle, journalisé sans valeur, effacé par l'anonymisation |
 | `created_by`, `created_at`, `updated_at` | | |
 
-### `fundings` — financements d'un dossier
+### `fundings` - financements d'un dossier
 Module `Sessions` (`Funding`, écrit par `FundingWriter` seulement, sous le verrou du dossier) ; le financeur est lu par `Crm\Public\Fiches`. Droits : ceux du dossier (`sessions.dossiers.update` et son périmètre) ; affichés sur la page du dossier seulement, jamais sur une session.
 
 | Colonne | Type | Rôle |
 |---|---|---|
 | `id`, `tenant_id` | uuid | |
 | `dossier_id` | uuid (FK `dossiers`) | Dossier financé |
-| `funder_organisation_id` / `funder_person_id` | uuid, null (FK `organisations` / `people`) | Financeur : une entreprise (OPCO, l'entreprise elle-même, France Travail…) **ou** une personne (stagiaire qui paie lui-même, CPF) — exactement un (CHECK) |
+| `funder_organisation_id` / `funder_person_id` | uuid, null (FK `organisations` / `people`) | Financeur : une entreprise (OPCO, l'entreprise elle-même, France Travail…) **ou** une personne (stagiaire qui paie lui-même, CPF) - exactement un (CHECK) |
 | `funding_type_id` | uuid (FK `reference_items`, « Types de financeur ») | Type de financement (référentiel ; une valeur utilisée ne se supprime pas) |
 | `dossier_line_id` / `enrolment_id` | uuid, null (FK `dossier_lines` / `enrolments`) | Cible facultative : une ligne du dossier **ou** une inscription du dossier (pas les deux : CHECK ; une cible d'un autre dossier : 422). Une inscription visée relève d'une ligne au prix par stagiaire (sa part `price_share`), ni annulée ni en liste d'attente ; une ligne visée, directement ou par une de ses inscriptions, ne se supprime pas, et ne change pas de mode de prix si ses inscriptions sont visées ; une inscription visée annulée garde son financement, signalé « Inscription annulée » (« Financement à reporter ») |
 | `amount` | numeric(12,2) ≥ 0 (CHECK) | Montant HT, saisi au format français, calculé en centimes entiers |
-| `status` | string(20) | `to_request` (À demander, défaut), `requested` (Demandé), `agreed` (Accordé), `refused` (Refusé) — CHECK. Un financement refusé ne compte plus dans le financé ; aucun report automatique |
+| `status` | string(20) | `to_request` (À demander, défaut), `requested` (Demandé), `agreed` (Accordé), `refused` (Refusé) - CHECK. Un financement refusé ne compte plus dans le financé ; aucun report automatique |
 | `agreement_number` | string(100), null | N° de prise en charge |
 | `agreed_on` | date, null | Date d'accord |
 | `advance_percent`, `advance_on` | smallint 1-100, date, null | Acompte demandé au financeur à partir de ce jour (CHECK : les deux ou aucun, `pays_directly` exigé) ; calcul `BillingCalculator` (avances) |
@@ -675,7 +675,7 @@ Le module ne lit aucune table du CRM ; il se déclare par `Crm\Public\FicheLinks
 
 Module `Finance` (`tms/app/Modules/Finance/`). Toutes les tables ont `tenant_id` et une politique RLS. Montants en **centimes entiers** (`bigint`, HT ; les lignes et totaux d'un avoir sont négatifs). Finance lit les dossiers par `Sessions\Public\Billing` et les fiches par `Crm\Public\Fiches` : aucune clé étrangère vers les tables de ces modules (les références `dossier_line_id`, `enrolment_id`, `funding_id` sont de simples uuid, car une facture reste quand le dossier évolue). Guide : `finance.md`.
 
-### `billing_plans` — facturation d'un dossier
+### `billing_plans` - facturation d'un dossier
 Une ligne par dossier (`dossier_id` unique, FK `dossiers`), créée au premier réglage ; sans ligne : fin de formation, au réalisé, règle d'absences de l'organisme.
 
 | Colonne | Type | Rôle |
@@ -687,13 +687,13 @@ Une ligne par dossier (`dossier_id` unique, FK `dossiers`), créée au premier r
 | `locked_at` | timestamptz, null | Posé à la première validation d'une facture du dossier : rythme, base, échéancier et « paie directement » ne changent plus |
 | `updated_by`, horodatages | | |
 
-### `finance_settings` — réglages de l'organisme
+### `finance_settings` - réglages de l'organisme
 Une ligne par organisme (`tenant_id` unique), créée au premier changement : `unjustified_absences` (`not_billed` par défaut, `bill_contractor`; CHECK).
 
-### `companies` — colonnes ajoutées (0.9)
+### `companies` - colonnes ajoutées (0.9)
 `invoice_prefix` (string(10), défaut `F`), `credit_note_prefix` (défaut `AV`) : CHECK `^[A-Z0-9]{1,10}$` pour les deux et **différents** ; `payment_terms_days` (smallint, défaut 30, CHECK 0 à 60) ; `invoice_footer` (text, null) ; `bank_name` (string(100), null), `iban` (string(34), null, sans espaces, clé vérifiée par `App\Rules\Iban`), `bic` (string(11), null, 8 ou 11 caractères, exige l'IBAN) : imprimés sur les factures (« Règlement par virement »), jamais sur un avoir.
 
-### `invoices` — factures et avoirs
+### `invoices` - factures et avoirs
 | Colonne | Type | Rôle |
 |---|---|---|
 | `company_id` | uuid (FK `companies`) | Société émettrice |
@@ -720,22 +720,22 @@ Une ligne par organisme (`tenant_id` unique), créée au premier changement : `u
 | `sent_at`, `email_status`, `email_error_code` | | Dernier envoi (`pending`, `sent`, `failed`) |
 | `created_by`, `updated_by`, `validated_by`, `validated_at` | | |
 
-### `invoice_lines` — lignes
+### `invoice_lines` - lignes
 `invoice_id` (FK, cascade, index) · `position` · `kind` (`computed` / `free`, CHECK) · `component` (`training`, `dedit`, `absences`, `mention`; **nul exactement pour une ligne libre**, CHECK) · `label`, `description` (`$auditPersonal`) · `quantity` numeric(10,2) · `unit` · `unit_price_cents` · `vat_rate` numeric(4,2) · `total_ht_cents` · `computed_cents` (montant proposé par le calcul : l'écart avec le total montre une modification à la main) · `planned_minutes`, `realised_minutes` · `dossier_line_id`, `enrolment_id`, `funding_id` (uuid sans FK). Les lignes libres et les mentions ne comptent jamais dans le « déjà facturé » (`Ledger`). · `cotraitant_id` (uuid, null, **sans FK** : fiche entreprise du co-traitant qui a réalisé la ligne d'une facture libre ; dans le contenu haché quand renseigné)
 
-### `cotraitant_payouts` — reversements aux co-traitants
+### `cotraitant_payouts` - reversements aux co-traitants
 Un virement du mandataire à un co-traitant pour ses lignes d'une facture : `invoice_id` (FK `invoices`), `cotraitant_id` (uuid, **sans FK**, fiche entreprise), `amount_cents` (> 0, CHECK), `paid_on`, `reference` (string(100), null), `notes` (text, null, `$auditPersonal`), `created_by`. Jamais écrit sur la facture figée ; le reste à reverser est calculé par `Finance\Payouts\CotraitantPayouts` (TTC des lignes co-traitées de la facture et de ses avoirs validés, moins les reversements), sous verrou de la facture.
 
-### `funder_profiles` — règles de facturation d'un financeur (Finance › Financeurs)
+### `funder_profiles` - règles de facturation d'un financeur (Finance › Financeurs)
 Une ligne par fiche entreprise financeuse, créée à la première modification (sans ligne : règles par défaut) : `organisation_id` (FK `organisations`, cascade ; unique avec `tenant_id`) · `pays_directly` (bool, défaut vrai : paie l'organisme ; faux : rembourse le client) · `chorus_pro` (bool, défaut faux) · `chorus_siret` (char(14), null) · `chorus_service_code` (string(60), null, comme `invoices.service_code`) · `payment_terms_days` (smallint 0 à 120, CHECK, null : délai de la société) · `required_documents` (text, null : pièces à joindre, rappel) · `billing_contact_name`, `billing_contact_email`, `billing_contact_phone`, `notes` (`$auditPersonal`) · `created_by`, `updated_by`, horodatages. Écrit par `Finance\Funders\FunderProfiles` ; lu à la validation (échéance), au rendu du PDF (mention du délai), par `InvoiceRecipient` (e-mail de facturation), par `InvoiceDrafts` (code service et n° d'engagement Chorus Pro) et par `Sessions\Public\FunderDefaults` (« Paie directement » d'un nouveau financement). L'encours (`FunderBalances`) n'est jamais stocké.
 
-### `invoice_sequences` — compteurs de numérotation
+### `invoice_sequences` - compteurs de numérotation
 Unique (`tenant_id`, `company_id`, `kind`, `year`) : `last_number`. Année de Paris ; incrémenté sous verrou, dans la transaction de validation (un échec rend le numéro : ni trou ni doublon). Le compteur appartient à la société et au type, pas au préfixe.
 
-### `invoice_journal` — journal inaltérable chaîné
+### `invoice_journal` - journal inaltérable chaîné
 Une ligne par pièce validée (`invoice_id` unique) : `number`, `kind`, `issued_on`, totaux HT/TVA/TTC, `hash`, `previous_hash`, `pdf_sha256`, `created_at`, et `position` (bigint, unique par organisme : 1, 2, … : l'ordre de la chaîne). **Append-only.**
 
-### `invoice_sendings` — e-mails d'envoi
+### `invoice_sendings` - e-mails d'envoi
 Une ligne par « Envoyer » / « Renvoyer » : `invoice_id` (FK), `email`, `subject`, `body`, `status` (`pending` → `sent` ou `failed`, CHECK), `error_code`, `error` (raison fixe en français, jamais le texte du serveur SMTP), `sent_by` (FK `users`), `sent_at`. Le seul changement d'une ligne est `pending` → `sent`/`failed`. L'adresse, l'objet et le message vivent ici, jamais sur la facture, figée.
 
 ### Déclencheurs d'immutabilité (migration `2027_01_13_000002_freeze_validated_invoices`)
@@ -744,15 +744,15 @@ Une ligne par « Envoyer » / « Renvoyer » : `invoice_id` (FK), `email`, `subj
 - `invoice_journal_immutable` : aucune modification ni suppression (comme `audit_logs`).
 - Contrôle : `Integrity::verify` (commande `tms:finance:verify`, bouton « Vérifier l'intégrité ») recalcule `hash` = SHA-256(contenu canonique + `previous_hash`), recoupe chaque ligne du journal avec sa facture, vérifie la chaîne par `position` et détecte une pièce émise absente du journal ou un PDF remplacé (`pdf_sha256`).
 
-### `payments` — règlements (0.9.1)
+### `payments` - règlements (0.9.1)
 `company_id` (FK `companies`) · `payer_type` (`organisation` / `person`, CHECK), `payer_id` (uuid, sans FK : le destinataire des factures réglées) · `received_on` (date) · `amount_cents` (bigint, CHECK > 0) · `method_id` (FK `reference_items`, liste `payment_method`, `ReferenceUsage`) · `reference` (≤ 100), `notes` (`$auditPersonal`, effacées par l'anonymisation du payeur particulier) · `created_by`, `updated_by`, horodatages. Écrit par `Finance\Payments\Payments` (une transaction, verrous : règlement puis factures par id).
 
-### `payment_allocations` — répartition d'un règlement
+### `payment_allocations` - répartition d'un règlement
 `payment_id` (FK, cascade) · `invoice_id` (FK `invoices`, index) · `amount_cents` (CHECK > 0) · unique (`payment_id`, `invoice_id`). Une facture (jamais un avoir) validée ou envoyée, du même destinataire et de la même société que le règlement, au plus son reste dû.
 
 **Reste dû** (calculé, jamais stocké : `Finance\Payments\Balances`) = `total_ttc_cents` − |TTC des avoirs validés qui la corrigent| − Σ `payment_allocations.amount_cents`. Soldée si ≤ 0, en retard si > 0 et `due_on` < aujourd'hui (Paris).
 
-### `invoice_reminder_pauses` — relances suspendues (0.9.1)
+### `invoice_reminder_pauses` - relances suspendues (0.9.1)
 `invoice_id` (FK, unique) · `reason` (`$auditPersonal`) · `paused_by` · horodatages. « Reprendre » supprime la ligne.
 
 ### Colonnes ajoutées (0.9.1)
@@ -766,41 +766,41 @@ Une facture ou un avoir validé est une **pièce comptable à conserver 10 ans**
 
 Toutes les tables ont `tenant_id`, RLS et le trait `BelongsToTenant`. Le module ne lit les fiches du CRM, le catalogue et les dossiers que par leurs services publics.
 
-### `candidatures` — candidatures
+### `candidatures` - candidatures
 
 `dispensed_module_ids` (jsonb, null) : modules de la formation (`training_modules.id`) dont le candidat est dispensé, imprimés dans le livret d'apprentissage.
 `id`, `tenant_id` · `number` (`C-<AAAA>-<NNNN>`, unique par organisme, `CandidatureNumbering`) · `person_id` (FK `people`) · `status` (`identified`, `positioning_sent`, `positioning_received`, `interview`, `admitted`, `rejected`, `withdrawn`, CHECK) · `pathway` (`alternance`, `trainee`, CHECK ; null = à définir ; `alternance` dès qu'un contrat existe) · `training_id` (FK `trainings`, null) · `rncp_code` · `target_session_id` (FK `training_sessions`, null à la suppression) · `das_id` (FK `reference_items`, périmètre « Ses DAS ») · `responsible_user_id`, `created_by` (périmètre « Ses fiches ») · `origin_id` (référentiel `contact_origin`) · `prescriber_organisation_id` (FK `organisations`) · `france_travail_id`, `last_diploma`, `legal_representative` (jsonb) · `rqth`, `adaptation_needs`, `interview_report` (**sensibles** : droit `admissions.sensitive.view`) · `positioning_sent_on`, `positioning_received_on`, `positioning_result` · `positioning_required` (boolean, null = suit `trainings.positioning_test` ; faux = « Pas de test pour ce candidat », `PositioningRequirement`) · `interview_at`, `interviewer_user_id` · `decision_reason_id` (référentiel `candidature_refusal_reason`, si `rejected`) · `dossier_id` (FK `dossiers`, unique partiel) · `custom_values` (jsonb, clé = id du champ personnalisé) · `anonymised_at` · horodatages, corbeille. `$auditPersonal` : représentant légal, RQTH, besoins, compte rendu, résultat du test, identifiant France Travail, dernier diplôme, valeurs personnalisées. Situation professionnelle et niveau de diplôme restent sur `people`.
 
-### `candidature_sequences` — compteurs
+### `candidature_sequences` - compteurs
 Clé (`tenant_id`, `year`) : `last_number` (année de Paris, incrémenté dans la transaction de création).
 
-### `candidature_files` — fichiers
+### `candidature_files` - fichiers
 `candidature_id` (FK, cascade) · `kind` (`positioning`, `contract`, `custom:<id>`) · `name` (`$auditPersonal`) · `size` · `path` (zone `admissions`) · `uploaded_by`. PDF, JPG ou PNG vérifiés par leur contenu, 20 Mo au plus.
 
-### `alternance_contracts` — contrat d'alternance
+### `alternance_contracts` - contrat d'alternance
 `candidature_id` (FK unique, cascade) · `contract_type` (`apprenticeship`, `professionalisation`, CHECK) · `employer_organisation_id` (FK `organisations`) · `tutor_person_id` (FK `people`, null) · `starts_on` ≤ `ends_on` (CHECK) · `opco_organisation_id` (FK `organisations`, null).
 
-### `follow_up_pages`, `follow_up_evaluations` — livret de suivi du stagiaire (Sessions)
+### `follow_up_pages`, `follow_up_evaluations` - livret de suivi du stagiaire (Sessions)
 `follow_up_pages` : (elle porte aussi la partie centre du livret d'apprentissage reprise de Admissions : `entries` = travaux du stagiaire, colonnes `trainee_*` de sa signature ; l'anonymisation d'une personne y efface `entries`, `observations`, noms, IP, navigateurs et dessins, `Sessions\Gdpr\BookletAnonymisation`) une page par (`dossier_id` FK cascade, `person_id` sans FK, `part` `centre` | `company` | `placement`) ; `month` (1er du mois, null pour `placement`, unique avec dossier, personne et partie) ; `placement_period_id` (sans FK, unique avec dossier et personne pour `placement`) · `entries`, `observations` (jsonb ; `$auditPersonal` ; page de stage : `entries.missions` = activités décrites par le stagiaire, `observations.appreciation` = appréciation du tuteur, 5 000 caractères au plus chacune) · pour `trainee_`, `tutor_` et `legal_` : `signed_at`, `signature_path`, `signer_name` (figé), `paper`, `ip`, `agent`, `link_id` (`legal_` : représentant légal d'un apprenti mineur au dernier jour du mois, page `company` seulement ; sans date de naissance sur la fiche : dès qu'un représentant légal est indiqué dans la candidature ; ses nom, dessin, IP et navigateur sont effacés avec l'apprenti) · `visa_by`, `visa_at`. `follow_up_evaluations` : (`dossier_id`, `person_id`, `skill_key` = sha256 du chemin normalisé, `side` `centre` | `company` | `placement`, `placement_period_id` nul hors stage, unique) · `level` (`A`, `ECA`, `NA`, CHECK) · `updated_by`.
 
-### `follow_up_links` — liens du livret de suivi (Sessions)
+### `follow_up_links` - liens du livret de suivi (Sessions)
 `id`, `tenant_id` · `follow_up_page_id` (FK `follow_up_pages`, cascade) · `signer` (`trainee` | `tutor` | `legal`, CHECK ; `legal` : représentant légal d'un apprenti mineur, page `company`, après l'apprenti et avant le tuteur, adresse de la candidature) · `person_id` (sans FK : le stagiaire de la page, ou le tuteur du stage `placement_period_hosts.tutor_person_id` ou du contrat ; pour `legal`, l'apprenti, le représentant légal n'étant pas une fiche du CRM) · `email`, `signer_name` figés à l'envoi (`$auditPersonal`) · `token_hash` (sha256 du jeton de 40 caractères, unique ; le jeton ne voyage que dans la charge chiffrée de `SendFollowUpLink`) · `expires_at` (30 jours, fin de journée de Paris) · `sent_at` · `closed_at` (renvoi, signature, papier ; un seul lien ouvert par page et signataire, index unique partiel) · code (`code_hash` HMAC, `code_expires_at`, `code_sent_at`, `code_tries`) · `email_status` (`pending`, `sent`, `failed`), `email_error_code` (`refused`, `host_refused`, jamais le texte du serveur) · `created_by` (null : envoi automatique ou chaîne stagiaire → tuteur), horodatages. Journalisée (`follow_up_link`, jeton et code exclus). Page publique `livret-suivi/{token}` (`FollowUpLinks::find` : null pour tout lien invalide, dont un tuteur qui n'est plus celui du stage). RGPD : l'anonymisation d'une personne efface `email`, `signer_name` et le code des liens de ses pages et de ceux qui lui ont été envoyés (tuteur), et les ferme ; un tuteur anonymisé perd aussi nom, IP, navigateur et dessin de sa signature sur les pages qu'il a signées par lien. La fusion repointe `person_id` (`BookletMerge`). Export RGPD : section « liens_livrets » (signataire, adresse, dates ; jamais le jeton ni le code).
 
-### `follow_up_visits` — visites en entreprise du livret de suivi (Sessions)
+### `follow_up_visits` - visites en entreprise du livret de suivi (Sessions)
 `id`, `tenant_id` · `dossier_id` (FK `dossiers`, cascade) · `person_id` (sans FK : l'apprenti du parcours) · `visited_on` (date, jamais dans le futur, jours de Paris) · `points` (points abordés, 3 000 caractères au plus ; `$auditPersonal`) · `trainer_user_id` (FK `users`, null à la suppression ; par défaut l'auteur) · signatures sur place (écran du formateur) : `tutor_person_id` (sans FK : le tuteur du contrat au moment de la signature), `tutor_signed_at`, `tutor_signature_path`, `tutor_signer_name`, `trainee_signed_at`, `trainee_signature_path`, `trainee_signer_name` (noms dans `$auditPersonal` ; dessins zone `booklet_signatures`) ; une visite signée ne se modifie ni ne se supprime plus (409) ; l'anonymisation de l'apprenti efface noms et dessins (heures gardées), celle du tuteur son nom et son dessin ; la fusion repointe `tutor_person_id` · `created_by`, `updated_by`, horodatages · `deleted_at` (suppression logique). Index (`dossier_id`, `person_id`). Journalisée (`follow_up_visit`). Écrite par `Sessions\Booklets\FollowUpVisits` ; une visite garde le parcours atteignable dans Formation › Livrets (`BookletAccess`). Reprend `booklet_visits` (même `id`).
 
-### `booklet_months`, `booklet_links`, `booklet_evaluations`, `booklet_visits` — ancien suivi en ligne du livret d'apprentissage (lecture seule)
+### `booklet_months`, `booklet_links`, `booklet_evaluations`, `booklet_visits` - ancien suivi en ligne du livret d'apprentissage (lecture seule)
 **Lecture seule depuis la bascule sur le livret de suivi** (`follow_up_*`) ; tables supprimées à une version suivante. Les modèles d'`Admissions\Booklet` refusent toute écriture ; seuls la reprise (`taken_over_at`), l'effacement RGPD et la fusion de personnes (`booklet_links.person_id`) les écrivent, en masse. Seuls `BookletTakeOver`, `BookletAnonymisation`, `CandidatureLinks`, `PersonCandidaturesExport` et le job de compatibilité `SendBookletLink` les lisent (`ModuleBoundariesArchTest`).
 
 `booklet_months` : une page par (`candidature_id`, `month` = 1er du mois, `place` `company` | `centre`, unique) · `apprentice_entries`, `observations` (jsonb `w1`, `w2`, `w3`, `w45` ; `$auditPersonal`) · pour `apprentice_` et `tutor_` : `signed_at`, `signature_path` (zone `booklet_signatures`), `signer_name` (figé), `paper` (signé sur papier), `ip`, `agent`, `link_id` · `visa_by`, `visa_at`. `booklet_links` : `candidature_id`, `month`, `signer` (`apprentice` | `tutor`), `person_id`, `email` et `signer_name` figés, `token_hash` (sha256, unique), `expires_at` (30 jours, fin de journée de Paris), `sent_at`, `email_status` (`pending`, `sent`, `failed`), `closed_at` (signature, renvoi, papier, anonymisation ; un seul lien ouvert par candidature, mois et signataire, index unique partiel), code (`code_hash` HMAC, `code_expires_at`, `code_attempts`, `code_sent_at`) ; non audité. `booklet_evaluations` : (`candidature_id`, `skill_key` = sha256 du chemin normalisé activité | compétence | savoir-faire, `side` `centre` | `company`, unique) · `level` (`A`, `ECA`, `NA`, CHECK) · `updated_by` (null : le tuteur). `booklet_visits` : `visited_on`, `points` (`$auditPersonal`), `trainer_user_id`, corbeille. `booklet_months.taken_over_at`, `booklet_evaluations.taken_over_at` : date de reprise d'une ligne (centre ou entreprise) dans le livret de suivi (`tms:booklets:migrate`, `Admissions\Booklet\BookletTakeOver`, aussi à la création du dossier d'une candidature) ; une ligne reprise n'est plus jamais relue (une modification faite ensuite dans le livret de suivi n'est jamais défaite). Les liens (`booklet_links`), visites (`booklet_visits`) et réservations `automation_sends` (`booklet`, `booklet_reminder`) sont repris avec le même `id` (liens : même `token_hash`, signataire `apprentice` → `trainee`), sans tampon : ils sont ignorés s'ils sont déjà là. Aucune ligne `booklet_*` n'est supprimée ni modifiée par la reprise hors `taken_over_at`.
 
-### `online_tests`, `online_test_versions`, `online_test_das`, `online_test_trainings`, `online_test_attempts` — tests en ligne
+### `online_tests`, `online_test_versions`, `online_test_das`, `online_test_trainings`, `online_test_attempts` - tests en ligne
 `online_tests` : `title`, `draft_content` (jsonb : sections → questions, `OnlineTestContent`), `time_limit_minutes` (5–240, null = libre), `import_status` (`importing`, `failed`, null), `import_error` (motif fixe), `current_version_id` (version proposée), `created_by`, `updated_by`, corbeille. `online_test_versions` : `online_test_id`, `number` (unique par test), `content` (jsonb figé), `total_points`, `time_limit_minutes`, `published_by`, `created_at` ; jamais modifiée. `online_test_das` (`das_id` → `reference_items`, `ReferenceUsage`) et `online_test_trainings` (`training_id`, cascade) : DAS et formations servis. `online_test_attempts` : une par lien (`positioning_sending_id` unique), `candidature_id`, `online_test_version_id`, `started_at`, `deadline_at` (début + durée), `submitted_at`, `answers` (jsonb, id de question → réponse), `events` (jsonb : sorties de la page, collages et copies refusés), `auto_score`, `manual_scores` (jsonb, id → points), `score` (final, quand tout est noté), `max_score` ; réponses, traces et notes manuelles dans `$auditPersonal` ; réponses et traces effacées par l'anonymisation. `positioning_sendings.online_test_version_id` : le test en ligne du lien (null : tests PDF).
 
-### `positioning_sendings`, `positioning_sending_versions` — envois de tests de positionnement
+### `positioning_sendings`, `positioning_sending_versions` - envois de tests de positionnement
 `positioning_sendings` : `candidature_id` (FK cascade) · `email`, `subject`, `message` (`$auditPersonal`, effacés par l'anonymisation ; le message garde `{lien}`) · `token_hash` (sha256 du lien, unique, sert à la recherche) · `token_encrypted` (le jeton chiffré par la clé de l'application : le lien affiché sur la candidature à qui peut la modifier ; effacé par l'anonymisation) · `expires_at` (envoi + 14 jours, fin de journée de Paris) · `revoked_at` (envoi plus récent, anonymisation) · `submitted_at` (copie déposée, une seule fois) · `email_status` (`pending`, `sent`, `failed`, `none` = lien généré sans e-mail, CHECK), `email_error` (motif fixe) · `sent_at` · `created_by`. `positioning_sending_versions` : (`positioning_sending_id` cascade, `brochure_version_id` restrict) + `position`. Les copies déposées sont des `candidature_files` de type `positioning` (`uploaded_by` null).
 
-### `custom_field_definitions` — champs personnalisés
+### `custom_field_definitions` - champs personnalisés
 Socle `Core\CustomFields` (les modules déclarent leur fiche dans `CustomFieldEntities`). `entity` (`candidature`, `training`) · `label` · `type` (`text`, `textarea`, `number`, `date`, `boolean`, `choice`, `file`, `nir` (N° de sécurité sociale, vérifié, sensible), CHECK) · `options` (jsonb, choix) · `required_for_admission` (obligatoire : avant l'admission pour une candidature, à l'enregistrement pour une formation) · `position` · `hidden_at` (un champ utilisé se masque, ne se supprime pas).
 
 ### Catalogue
@@ -814,55 +814,55 @@ Socle `Core\CustomFields` (les modules déclarent leur fiche dans `CustomFieldEn
 
 ## Module Documents (0.10)
 
-### `documents` — documents émis
+### `documents` - documents émis
 `type` (`convention`, `contract`, `apprenticeship_convention`, `professionalisation_convention` (dossier en alternance) pour le dossier ; `convocation`, `completion_certificate`, `realisation_certificate` par stagiaire, `enrolment_id` renseigné, CHECK) · `dossier_id` · `enrolment_id` (null) · `company_id` · `number` (`DOC-<année>-<NNNNN>`, unique par organisme) · `recipient_snapshot` (jsonb : nom, adresse, contact, e-mail, `person_id` ; `$auditPersonal`, effacé par l'anonymisation) · `pdf_path` (zone `documents`) · `pdf_sha256` · `status` (`issued`, `sent`, `signature_pending`, `signed`, `cancelled`) · `issued_at`, `issued_by` · `sent_at`, `email_status`, `email_error_code` · `cancelled_at`, `cancelled_by`, `cancel_reason`. Déclencheur `documents_immutable` : jamais supprimé ; seuls l'état, l'envoi, l'annulation et le destinataire figé (anonymisation) changent.
 
-### `document_sequences` — numérotation
+### `document_sequences` - numérotation
 (`tenant_id`, `year`) unique · `last_number`.
 
-### `document_sendings` — e-mails des documents
+### `document_sendings` - e-mails des documents
 `document_id` · `email`, `subject`, `body` (effacés par l'anonymisation) · `status` (`pending`, `sent`, `failed`) · `error` (motif fixe), `error_code` · `sent_at` · `sent_by`.
 
-### `document_texts` — textes de l'organisme
+### `document_texts` - textes de l'organisme
 `company_id` (null = organisme) · `type` · `block` · `body` · `updated_by` ; unique par (organisme, société, type, bloc). Sans ligne : texte d'origine (`DocumentTexts`).
 
 `companies.signature_path` : image de signature et cachet (disque privé).
 
-### `signature_requests` — signatures en ligne (socle)
+### `signature_requests` - signatures en ligne (socle)
 `subject_type` (alias : `document`, `quote`) · `subject_id` · `title` · `pdf_path`, `pdf_sha256` (le PDF à signer, jamais modifié) · `signer_name`, `signer_email`, `signer_person_id` (personnels, effacés par l'anonymisation) · `token_hash` (sha256 du lien, unique) · `expires_at` (30 jours, fin de journée de Paris) · `status` (`pending`, `signed`, `cancelled`) · `code_hash` (HMAC du code), `code_expires_at`, `code_attempts`, `code_sent_at` · `signed_at`, `signed_ip`, `signed_user_agent` · `signed_pdf_path`, `signed_pdf_sha256` (document signé + page de preuve) · `source_path`, `source_sha256` (HTML figé du document, `<pdf>.source.json`, rendu à nouveau avec le dessin ; vide pour un document émis avant la 0.10.1) · `drawing_path`, `drawing_sha256` (signature dessinée, PNG ; effacée par l'anonymisation) · `reminders_sent` (relances automatiques envoyées), `last_sent_at` (dernière relance ; nouveau lien à chaque relance) · `created_by`.
 
 Permissions : `documents.view`, `documents.manage` (à périmètre, celui du dossier).
 
 ## Module Qualité
 
-### `quality_indicators` — suivi d'un indicateur Qualiopi
+### `quality_indicators` - suivi d'un indicateur Qualiopi
 `referential_version` (`2026`) · `number` (1–33) · unique (`tenant_id`, `referential_version`, `number`) · `applicable` · `not_applicable_reason` (obligatoire si non applicable, CHECK) · `status` (`todo`, `in_progress`, `ready`, `to_review`, CHECK) · `responsible_user_id` (FK `users`, null) · `review_on` · `notes` · `updated_by`. Ligne créée à la première modification ; sans ligne : applicable, à faire. Le texte des indicateurs est dans le code (`QualiopiReferential`), jamais en base.
 
-### `quality_complaints` — réclamations (indicateur 31)
+### `quality_complaints` - réclamations (indicateur 31)
 
 `received_on` (date), `channel_id` (→ `reference_items`, liste `complaint_channel`), `complainant` (string(200), personnel), `subject` (string(200)), `description` (text, null, personnel), `status` (`open` | `processing` | `closed`, CHECK), `response` (text, null, personnel), `responded_on` (date, null), `created_by`. CHECK : une réclamation close a sa réponse et sa date.
 
-### `quality_actions` — actions d'amélioration (indicateur 32)
+### `quality_actions` - actions d'amélioration (indicateur 32)
 
 `title` (string(200)), `description` (text, null), `source_id` (→ `reference_items`, liste `improvement_source`), `complaint_id` (→ `quality_complaints`, null), `responsible_user_id` (→ `users`, null), `due_on`, `status` (`planned` | `in_progress` | `done` | `abandoned`, CHECK), `done_on`, `result` (CHECK : une action réalisée a sa date et son résultat), `created_by`.
 
-### `quality_proofs` — preuves
+### `quality_proofs` - preuves
 `referential_version` · `number` · `kind` (`file`, `link`, `note`, CHECK) · `title` · `url` (http/https) · `note` · `path` (zone `quality` de `TenantStorage`), `original_name`, `size` · `created_by`. Supprimée par qui tient le dossier (fichier effacé).
 
 Permissions : `qualite.view`, `qualite.manage` (sans périmètre ; défauts : administrateur et direction).
 
 ## Module Questionnaires (0.11)
 
-### `survey_templates` — modèles de questionnaires
+### `survey_templates` - modèles de questionnaires
 `name` · `kind` (`hot`, `cold`, CHECK) · `audience` (`trainee`, `client`, CHECK) · `questions` (jsonb : `id`, `type` `rating|choice|text`, `label`, `required`, `options`) · `active` · `is_default` (un seul par organisme, type et destinataires : index unique partiel hors corbeille) · `created_by`, `updated_by` · suppression logique. Créés au premier usage (`DefaultTemplates`).
 
-### `survey_campaigns` — questionnaire d'une session
+### `survey_campaigns` - questionnaire d'une session
 `training_session_id` · `template_id` (null si modèle supprimé) · `kind`, `audience` · unique (`tenant_id`, `training_session_id`, `kind`, `audience`) · `title` · `questions` (copie figée) · `qr_token_hash` (sha256 du lien QR, à chaud stagiaires seulement), `qr_token_encrypted` (jeton chiffré, pour réafficher le QR) · `opened_at` · `closes_on` (lancement + 30 jours, Paris) · `launched_by` (null = automatique).
 
-### `survey_invitations` — destinataires
+### `survey_invitations` - destinataires
 `campaign_id` · `enrolment_id` (stagiaire ; null pour un contact entreprise) · `person_id` · unique (`campaign_id`, `person_id`) · `email` (effacé par l'anonymisation) · `token_hash` (sha256 du lien personnel, unique ; le jeton en clair ne vit que dans la charge chiffrée du job) · `email_status` (`pending`, `sent`, `failed`, `none` = sans adresse) · `email_error` (motif fixe) · `sent_at` · `answered_at`, `answered_via` (`email`, `qr`). Non journalisée.
 
-### `survey_responses` — réponses
+### `survey_responses` - réponses
 `invitation_id` (unique) · `answers` (jsonb : id de question → note, choix ou texte ; textes effacés par l'anonymisation) · `score` (moyenne des notes × 100, 100–500, null sans note) · `submitted_at`. Non journalisée.
 
 Permissions : `questionnaires.view`, `questionnaires.manage` (sans périmètre). Lancer et lire le bloc d'une session suivent les droits de la session.
@@ -875,7 +875,7 @@ Finance (0.9) : `finance.invoices.view`, `finance.invoices.manage`, `finance.inv
 
 Admissions : `admissions.candidatures.view|update|delete` (à périmètre), `admissions.sensitive.view` (défauts dans `admin.md` § 19).
 
-### `follow_up_reminders` — suivis traités (lot 1e)
+### `follow_up_reminders` - suivis traités (lot 1e)
 
 `kind` (`trainer` : suivi formateur d'une inscription ; `reactivation` : réactivation d'un dossier) · `subject_id`
 (inscription ou dossier) · `months` · `activity_id` (action créée) · `outcome` (`created`, `skipped`) · `reason`
@@ -885,7 +885,7 @@ une échéance n'est traitée qu'une fois. Aucune donnée personnelle.
 Colonnes ajoutées (lot 1e) : `organisations` et `people` : `future_needs` (texte, personnel pour une personne),
 `future_needs_updated_at`, `future_needs_updated_by` ; `reference_items.meta.reached` (résultats d'action « joint »).
 
-### `automation_sends` — envois automatiques (2026-11-22)
+### `automation_sends` - envois automatiques (2026-11-22)
 
 `kind` (`convocation` : sujet = inscription, occurrence `1` ; `day_before` : sujet = inscription ou formateur,
 occurrence = date du lendemain ; `signature_reminder` : sujet = demande de signature, occurrence = numéro de relance ;
@@ -895,6 +895,6 @@ occurrence `trainee` ; `placement_booklet_reminder` : sujet = premier lien envoy
 `subject_id` · `occurrence` · `sent_at`. Unique (`kind`, `subject_id`, `occurrence`) : un envoi automatique ne part
 qu'une fois, même si la tâche est relancée. Aucune donnée personnelle.
 
-### `rncp_certifications` — répertoire RNCP et RS (commun, sans tenant)
+### `rncp_certifications` - répertoire RNCP et RS (commun, sans tenant)
 
 `code` (PK, `RNCP` ou `RS` + chiffres) · `title` · `level` (3 à 8, null) · `active` · `end_on` (fin d'enregistrement) · `nsf_codes` (jsonb, codes NSF de la fiche) · `blocks` (jsonb, `[{code, label}]`) · `synced_at`. Remplie par `tms:rncp:sync` (`Catalogue\Rncp\RncpSync`, téléchargement par `Connectors\OpenData\RncpExport`), lue par `Catalogue\Rncp\RncpDirectory`. Dans `tms.tenancy.unscoped_tables`.

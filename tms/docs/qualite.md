@@ -1,4 +1,4 @@
-# Qualité — dossier Qualiopi
+# Qualité - dossier Qualiopi
 
 Le menu **Qualité › Qualiopi** rassemble le dossier de certification de l'organisme sur le référentiel national qualité
 **2026** (annexe du décret n° 2026-728 du 1er août 2026, en vigueur le 1er novembre 2026 : 7 critères, 33 indicateurs).
@@ -10,8 +10,8 @@ Le menu **Qualité › Qualiopi** rassemble le dossier de certification de l'org
 
 | Droit | Permet | Par défaut |
 |---|---|---|
-| `qualite.view` — Consulter le dossier Qualiopi | voir les indicateurs, les preuves et exporter le dossier d'audit | administrateur, direction |
-| `qualite.manage` — Tenir le dossier Qualiopi | modifier le suivi d'un indicateur, ajouter et supprimer des preuves | administrateur, direction |
+| `qualite.view` - Consulter le dossier Qualiopi | voir les indicateurs, les preuves et exporter le dossier d'audit | administrateur, direction |
+| `qualite.manage` - Tenir le dossier Qualiopi | modifier le suivi d'un indicateur, ajouter et supprimer des preuves | administrateur, direction |
 
 Les autres rôles n'ont rien par défaut : l'administrateur accorde ces droits dans **Rôles et droits** (par exemple à la
 personne référente qualité). Un organisme qui n'utilise pas le module ne les accorde pas.

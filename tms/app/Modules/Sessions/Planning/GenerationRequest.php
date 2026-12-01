@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
  * What the « Générer les séances » assistant asks: days of the week (ISO,
  * 1 = Monday … 7 = Sunday), one or more slots of the day (« H:i », a break
  * in minutes, not overlapping on a common day; « days »: the weekdays of
- * that slot only, among the ticked ones — empty: every ticked day; on a
+ * that slot only, among the ticked ones - empty: every ticked day; on a
  * day named by a slot, only the slots naming it apply: « another timetable
  * on Fridays » replaces the every-day slots that day), a period within the session's dates
  * (default: the module's, else the session's), trainer, room, free place.

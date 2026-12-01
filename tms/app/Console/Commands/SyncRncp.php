@@ -6,7 +6,7 @@ use App\Modules\Catalogue\Rncp\RncpSync;
 use Illuminate\Console\Command;
 use Throwable;
 
-/** tms:rncp:sync — loads the latest RNCP open data export (weekly, or by hand). */
+/** tms:rncp:sync - loads the latest RNCP open data export (weekly, or by hand). */
 class SyncRncp extends Command
 {
     protected $signature = 'tms:rncp:sync';

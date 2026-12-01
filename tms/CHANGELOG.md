@@ -10,6 +10,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 ### Ajouté
 
 - **Candidatures : « Non retenu » depuis la carte Entretien** : un bouton à côté de « Admis » ouvre le changement d'étape réglé sur « Non retenu », motif à choisir.
+- **Textes de l'application** : les tirets longs « — » sont remplacés par des tirets simples « - » dans les écrans, e-mails, documents et guides.
 
 ## [0.15.50] - 2026-12-01
 
@@ -502,7 +503,7 @@ La 0.14.1 n'a pas été publiée (formatage refusé par la CI) : son contenu est
   (ou le lendemain d'une confirmation tardive), **rappel la veille** aux stagiaires et aux formateurs, **relance des
   signatures en ligne** en attente (nouveau lien, 2 fois au plus) ; délais réglables, bouton **Exécuter maintenant**.
   Trois nouveaux modèles d'e-mails. Rien ne part deux fois.
-- **À traiter** (menu, avec compteur) : ce qui attend chacun selon ses droits — sessions à préparer, rattrapages à
+- **À traiter** (menu, avec compteur) : ce qui attend chacun selon ses droits - sessions à préparer, rattrapages à
   confirmer, demi-journées non validées, devis sans réponse, actions à faire, candidatures, montants à facturer,
   factures à relancer.
 
@@ -636,7 +637,7 @@ passent à une version suivante.
   publication. Le candidat passe le test **sur ordinateur** par son lien (réponses enregistrées au fil de l'eau,
   chronomètre, copier-coller bloqué, sorties de la page relevées) ; correction automatique des questions fermées, notation
   à la main des réponses rédigées sur la candidature, note dans « Score ou niveau » ; **copie du candidat en PDF**.
-- **Test de positionnement — Générer le lien** : le lien personnel du candidat s'affiche sur la candidature avec
+- **Test de positionnement - Générer le lien** : le lien personnel du candidat s'affiche sur la candidature avec
   **Copier**, sans e-mail obligatoire ; « Envoyer par e-mail » reste possible.
 - **Accueil (CRM)** : cartes **Actions** (créées et réalisées dans le mois) et **Rendez-vous pris** (fixés dans le mois),
   comparées au mois précédent, avec les 12 derniers mois, dans le périmètre de chacun.
@@ -646,13 +647,13 @@ passent à une version suivante.
   DAS et/ou aux formations ; la carte « Test de positionnement » d'une candidature propose ceux de sa formation ou de son
   DAS, **Envoyer le test** les envoie par e-mail avec un **lien personnel** (14 jours, sans compte) où le candidat dépose
   sa copie (PDF ou photos) : elle arrive sur la candidature, « Reçu le » et l'étape suivent.
-- **Admissions — parcours du candidat** (carte Orientation) : *À définir*, *Alternance* ou *Stagiaire* (formation
+- **Admissions - parcours du candidat** (carte Orientation) : *À définir*, *Alternance* ou *Stagiaire* (formation
   continue sans contrat). La carte Alternance n'apparaît que pour le parcours Alternance ; un contrat met le parcours à
   Alternance et le garde ; filtre **Parcours** et colonne de l'export.
 
 ### Modifié
 
-- Admissions : le **test de positionnement est obligatoire** — Entretien et Admis exigent sa date de réception ; le
+- Admissions : le **test de positionnement est obligatoire** - Entretien et Admis exigent sa date de réception ; le
   bouton « Passer le test » est retiré, comme « Joindre le test » (les copies déposées par le candidat restent affichées).
 - Menu : **Candidats** passe dans **Formation**, au-dessus de Dossiers.
 - Admissions : l'onglet **Apprenants** devient **Stagiaires**, le badge « Apprenant » devient « Stagiaire ».
