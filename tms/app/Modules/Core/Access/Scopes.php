@@ -65,12 +65,25 @@ final class Scopes
      */
     public static function trainerOnly(User $user): bool
     {
+        return self::trainerOnlyBy(fn (string $permission): bool => $user->can($permission), fn (string $permission): ?AccessScope => self::of($user, $permission));
+    }
+
+    /**
+     * The rule of trainerOnly() for any holder of rights (a user, a role in
+     * the guide preview): $holds tells a held right, $scopeOf its effective
+     * scope (« all » for an unscoped right, as of()).
+     *
+     * @param  callable(string): bool  $holds
+     * @param  callable(string): ?AccessScope  $scopeOf
+     */
+    public static function trainerOnlyBy(callable $holds, callable $scopeOf): bool
+    {
         $held = 0;
         foreach (Permissions::all() as $permission) {
-            if (! $user->can($permission)) {
+            if (! $holds($permission)) {
                 continue;
             }
-            $scope = self::of($user, $permission);
+            $scope = $scopeOf($permission);
             if ($scope === AccessScope::Own && in_array($permission, self::TRAINER_OWN_EXTRAS, true)) {
                 continue;
             }

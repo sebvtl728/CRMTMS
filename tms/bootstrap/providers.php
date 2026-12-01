@@ -5,6 +5,7 @@ use App\Modules\Catalogue\CatalogueServiceProvider;
 use App\Modules\Connectors\ConnectorsServiceProvider;
 use App\Modules\Core\Access\AccessServiceProvider;
 use App\Modules\Core\Audit\AuditServiceProvider;
+use App\Modules\Core\Guide\GuideServiceProvider;
 use App\Modules\Core\Mail\MailServiceProvider;
 use App\Modules\Core\Tenancy\TenancyServiceProvider;
 use App\Modules\Core\Users\UsersServiceProvider;
@@ -22,6 +23,7 @@ return [
     AppServiceProvider::class,
     HorizonServiceProvider::class,
     RateLimitServiceProvider::class,
+    GuideServiceProvider::class,
     TenancyServiceProvider::class,
     UsersServiceProvider::class,
     AccessServiceProvider::class,

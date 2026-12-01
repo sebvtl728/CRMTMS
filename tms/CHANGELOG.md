@@ -8,6 +8,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 ### Ajouté
 
 - **Mes apprenants (formateur)** : une page **Mes apprenants** dans le menu d'un formateur liste les stagiaires des sessions où il intervient (en cours, à venir, terminées depuis moins de 90 jours), avec recherche, prochaine séance, heures réalisées et prévues, pastille « À signer » quand une demi-journée ouverte aujourd'hui n'est pas signée, et accès au suivi et au livret. Le suivi n'affiche ni motifs d'écart, ni e-mail ; les présences ne se saisissent que sur ses propres séances.
+
+- **Documentation par rôle** : chaque utilisateur a **Ma documentation** (`/aide`, imprimable), un guide d'utilisation limité à ce que ses droits et périmètres lui permettent de faire (rôles personnalisés compris), avec captures d'écran ; un formateur n'y trouve que les écrans de son menu (son planning, ses livrets, ses appels de suivi). Administration › **Documentation** : mot d'accueil et contact, aperçu de la documentation d'un rôle ou d'un utilisateur, envoi du lien par e-mail à un utilisateur ou à tout un rôle (modèle « Lien vers la documentation »). Guide : `admin.md` § 26.
+- **Jeu de démonstration du bac à sable** (`tms:demo:seed`) et captures d'écran de la documentation (`npm run guide:captures`) : voir `install.md`.
+
+## [0.15.44] - 2026-12-01
+
+### Ajouté
+
 - CRM : depuis la fiche d'un interlocuteur, « Nouvelle opportunité » ouvre le formulaire sur son entreprise (un lien par entreprise active) avec lui-même comme contact.
 
 ### Modifié

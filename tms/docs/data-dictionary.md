@@ -21,7 +21,7 @@ tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid   -- using 
 | `name` | string | Nom de l'organisme |
 | `slug` | string, unique | Identifiant court (`TMS_DEFAULT_TENANT` en mode `single`) |
 | `status` | enum `active` / `suspended` | Un organisme suspendu est inaccessible (503) |
-| `settings` | jsonb, défaut `{}` | Paramètres : `security.force_2fa` (bool), `security.idle_timeout_minutes` (15–480, défaut 120), `gdpr.retention_years` (entier 1–10, défaut 3 : conservation RGPD, lot 1b) |
+| `settings` | jsonb, défaut `{}` | Paramètres : `security.force_2fa` (bool), `security.idle_timeout_minutes` (15–480, défaut 120), `gdpr.retention_years` (entier 1–10, défaut 3 : conservation RGPD, lot 1b), `guide.welcome` (texte, 2 000 caractères au plus) et `guide.contact` (300 au plus) : mot d'accueil et contact de « Ma documentation » (`Core\Guide\GuideSettings`, texte brut, jamais journalisé) |
 | `created_at`, `updated_at` | timestamp | |
 
 ### `tenant_domains` — noms d'hôte (mode `multi`)

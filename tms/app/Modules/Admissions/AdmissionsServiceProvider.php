@@ -12,6 +12,7 @@ use App\Modules\Admissions\Candidatures\CandidatureFile;
 use App\Modules\Admissions\Crm\CandidatureLinks;
 use App\Modules\Admissions\Crm\CandidaturesBlock;
 use App\Modules\Admissions\CustomFields\CustomFieldValues;
+use App\Modules\Admissions\Demo\AdmissionsDemo;
 use App\Modules\Admissions\Gdpr\CandidatureAnonymisation;
 use App\Modules\Admissions\Gdpr\PersonCandidaturesExport;
 use App\Modules\Admissions\History\CandidatureHistory;
@@ -26,6 +27,9 @@ use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Access\Role;
 use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Audit\MorphAliases;
+use App\Modules\Core\Guide\GuideSection;
+use App\Modules\Core\Guide\UserGuide;
+use App\Modules\Core\Platform\Demo\DemoData;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Users\User;
@@ -84,6 +88,10 @@ class AdmissionsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         AdmissionsTodo::register();
+        foreach (self::guideSections() as $section) {
+            UserGuide::register($section);
+        }
+        DemoData::register('admissions', AdmissionsDemo::seed(...), ['core', 'catalogue', 'crm']);
         self::registerReferenceUsage();
         self::registerTrainingUsage();
         self::registerCrm();
@@ -165,6 +173,34 @@ class AdmissionsServiceProvider extends ServiceProvider
         FicheLinks::registerAnonymisation('admissions.candidatures', fn (array $personIds) => app(CandidatureAnonymisation::class)->forPeople($personIds));
         FicheLinks::registerRetentionHold('admissions.candidatures', fn (CarbonImmutable $threshold) => CandidatureLinks::retentionHold($threshold));
         FicheLinks::registerExport('admissions', fn (string $personId): array => PersonCandidaturesExport::for($personId), [Permissions::CANDIDATURES_VIEW, Permissions::SENSITIVE_VIEW]);
+    }
+
+    /**
+     * The « Candidats » chapter of the user guide, each section shown to
+     * whoever holds every right it requires (see UserGuideCoverageTest). The
+     * rights of other modules are named by their key: Admissions reaches
+     * neither the Catalogue nor Sessions permissions classes.
+     *
+     * @return list<GuideSection>
+     */
+    private static function guideSections(): array
+    {
+        $chapter = 'Candidats et admissions';
+        $view = Permissions::CANDIDATURES_VIEW;
+        $update = Permissions::CANDIDATURES_UPDATE;
+
+        return [
+            new GuideSection('admissions.read', $chapter, 'Consulter les candidats', 1, 'candidats/consulter.md', [$view]),
+            new GuideSection('admissions.write', $chapter, 'Ouvrir une candidature et la faire avancer', 2, 'candidats/ouvrir-et-faire-avancer.md', [$update, $view]),
+            new GuideSection('admissions.positioning', $chapter, 'Faire passer le test de positionnement', 3, 'candidats/test-de-positionnement.md', [$update, $view]),
+            new GuideSection('admissions.positioning.tests', $chapter, 'Préparer les tests de positionnement', 4, 'candidats/preparer-les-tests.md', ['catalogue.manage', 'catalogue.view']),
+            new GuideSection('admissions.alternance', $chapter, "Saisir le contrat d'alternance", 5, 'candidats/contrat-d-alternance.md', [$update, $view]),
+            new GuideSection('admissions.alternance.documents', $chapter, "Les documents d'un alternant", 6, 'candidats/documents-de-l-alternant.md', [$view]),
+            new GuideSection('admissions.dossier', $chapter, 'Créer le dossier de formation', 7, 'candidats/creer-le-dossier.md', [$update, $view, 'sessions.dossiers.update']),
+            new GuideSection('admissions.sensitive', $chapter, 'Les données sensibles des candidats', 8, 'candidats/donnees-sensibles.md', [Permissions::SENSITIVE_VIEW, $view]),
+            new GuideSection('admissions.trash', $chapter, 'Mettre une candidature à la corbeille et la restaurer', 9, 'candidats/corbeille.md', [Permissions::CANDIDATURES_DELETE, $view]),
+            new GuideSection('admissions.settings', $chapter, "Réglages : informations complémentaires et livret d'apprentissage", 10, 'candidats/reglages.md', [CorePermissions::SETTINGS_MANAGE]),
+        ];
     }
 
     public static function registerReferenceUsage(): void

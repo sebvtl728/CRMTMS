@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Modules\Core\Guide;
+
+use App\Modules\Core\Access\Permissions;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The user guide: the registry is filled by each module in its boot(), so this
+ * provider comes first. Chapters follow their first registration: « Prise en
+ * main » here, then the modules' chapters, then « Administration », declared
+ * once every provider has booted so that it closes the document.
+ */
+class GuideServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(GuideRenderer::class);
+        GuideMailTemplate::register();
+    }
+
+    public function boot(): void
+    {
+        RateLimiter::for('guide-send', fn (Request $request) => Limit::perMinute(20)->by('guide-send:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+
+        foreach (self::gettingStarted() as $section) {
+            UserGuide::register($section);
+        }
+        $this->app->booted(function (): void {
+            foreach (self::administration() as $section) {
+                UserGuide::register($section);
+            }
+        });
+    }
+
+    /** @return list<GuideSection> */
+    private static function gettingStarted(): array
+    {
+        $chapter = 'Prise en main';
+
+        return [
+            new GuideSection('core.start.login', $chapter, 'Se connecter', 1, 'prise-en-main/connexion.md'),
+            new GuideSection('core.start.menu', $chapter, "Le menu et l'accueil", 2, 'prise-en-main/menu-et-accueil.md'),
+            // The search opens on the CRM fiches.
+            new GuideSection('core.start.search', $chapter, 'Rechercher une entreprise ou une personne', 3, 'prise-en-main/recherche.md', ['crm.fiches.view']),
+            // Not in the menu of a reader with rights on his séances only.
+            new GuideSection('core.start.todo', $chapter, 'À traiter', 4, 'prise-en-main/a-traiter.md', trainerOnly: false),
+            new GuideSection('core.start.profile', $chapter, 'Votre profil et votre mot de passe', 5, 'prise-en-main/profil.md'),
+            new GuideSection('core.start.help', $chapter, "Imprimer cette documentation et obtenir de l'aide", 6, 'prise-en-main/aide.md'),
+        ];
+    }
+
+    /** @return list<GuideSection> */
+    private static function administration(): array
+    {
+        $chapter = 'Administration';
+
+        return [
+            new GuideSection('core.admin.users', $chapter, 'Les utilisateurs', 1, 'administration/utilisateurs.md', [Permissions::USERS_MANAGE]),
+            new GuideSection('core.admin.roles', $chapter, 'Les rôles et les droits', 2, 'administration/roles-et-droits.md', [Permissions::ROLES_MANAGE]),
+            new GuideSection('core.admin.guide', $chapter, 'Transmettre la documentation', 3, 'administration/documentation.md', [Permissions::USERS_MANAGE]),
+            new GuideSection('core.admin.companies', $chapter, 'Les sociétés', 4, 'administration/societes.md', [Permissions::COMPANIES_MANAGE]),
+            new GuideSection('core.admin.references', $chapter, 'Les référentiels', 5, 'administration/referentiels.md', [Permissions::REFERENCES_MANAGE]),
+            new GuideSection('core.admin.connectors', $chapter, 'Les connecteurs', 6, 'administration/connecteurs.md', [Permissions::CONNECTORS_MANAGE]),
+            new GuideSection('core.admin.audit', $chapter, "Le journal d'audit", 7, 'administration/journal-audit.md', [Permissions::AUDIT_VIEW]),
+            new GuideSection('core.admin.settings', $chapter, 'Sécurité, automatismes et sauvegardes', 8, 'administration/parametres.md', [Permissions::SETTINGS_MANAGE]),
+            new GuideSection('core.admin.mail-templates', $chapter, "Les modèles d'e-mails", 9, 'administration/modeles-emails.md', [Permissions::SETTINGS_MANAGE]),
+            new GuideSection('core.admin.exports', $chapter, 'Les exports système', 10, 'administration/exports-systeme.md', [Permissions::EXPORTS_RUN]),
+        ];
+    }
+}

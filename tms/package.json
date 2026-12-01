@@ -10,7 +10,8 @@
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
         "types": "tsc --noEmit",
-        "e2e": "vite build && playwright test"
+        "e2e": "vite build && playwright test",
+        "guide:captures": "playwright test -c playwright.guide.config.ts"
     },
     "devDependencies": {
         "@eslint/js": "^9.19.0",
