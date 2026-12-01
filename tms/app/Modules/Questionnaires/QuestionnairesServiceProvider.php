@@ -4,6 +4,8 @@ namespace App\Modules\Questionnaires;
 
 use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Audit\MorphAliases;
+use App\Modules\Core\Guide\GuideSection;
+use App\Modules\Core\Guide\UserGuide;
 use App\Modules\Core\Platform\Demo\DemoData;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\FicheLinks;
@@ -51,6 +53,9 @@ class QuestionnairesServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        foreach (self::guideSections() as $section) {
+            UserGuide::register($section);
+        }
         // Demo data of the sandbox (tms:demo:seed): a questionnaire of Sessions' inter session.
         DemoData::register('questionnaires', QuestionnairesDemo::seed(...), ['core', 'sessions']);
         SurveyMailTemplates::register();
@@ -65,5 +70,23 @@ class QuestionnairesServiceProvider extends ServiceProvider
         RateLimiter::for('survey-launch', fn (Request $request) => Limit::perMinute(20)->by('survey-launch:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
         RateLimiter::for('survey-public', fn (Request $request) => Limit::perMinute(self::PUBLIC_PER_MINUTE)->by('survey-public:'.$request->ip()));
         Route::pattern('surveyTemplate', '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}');
+    }
+
+    /**
+     * The sections of the user guide on satisfaction questionnaires. Launching
+     * them on a session follows the rights on that session, named by their key
+     * (Questionnaires reaches Sessions through its public services only).
+     *
+     * @return list<GuideSection>
+     */
+    private static function guideSections(): array
+    {
+        $chapter = 'Questionnaires de satisfaction';
+
+        return [
+            new GuideSection('questionnaires.session', $chapter, "Les questionnaires d'une session", 1, 'questionnaires/session.md', ['sessions.sessions.update', 'sessions.sessions.view']),
+            new GuideSection('questionnaires.results', $chapter, 'Les résultats de toutes les sessions', 2, 'questionnaires/resultats.md', [Permissions::VIEW]),
+            new GuideSection('questionnaires.templates', $chapter, 'Les modèles de questionnaires', 3, 'questionnaires/modeles.md', [Permissions::MANAGE]),
+        ];
     }
 }
