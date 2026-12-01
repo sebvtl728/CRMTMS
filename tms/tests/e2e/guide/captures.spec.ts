@@ -13,7 +13,7 @@ import { generate } from 'otplib';
 const PASSWORD = process.env.TMS_DEMO_PASSWORD ?? 'demo-e2e-octopus-2026';
 const TOTP_SECRET = process.env.TMS_DEMO_TOTP_SECRET ?? 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
 
-type Account = 'admin' | 'direction' | 'commercial' | 'charge' | 'assistant' | 'formateur';
+type Account = 'admin' | 'direction' | 'charge' | 'assistant' | 'formateur';
 
 type Capture = {
     name: string;
@@ -139,10 +139,10 @@ const CAPTURES: Capture[] = [
     // ── Prise en main ─────────────────────────────────────────────────────────
     { name: 'prise-en-main-connexion', account: null, url: '/login' },
     { name: 'prise-en-main-double-authentification', account: 'assistant', url: '/two-factor/setup' },
-    { name: 'prise-en-main-accueil', account: 'commercial', url: '/dashboard' },
+    { name: 'prise-en-main-accueil', account: 'charge', url: '/dashboard' },
     {
         name: 'prise-en-main-menu-utilisateur',
-        account: 'commercial',
+        account: 'charge',
         url: '/dashboard',
         prepare: async (page) => {
             await page.locator('[data-sidebar="footer"] button').first().click();
@@ -151,7 +151,7 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'prise-en-main-recherche',
-        account: 'commercial',
+        account: 'charge',
         url: '/dashboard',
         prepare: async (page) => {
             await page.keyboard.press('Control+k');
@@ -160,9 +160,9 @@ const CAPTURES: Capture[] = [
         },
     },
     { name: 'prise-en-main-a-traiter', account: 'admin', url: '/a-traiter' },
-    { name: 'prise-en-main-profil', account: 'commercial', url: '/settings/profile' },
-    { name: 'prise-en-main-mot-de-passe', account: 'commercial', url: '/settings/password' },
-    { name: 'prise-en-main-ma-documentation', account: 'commercial', url: '/aide' },
+    { name: 'prise-en-main-profil', account: 'charge', url: '/settings/profile' },
+    { name: 'prise-en-main-mot-de-passe', account: 'charge', url: '/settings/password' },
+    { name: 'prise-en-main-ma-documentation', account: 'charge', url: '/aide' },
 
     // ── Administration ────────────────────────────────────────────────────────
     { name: 'administration-inviter', account: 'admin', url: '/admin/users/invite' },
@@ -184,11 +184,11 @@ const CAPTURES: Capture[] = [
     { name: 'administration-modele-email', account: 'admin', url: '/admin/mail-templates/user_guide' },
 
     // ── Entreprises et interlocuteurs ─────────────────────────────────────────
-    { name: 'entreprises-liste', account: 'commercial', url: '/crm/organisations' },
-    { name: 'entreprises-fiche', account: 'commercial', url: () => `/crm/organisations/${organisation(HOTEL)}` },
+    { name: 'entreprises-liste', account: 'charge', url: '/crm/organisations' },
+    { name: 'entreprises-fiche', account: 'charge', url: () => `/crm/organisations/${organisation(HOTEL)}` },
     {
         name: 'entreprises-formulaire',
-        account: 'commercial',
+        account: 'charge',
         url: '/crm/organisations/create',
         prepare: async (page) => {
             await page.getByLabel('Raison sociale *').fill('Fromagerie des Cimes Démo');
@@ -196,7 +196,7 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'entreprises-interlocuteur',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/crm/organisations/${organisation(HOTEL)}`,
         prepare: async (page) => {
             await click(page, 'Interlocuteurs', 'tab');
@@ -206,7 +206,7 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'entreprises-formations-interet',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/crm/organisations/${organisation(HOTEL)}`,
         prepare: async (page) => {
             await page
@@ -220,7 +220,7 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'entreprises-plaquette',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/crm/organisations/${organisation(HOTEL)}`,
         prepare: async (page) => {
             await click(page, 'Envoyer une plaquette');
@@ -252,13 +252,13 @@ const CAPTURES: Capture[] = [
     },
 
     // ── Opportunités ──────────────────────────────────────────────────────────
-    { name: 'opportunites-pipeline', account: 'commercial', url: '/crm/opportunities/kanban' },
-    { name: 'opportunites-liste', account: 'commercial', url: '/crm/opportunities' },
-    { name: 'opportunites-fiche', account: 'commercial', url: () => `/crm/opportunities/${opportunity("Management des chefs d'équipe")}` },
-    { name: 'opportunites-formulaire', account: 'commercial', url: () => `/crm/opportunities/${opportunity("Management des chefs d'équipe")}/edit` },
+    { name: 'opportunites-pipeline', account: 'charge', url: '/crm/opportunities/kanban' },
+    { name: 'opportunites-liste', account: 'charge', url: '/crm/opportunities' },
+    { name: 'opportunites-fiche', account: 'charge', url: () => `/crm/opportunities/${opportunity("Management des chefs d'équipe")}` },
+    { name: 'opportunites-formulaire', account: 'charge', url: () => `/crm/opportunities/${opportunity("Management des chefs d'équipe")}/edit` },
     {
         name: 'opportunites-changer-etape',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/crm/opportunities/${opportunity("Formation HACCP pour l'équipe")}`,
         prepare: async (page) => {
             await click(page, "Changer d'étape");
@@ -276,12 +276,12 @@ const CAPTURES: Capture[] = [
     },
 
     // ── Devis ─────────────────────────────────────────────────────────────────
-    { name: 'devis-liste', account: 'commercial', url: '/crm/quotes' },
-    { name: 'devis-fiche', account: 'commercial', url: () => `/crm/quotes/${quote('sent')}` },
-    { name: 'devis-formulaire', account: 'commercial', url: () => `/crm/quotes/${quote('draft')}/edit` },
+    { name: 'devis-liste', account: 'charge', url: '/crm/quotes' },
+    { name: 'devis-fiche', account: 'charge', url: () => `/crm/quotes/${quote('sent')}` },
+    { name: 'devis-formulaire', account: 'charge', url: () => `/crm/quotes/${quote('draft')}/edit` },
     {
         name: 'devis-envoyer',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/crm/quotes/${quote('draft')}`,
         prepare: async (page) => {
             await click(page, /^Envoyer/);
@@ -290,7 +290,7 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'devis-reponse',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/crm/quotes/${quote('sent')}`,
         prepare: async (page) => {
             await click(page, 'Accepté');
@@ -299,7 +299,7 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'devis-supprimer',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/crm/quotes/${quote('draft')}`,
         prepare: async (page) => {
             await click(page, 'Supprimer');
@@ -308,13 +308,13 @@ const CAPTURES: Capture[] = [
     },
 
     // ── Actions et agenda ─────────────────────────────────────────────────────
-    { name: 'actions-a-faire', account: 'commercial', url: '/crm/todo' },
-    { name: 'actions-agenda', account: 'commercial', url: '/crm/planning' },
+    { name: 'actions-a-faire', account: 'charge', url: '/crm/todo' },
+    { name: 'actions-agenda', account: 'charge', url: '/crm/planning' },
     // The trainer's own menu (actions/mes-actions-formateur.md).
     { name: 'actions-formateur', account: 'formateur', url: '/crm/todo' },
     {
         name: 'actions-nouvelle-action',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/crm/organisations/${organisation(HOTEL)}`,
         prepare: async (page) => {
             await click(page, /Action$/);
@@ -323,7 +323,7 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'actions-confier',
-        account: 'commercial',
+        account: 'charge',
         url: '/crm/todo',
         prepare: async (page) => {
             await page
@@ -333,10 +333,10 @@ const CAPTURES: Capture[] = [
             await dialog(page);
         },
     },
-    { name: 'actions-compte-rendu', account: 'commercial', url: '/crm/report' },
+    { name: 'actions-compte-rendu', account: 'charge', url: '/crm/report' },
     {
         name: 'actions-supprimer',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/crm/organisations/${organisation(HOTEL)}`,
         prepare: async (page) => {
             await click(page, 'Historique', 'tab');
@@ -365,7 +365,7 @@ const CAPTURES: Capture[] = [
     // ── Imports, exports et RGPD ──────────────────────────────────────────────
     {
         name: 'imports-depot',
-        account: 'commercial',
+        account: 'charge',
         url: '/crm/import/new',
         prepare: async (page) => {
             await page.getByRole('radio', { name: 'Entreprises' }).check();
@@ -373,7 +373,7 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'imports-colonnes',
-        account: 'commercial',
+        account: 'charge',
         url: '/crm/import/new',
         prepare: async (page) => {
             await page.getByRole('radio', { name: 'Entreprises' }).check();
@@ -384,7 +384,7 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'imports-simulation',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/crm/import/${sql('select id from import_batches order by created_at desc limit 1')}/mapping`,
         prepare: async (page) => {
             await click(page, 'Continuer : analyser le fichier');
@@ -397,7 +397,7 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'imports-exporter',
-        account: 'commercial',
+        account: 'charge',
         url: '/crm/organisations',
         prepare: async (page) => {
             await click(page, /^Colonnes \(/);
@@ -415,8 +415,8 @@ const CAPTURES: Capture[] = [
     },
 
     // ── Catalogue ─────────────────────────────────────────────────────────────
-    { name: 'catalogue-liste', account: 'commercial', url: '/catalogue' },
-    { name: 'catalogue-formation', account: 'commercial', url: () => `/catalogue/${training('HACCP14')}` },
+    { name: 'catalogue-liste', account: 'charge', url: '/catalogue' },
+    { name: 'catalogue-formation', account: 'charge', url: () => `/catalogue/${training('HACCP14')}` },
     { name: 'catalogue-formulaire', account: 'direction', url: () => `/catalogue/${training('HACCP14')}/edit` },
     { name: 'catalogue-assistant', account: 'direction', url: '/catalogue/create' },
     { name: 'catalogue-plaquettes', account: 'direction', url: '/catalogue/brochures' },
@@ -426,17 +426,17 @@ const CAPTURES: Capture[] = [
     // ── Candidats ─────────────────────────────────────────────────────────────
     {
         name: 'candidats-liste',
-        account: 'commercial',
+        account: 'charge',
         url: '/admissions/candidatures',
         prepare: async (page) => {
             await click(page, 'Tous', 'tab');
             await page.waitForLoadState('networkidle');
         },
     },
-    { name: 'candidats-fiche', account: 'commercial', url: () => `/admissions/candidatures/${candidature('Lemaire')}` },
+    { name: 'candidats-fiche', account: 'charge', url: () => `/admissions/candidatures/${candidature('Lemaire')}` },
     {
         name: 'candidats-nouvelle',
-        account: 'commercial',
+        account: 'charge',
         url: '/admissions/candidatures/create',
         prepare: async (page) => {
             await pickFiche(page, 'Rechercher une personne du CRM (nom, e-mail)', 'Masson');
@@ -445,13 +445,13 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'candidats-orientation',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/admissions/candidatures/${candidature('Benali')}`,
         prepare: (page) => scrollTo(page, '#carte-orientation'),
     },
     {
         name: 'candidats-changer-etape',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/admissions/candidatures/${candidature('Benali')}`,
         prepare: async (page) => {
             await click(page, "Changer l'étape");
@@ -462,7 +462,7 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'candidats-envoyer-test',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/admissions/candidatures/${candidature('Benali')}`,
         prepare: async (page) => {
             await click(page, 'Envoyer par e-mail');
@@ -471,7 +471,7 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'candidats-corriger-test',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/admissions/candidatures/${candidature('Vidal')}`,
         prepare: async (page) => {
             await click(page, /^Corriger \(/);
@@ -493,13 +493,13 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'candidats-alternance',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/admissions/candidatures/${candidature('Lemaire')}`,
         prepare: (page) => scrollTo(page, '#carte-alternance'),
     },
     {
         name: 'candidats-documents-alternant',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/admissions/candidatures/${candidature('Lemaire')}`,
         prepare: (page) => scrollTo(page, "Livret d'apprentissage"),
     },
@@ -523,11 +523,11 @@ const CAPTURES: Capture[] = [
     },
 
     // ── Dossiers ──────────────────────────────────────────────────────────────
-    { name: 'dossiers-liste', account: 'commercial', url: '/dossiers' },
+    { name: 'dossiers-liste', account: 'charge', url: '/dossiers' },
     { name: 'dossiers-fiche', account: 'admin', url: () => `/dossiers/${quoteDossier()}` },
     {
         name: 'dossiers-formulaire',
-        account: 'commercial',
+        account: 'charge',
         url: '/dossiers/create',
         prepare: async (page) => {
             await pickFiche(page, 'Nom, ville ou SIRET (2 lettres au moins)', 'Mairie');
@@ -535,7 +535,7 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'dossiers-depuis-devis',
-        account: 'commercial',
+        account: 'charge',
         // The demo's accepted quote already has its dossier: the sent one is accepted first.
         url: () => `/crm/quotes/${quote('sent')}`,
         prepare: async (page) => {
@@ -552,7 +552,7 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'dossiers-financement',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/dossiers/${quoteDossier()}`,
         prepare: async (page) => {
             await click(page, 'Ajouter un financement');
@@ -561,11 +561,11 @@ const CAPTURES: Capture[] = [
     },
 
     // ── Sessions ──────────────────────────────────────────────────────────────
-    { name: 'sessions-liste', account: 'commercial', url: '/sessions' },
-    { name: 'sessions-synthese', account: 'commercial', url: () => `/sessions/${session('inter')}` },
+    { name: 'sessions-liste', account: 'charge', url: '/sessions' },
+    { name: 'sessions-synthese', account: 'charge', url: () => `/sessions/${session('inter')}` },
     {
         name: 'sessions-colonnes',
-        account: 'commercial',
+        account: 'charge',
         url: '/sessions',
         prepare: async (page) => {
             await click(page, 'Colonnes');
@@ -574,7 +574,7 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'sessions-formulaire',
-        account: 'commercial',
+        account: 'charge',
         url: '/sessions/create',
         prepare: async (page) => {
             await choose(page, '#training_id', /Hygiène alimentaire/);
@@ -582,22 +582,22 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'sessions-inscrire',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/sessions/${session('inter')}?etape=stagiaires`,
         prepare: async (page) => {
             await click(page, 'Inscrire des stagiaires');
             await dialog(page);
         },
     },
-    { name: 'sessions-inscrits', account: 'commercial', url: () => `/sessions/${session('inter')}?etape=stagiaires` },
+    { name: 'sessions-inscrits', account: 'charge', url: () => `/sessions/${session('inter')}?etape=stagiaires` },
     {
         name: 'sessions-planning-individuel',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/sessions/${session('inter')}/stagiaires/${enrolmentOf(session('inter'), 'Fabre')}/suivi?onglet=agenda`,
     },
     {
         name: 'sessions-taches-notes',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/sessions/${session('inter')}`,
         prepare: async (page) => {
             await click(page, 'Ajouter une tâche');
@@ -619,7 +619,7 @@ const CAPTURES: Capture[] = [
     { name: 'planning-et-presences-mon-planning', account: 'formateur', url: '/mon-planning' },
     {
         name: 'planning-et-presences-generer',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/sessions/${session('inter')}?etape=planning`,
         prepare: async (page) => {
             await click(page, 'Générer les séances');
@@ -628,7 +628,7 @@ const CAPTURES: Capture[] = [
     },
     {
         name: 'planning-et-presences-feuille',
-        account: 'commercial',
+        account: 'charge',
         url: () => `/sessions/${daySession()}?etape=suivi`,
         prepare: async (page) => {
             await click(page, 'Présences');
@@ -650,7 +650,7 @@ const CAPTURES: Capture[] = [
     { name: 'planning-et-presences-cloture', account: 'direction', url: () => `/sessions/${session('inter')}?etape=suivi` },
 
     // ── Émargement ────────────────────────────────────────────────────────────
-    { name: 'emargement-qr-code', account: 'commercial', url: () => `/sessions/emargement/${openSlot()}` },
+    { name: 'emargement-qr-code', account: 'charge', url: () => `/sessions/emargement/${openSlot()}` },
     { name: 'emargement-qr-code-formateur', account: 'formateur', url: () => `/sessions/emargement/${openSlot()}` },
     { name: 'emargement-rattrapage', account: 'direction', url: () => `/sessions/emargement/${pastSlot()}` },
     {

@@ -61,19 +61,21 @@ it('gives all when a scoped right has no scope row, and null for an unscoped rig
 });
 
 it('labels the role of a system user', function () {
-    expect((new UserGuideReader(commercial()))->roleLabel())->toBe(Role::Commercial->label());
+    expect((new UserGuideReader(chargeRelations()))->roleLabel())->toBe(Role::ChargeRelations->label())
+        ->and((new UserGuideReader(userWithRole(Role::Commercial)))->roleLabel())->toBe('Admin (bureau)');
 });
 
 it('tells a trainer-only reader by its rights, for the role and its user alike', function () {
     $formateur = userWithRole(Role::Formateur);
-    $commercial = commercial();
+    $charge = chargeRelations();
     Scopes::forget();
     $role = fn (Role $r) => RoleModel::query()->where('name', $r->value)->sole();
 
     expect((new RoleGuideReader($role(Role::Formateur)))->trainerOnly())->toBeTrue()
         ->and((new UserGuideReader($formateur))->trainerOnly())->toBeTrue()
+        ->and((new RoleGuideReader($role(Role::ChargeRelations)))->trainerOnly())->toBeFalse()
         ->and((new RoleGuideReader($role(Role::Commercial)))->trainerOnly())->toBeFalse()
-        ->and((new UserGuideReader($commercial))->trainerOnly())->toBeFalse();
+        ->and((new UserGuideReader($charge))->trainerOnly())->toBeFalse();
 });
 
 it('is no longer trainer-only once a role holds a right beyond its séances', function () {
@@ -102,11 +104,11 @@ function guideKeysFor(GuideReader $reader): array
 
 it('keeps a trainer on his own menu: his follow-up calls, never the commercial screens', function () {
     $formateur = guideKeysFor(new UserGuideReader(userWithRole(Role::Formateur)));
-    $commercial = guideKeysFor(new UserGuideReader(commercial()));
+    $charge = guideKeysFor(new UserGuideReader(chargeRelations()));
 
     expect($formateur)->toContain('crm.activities.trainer', 'sessions.planning.mine')
         ->not->toContain('core.start.todo')->not->toContain('crm.activities.read')->not->toContain('crm.activities.write')->not->toContain('crm.activities.report')
-        ->and($commercial)->toContain('crm.activities.read', 'crm.activities.write', 'crm.activities.report')
+        ->and($charge)->toContain('crm.activities.read', 'crm.activities.write', 'crm.activities.report')
         ->not->toContain('crm.activities.trainer');
 });
 

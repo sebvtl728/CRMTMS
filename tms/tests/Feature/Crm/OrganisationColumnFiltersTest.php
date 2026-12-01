@@ -23,14 +23,14 @@ function colOrg(string $name, array $attributes = []): Organisation
 /** @return list<string> */
 function colNames(mixed $test, string $query): array
 {
-    return collect($test->actingAs(commercial())->get('/crm/organisations'.$query)->original->getData()['page']['props']['organisations']['data'])->pluck('name')->all();
+    return collect($test->actingAs(chargeRelations())->get('/crm/organisations'.$query)->original->getData()['page']['props']['organisations']['data'])->pluck('name')->all();
 }
 
 it('reads the column filters: text trimmed, dates checked, ids checked, junk ignored', function () {
     $f = OrganisationListQuery::filters([
         'city' => '  Lyon ', 'postal_code' => ['69'], 'company_size' => 'pas-un-id',
         'created_from' => '2026-02-30', 'created_to' => '2026-03-01', 'last_contact_from' => 'hier',
-    ], commercial());
+    ], chargeRelations());
 
     expect($f['city'])->toBe('Lyon')
         ->and($f['postal_code'])->toBe('')
@@ -90,7 +90,7 @@ it('filters the dates by Paris days, both bounds included', function () {
 it('keeps the visibility scope and the column filters in the props', function () {
     colOrg('Visible', ['city' => 'Lyon']);
 
-    $props = $this->actingAs(commercial())->get('/crm/organisations?city=Lyon&created_from=2026-01-01')->original->getData()['page']['props'];
+    $props = $this->actingAs(chargeRelations())->get('/crm/organisations?city=Lyon&created_from=2026-01-01')->original->getData()['page']['props'];
 
     expect($props['filters']['city'])->toBe('Lyon')
         ->and($props['filters']['created_from'])->toBe('2026-01-01')
@@ -98,7 +98,7 @@ it('keeps the visibility scope and the column filters in the props', function ()
 });
 
 it('saves the column filters in a saved filter', function () {
-    $user = commercial();
+    $user = chargeRelations();
 
     $this->actingAs($user)->postJson('/crm/saved-filters', [
         'resource' => 'organisations', 'name' => 'Lyonnaises', 'is_shared' => false,
@@ -114,7 +114,7 @@ it('exports the same fiches as the filtered list', function () {
     colOrg('Lyon', ['city' => 'Lyon']);
     colOrg('Paris', ['city' => 'Paris']);
 
-    $ids = OrganisationListQuery::build(OrganisationListQuery::filters(['city' => 'lyon'], commercial()), commercial())->pluck('name')->all();
+    $ids = OrganisationListQuery::build(OrganisationListQuery::filters(['city' => 'lyon'], chargeRelations()), chargeRelations())->pluck('name')->all();
 
     expect($ids)->toBe(['Lyon']);
 });
