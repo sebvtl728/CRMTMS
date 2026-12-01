@@ -42,7 +42,7 @@ function exRows(TestResponse $response): array
 }
 
 it('exports the entreprises of the list as an xlsx download with french headers', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $sector = crmItem(ReferenceList::Sector, 'Hôtellerie-restauration');
     Organisation::query()->create(['name' => 'Hôtel du Lac', 'city' => 'Annecy', 'siret' => '73282932000074', 'status' => 'client',
@@ -61,7 +61,7 @@ it('exports the entreprises of the list as an xlsx download with french headers'
 });
 
 it('uses the default columns when none is requested and ignores unknown ones', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     Organisation::query()->create(['name' => 'Alpha']);
 
     $default = exRows($this->get('/crm/organisations/export'));
@@ -71,7 +71,7 @@ it('uses the default columns when none is requested and ignores unknown ones', f
 });
 
 it('exports what the list shows: same filters, visibility and sort, never merged or deleted fiches', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     Organisation::query()->create(['name' => 'Beta', 'status' => 'client']);
     Organisation::query()->create(['name' => 'Alpha', 'status' => 'client']);
@@ -108,7 +108,7 @@ it('only exports what a responsable de das can see', function () {
 });
 
 it('export neutralises formula injection', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     foreach (['=1+1', '+SUM(A1)', '-2+3', '@cmd', "\tTab", "\rCR"] as $i => $evil) {
         Organisation::query()->create(['name' => $evil, 'city' => $evil, 'address_line1' => 'safe '.$i]);
     }
@@ -137,7 +137,7 @@ it('neutralises single cells through the exporter itself', function () {
 });
 
 it('exports people with french headers, phones as shown on screen, organisations and dates', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $person = makePerson('Durand', ['civility' => 'Mme', 'first_name' => 'Léa', 'mobile' => '06 12 34 56 78', 'email' => 'lea@x.fr']);
     DB::table('people')->where('id', $person->id)->update(['created_at' => '2026-01-02 09:00:00']);
@@ -150,7 +150,7 @@ it('exports people with french headers, phones as shown on screen, organisations
 });
 
 it('exports the source system, source identifier and legal basis of people', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     makePerson('Durand', ['source_system' => 'Formevol', 'source_id' => 'F-0042']);
     makePerson('Martin', ['is_individual' => true]);
 
@@ -164,7 +164,7 @@ it('exports the source system, source identifier and legal basis of people', fun
 });
 
 it('audits the export with filters and row count but no row content', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     Organisation::query()->create(['name' => 'Alpha', 'status' => 'client', 'email' => 'secret@alpha.fr']);
     Organisation::query()->create(['name' => 'Beta', 'status' => 'client']);
     Organisation::query()->create(['name' => 'Gamma']);
@@ -178,7 +178,7 @@ it('audits the export with filters and row count but no row content', function (
 });
 
 it('does not journal a people search term in clear', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     makePerson('Dupont');
 
     $r = $this->get('/crm/people/export?q=Dupont&columns[]=last_name');
@@ -199,7 +199,7 @@ it('refuses the export without crm.export', function () {
 });
 
 it('refuses an export above 50 000 rows without writing anything', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     Organisation::query()->create(['name' => 'Alpha']);
     config()->set('tms.crm.export_max_rows', 0);
 
@@ -215,7 +215,7 @@ it('has a limit of 50 000 rows by default', function () {
 });
 
 it('streams a large export in chunks', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $rows = [];
     for ($i = 0; $i < 1200; $i++) {
         $rows[] = ['id' => (string) Str::uuid7(), 'tenant_id' => tenant()->id, 'name' => sprintf('Société %04d', $i), 'status' => 'prospect', 'country' => 'FR', 'created_at' => now(), 'updated_at' => now()];
@@ -228,7 +228,7 @@ it('streams a large export in chunks', function () {
 });
 
 it('pre-flights an export as json without writing anything', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     Organisation::query()->create(['name' => 'Alpha', 'status' => 'client']);
     Organisation::query()->create(['name' => 'Beta']);
 
@@ -250,7 +250,7 @@ it('refuses the pre-flight without crm.export', function () {
 });
 
 it('throttles exports with a french message', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
 
     foreach (range(1, 20) as $i) {
         $this->getJson('/crm/organisations/export/check')->assertOk();

@@ -15,7 +15,7 @@ beforeEach(function () {
 });
 
 it('exports the cards of the tab as a French CSV', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $hotel = Organisation::query()->create(['name' => 'Hôtel du Parc']);
     makeOpportunity($hotel, ['amount' => '1470', 'expected_close_on' => '2026-11-28']);
 
@@ -34,7 +34,7 @@ it('exports the page as a PDF rendered by Gotenberg, with its filters', function
     config(['documents.gotenberg_url' => 'http://gotenberg:3000']);
     Http::fake(['gotenberg:3000/*' => Http::response("%PDF-1.7 tableaux\n", 200, ['Content-Type' => 'application/pdf'])]);
 
-    $this->actingAs(commercial())->get('/crm/dashboards/export.pdf?tab=week&target=person')->assertOk()
+    $this->actingAs(chargeRelations())->get('/crm/dashboards/export.pdf?tab=week&target=person')->assertOk()
         ->assertHeader('Content-Type', 'application/pdf');
 
     Http::assertSent(function (Request $r) {

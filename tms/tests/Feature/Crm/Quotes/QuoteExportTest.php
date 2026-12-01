@@ -56,7 +56,7 @@ function qxRows(TestResponse $response): array
 }
 
 it('exports the quotes with french headers and typed cells', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = makeQuote(makeOpportunity(Organisation::query()->create(['name' => 'Le Bistrot']), ['title' => 'HACCP']), null, [[
         'training_id' => null, 'label' => 'HACCP', 'description' => null, 'quantity' => '1.00',
         'unit' => 'stagiaire', 'unit_price' => '1234.50', 'discount_percent' => '0.00', 'vat_rate' => '20.00',
@@ -84,7 +84,7 @@ it('exports the quotes with french headers and typed cells', function () {
 });
 
 it('export filtered identical to the list', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $other = crmItem(ReferenceList::Das, 'Métiers supports');
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);
@@ -120,7 +120,7 @@ it('needs crm.export, pre-flights and audits without content', function () {
     $this->get('/crm/quotes/export')->assertForbidden();
     $this->getJson('/crm/quotes/export/check')->assertForbidden();
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $this->getJson('/crm/quotes/export/check')->assertOk()->assertJson(['rows' => 1, 'allowed' => true]);
     expect(AuditLog::query()->where('event', 'export.run')->count())->toBe(0);
 

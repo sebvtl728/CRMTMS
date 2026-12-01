@@ -59,7 +59,7 @@ function otPayload(Opportunity $o, array $overrides = []): array
 }
 
 it('stores the trainings of an entreprise opportunity and proposes their amount without saving it', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $haccp = otTraining('HACCP', ['price_company' => '1200.00', 'price_individual' => '900.00']);
     $hygiene = otTraining('Hygiène', ['price_company' => '800.00']);
@@ -97,7 +97,7 @@ it('stores the trainings of an entreprise opportunity and proposes their amount 
 });
 
 it('uses the particulier price for a particulier and warns of a missing price', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Martin', ['is_individual' => true]);
     $haccp = otTraining('HACCP', ['price_company' => '1200.00', 'price_individual' => '900.00']);
     $sansTarif = otTraining('Sans tarif', ['price_company' => '500.00']);
@@ -117,7 +117,7 @@ it('uses the particulier price for a particulier and warns of a missing price', 
 });
 
 it('keeps an inactive training on the opportunity that has it but refuses to add it', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $haccp = otTraining('HACCP', ['price_company' => '1200.00']);
     $old = otTraining('Ancienne', ['price_company' => '100.00']);
@@ -169,7 +169,7 @@ it('refuses to delete a training an opportunity uses, even a deleted opportunity
 });
 
 it('prefills the DAS from the first training when none is chosen', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $supports = crmItem(ReferenceList::Das, 'Métiers supports');
     $bureautique = otTraining('Bureautique', ['das_id' => $supports->id]);
@@ -187,7 +187,7 @@ it('prefills the DAS from the first training when none is chosen', function () {
 });
 
 it('validates the lines in french', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $opportunity = makeOpportunity(Organisation::query()->create(['name' => 'Le Bistrot']));
     $haccp = otTraining('HACCP');
     $foreign = app(TenantContext::class)->run(Tenant::factory()->create(), function () {
@@ -225,7 +225,7 @@ it('answers 404 for the estimate of an opportunity of another organisme or out o
     });
     inTenant();
 
-    $this->actingAs(commercial())->postJson("/crm/opportunities/{$foreign->id}/estimate")->assertNotFound();
+    $this->actingAs(chargeRelations())->postJson("/crm/opportunities/{$foreign->id}/estimate")->assertNotFound();
     $this->postJson('/crm/opportunities/pas-un-uuid/estimate')->assertNotFound();
 
     // A Responsable DAS does not see an opportunity of a DAS he does not follow.
@@ -239,7 +239,7 @@ it('answers 404 for the estimate of an opportunity of another organisme or out o
 });
 
 it('filters the list by training and exports the trainings', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $haccp = otTraining('HACCP');

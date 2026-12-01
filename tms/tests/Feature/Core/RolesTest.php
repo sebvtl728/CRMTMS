@@ -97,14 +97,14 @@ it('refuses to change the administrator, the locked permissions or an unknown on
 
 it('resets a role to exactly its default permissions', function () {
     $this->actingAs(admin(twoFactor: true));
-    $this->post('/admin/roles/'.roleId(Role::Commercial), ['permission' => 'crm.fiches.delete', 'granted' => false]);
-    $this->post('/admin/roles/'.roleId(Role::Commercial), ['permission' => 'catalogue.manage', 'granted' => true]);
+    $this->post('/admin/roles/'.roleId(Role::ChargeRelations), ['permission' => 'crm.fiches.delete', 'granted' => false]);
+    $this->post('/admin/roles/'.roleId(Role::ChargeRelations), ['permission' => 'catalogue.manage', 'granted' => true]);
 
-    $this->post('/admin/roles/'.roleId(Role::Commercial).'/reset')->assertSessionHasNoErrors()
-        ->assertSessionHas('status', 'Droits par défaut rétablis pour le rôle Commercial.');
+    $this->post('/admin/roles/'.roleId(Role::ChargeRelations).'/reset')->assertSessionHasNoErrors()
+        ->assertSessionHas('status', 'Droits par défaut rétablis pour le rôle Chargé de relations.');
 
-    expect(rolePermissions(Role::Commercial))->toBe(collect(Permissions::defaultsFor(Role::Commercial))->sort()->values()->all())
-        ->and(AuditLog::query()->where('event', 'roles.reset')->sole()->new_values)->toEqual(['role' => 'commercial', 'role_label' => 'Commercial']);
+    expect(rolePermissions(Role::ChargeRelations))->toBe(collect(Permissions::defaultsFor(Role::ChargeRelations))->sort()->values()->all())
+        ->and(AuditLog::query()->where('event', 'roles.reset')->sole()->new_values)->toEqual(['role' => 'charge_relations', 'role_label' => 'Chargé de relations']);
 });
 
 it('changes only the current organisme, and a later sync never grants a removed right again', function () {
@@ -112,11 +112,11 @@ it('changes only the current organisme, and a later sync never grants a removed 
     $other = Tenant::factory()->create();
     PermissionSync::forTenant($other);
 
-    $this->post('/admin/roles/'.roleId(Role::Commercial), ['permission' => 'crm.fiches.delete', 'granted' => false])->assertSessionHasNoErrors();
+    $this->post('/admin/roles/'.roleId(Role::ChargeRelations), ['permission' => 'crm.fiches.delete', 'granted' => false])->assertSessionHasNoErrors();
     PermissionSync::run();
 
-    expect(rolePermissions(Role::Commercial))->not->toContain('crm.fiches.delete');
-    $theirs = app(TenantContext::class)->run($other, fn () => rolePermissions(Role::Commercial));
+    expect(rolePermissions(Role::ChargeRelations))->not->toContain('crm.fiches.delete');
+    $theirs = app(TenantContext::class)->run($other, fn () => rolePermissions(Role::ChargeRelations));
     expect($theirs)->toContain('crm.fiches.delete');
 });
 

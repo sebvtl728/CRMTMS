@@ -196,7 +196,7 @@ it('shows a linked trainer his séances of the week with the attendance entry', 
 
 it('keeps « Mon planning » to the linked trainer', function () {
     $this->actingAs(plManager())->get('/mon-planning')->assertForbidden();
-    $this->actingAs(commercial())->get('/mon-planning')->assertForbidden();
+    $this->actingAs(chargeRelations())->get('/mon-planning')->assertForbidden();
 
     // A manager also linked to a trainer sees his own séances only there.
     $session = plSession('2026-09-01', '2026-09-30');

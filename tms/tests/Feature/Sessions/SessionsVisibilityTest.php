@@ -63,7 +63,7 @@ function sessVisSession(string $das, ?User $creator, ?User $responsible, string 
  */
 function sessVisFixture(User $me): array
 {
-    $someone = commercial();
+    $someone = chargeRelations();
 
     return [
         'mine' => sessVisSession('Métiers supports', $me, $someone),

@@ -77,7 +77,7 @@ it('duplicate label refused ignoring case and accents', function () {
         expect(fn () => customRole($label))->toThrow(ValidationException::class, 'Un rôle porte déjà ce libellé.');
     }
     // System labels are taken too, and the length is checked.
-    expect(fn () => customRole('commercial'))->toThrow(ValidationException::class, 'Un rôle porte déjà ce libellé.')
+    expect(fn () => customRole('admin (Bureau)'))->toThrow(ValidationException::class, 'Un rôle porte déjà ce libellé.')
         ->and(fn () => customRole('A'))->toThrow(ValidationException::class)
         ->and(fn () => customRole(str_repeat('a', 81)))->toThrow(ValidationException::class);
 
@@ -294,7 +294,7 @@ it('users page lists custom roles', function () {
 it('updateRole accepts a custom role of the organisme', function () {
     $this->actingAs(admin(twoFactor: true));
     $role = customRole('Coordinateur');
-    $user = commercial();
+    $user = chargeRelations();
 
     $this->patch("/admin/users/{$user->id}/role", ['role' => $role->name])->assertSessionHasNoErrors()
         ->assertSessionHas('status', "Rôle de {$user->name} modifié : Coordinateur.");

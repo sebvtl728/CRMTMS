@@ -74,5 +74,5 @@ it('answers 503 with a French message when the PDF engine is down', function () 
 });
 
 it('refuses the export to a user without the Qualité right', function () {
-    $this->actingAs(commercial())->get('/qualite/qualiopi/export')->assertForbidden();
+    $this->actingAs(chargeRelations())->get('/qualite/qualiopi/export')->assertForbidden();
 });

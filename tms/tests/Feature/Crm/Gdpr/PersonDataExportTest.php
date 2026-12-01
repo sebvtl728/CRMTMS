@@ -24,7 +24,7 @@ function exportedPerson(): Person
         'address_line1' => '1 rue du Lac', 'postal_code' => '74000', 'city' => 'Annecy', 'birth_date' => '1980-01-02', 'project' => 'BTS',
     ]);
     affiliate($person, $org, ['job_title' => 'Gérante', 'work_email' => 'c.durand@lac.test', 'work_phone' => '0450000000', 'started_on' => '2020-01-01']);
-    $user = commercial();
+    $user = chargeRelations();
     test()->actingAs($user)->post("/crm/people/{$person->id}/notes", ['body' => 'Souhaite un BTS'])->assertSessionHasNoErrors();
     test()->actingAs($user)->post("/crm/people/{$person->id}/attachments", ['file' => UploadedFile::fake()->createWithContent('CV.txt', 'cv')])->assertSessionHasNoErrors();
     Consent::query()->create(['person_id' => $person->id, 'channel' => 'email', 'granted' => true, 'source' => 'Formulaire salon']);
@@ -71,7 +71,7 @@ it('downloads the json, audited without values', function () {
 
 it('needs crm.gdpr and stays in the organisme', function () {
     $person = exportedPerson();
-    $this->actingAs(commercial())->get("/crm/people/{$person->id}/gdpr-export")->assertForbidden();
+    $this->actingAs(chargeRelations())->get("/crm/people/{$person->id}/gdpr-export")->assertForbidden();
 
     $other = Tenant::factory()->create();
     $foreign = app(TenantContext::class)->run($other, fn () => makePerson('Etranger'));

@@ -42,10 +42,14 @@ final class GroupCatchUp
         }
         $today = CarbonImmutable::now('Europe/Paris')->toDateString();
         $seances = Seance::query()->where('training_session_id', $session->id)->where('status', Seance::PLANNED)
-            ->where('date', '<', $today)->orderBy('date')->orderBy('starts_at')->get();
+            ->where('date', '<=', $today)->orderBy('date')->orderBy('starts_at')->get();
+        // Today's half-days only once validated (the online signing is still open otherwise).
+        $validatedToday = SignSlot::query()->where('training_session_id', $session->id)->where('date', $today)
+            ->where('status', SignSlot::VALIDATED)->pluck('half')->all();
         $closed = AttendanceClosure::query()->where('training_session_id', $session->id)->whereNotNull('closed_at')
             ->pluck('month')->map(fn ($m) => substr((string) $m, 0, 7))->all();
-        $noted = Attendance::query()->where('enrolment_id', $enrolmentId)->whereIn('status', ['absent', 'excused'])
+        // Entered by hand only: the absence the validation wrote for a missing signature is what a catch-up repairs.
+        $noted = Attendance::query()->where('enrolment_id', $enrolmentId)->whereIn('status', ['absent', 'excused'])->whereNull('source')
             ->whereIn('seance_id', $seances->pluck('id'))->pluck('seance_id')->map(fn ($id) => (string) $id)->all();
         $signed = SignSlot::query()->where('training_session_id', $session->id)
             ->whereIn('id', AttendanceSignature::query()->where('enrolment_id', $enrolmentId)->select('slot_id'))
@@ -64,6 +68,9 @@ final class GroupCatchUp
             $his = IndividualPlanning::times($seance, [$enrolmentId])[$enrolmentId];
             foreach (Halves::of($his['start'], $his['end']) as $half) {
                 $key = "{$date}|{$half}";
+                if ($date === $today && ! in_array($half, $validatedToday, true)) {
+                    continue;
+                }
                 // An absence (excused or not) entered on a séance of the half-day: never caught up.
                 if (in_array($seance->id, $noted, true)) {
                     $halves[$key] = false;

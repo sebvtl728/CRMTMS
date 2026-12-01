@@ -35,7 +35,7 @@ it('shows the candidatures of a person on her CRM fiche, with the action to open
     $lea = adPerson();
     $c = adCandidature(['person_id' => $lea->id]);
 
-    $this->actingAs(commercial())->get("/crm/people/{$lea->id}")->assertInertia(fn (Assert $p) => $p
+    $this->actingAs(chargeRelations())->get("/crm/people/{$lea->id}")->assertInertia(fn (Assert $p) => $p
         ->where('blocks', fn ($blocks) => ($block = collect($blocks)->firstWhere('key', 'admissions.candidatures')) !== null
             && $block['title'] === 'Candidatures'
             && $block['rows'][0]['title'] === $c->number.' · CAP Cuisine'
@@ -52,7 +52,7 @@ it('shows the candidatures of a person on her CRM fiche, with the action to open
 
     // The block of a person without candidature still offers the action.
     $paul = adPerson('Martin');
-    $this->actingAs(commercial())->get("/crm/people/{$paul->id}")->assertInertia(fn (Assert $p) => $p
+    $this->actingAs(chargeRelations())->get("/crm/people/{$paul->id}")->assertInertia(fn (Assert $p) => $p
         ->where('blocks', fn ($blocks) => ($block = collect($blocks)->firstWhere('key', 'admissions.candidatures')) !== null && $block['rows'] === []));
 });
 
@@ -64,7 +64,7 @@ it('badges the apprenant', function () {
     $creation = app(DossierCreation::class);
     $creation->create($c->fresh(), $creation->defaults($c->fresh()), admin());
 
-    $this->actingAs(commercial())->get("/crm/people/{$lea->id}")->assertInertia(fn (Assert $p) => $p
+    $this->actingAs(chargeRelations())->get("/crm/people/{$lea->id}")->assertInertia(fn (Assert $p) => $p
         ->where('blocks', fn ($blocks) => collect($blocks)->firstWhere('key', 'admissions.candidatures')['rows'][0]['badge'] === 'Stagiaire'));
 });
 
@@ -73,7 +73,7 @@ it('lists the changes of stage in the history of the person', function () {
     $c = adCandidature(['person_id' => $lea->id]);
     app(CandidatureTransitions::class)->move($c, CandidatureStatus::PositioningSent, admin());
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $titles = collect($this->getJson("/crm/people/{$lea->id}/timeline")->assertOk()->json('entries'))
         ->where('type', 'candidature')->pluck('title')->all();
     expect($titles)->toBe(["Candidature {$c->number} : Test envoyé", "Candidature {$c->number} ouverte"]);
