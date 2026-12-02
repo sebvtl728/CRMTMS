@@ -64,8 +64,9 @@ it('puts the sessions in columns by their shown state, with the list filters and
         ->where('board.4.status', 'cancelled')->where('board.4.label', 'Annulée')->where('board.4.total', 1)
         ->where('board.4.cards.0.number', $cancelled->number));
 
-    // The list stays the default view, without a board.
-    $this->get('/sessions')->assertInertia(fn (Assert $page) => $page->where('view', 'liste')->where('board', null)->has('sessions.data', 6));
+    // The columns are the default view; the list is asked for, without a board.
+    $this->get('/sessions')->assertInertia(fn (Assert $page) => $page->where('view', 'colonnes')->where('sessions', null)->has('board', 4));
+    $this->get('/sessions?vue=liste')->assertInertia(fn (Assert $page) => $page->where('view', 'liste')->where('board', null)->has('sessions.data', 6));
 
     // The list filters apply (here: the responsible) and so does the scope.
     $owner = l2User([Permissions::SESSIONS_VIEW => AccessScope::Own]);

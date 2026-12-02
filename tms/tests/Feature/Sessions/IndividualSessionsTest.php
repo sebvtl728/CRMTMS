@@ -198,7 +198,7 @@ it('shows, filters and edits the modality of sessions', function () {
     $remote = $writer->create(indPayload(['modality_id' => $elearning->id]));
     $admin = admin(twoFactor: true);
 
-    $this->actingAs($admin)->get("/sessions?modality={$elearning->id}")->assertInertia(fn (Assert $page) => $page
+    $this->actingAs($admin)->get("/sessions?vue=liste&modality={$elearning->id}")->assertInertia(fn (Assert $page) => $page
         ->has('sessions.data', 1)->where('sessions.data.0.id', $remote->id)
         ->where('sessions.data.0.modality', 'FOAD / e-learning')->where('filters.modality', $elearning->id)
         ->has('options.modality', 4));

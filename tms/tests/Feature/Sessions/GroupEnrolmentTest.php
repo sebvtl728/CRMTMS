@@ -131,7 +131,7 @@ it('stores the title of a session, shows it everywhere and searches it', functio
         ->where('session.label', "Commis de cuisine ({$plain->number})"));
 
     // List search on the title (words of it), the calendar row.
-    $this->get('/sessions?q='.urlencode('entrée du 30'))->assertInertia(fn (Assert $page) => $page
+    $this->get('/sessions?vue=liste&q='.urlencode('entrée du 30'))->assertInertia(fn (Assert $page) => $page
         ->has('sessions.data', 1)->where('sessions.data.0.id', $session->id)->where('sessions.data.0.title', GRP_TITLE));
     $this->get('/sessions/calendar?month=2026-12')->assertInertia(fn (Assert $page) => $page
         ->where('sessions.0.label', fn (string $label) => in_array($label, [GRP_TITLE." ({$session->number})", "Commis de cuisine ({$plain->number})"], true)));

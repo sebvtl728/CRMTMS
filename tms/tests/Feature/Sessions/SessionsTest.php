@@ -289,8 +289,8 @@ it('sends a session to the trash and restores it with sessions.sessions.delete o
     $this->actingAs(admin(twoFactor: true))->delete("/sessions/{$session->id}")->assertRedirect('/sessions');
     expect($session->fresh()->trashed())->toBeTrue();
 
-    $this->get('/sessions')->assertInertia(fn (Assert $page) => $page->has('sessions.data', 0));
-    $this->get('/sessions?trashed=1')->assertInertia(fn (Assert $page) => $page->has('sessions.data', 1));
+    $this->get('/sessions?vue=liste')->assertInertia(fn (Assert $page) => $page->has('sessions.data', 0));
+    $this->get('/sessions?vue=liste&trashed=1')->assertInertia(fn (Assert $page) => $page->has('sessions.data', 1));
     $this->actingAs(chargeRelations())->get("/sessions/{$session->id}")->assertNotFound();
 
     $this->actingAs(admin(twoFactor: true))->post("/sessions/{$session->id}/restore")->assertRedirect("/sessions/{$session->id}");
@@ -316,8 +316,8 @@ it('computes « En cours » and « Terminée » from the Paris dates while plann
     $this->travelTo(CarbonImmutable::parse('2026-12-07 00:30', 'Europe/Paris'));
     $this->actingAs(admin(twoFactor: true))->get("/sessions/{$session->id}")->assertInertia(fn (Assert $page) => $page
         ->where('session.status', 'running')->where('session.status_label', 'En cours'));
-    $this->get('/sessions?status=running')->assertInertia(fn (Assert $page) => $page->has('sessions.data', 1));
-    $this->get('/sessions?status=planned')->assertInertia(fn (Assert $page) => $page->has('sessions.data', 0));
+    $this->get('/sessions?vue=liste&status=running')->assertInertia(fn (Assert $page) => $page->has('sessions.data', 1));
+    $this->get('/sessions?vue=liste&status=planned')->assertInertia(fn (Assert $page) => $page->has('sessions.data', 0));
 });
 
 // ---------------------------------------------------------------- calendar
