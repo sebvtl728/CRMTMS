@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
 /**
  * Who follows which booklet: a booklet is the parcours of a person in a
  * dossier (spec 2026-11-30, § 11 bis 1), reached by sessions.booklets.manage
- * on its scope — « Ses fiches » (responsible or creator of the dossier),
+ * on its scope - « Ses fiches » (responsible or creator of the dossier),
  * « Ses DAS » (DAS of the session), « Ses séances » (a session where the
  * trainer linked to the user has a séance not cancelled), « Tout ». Only live enrolments
  * (enrolled, confirmed, left) of a dossier out of the trash, whose profile

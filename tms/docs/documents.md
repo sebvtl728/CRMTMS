@@ -9,8 +9,8 @@ ligne (§ 7).
 
 | Droit | Permet | Par défaut |
 |---|---|---|
-| `documents.view` — Consulter les documents | voir et télécharger les documents des dossiers | administrateur, direction, assistant(e), responsable de DAS (ses DAS) ; commercial et chargé(e) de relations (leurs dossiers) |
-| `documents.manage` — Émettre les documents | émettre, envoyer, annuler | administrateur, direction, assistant(e) ; responsable de DAS (ses DAS) |
+| `documents.view` - Consulter les documents | voir et télécharger les documents des dossiers | administrateur, direction, assistant(e), responsable de DAS (ses DAS) ; commercial et chargé(e) de relations (leurs dossiers) |
+| `documents.manage` - Émettre les documents | émettre, envoyer, annuler | administrateur, direction, assistant(e) ; responsable de DAS (ses DAS) |
 
 Les deux droits suivent le **périmètre du dossier** (ses fiches, ses DAS, tout l'organisme). Un dossier hors périmètre
 n'affiche pas ses documents ; leur lien répond « introuvable ».

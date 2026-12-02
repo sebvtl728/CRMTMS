@@ -64,7 +64,7 @@ final class Funders
 
     /**
      * The fiche of a funder of the catalogue: the existing one (same SIRET,
-     * else the same name — accents, case and punctuation aside — or, for an
+     * else the same name - accents, case and punctuation aside - or, for an
      * OPCO of the official list, one of its names), given the funder type of
      * $kind when it lacks one; otherwise a new fiche (« Client », FR). Never
      * a duplicate.

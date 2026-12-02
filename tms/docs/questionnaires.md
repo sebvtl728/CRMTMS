@@ -10,7 +10,7 @@ l'indicateur 2. Les réponses se font **sans compte**, sur téléphone ou ordina
   peut être affiché en salle le dernier jour.
 - **À froid** : envoyé automatiquement quelques mois après la fin de la session (3 mois par défaut, réglable dans
   Administration › Questionnaires ; 0 = jamais).
-- **Entreprise** (facultatif) : quand le modèle « À chaud — entreprise » est actif, le contact du dossier de chaque
+- **Entreprise** (facultatif) : quand le modèle « À chaud - entreprise » est actif, le contact du dossier de chaque
   entreprise reçoit son questionnaire en même temps que les stagiaires.
 
 Un lien reste ouvert **30 jours** après l'envoi. Chaque destinataire ne répond qu'**une fois**.
@@ -54,7 +54,7 @@ Une session annulée ne reçoit aucun questionnaire et ses liens ne fonctionnent
 
 Administration › **Questionnaires** (droit « Paramétrer les questionnaires ») :
 
-- trois modèles sont créés au premier usage : « À chaud — stagiaires », « À froid — stagiaires » (actifs) et « À chaud —
+- trois modèles sont créés au premier usage : « À chaud - stagiaires », « À froid - stagiaires » (actifs) et « À chaud -
   entreprise » (inactif) ; vous pouvez les modifier, en créer d'autres et choisir celui **par défaut** de chaque type et
   destinataires ;
 - types de questions : **note de 1 à 5**, **choix** (2 à 10 réponses, une seule à cocher), **texte libre** ; chaque

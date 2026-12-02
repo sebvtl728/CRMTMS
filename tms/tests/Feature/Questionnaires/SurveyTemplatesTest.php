@@ -26,8 +26,8 @@ it('creates the three default templates once, the entreprise one inactive', func
     expect($templates)->toHaveCount(3)
         ->and($templates->where('is_default', true))->toHaveCount(3)
         ->and($templates->firstWhere('audience', 'client')->active)->toBeFalse()
-        ->and(SurveyTemplates::defaultFor('hot', 'trainee')?->name)->toBe('À chaud — stagiaires')
-        ->and(SurveyTemplates::defaultFor('cold', 'trainee')?->name)->toBe('À froid — stagiaires')
+        ->and(SurveyTemplates::defaultFor('hot', 'trainee')?->name)->toBe('À chaud - stagiaires')
+        ->and(SurveyTemplates::defaultFor('cold', 'trainee')?->name)->toBe('À froid - stagiaires')
         ->and(SurveyTemplates::defaultFor('hot', 'client'))->toBeNull()
         ->and(collect(SurveyTemplates::defaultFor('hot', 'trainee')->questions)->pluck('type')->all())
         ->toBe(['rating', 'rating', 'rating', 'rating', 'rating', 'choice', 'text']);

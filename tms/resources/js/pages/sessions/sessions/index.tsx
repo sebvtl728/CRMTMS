@@ -69,7 +69,7 @@ function rememberView(view: View): void {
     }
 }
 
-function sessionsQuery(filters: Filters, view: View = 'liste', withCancelled = false): Record<string, string> {
+function sessionsQuery(filters: Filters, view: View = 'colonnes', withCancelled = false): Record<string, string> {
     const query: Record<string, string> = {};
     if (view === 'colonnes') {
         query.vue = 'colonnes';

@@ -5,15 +5,44 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- Sessions : l'écran s'ouvre désormais en vue **Colonnes** (la **Liste** reste à un clic, et le dernier choix est toujours retenu sur l'appareil). Le guide précise qu'une carte se déplace par sa poignée, de *Planifiée* à *Confirmée* ou l'inverse.
+
+## [0.15.52] - 2026-12-02
+
+### Corrigé
+
+- Jeu de démonstration : le mot de passe généré s'affiche désormais tel qu'il est enregistré. Environ un mot de passe sur 250 contenait `\<` ou `</>`, que la console retirait, et le mot de passe affiché était alors refusé à la connexion.
+
+## [0.15.51] - 2026-12-01
+
 ### Ajouté
 
-- **Mes apprenants (formateur)** : une page **Mes apprenants** dans le menu d'un formateur liste les stagiaires des sessions où il intervient (en cours, à venir, terminées depuis moins de 90 jours), avec recherche, prochaine séance, heures réalisées et prévues, pastille « À signer » quand une demi-journée ouverte aujourd'hui n'est pas signée, et accès au suivi et au livret. Le suivi n'affiche ni motifs d'écart, ni e-mail ; les présences ne se saisissent que sur ses propres séances.
-- **Alertes des responsables** : une **cloche** en haut de chaque page donne le total « À traiter » et y mène ; chaque matin du lundi au vendredi, un **récapitulatif « À traiter » par e-mail** part à chaque utilisateur qui a des éléments en attente (liste et nombres, lien vers la page, aucune donnée personnelle ; Administration › Automatismes, activé par défaut ; modèle d'e-mail « Récapitulatif À traiter »). Les lignes suivent les droits et leur périmètre : le responsable d'un DAS pour ses DAS, la direction et Admin (bureau) pour tout l'organisme.
+- **Candidatures : « Non retenu » depuis la carte Entretien** : un bouton à côté de « Admis » ouvre le changement d'étape réglé sur « Non retenu », motif à choisir.
+- **Textes de l'application** : les tirets longs « — » sont remplacés par des tirets simples « - » dans les écrans, e-mails, documents et guides.
+
+## [0.15.50] - 2026-12-01
+
+### Ajouté
+
 - **Test de positionnement facultatif** : case **Test de positionnement** sur la fiche formation (cochée par défaut, comportement inchangé) et, sur la candidature, case « Test demandé pour ce candidat » pour faire une exception d'un clic. Sans test, les étapes « Test envoyé » / « Test reçu » disparaissent, l'entretien et l'admission ne le réclament plus et la mesure Qualiopi (indicateur 8) ne compte que les candidatures avec test ; un test déjà envoyé ou reçu reste affiché.
+
+## [0.15.49] - 2026-12-01
+
+### Ajouté
+
+- **Alertes des responsables** : une **cloche** en haut de chaque page donne le total « À traiter » et y mène ; chaque matin du lundi au vendredi, un **récapitulatif « À traiter » par e-mail** part à chaque utilisateur qui a des éléments en attente (liste et nombres, lien vers la page, aucune donnée personnelle ; Administration › Automatismes, activé par défaut ; modèle d'e-mail « Récapitulatif À traiter »). Les lignes suivent les droits et leur périmètre : le responsable d'un DAS pour ses DAS, la direction et Admin (bureau) pour tout l'organisme.
 
 ### Modifié
 
 - **Responsable DAS** : il reçoit par défaut « Saisir les présences » sur « Ses DAS » (valider une demi-journée d'émargement, confirmer un rattrapage), accordé une fois à la mise à jour ; « Clôturer les présences » reste à la direction.
+
+## [0.15.48] - 2026-12-01
+
+### Ajouté
+
+- **Mes apprenants (formateur)** : une page **Mes apprenants** dans le menu d'un formateur liste les stagiaires des sessions où il intervient (en cours, à venir, terminées depuis moins de 90 jours), avec recherche, prochaine séance, heures réalisées et prévues, pastille « À signer » quand une demi-journée ouverte aujourd'hui n'est pas signée, et accès au suivi et au livret. Le suivi n'affiche ni motifs d'écart, ni e-mail ; les présences ne se saisissent que sur ses propres séances.
 
 ## [0.15.47] - 2026-12-01
 
@@ -484,7 +513,7 @@ La 0.14.1 n'a pas été publiée (formatage refusé par la CI) : son contenu est
   (ou le lendemain d'une confirmation tardive), **rappel la veille** aux stagiaires et aux formateurs, **relance des
   signatures en ligne** en attente (nouveau lien, 2 fois au plus) ; délais réglables, bouton **Exécuter maintenant**.
   Trois nouveaux modèles d'e-mails. Rien ne part deux fois.
-- **À traiter** (menu, avec compteur) : ce qui attend chacun selon ses droits — sessions à préparer, rattrapages à
+- **À traiter** (menu, avec compteur) : ce qui attend chacun selon ses droits - sessions à préparer, rattrapages à
   confirmer, demi-journées non validées, devis sans réponse, actions à faire, candidatures, montants à facturer,
   factures à relancer.
 
@@ -618,7 +647,7 @@ passent à une version suivante.
   publication. Le candidat passe le test **sur ordinateur** par son lien (réponses enregistrées au fil de l'eau,
   chronomètre, copier-coller bloqué, sorties de la page relevées) ; correction automatique des questions fermées, notation
   à la main des réponses rédigées sur la candidature, note dans « Score ou niveau » ; **copie du candidat en PDF**.
-- **Test de positionnement — Générer le lien** : le lien personnel du candidat s'affiche sur la candidature avec
+- **Test de positionnement - Générer le lien** : le lien personnel du candidat s'affiche sur la candidature avec
   **Copier**, sans e-mail obligatoire ; « Envoyer par e-mail » reste possible.
 - **Accueil (CRM)** : cartes **Actions** (créées et réalisées dans le mois) et **Rendez-vous pris** (fixés dans le mois),
   comparées au mois précédent, avec les 12 derniers mois, dans le périmètre de chacun.
@@ -628,13 +657,13 @@ passent à une version suivante.
   DAS et/ou aux formations ; la carte « Test de positionnement » d'une candidature propose ceux de sa formation ou de son
   DAS, **Envoyer le test** les envoie par e-mail avec un **lien personnel** (14 jours, sans compte) où le candidat dépose
   sa copie (PDF ou photos) : elle arrive sur la candidature, « Reçu le » et l'étape suivent.
-- **Admissions — parcours du candidat** (carte Orientation) : *À définir*, *Alternance* ou *Stagiaire* (formation
+- **Admissions - parcours du candidat** (carte Orientation) : *À définir*, *Alternance* ou *Stagiaire* (formation
   continue sans contrat). La carte Alternance n'apparaît que pour le parcours Alternance ; un contrat met le parcours à
   Alternance et le garde ; filtre **Parcours** et colonne de l'export.
 
 ### Modifié
 
-- Admissions : le **test de positionnement est obligatoire** — Entretien et Admis exigent sa date de réception ; le
+- Admissions : le **test de positionnement est obligatoire** - Entretien et Admis exigent sa date de réception ; le
   bouton « Passer le test » est retiré, comme « Joindre le test » (les copies déposées par le candidat restent affichées).
 - Menu : **Candidats** passe dans **Formation**, au-dessus de Dossiers.
 - Admissions : l'onglet **Apprenants** devient **Stagiaires**, le badge « Apprenant » devient « Stagiaire ».

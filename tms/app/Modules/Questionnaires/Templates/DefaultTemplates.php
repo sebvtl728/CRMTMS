@@ -41,7 +41,7 @@ final class DefaultTemplates
 
         return [
             [
-                'name' => 'À chaud — stagiaires', 'kind' => 'hot', 'audience' => 'trainee', 'active' => true,
+                'name' => 'À chaud - stagiaires', 'kind' => 'hot', 'audience' => 'trainee', 'active' => true,
                 'questions' => [
                     $rating('global', 'Quelle est votre satisfaction globale sur cette formation ?'),
                     $rating('objectifs', 'Les objectifs de la formation ont-ils été atteints ?'),
@@ -53,7 +53,7 @@ final class DefaultTemplates
                 ],
             ],
             [
-                'name' => 'À froid — stagiaires', 'kind' => 'cold', 'audience' => 'trainee', 'active' => true,
+                'name' => 'À froid - stagiaires', 'kind' => 'cold', 'audience' => 'trainee', 'active' => true,
                 'questions' => [
                     $rating('pratique', 'Avez-vous pu mettre en pratique les acquis de la formation ?'),
                     $rating('impact', 'La formation a-t-elle eu un effet positif sur votre activité ?'),
@@ -62,7 +62,7 @@ final class DefaultTemplates
                 ],
             ],
             [
-                'name' => 'À chaud — entreprise', 'kind' => 'hot', 'audience' => 'client', 'active' => false,
+                'name' => 'À chaud - entreprise', 'kind' => 'hot', 'audience' => 'client', 'active' => false,
                 'questions' => [
                     $rating('global', 'Quelle est votre satisfaction globale sur cette formation ?'),
                     $rating('besoin', 'La formation a-t-elle répondu au besoin de votre entreprise ?'),

@@ -11,7 +11,7 @@ use Throwable;
 
 /**
  * « À traiter » (2026-11-22): each module declares, in its boot, what its
- * users have to deal with — a count within the user's scope (the same query
+ * users have to deal with - a count within the user's scope (the same query
  * as the screen it links to) and that screen. A source is evaluated only
  * for a user holding its right (and passing its own check); a failing one
  * shows « Indisponible » without breaking the page. Read-only.

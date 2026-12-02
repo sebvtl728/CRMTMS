@@ -561,7 +561,7 @@ const CAPTURES: Capture[] = [
     },
 
     // ── Sessions ──────────────────────────────────────────────────────────────
-    { name: 'sessions-liste', account: 'charge', url: '/sessions' },
+    { name: 'sessions-liste', account: 'charge', url: '/sessions?vue=liste' },
     { name: 'sessions-synthese', account: 'charge', url: () => `/sessions/${session('inter')}` },
     {
         name: 'sessions-colonnes',
