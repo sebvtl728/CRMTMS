@@ -80,7 +80,7 @@ test('sessions: a titled inter session, a group of four enrolled at once (one cr
     const sessionUrl = page.url();
 
     // The list finds it by its title.
-    await page.goto(`/sessions?q=${encodeURIComponent('entrée du 11 janvier')}`);
+    await page.goto(`/sessions?vue=liste&q=${encodeURIComponent('entrée du 11 janvier')}`);
     await expect(page.getByText(TITLE).first()).toBeVisible();
 
     // A dossier of the client for this training.

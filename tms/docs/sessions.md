@@ -51,7 +51,7 @@ Chaque carte suit **votre périmètre** : une carte dont vous n'avez pas le droi
 
 ### Liste et colonnes (0.8.1)
 
-L'écran **Sessions** se lit en **Liste** ou en **Colonnes** (bouton de bascule ; votre dernier choix est retenu sur cet appareil). La vue **Colonnes** est un kanban par **état** : *Planifiée*, *Confirmée*, *En cours*, *Terminée* (les 90 derniers jours) et, avec la case **Afficher les annulées**, *Annulée*. Les filtres de la liste (recherche, DAS, formation, responsable, dates…) s'y appliquent, sauf **État**, que les colonnes remplacent.
+L'écran **Sessions** s'ouvre en **Colonnes** et se lit aussi en **Liste** (bouton de bascule ; votre dernier choix est retenu sur cet appareil). La vue **Colonnes** est un kanban par **état** : *Planifiée*, *Confirmée*, *En cours*, *Terminée* (les 90 derniers jours) et, avec la case **Afficher les annulées**, *Annulée*. Les filtres de la liste (recherche, DAS, formation, responsable, dates…) s'y appliquent, sauf **État**, que les colonnes remplacent.
 
 - Chaque carte donne le libellé de la session, ses dates, les inscrits sur les places, une barre d'**heures planifiées / prévues**, un badge du nombre de points **à régler** (ceux de la Synthèse) et le responsable. Une colonne montre 50 cartes au plus et un lien « Voir les N autres » mène à la liste filtrée sur cet état.
 - **Glisser une carte** de *Planifiée* vers *Confirmée* (ou l'inverse) change l'état, avec le droit de modifier la session. Au clavier : menu de la carte, « Passer en confirmée » / « Repasser en planifiée ». *En cours* et *Terminée* se calculent d'après les dates et n'acceptent pas de dépôt ; une session déjà en cours ou terminée ne change plus d'état ainsi, et une annulation passe toujours par **Annuler la session** (motif obligatoire).
