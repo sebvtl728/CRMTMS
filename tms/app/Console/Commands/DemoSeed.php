@@ -13,6 +13,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Throwable;
 
 /**
@@ -84,7 +85,7 @@ class DemoSeed extends Command
         }
         $this->info("Jeu de démonstration créé pour « {$target->name} » : comptes <clé>@".DemoContext::DOMAIN.' ('.implode(', ', DemoContext::USERS).').');
         if ($generated) {
-            $this->line('Mot de passe des comptes de démonstration (affiché une seule fois) : '.$context->password);
+            $this->line('Mot de passe des comptes de démonstration (affiché une seule fois) : '.OutputFormatter::escape($context->password));
         }
 
         return self::SUCCESS;
