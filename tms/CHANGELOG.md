@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.53] - 2026-12-02
+
 ### Modifié
 
 - Sessions : l'écran s'ouvre désormais en vue **Colonnes** (la **Liste** reste à un clic, et le dernier choix est toujours retenu sur l'appareil). Le guide précise qu'une carte se déplace par sa poignée, de *Planifiée* à *Confirmée* ou l'inverse.
