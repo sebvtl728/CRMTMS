@@ -9,6 +9,8 @@ use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\Organisations\OrganisationListQuery;
 use Illuminate\Support\Facades\DB;
 
+require_once __DIR__.'/Support/export.php';
+
 beforeEach(function () {
     CrmServiceProvider::registerReferenceUsage();
     CapFormationReferenceSeeder::run(tenant());

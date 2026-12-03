@@ -29,6 +29,9 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 
+require_once __DIR__.'/Support/smtp.php';
+require_once __DIR__.'/../Crm/Support/brochure-sending.php';
+
 const MAIL365_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
 const MAIL365_CLIENT = 'b4a7c2e1-3f5d-4c8a-9e6b-1d2f3a4b5c6d';
 const MAIL365_FROM = 'envoi@cap.test';
