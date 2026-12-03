@@ -63,7 +63,7 @@ function sessVisSession(string $das, ?User $creator, ?User $responsible, string 
  */
 function sessVisFixture(User $me): array
 {
-    $someone = commercial();
+    $someone = chargeRelations();
 
     return [
         'mine' => sessVisSession('Métiers supports', $me, $someone),
@@ -78,7 +78,7 @@ function sessVisFixture(User $me): array
  */
 function sessVisListed($test): array
 {
-    $ids = collect($test->get('/sessions')->original->getData()['page']['props']['sessions']['data'])->pluck('id')->all();
+    $ids = collect($test->get('/sessions?vue=liste')->original->getData()['page']['props']['sessions']['data'])->pluck('id')->all();
     sort($ids);
 
     return $ids;

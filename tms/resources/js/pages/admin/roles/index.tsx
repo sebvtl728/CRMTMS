@@ -276,9 +276,9 @@ export default function Roles({ roles, groups, scopeOptions }: RolesProps) {
                 </ul>
 
                 <TooltipProvider>
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div className="overflow-x-auto rounded-lg border">
                         <table className="w-full min-w-max text-sm">
-                            <thead className="bg-muted/50">
+                            <thead className="text-muted-foreground">
                                 <tr>
                                     <th scope="col" className="bg-muted sticky left-0 z-10 w-64 min-w-64 px-3 py-2 text-left font-medium">
                                         Droit

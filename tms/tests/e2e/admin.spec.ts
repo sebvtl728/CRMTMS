@@ -69,7 +69,7 @@ test('admin first run: activate, enrol 2FA, create SCOP company, invite user', a
     await page.getByLabel('Nom complet').fill('Camille Commercial');
     await page.getByLabel('Adresse e-mail').fill(INVITED_EMAIL);
     await page.locator('#role').click();
-    await page.getByRole('option', { name: 'Commercial', exact: true }).click();
+    await page.getByRole('option', { name: 'Admin (bureau)', exact: true }).click();
     await page.getByRole('button', { name: "Envoyer l'invitation" }).click();
 
     await expect(page).toHaveURL(/\/admin\/users$/);

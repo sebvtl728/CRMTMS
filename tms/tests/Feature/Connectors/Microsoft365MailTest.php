@@ -450,7 +450,7 @@ describe('quote e-mails through Microsoft 365', function () {
     function mail365QueuedQuote(): SendQuote
     {
         Queue::fake();
-        test()->actingAs(commercial());
+        test()->actingAs(chargeRelations());
         $quote = sendableQuote();
         test()->post("/crm/quotes/{$quote->id}/send", quoteMessage())->assertSessionHasNoErrors();
 
@@ -531,7 +531,7 @@ describe('brochure e-mails through Microsoft 365', function () {
             'outlook.office.com/*' => Http::response('', 200),
         ]);
         mail365Config();
-        $this->actingAs(commercial());
+        $this->actingAs(chargeRelations());
         $person = makePerson('Martin', ['first_name' => 'Claire', 'email' => 'claire.martin@example.test', 'is_individual' => true]);
         $content = '%PDF-1.7 '.random_bytes(15 * 1024 * 1024);
         $version = sendingBrochure('HACCP', $content);
@@ -546,7 +546,7 @@ describe('brochure e-mails through Microsoft 365', function () {
     it('shows « Échec » with the French message when Microsoft refuses the sending', function () {
         mail365Http([MAIL365_GRAPH.'/sendMail' => Http::response(['error' => ['message' => MAIL365_MS_TEXT]], 401)]);
         mail365Config();
-        $this->actingAs(commercial());
+        $this->actingAs(chargeRelations());
         $person = makePerson('Martin', ['first_name' => 'Claire', 'email' => 'claire.martin@example.test', 'is_individual' => true]);
 
         $this->post("/crm/people/{$person->id}/brochures/send", sendingPayload(sendingBrochure('HACCP'), $person->id))->assertSessionHasNoErrors();

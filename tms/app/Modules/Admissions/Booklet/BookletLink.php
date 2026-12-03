@@ -6,12 +6,14 @@ use App\Modules\Core\Tenancy\BelongsToTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use LogicException;
 
 /**
  * The monthly link of the apprentice or the tutor (only the SHA-256 of the
  * token is kept; the token itself travels in the encrypted payload of the
- * mail job), with its e-mailed code (HMAC). One open link per candidature,
- * month and signer. Not audited (it carries an e-mail address).
+ * mail job), with its e-mailed code (HMAC). Former table, read only: taken
+ * over into the follow-up booklet with the same id and token hash. Not
+ * audited (it carries an e-mail address).
  *
  * @property string $id
  * @property string $tenant_id
@@ -41,6 +43,20 @@ class BookletLink extends Model
     public const TUTOR = 'tutor';
 
     public const SIGNERS = [self::APPRENTICE, self::TUTOR];
+
+    /**
+     * Read only since the switch to the follow-up booklet of Sessions (spec
+     * 2026-11-30 § 6): a row is never saved nor deleted through the model.
+     * Only the take-over stamp (`taken_over_at`), the RGPD wipe and the
+     * person merge write the table, in bulk, without the model; the table
+     * goes in a later version.
+     */
+    protected static function booted(): void
+    {
+        $refuse = fn () => throw new LogicException('The apprenticeship booklet rows are read only: the follow-up booklet holds the booklet.');
+        static::saving($refuse);
+        static::deleting($refuse);
+    }
 
     /** @var list<string> */
     protected $guarded = ['id', 'tenant_id'];

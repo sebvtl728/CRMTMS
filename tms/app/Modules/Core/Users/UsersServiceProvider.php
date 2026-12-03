@@ -2,6 +2,8 @@
 
 namespace App\Modules\Core\Users;
 
+use App\Modules\Core\Platform\Demo\CoreDemo;
+use App\Modules\Core\Platform\Demo\DemoData;
 use App\Modules\Core\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
@@ -14,6 +16,9 @@ class UsersServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        // Demo data of the sandbox: the accounts first (tms:demo:seed).
+        DemoData::register('core', CoreDemo::seed(...));
+
         // config/auth.php: providers.users.driver = active_users
         Auth::provider('active_users', function (Application $app, array $config) {
             /** @var array{model: class-string<User>} $config */

@@ -12,6 +12,7 @@ Ce guide s'adresse à l'**administrateur de l'organisme** (rôle « Administrate
 | Connecteurs | `/admin/connectors` | `connectors.manage` |
 | Journal d'audit | `/admin/audit` | `audit.view` |
 | Sécurité | `/admin/security` | `settings.manage` |
+| Documentation | `/admin/guide` | `users.manage` |
 
 Par défaut, l'administrateur détient toutes les permissions d'administration ; la direction a seulement `audit.view` et `exports.run` ; les autres rôles n'ont aucune permission d'administration. Les droits propres au CRM (fiches, import, RGPD, devis) et au catalogue font l'objet de la section 10 ci-dessous.
 
@@ -72,7 +73,7 @@ Pour chaque société : raison sociale, forme juridique, capital (montant et « 
 
 Inviter : **Inviter un utilisateur** → nom, adresse e-mail, rôle → **Envoyer l'invitation**. Un e-mail contenant le lien d'activation (usage unique, 24 h) est envoyé par le connecteur SMTP de l'organisme (voir *Connecteurs*), à défaut par la messagerie de l'instance ; l'invitation apparaît dans « Invitations en attente » avec sa date d'expiration. Si l'e-mail ne peut pas partir (serveur refusé, erreur SMTP) ou si aucune messagerie n'est configurée, l'invitation est conservée et le lien d'activation s'affiche une seule fois à l'écran, avec un bouton « Copier le lien » : transmettez-le vous-même à la personne invitée (journal : « Échec d'envoi de l'invitation », avec la raison). Il est impossible d'inviter une adresse qui a déjà un compte actif dans l'organisme. L'envoi est consigné dans le journal d'audit (« Invitation envoyée »).
 
-Rôles disponibles : les sept rôles système (Administrateur de l'organisme, Direction, Commercial, Chargé de relations, Assistant, Responsable DAS, Formateur) et les rôles personnalisés de l'organisme (voir § 10). Les changements de rôle sont consignés (« Changement de rôle »).
+Rôles disponibles : les sept rôles système (Administrateur de l'organisme, Direction, Admin (bureau), Chargé de relations, Assistant, Responsable DAS, Formateur) et les rôles personnalisés de l'organisme (voir § 10). Les changements de rôle sont consignés (« Changement de rôle »).
 
 Autres actions de la liste :
 
@@ -83,7 +84,7 @@ Autres actions de la liste :
 
 ## 5. Référentiels
 
-Les listes de valeurs (DAS, étapes du pipeline, types et résultats d'action, origines de contact, motifs de perte, types d'établissement, secteurs, tailles d'entreprise, priorités, modes de financement, situations professionnelles, formes juridiques des organisations clientes, rôles dans la décision ; pour les dossiers et sessions : types de financeur, motifs d'abandon, motifs d'annulation, catégories de stagiaires (BPF), niveaux de diplôme, modalités de formation — voir § 15) sont **propres à votre organisme**. Pour chaque liste vous pouvez ajouter, renommer, réordonner, désactiver / réactiver et supprimer des valeurs.
+Les listes de valeurs (DAS, étapes du pipeline, types et résultats d'action, origines de contact, motifs de perte, types d'établissement, secteurs, tailles d'entreprise, priorités, modes de financement, situations professionnelles, formes juridiques des organisations clientes, rôles dans la décision ; pour les dossiers et sessions : types de financeur, motifs d'abandon, motifs d'annulation, catégories de stagiaires (BPF), niveaux de diplôme, modalités de formation - voir § 15) sont **propres à votre organisme**. Pour chaque liste vous pouvez ajouter, renommer, réordonner, désactiver / réactiver et supprimer des valeurs.
 
 - Les étapes du pipeline portent une **probabilité de closing** (0 à 100), reprise par une opportunité à chaque changement d'étape ; les étapes « gagné » et « perdu » ont une probabilité fixe (100 / 0) et un **motif de perte** est exigé pour « perdu » (liste **Motifs de perte**). Une étape désactivée disparaît des colonnes du pipeline ; les opportunités qui y sont gardent leur étape.
 - Les **types d'action** ont un champ **Planning commercial** : *Rendez-vous* (planning de la semaine, **Compte rendu de RDV**, accueil « Prochains rendez-vous », agenda iCal / Outlook) ou *Appel* (planning et agenda, s'il a une échéance) ; vide, le type n'y apparaît pas. Chez CAP FORMATION : « Prise de rendez-vous » et « Rendez-vous physique » (rendez-vous), « Appel » (appel). Le réglage s'applique aussitôt, y compris aux actions existantes.
@@ -139,7 +140,7 @@ Administration › **Modèles d'e-mails** (droit `settings.manage`, celui de l'�
 - **Invitation d'un utilisateur** : votre texte (la première ligne sert de formule d'appel) ; le bouton d'activation, la durée de validité du lien et la mention « Si vous n'attendiez pas cette invitation » sont toujours ajoutés.
 - **Récapitulatif quotidien des relances** : le texte avant `{actions}` sert d'introduction, celui après de signature ; la liste des actions et le lien vers « À faire » restent générés. `{actions}` est obligatoire.
 - **Rattrapage d'émargement** (`attendance_catch_up`, `{lien}` obligatoire) et **Code de rattrapage d'émargement** (`attendance_catch_up_code`, `{code}` obligatoire) : le lien personnel envoyé au stagiaire qui n'a pas signé une demi-journée, puis le code qui valide sa signature à distance.
-- **Action confiée** (modèle `activity_assigned`) : envoyé à l'utilisateur à qui une action à faire est confiée (« Attribuer à » à la création, « Confier à… » ou « Modifier »), jamais à celui qui la confie. Variables `{auteur}`, `{type}`, `{objet}`, `{echeance}` (« 20/11/2026 à 09:00 », heure de Paris), `{motif}` (« — » s'il est vide), `{message}` (message facultatif de « Confier à… », vide sinon) et `{lien}` (obligatoire : ouvre l'action dans « À faire »). Le compte rendu et la suite à donner n'y figurent jamais.
+- **Action confiée** (modèle `activity_assigned`) : envoyé à l'utilisateur à qui une action à faire est confiée (« Attribuer à » à la création, « Confier à… » ou « Modifier »), jamais à celui qui la confie. Variables `{auteur}`, `{type}`, `{objet}`, `{echeance}` (« 20/11/2026 à 09:00 », heure de Paris), `{motif}` (« - » s'il est vide), `{message}` (message facultatif de « Confier à… », vide sinon) et `{lien}` (obligatoire : ouvre l'action dans « À faire »). Le compte rendu et la suite à donner n'y figurent jamais.
 
 Chaque modèle liste ses **variables** (`{numero_devis}`, `{societe}`, `{destinataire}`, `{montant_ttc}`, `{date_validite}`, `{commercial}`, `{organisme}`, `{prenom_utilisateur}`…) : un clic les insère à l'endroit du curseur. Une variable inconnue ou une accolade mal formée est refusée à l'enregistrement. Rien n'est interprété comme du code : chaque `{variable}` est simplement remplacée par sa valeur, en texte (échappée dans les e-mails HTML). **Aperçu** montre le résultat avec des données d'exemple ; **Envoyer un e-mail de test** l'envoie à votre adresse par la messagerie de l'organisme (objet préfixé « [Test] », 10 par minute au plus) ; **Rétablir le modèle par défaut** reprend le texte d'Octopus-ERP. Les e-mails de sécurité (réinitialisation du mot de passe, double authentification, alertes d'exploitation) sont affichés en lecture seule (« modèle système »). Les modèles sont propres à chaque organisme et journalisés.
 
@@ -159,7 +160,7 @@ docker compose -f compose.prod.yaml --env-file .env exec app php artisan tms:use
 
 - `tms:user:activation-link` affiche le lien à transmettre au seul titulaire de l'adresse ; tout lien précédent est annulé. Un compte déjà activé est refusé : utilisez « Mot de passe oublié » sur la page de connexion. Journal : « Lien d'activation réémis » (`users.activation_reissued`).
 - `tms:user:reset-2fa` efface le secret et les codes de récupération ; un administrateur ou un membre de la direction devra enrôler un nouvel appareil à sa prochaine connexion. Journal : `auth.2fa_reset_by_operator`.
-- Rôles possibles pour `--role` : `admin_organisme`, `direction`, `commercial`, `charge_relations`, `assistant`, `responsable_das`.
+- Rôles possibles pour `--role` : `admin_organisme`, `direction`, `commercial` (rôle « Admin (bureau) »), `charge_relations`, `assistant`, `responsable_das`.
 
 ## 10. Rôles et droits
 
@@ -199,8 +200,10 @@ Les factures (0.9) ajoutent le thème *Factures*, à périmètre (celui du dossi
 | `finance.invoices.manage` (« Préparer les factures ») | Régler le rythme d'un dossier ; préparer et modifier les brouillons ; créer un brouillon d'avoir ; envoyer et renvoyer |
 | `finance.invoices.validate` (« Valider les factures ») | Valider une facture ou un avoir ; **Vérifier l'intégrité** |
 | `finance.payments.manage` (« Enregistrer les règlements », 0.9.1, **sans périmètre** : tout l'organisme) | Menu **Finance › Règlements** : saisir, modifier, supprimer un règlement et sa répartition sur les factures |
+| `finance.funders.view` (« Consulter les financeurs », **sans périmètre**) | Menu **Finance › Financeurs** : annuaire, règles de facturation et encours de chaque financeur |
+| `finance.funders.manage` (« Gérer les financeurs », **sans périmètre**) | Ajouter des financeurs (annuaire ou fiche existante) et modifier leurs règles de facturation |
 
-**Défauts** (accordés une fois par `tms:permissions:sync` lors de la mise à jour vers la 0.9.0) : administrateur de l'organisme et direction, les trois droits ; commercial, chargé de relations et assistant, *Consulter* et *Préparer* ; Responsable DAS et Formateur, aucun. Seuls l'administrateur et la direction valident par défaut. Le menu **Finance › Réglages de facturation** exige `settings.manage`. **0.9.1** : `finance.payments.manage` est accordé une fois à l'administrateur et à la direction par `tms:permissions:sync` ; **Finance › À relancer** et l'envoi des relances suivent `finance.invoices.manage` et son périmètre.
+**Défauts** (accordés une fois par `tms:permissions:sync` lors de la mise à jour vers la 0.9.0) : administrateur de l'organisme, direction et Admin (bureau), les trois droits ; chargé de relations et assistant, *Consulter* et *Préparer* ; Responsable DAS et Formateur, aucun. Seuls l'administrateur et la direction valident par défaut. Le menu **Finance › Réglages de facturation** exige `settings.manage`. **Financeurs** : `finance.funders.view` et `finance.funders.manage` sont accordés une fois à l'administrateur et à la direction par `tms:permissions:sync`. **0.9.1** : `finance.payments.manage` est accordé une fois à l'administrateur et à la direction par `tms:permissions:sync` ; **Finance › À relancer** et l'envoi des relances suivent `finance.invoices.manage` et son périmètre.
 
 Le planning (0.8.0) ajoute les thèmes *Planning et présences* (droits à périmètre) et *Formateurs et salles* (organisme entier) :
 
@@ -216,6 +219,10 @@ Le planning (0.8.0) ajoute les thèmes *Planning et présences* (droits à péri
 Les séances et présences suivent le périmètre de leur session (« Ses fiches », « Ses DAS »). « Consulter les séances » et « Saisir les présences » proposent aussi le périmètre **Ses séances** : les séances dont l'utilisateur est le formateur (fiche formateur liée à son compte), et les sessions qui les portent, en lecture. Ce périmètre n'est proposé, ni appliqué, pour aucun autre droit.
 
 Les droits d'**administration** (`users.manage`, `roles.manage`, `companies.manage`, `references.manage`, `connectors.manage`, `audit.view`, `settings.manage`, `exports.run`) sont inchangés.
+
+**Mes apprenants (formateur)** : aucun droit nouveau. La page suit le droit « Consulter les séances » et le lien entre l'utilisateur et sa fiche
+formateur ; elle ne donne jamais le droit de voir les sessions des autres. La saisie d'une présence depuis le suivi exige
+« Saisir les présences » (sur ses seules séances).
 
 ### Périmètres
 
@@ -239,18 +246,19 @@ Un nouvel organisme reçoit ces droits (identiques au comportement de la version
 |---|---|---|
 | Administrateur de l'organisme | Consulter, modifier, supprimer, périmètre « Tout » | `crm.activities.team`, chiffre d'affaires (consulter « Tout », objectifs), `catalogue.delete`, fusion, import, export, RGPD, catalogue |
 | Direction | Consulter, « Tout » | `crm.activities.team`, chiffre d'affaires (consulter « Tout », objectifs), `catalogue.delete`, export, RGPD, catalogue |
-| Commercial, Chargé de relations | Consulter, modifier, supprimer, « Tout » | Chiffre d'affaires : consulter « Ses fiches » ; fusion, import, export, consulter le catalogue |
+| Admin (bureau) | Comme la direction | Comme la direction (voir ci-dessous) |
+| Chargé de relations | Consulter, modifier, supprimer, « Tout » | Chiffre d'affaires : consulter « Ses fiches » ; fusion, import, export, consulter le catalogue |
 | Assistant | Consulter, modifier, « Tout » ; supprimer des actions (`crm.activities.delete`) | Consulter le catalogue |
 | Responsable DAS | Consulter, « Ses DAS » | Chiffre d'affaires : consulter « Ses DAS » ; export, consulter le catalogue |
 | Formateur | Aucun | Aucun droit CRM, devis, catalogue, export, dossier ni financement |
 
-Dossiers et sessions (`tms:permissions:sync` les accorde une fois aux rôles existants lors de la mise à jour) : l'administrateur a tous les droits ; la direction consulte ; le commercial, le chargé de relations et l'assistant consultent, créent et modifient ; le Responsable DAS consulte « Ses DAS ».
+Dossiers et sessions (`tms:permissions:sync` les accorde une fois aux rôles existants lors de la mise à jour) : l'administrateur a tous les droits ; la direction et l'Admin (bureau) consultent ; le chargé de relations et l'assistant consultent, créent et modifient ; le Responsable DAS consulte « Ses DAS ».
 
-Planning (0.8.0, accordé une fois de la même façon, rôle Formateur créé dans chaque organisme) : l'administrateur et la direction ont les six droits ; le commercial, le chargé de relations et l'assistant ont tout sauf « Clôturer les présences » ; le Responsable DAS consulte les séances et gère les formateurs (`sessions.trainers.manage`, droit à périmètre) sur « Ses DAS » ; le **Formateur** a « Consulter les séances » et « Saisir les présences » sur « Ses séances », rien d'autre. Un utilisateur qui n'a que des droits « Ses séances » voit un menu réduit à **Mon planning** (l'accueil l'y renvoie).
+Planning (0.8.0, accordé une fois de la même façon, rôle Formateur créé dans chaque organisme) : l'administrateur, la direction et l'Admin (bureau) ont les six droits ; le chargé de relations et l'assistant ont tout sauf « Clôturer les présences » ; le Responsable DAS consulte les séances et gère les formateurs (`sessions.trainers.manage`, droit à périmètre) sur « Ses DAS » ; le **Formateur** a « Consulter les séances » et « Saisir les présences » sur « Ses séances », rien d'autre. Un utilisateur qui n'a que des droits « Ses séances » voit un menu réduit à **Mon planning** (l'accueil l'y renvoie).
 
 **Mise à jour vers la 0.8.0** : le septième rôle système « Formateur » est créé dans chaque organisme. Si un rôle **personnalisé** s'appelle déjà « Formateur », deux rôles porteront ce libellé : renommez le rôle personnalisé (Rôles et droits › Renommer).
 
-Le comportement de la 0.4 est conservé : le Commercial modifie toutes les fiches. Pour qu'il ne modifie que les siennes, réglez le périmètre de « Créer et modifier » sur « Ses fiches ».
+**Admin (bureau)** (2026-12-01) : l'ancien rôle « Commercial » s'affiche désormais « Admin (bureau) » (nom technique inchangé : `commercial`, à utiliser pour `--role`). Ses droits et périmètres par défaut sont, pour le moment, ceux de la direction (y compris « Revenir aux droits par défaut »). La double authentification n'est pas imposée : réglez-la dans l'en-tête de sa colonne. À la mise à jour, dans chaque organisme existant, le rôle est **complété** : il reçoit les droits que détient le rôle Direction de l'organisme (hors gestion des utilisateurs, des rôles et des connecteurs), avec le périmètre de la direction quand il est plus large ; aucun droit déjà accordé n'est retiré et aucun périmètre n'est réduit. Un droit que l'administrateur avait retiré à la direction n'est pas donné à l'Admin (bureau).
 
 ### Correspondance avec les anciens droits (mise à jour vers la 0.5.0)
 
@@ -279,7 +287,7 @@ Administration › **Rôles et droits** (droit `roles.manage`, accordé au seul 
 
 **Nouveau rôle** crée un rôle propre à l'organisme : libellé (unique, 80 caractères au plus), rôle dont reprendre les droits et périmètres (ou aucun) et double authentification (cochée par défaut). Le rôle apparaît ensuite dans la liste des rôles des invitations et du changement de rôle. Un rôle personnalisé se renomme et se supprime.
 
-- **Suppression** : impossible tant qu'un utilisateur (actif **ou** désactivé) porte le rôle ou qu'une invitation non expirée le vise ; réattribuez-les d'abord. Les sept rôles système (Administrateur de l'organisme, Direction, Commercial, Chargé de relations, Assistant, Responsable DAS, Formateur) ne se suppriment jamais ; leurs libellés se renomment.
+- **Suppression** : impossible tant qu'un utilisateur (actif **ou** désactivé) porte le rôle ou qu'une invitation non expirée le vise ; réattribuez-les d'abord. Les sept rôles système (Administrateur de l'organisme, Direction, Admin (bureau), Chargé de relations, Assistant, Responsable DAS, Formateur) ne se suppriment jamais ; leurs libellés se renomment.
 - **DAS suivis** : un utilisateur dont un droit a le périmètre « Ses DAS » se voit attribuer ses DAS suivis sur la page Utilisateurs, quel que soit son rôle ; sans DAS suivi, il ne voit aucune fiche pour ce droit. Un DAS suivi ne peut pas être supprimé des référentiels (désactivez-le).
 
 ### Double authentification par rôle
@@ -342,7 +350,7 @@ Guide utilisateur : `sessions.md`.
 
 
 - **Référentiels** (Administration > Référentiels) : *Types de financeur*, *Motifs d'abandon*, *Motifs d'annulation*, *Catégories de stagiaires (BPF)*, *Niveaux de diplôme* et *Modalités de formation* (Présentiel, Distanciel (classe virtuelle), FOAD / e-learning, Mixte ; obligatoire sur une session). Les valeurs par défaut sont créées à la mise à jour pour les organismes existants (migration `seed_sessions_reference_lists`, sans toucher à ce qui existe ni recréer une valeur supprimée) et à l'installation par le jeu de valeurs CAP FORMATION. Un motif d'abandon porte la case **Force majeure** (par défaut : Maladie, Accident) : un abandon pour ce motif n'entraîne jamais de dédit. Un type de financeur porte le champ **Financement initial d'un dossier** (une valeur au plus pour une entreprise contractante, une pour un particulier ; par défaut « Entreprise » et « Personnel », posés une fois pour les organismes existants par la migration `flag_default_funding_types`) : c'est le type du financement créé avec un dossier issu d'un devis ; sans valeur marquée, pas de financement initial. La situation professionnelle d'un stagiaire réutilise la liste existante *Situations professionnelles*.
-- **Droits** : domaines *Dossiers* (`sessions.dossiers.*`) et *Sessions et inscriptions* (`sessions.sessions.*`), voir § 10.
+- **Droits** : domaines *Dossiers* (`sessions.dossiers.*`) et *Sessions et inscriptions* (`sessions.sessions.*`), voir § 10. Thème *Livrets* : `sessions.booklets.manage` (« Suivre les livrets » : observations du centre, grille, visites, visa des pages centre, entreprise et stage, envoi des liens à l'apprenti, au représentant légal, au stagiaire et au tuteur), à périmètre « Ses fiches », « Ses DAS », « Ses séances » ou « Tout » ; par défaut administrateur, chargé de relations et assistant tout, responsable DAS ses DAS, formateur « Ses séances » (`sessions.md` § 13). L'ancien droit `admissions.booklet.manage` (« Suivre le livret d'apprentissage ») n'existe plus : à la mise à jour, chaque rôle ou utilisateur qui l'avait sans `sessions.booklets.manage` reçoit ce dernier avec le même périmètre.
 - **Export RGPD d'une personne** : il contient aussi ses inscriptions et ses dossiers ; toujours complet, il exige désormais, en plus des quatre droits « Consulter » du CRM, « Consulter les dossiers » et « Consulter les sessions » sur « Tout l'organisme ».
 - **Corbeille et fusion** : une personne inscrite peut aller à la corbeille (ses inscriptions restent et reviennent avec elle) ; une fusion déplace sessions, dossiers, inscriptions et financements, et est refusée pour deux personnes inscrites sur la même session. L'annulation d'un import conserve les fiches qu'un dossier, une session, une inscription ou un financement nomme.
 - **Règle d'abandon** (Administration > Règle d'abandon, droit `settings.manage`) : *prorata seulement* (défaut) ou *prorata et dédit* de 1 à 100 %. Réglage `sessions.abandon_rule` de l'organisme (changement journalisé) ; un dossier pourra la remplacer par la sienne. Le lot 2a l'enregistre et l'affiche ; les heures suivies (2d) et la facturation (lot 3) l'appliqueront.
@@ -380,7 +388,7 @@ Guide utilisateur : `finance.md`.
 - **PDF** : mêmes exigences que les devis (Gotenberg démarré, `GOTENBERG_URL`) ; une facture ne se valide pas si le PDF ne peut pas être produit. Les PDF validés sont archivés par organisme (zone `invoices`) et **font partie de la sauvegarde** : ne les excluez pas.
 - **Intégrité** : `docker compose exec app php artisan tms:finance:verify` (tous les organismes ; code de sortie 1 et numéro de la première pièce en cause en cas de rupture). À lancer après une restauration ou un déménagement (`ops/import.sh`), et à intervalles réguliers.
 - **Conservation** : une facture validée est une pièce comptable conservée **10 ans** ; elle n'est ni supprimée ni modifiée, même par l'anonymisation RGPD d'une personne (voir § 11). Un **règlement** aussi (montant, date, mode, répartition) ; l'anonymisation de son payeur particulier efface seulement ses notes et sa référence.
-- **Relances (0.9.1)** : Finance › Réglages de facturation, 1 à 3 **niveaux** (jours après l'échéance, défaut 7, 30, 60) et **relance automatique** (désactivée par défaut). La commande `tms:finance:remind` tourne chaque jour à **8 h 30** (heure de Paris) et n'envoie rien pour un organisme qui ne l'a pas activée ; les e-mails partent par la messagerie de l'organisme (Connecteurs). Modèles : « Relance de facture — niveau 1, 2, 3 » (Administration › Modèles d'e-mails).
+- **Relances (0.9.1)** : Finance › Réglages de facturation, 1 à 3 **niveaux** (jours après l'échéance, défaut 7, 30, 60) et **relance automatique** (désactivée par défaut). La commande `tms:finance:remind` tourne chaque jour à **8 h 30** (heure de Paris) et n'envoie rien pour un organisme qui ne l'a pas activée ; les e-mails partent par la messagerie de l'organisme (Connecteurs). Modèles : « Relance de facture - niveau 1, 2, 3 » (Administration › Modèles d'e-mails).
 - **Référentiel « Types d'organisation »** : Entreprise cliente, OPCO, Financeur public, Sous-traitant, Co-traitant, Prescripteur, créés à la mise à jour pour chaque organisme existant ; OPCO et Financeur public portent le drapeau `meta.funder` (financeurs, base du futur BPF), Entreprise cliente le drapeau `meta.client` (« Rôle client : affiche le statut commercial », réglable dans Administration › Référentiels) ; un type porté par une entreprise ne se supprime pas.
 - **Référentiel « Modes de règlement »** (0.9.1) : Virement, Chèque, Carte bancaire, Espèces, Prélèvement, créés à la mise à jour pour chaque organisme existant ; un mode utilisé par un règlement ne se supprime pas.
 
@@ -388,10 +396,10 @@ Guide utilisateur : `finance.md`.
 
 Guide utilisateur : `admissions.md`.
 
-- **Droits** (Rôles et droits, thèmes « Candidatures » et « Données sensibles des candidats ») : `admissions.candidatures.view`, `admissions.candidatures.update` (créer, modifier, changer d'étape, contrat, fichiers), `admissions.candidatures.delete` (corbeille), à périmètre (« Ses fiches » : responsable ou créateur ; « Ses DAS » : DAS de la candidature) ; `admissions.sensitive.view` (RQTH, besoins d'adaptation, compte rendu d'entretien), sans périmètre ; `admissions.booklet.manage` (thème « Livret d'apprentissage » : suivre le livret en ligne, à périmètre, avec « Ses séances » en plus ; par défaut : administrateur tout, responsable DAS ses DAS, chargé de relations et assistant tout, formateur « Ses séances »). Par défaut : administrateur tout ; direction consulter + données sensibles ; responsable DAS consulter et modifier sur ses DAS ; commercial, chargé de relations et assistant consulter et modifier ; formateur rien. « Créer le dossier » exige en plus `sessions.dossiers.update`. L'export CSV exige `crm.export`. L'**export RGPD** d'une personne exige désormais aussi `admissions.candidatures.view` et `admissions.sensitive.view` sur « Tout l'organisme ».
+- **Droits** (Rôles et droits, thèmes « Candidatures » et « Données sensibles des candidats ») : `admissions.candidatures.view`, `admissions.candidatures.update` (créer, modifier, changer d'étape, contrat, fichiers), `admissions.candidatures.delete` (corbeille), à périmètre (« Ses fiches » : responsable ou créateur ; « Ses DAS » : DAS de la candidature) ; `admissions.sensitive.view` (RQTH, besoins d'adaptation, compte rendu d'entretien), sans périmètre. Le suivi en ligne du livret d'apprentissage relève du droit `sessions.booklets.manage` (§ 15). Par défaut : administrateur tout ; direction et Admin (bureau) consulter + données sensibles ; responsable DAS consulter et modifier sur ses DAS ; chargé de relations et assistant consulter et modifier ; formateur rien. « Créer le dossier » exige en plus `sessions.dossiers.update`. L'export CSV exige `crm.export`. L'**export RGPD** d'une personne exige désormais aussi `admissions.candidatures.view` et `admissions.sensitive.view` sur « Tout l'organisme ».
 - **Administration › Champs personnalisés** (droit `settings.manage`) : champs propres à l'organisme sur la fiche candidat (texte court ou long, nombre, date, oui/non, liste de choix, fichier joint, **N° de sécurité sociale**), ordonnés, « obligatoire pour l'admission » au choix. Le type **N° de sécurité sociale** vérifie les 15 caractères et la clé (Corse 2A / 2B comprise), l'affiche par groupes (« 1 85 05 78 006 084 91 ») et le traite en **donnée sensible** : sans le droit « Voir les données sensibles », il n'apparaît pas et ne se modifie pas. Un numéro de téléphone ou un autre identifiant se met en **Texte court**, jamais en **Nombre** (12 chiffres au plus). Un champ rempli sur au moins une candidature ne se supprime pas : **masquez-le** (ses valeurs restent dans l'historique et l'export RGPD) ; son type ne change plus et un choix utilisé ne peut pas être retiré.
 - **Référentiel « Motifs de non-admission (candidatures) »** : Niveau insuffisant, Projet non adapté, Pas d'entreprise d'accueil, Places complètes, Autre (ajoutés à chaque organisme existant par la mise à jour).
-- **Catalogue** : champ **Code RNCP** sur la fiche formation (`RNCP` suivi de chiffres), repris par les candidatures.
+- **Catalogue** : champ **Code RNCP** sur la fiche formation (`RNCP` suivi de chiffres), repris par les candidatures ; champ **Code RS** (`RS` suivi de chiffres), vérifié de la même façon.
 - **Fichiers** : zone `admissions` du disque privé de l'organisme (`TenantStorage`), comprise dans la sauvegarde.
 - **Conservation** : `tms:admissions:purge` (chaque nuit, 3 h 50, heure de Paris) anonymise les candidatures non retenues ou désistées sans modification depuis 2 ans.
 
@@ -447,13 +455,27 @@ Réglages dans `tenants.settings.admissions.booklet`.
     lendemain matin ; la veille du début, plus rien ne part. Une convocation déjà émise, envoyée à la main ou
     **annulée** n'est jamais refaite ; un stagiaire sans e-mail reçoit une convocation émise mais non envoyée.
   - **Livret d'apprentissage** (désactivé par défaut) : le 1er du mois, ou les jours suivants s'il n'a pas pu partir,
-    le lien du mois écoulé à chaque apprenti dont le contrat couvre ce mois (sauf page déjà signée, en ligne ou sur
-    papier, ou lien ouvert) ; le lien du tuteur suit la signature de l'apprenti. Rappel à 7 puis 14 jours du premier
-    lien à qui n'a pas signé, avec un nouveau lien (l'ancien est fermé). Jamais deux fois le même envoi ; un apprenti
-    sans e-mail est retenté les jours suivants.
+    le lien du mois écoulé à chaque apprenti dont le contrat couvre ce mois (sauf page entreprise déjà signée, en
+    ligne ou sur papier, ou lien ouvert ; jamais à un apprenti à la corbeille ou anonymisé) ; le lien du représentant
+    légal (apprenti mineur) suit la signature de l'apprenti, celui du tuteur la sienne (ou celle de l'apprenti sans
+    représentant). Un mois signé sur papier par l'apprenti envoie le lien du représentant légal le lendemain matin.
+    Rappel à 7 puis 14 jours du premier lien à qui n'a pas signé, avec un nouveau lien (l'ancien est fermé). Jamais
+    deux fois le même envoi, y compris ce que l'automatisme d'avant la mise à jour avait déjà envoyé ; un apprenti sans
+    e-mail est retenté les jours suivants. Lu dans le livret de suivi (`Sessions\Booklets\CompanyAutomation`).
+  - **Livret de stage** (désactivé par défaut) : le **dernier jour de stage du stagiaire** (ses propres dates s'il en a,
+    sinon celles de la période) à 13 h 30 (`tms:automation:last-day`), le lien de sa page de stage part à son e-mail,
+    sauf page déjà signée par lui (en ligne ou sur papier) ou lien ouvert ; un passage manqué est rattrapé pendant
+    30 jours. Le lien du tuteur suit la signature du stagiaire. Chaque matin, rappel à 7 puis 14 jours du premier lien
+    à qui n'a pas signé, avec un nouveau lien (l'ancien est fermé). Une page n'en reçoit qu'un (`automation_sends`) ;
+    un stagiaire sans e-mail est retenté aux passages suivants. Jamais pour un alternant.
   - **Rappel la veille** (activé par défaut) : un e-mail à chaque stagiaire attendu et à chaque formateur des séances
     du lendemain (horaires, module, lieu ; jamais de prix ni la liste des autres stagiaires). Sessions confirmées
     seulement.
+  - **Émargement en ligne** (activé par défaut) : chaque matin, l'émargement de chaque demi-journée qui a une séance
+    prévue (session non annulée) s'ouvre tout seul ; le formateur n'a plus qu'à afficher le QR code. Une demi-journée
+    déjà ouverte, fermée ou validée n'est pas touchée (son QR code reste valable) ; un mois clôturé est ignoré. Une
+    demi-journée passée jamais ouverte se rattrape par **Faire un rattrapage** dans les présences de la séance
+    (gestionnaire).
   - **Relance des signatures en attente** : une convention, un contrat ou un devis non signé en ligne est relancé après
     *N* jours (3 par défaut, 0 = désactivé), au plus *M* fois (2 par défaut, de 1 à 5). Chaque relance envoie un
     **nouveau lien** qui remplace le précédent ; pas de relance si le signataire a demandé son code dans les 24 h.
@@ -472,15 +494,30 @@ Réglages dans `tenants.settings.admissions.booklet`.
   - **Exécuter maintenant** lance les mêmes automatismes tout de suite (mêmes règles). Rien ne part deux fois : chaque
     envoi automatique est noté (`automation_sends`). Les réglages sont journalisés (`automation.settings.updated`).
 - **Modèles d'e-mails** : « Rappel la veille (stagiaire) », « Rappel la veille (formateur) », « Relance de signature en
-  ligne » (`{lien}` obligatoire) ; la convocation reprend le modèle « Convocation ».
-- **À traiter** (menu, sous Accueil, avec un compteur) : ce qui attend l'utilisateur selon ses droits et son périmètre —
+  ligne » (`{lien}` obligatoire) ; la convocation reprend le modèle « Convocation ». Livret d'apprentissage : « suivi
+  du mois (apprenti) », « (tuteur) », « (représentant légal) » (`booklet_legal`, nouveau) et « code de signature » ;
+  les modèles déjà personnalisés par l'organisme (mêmes clés) continuent de servir.
+- **Alertes des responsables** (2026-12-01) : la **cloche** en haut à droite de chaque page donne le même total
+  qu'« À traiter » et y mène. Chaque matin du lundi au vendredi (case « Envoyer chaque matin… le récapitulatif
+  À traiter par e-mail », activée par défaut), chaque utilisateur actif qui a des éléments en attente reçoit leur
+  liste et leur nombre, avec le lien vers « À traiter » (modèle d'e-mail « Récapitulatif À traiter », `{lien}`
+  obligatoire ; aucun nom de stagiaire ni donnée personnelle ; un envoi par jour). Les lignes suivent le droit et
+  son périmètre : le **Responsable DAS** est alerté pour les sessions de ses DAS - il a désormais par défaut
+  « Saisir les présences » sur « Ses DAS » (valider une demi-journée, confirmer un rattrapage), jamais « Clôturer
+  les présences » ; la **direction** et **Admin (bureau)** (« Tout l'organisme ») le sont pour tous les DAS, en
+  même temps.
+- **À traiter** (menu, sous Accueil, avec un compteur) : ce qui attend l'utilisateur selon ses droits et son périmètre -
   sessions qui démarrent dans 7 jours avec des étapes à faire, rattrapages d'émargement à confirmer, demi-journées
   passées non validées, devis sans réponse depuis plus de 15 jours, actions commerciales à faire, candidatures
-  identifiées, montants à facturer, factures à relancer. Lecture seule ; chaque ligne mène à l'écran concerné.
+  identifiées, montants à facturer, factures à relancer, livrets de stage sans tuteur (ou sans e-mail du tuteur) et
+  sans e-mail du stagiaire (stages finis ou finissant dans 7 jours, non signés, mêmes stagiaires que Formation ›
+  Livrets filtré sur « Stage »), livrets dont une page centre ou entreprise d'un mois fini depuis plus de 30 jours
+  n'est pas visée (`sessions.booklet_visa`) et livrets d'apprentissage dont le représentant légal n'a pas d'e-mail pour
+  signer (`sessions.booklet_legal`). Lecture seule ; chaque ligne mène à l'écran concerné.
 
 ## 24. Répertoire RNCP (données ouvertes)
 
-La table commune `rncp_certifications` contient les certifications RNCP de France compétences (data.gouv.fr, Licence Ouverte). Elle est commune à tous les organismes et ne contient aucune donnée personnelle. La commande **`tms:rncp:sync`** la recharge depuis le dernier export publié : elle retrouve l'export par l'API v2 de data.gouv.fr (son adresse change chaque nuit), télécharge l'export CSV d'environ 10 Mo et remplace la table en une transaction ; un export vide ou illisible garde l'ancienne table. Elle tourne **chaque lundi à 4 h 20** et peut se lancer à la main :
+La table commune `rncp_certifications` contient les certifications RNCP et RS (Répertoire spécifique) de France compétences (data.gouv.fr, Licence Ouverte). Elle est commune à tous les organismes et ne contient aucune donnée personnelle. La commande **`tms:rncp:sync`** la recharge depuis le dernier export publié : elle retrouve l'export par l'API v2 de data.gouv.fr (son adresse change chaque nuit), télécharge l'export CSV d'environ 10 Mo et remplace la table en une transaction ; un export vide ou illisible garde l'ancienne table. Elle tourne **chaque lundi à 4 h 20** et peut se lancer à la main :
 
 ```bash
 docker compose exec app php artisan tms:rncp:sync
@@ -494,3 +531,16 @@ Le serveur doit pouvoir joindre `www.data.gouv.fr` et `static.data.gouv.fr`. Tan
 - Les champs se remplissent dans la carte **Présentation** de la fiche formation (Catalogue › Modifier), s'affichent sur la page de la formation, sont proposés comme colonnes de l'export du catalogue et, remplis, figurent dans le programme (PDF). **Dupliquer** les copie.
 - Un champ rempli sur au moins une formation (supprimée comprise) ne se supprime pas : **masquez-le** (il disparaît de la fiche, de l'export et du programme, ses valeurs restent) ; son type ne change plus et un choix utilisé ne peut pas être retiré.
 - Technique : socle commun `Core\CustomFields` (registre `CustomFieldEntities`, chaque module déclare sa fiche) ; valeurs dans `trainings.custom_values`.
+
+## 26. Documentation des utilisateurs
+
+Chaque utilisateur a sa documentation, **Ma documentation** (`/aide`, dans le menu de l'utilisateur), limitée à ce que son rôle lui permet de faire : une section n'apparaît que si l'utilisateur détient le droit qu'elle décrit, au périmètre voulu (« Ses fiches », « Ses DAS », « Tout l'organisme », « Ses séances »). Un utilisateur qui n'a de droits que sur ses séances (formateur) ne voit que les sections de son menu : son planning, ses livrets, ses appels de suivi, jamais les écrans commerciaux. Elle suit donc les droits et périmètres réglés dans **Rôles et droits** (§ 10), rôles personnalisés compris : changer un droit change aussitôt la documentation, sans rien republier. Elle s'imprime (aperçu avant impression du navigateur).
+
+**Administration › Documentation** (`/admin/guide`, droit `users.manage`) :
+
+- **Mot d'accueil et contact** : un texte d'accueil (2 000 caractères au plus) et un contact pour toute question (300 au plus), affichés en tête de la documentation de tous les utilisateurs de l'organisme. Ils s'affichent en texte brut (aucune balise n'est interprétée) ; seuls les champs modifiés sont journalisés (`guide.settings.updated`), jamais leur texte.
+- **Aperçu** : la documentation d'un **rôle** (système ou personnalisé) ou d'un **utilisateur** actif, telle qu'il la verra, avec un bandeau « Aperçu ». Pratique pour contrôler ce qu'un rôle personnalisé voit avant d'envoyer le lien.
+- **Envoyer la documentation** : à **un utilisateur** actif, ou à **tout un rôle** (les utilisateurs actifs dont c'est le rôle principal, après confirmation du nombre de destinataires ; un rôle sans utilisateur actif est refusé). Chaque envoi est un e-mail mis en file (`SendUserGuide`) qui porte le lien vers `/aide` (connexion requise : aucune donnée n'est jointe) ; chaque appel est journalisé (`guide.sent`) et limité à 20 envois par minute et par administrateur.
+- **E-mail** : le modèle **Lien vers la documentation** (`user_guide`, § 8 « Modèles d'e-mails ») est modifiable ; `{lien}` est obligatoire ; variables `{destinataire}`, `{role}`, `{organisme}`.
+
+Le contenu lui-même est livré avec l'application (une section par fonction, saisie d'écrans comprise) ; il n'est pas modifiable depuis l'interface. Technique : `Core\Guide` (registre `UserGuide`), sections Markdown dans `resources/guide`, réglages dans `tenants.settings.guide` (voir `data-dictionary.md`).

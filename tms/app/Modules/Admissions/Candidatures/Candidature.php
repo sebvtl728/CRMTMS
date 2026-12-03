@@ -41,6 +41,7 @@ use Illuminate\Support\Facades\Auth;
  * @property CarbonImmutable|null $positioning_sent_on
  * @property CarbonImmutable|null $positioning_received_on
  * @property string|null $positioning_result
+ * @property bool|null $positioning_required test asked: null follows the training (PositioningRequirement)
  * @property Carbon|null $interview_at
  * @property string|null $interviewer_user_id
  * @property string|null $interview_report
@@ -79,7 +80,7 @@ class Candidature extends Model
     protected $fillable = [
         'person_id', 'number', 'training_id', 'rncp_code', 'target_session_id', 'das_id', 'responsible_user_id',
         'origin_id', 'prescriber_organisation_id', 'france_travail_id', 'last_diploma', 'legal_representative', 'rqth',
-        'adaptation_needs', 'positioning_sent_on', 'positioning_received_on', 'positioning_result', 'interview_at',
+        'adaptation_needs', 'positioning_sent_on', 'positioning_received_on', 'positioning_result', 'positioning_required', 'interview_at',
         'interviewer_user_id', 'interview_report', 'decision_reason_id', 'custom_values', 'pathway',
     ];
 
@@ -106,6 +107,7 @@ class Candidature extends Model
             'rqth' => 'boolean',
             'positioning_sent_on' => 'immutable_date',
             'positioning_received_on' => 'immutable_date',
+            'positioning_required' => 'boolean',
             'interview_at' => 'datetime',
             'custom_values' => 'array',
             'dispensed_module_ids' => 'array',

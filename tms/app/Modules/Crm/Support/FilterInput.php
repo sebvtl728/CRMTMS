@@ -30,4 +30,14 @@ final class FilterInput
     {
         return filter_var($value, FILTER_VALIDATE_BOOL);
     }
+
+    /** A real calendar day written « AAAA-MM-JJ », else « no filter ». */
+    public static function date(mixed $value): ?string
+    {
+        if (! is_string($value) || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) !== 1) {
+            return null;
+        }
+
+        return checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $value : null;
+    }
 }

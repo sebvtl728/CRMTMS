@@ -47,22 +47,22 @@ export default function ConnectorsIndex({ connectors, runs }: IndexProps) {
             <div className="flex flex-col gap-6 p-4">
                 <Heading title="Connecteurs" description="Liens avec vos logiciels externes (messagerie, comptabilité, signature…)" />
 
-                <section className="overflow-x-auto rounded-xl border">
+                <section className="overflow-x-auto rounded-lg border">
                     <table className="w-full text-sm">
-                        <thead className="bg-muted/50 text-left">
+                        <thead className="text-muted-foreground text-left">
                             <tr>
-                                <th className="px-4 py-2 font-medium">Connecteur</th>
-                                <th className="px-4 py-2 font-medium">Type</th>
-                                <th className="px-4 py-2 font-medium">État</th>
+                                <th className="px-4 py-2.5 font-semibold">Connecteur</th>
+                                <th className="px-4 py-2.5 font-semibold">Type</th>
+                                <th className="px-4 py-2.5 font-semibold">État</th>
                                 <th className="px-4 py-2" />
                             </tr>
                         </thead>
                         <tbody>
                             {connectors.map((connector) => (
                                 <tr key={connector.key} className="border-t">
-                                    <td className="px-4 py-2 font-medium">{connector.label}</td>
-                                    <td className="px-4 py-2">{connector.kind}</td>
-                                    <td className="px-4 py-2">
+                                    <td className="px-4 py-2.5 font-medium">{connector.label}</td>
+                                    <td className="px-4 py-2.5">{connector.kind}</td>
+                                    <td className="px-4 py-2.5">
                                         {!connector.configured ? (
                                             <Badge variant="outline">Non configuré</Badge>
                                         ) : connector.enabled ? (
@@ -71,7 +71,7 @@ export default function ConnectorsIndex({ connectors, runs }: IndexProps) {
                                             <Badge variant="secondary">Désactivé</Badge>
                                         )}
                                     </td>
-                                    <td className="px-4 py-2 text-right">
+                                    <td className="px-4 py-2.5 text-right">
                                         <Button asChild variant="ghost" size="sm">
                                             <Link href={route('admin.connectors.edit', connector.key)}>
                                                 <Pencil className="h-4 w-4" />
@@ -87,29 +87,29 @@ export default function ConnectorsIndex({ connectors, runs }: IndexProps) {
 
                 <section className="space-y-2">
                     <h2 className="text-base font-medium">Dernières exécutions</h2>
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div className="overflow-x-auto rounded-lg border">
                         <table className="w-full text-sm">
-                            <thead className="bg-muted/50 text-left">
+                            <thead className="text-muted-foreground text-left">
                                 <tr>
-                                    <th className="px-4 py-2 font-medium">Date</th>
-                                    <th className="px-4 py-2 font-medium">Connecteur</th>
-                                    <th className="px-4 py-2 font-medium">Sens</th>
-                                    <th className="px-4 py-2 font-medium">Résultat</th>
-                                    <th className="px-4 py-2 font-medium">Détail</th>
+                                    <th className="px-4 py-2.5 font-semibold">Date</th>
+                                    <th className="px-4 py-2.5 font-semibold">Connecteur</th>
+                                    <th className="px-4 py-2.5 font-semibold">Sens</th>
+                                    <th className="px-4 py-2.5 font-semibold">Résultat</th>
+                                    <th className="px-4 py-2.5 font-semibold">Détail</th>
                                     <th className="px-4 py-2" />
                                 </tr>
                             </thead>
                             <tbody>
                                 {runs.map((run) => (
                                     <tr key={run.id} className="border-t align-top">
-                                        <td className="px-4 py-2 whitespace-nowrap">{formatDate(run.started_at)}</td>
-                                        <td className="px-4 py-2">{run.connector}</td>
-                                        <td className="px-4 py-2">{run.direction === 'in' ? 'Entrant' : 'Sortant'}</td>
-                                        <td className="px-4 py-2">
+                                        <td className="px-4 py-2.5 whitespace-nowrap">{formatDate(run.started_at)}</td>
+                                        <td className="px-4 py-2.5">{run.connector}</td>
+                                        <td className="px-4 py-2.5">{run.direction === 'in' ? 'Entrant' : 'Sortant'}</td>
+                                        <td className="px-4 py-2.5">
                                             <Badge variant={statusVariant[run.status]}>{statusLabel[run.status]}</Badge>
                                         </td>
-                                        <td className="text-muted-foreground px-4 py-2">{run.error ?? run.summary ?? '-'}</td>
-                                        <td className="px-4 py-2 text-right">
+                                        <td className="text-muted-foreground px-4 py-2.5">{run.error ?? run.summary ?? '-'}</td>
+                                        <td className="px-4 py-2.5 text-right">
                                             {run.retryable && (
                                                 <Button
                                                     variant="ghost"

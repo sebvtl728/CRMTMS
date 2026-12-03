@@ -2,13 +2,20 @@
 
 namespace App\Modules\Finance;
 
+use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Companies\PrefixUsage;
+use App\Modules\Core\Guide\GuideSection;
+use App\Modules\Core\Guide\UserGuide;
+use App\Modules\Core\Platform\Demo\DemoData;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\FicheLinks;
+use App\Modules\Finance\Demo\FinanceDemo;
+use App\Modules\Finance\Funders\FunderProfile;
+use App\Modules\Finance\Funders\FunderProfiles;
 use App\Modules\Finance\Invoices\FinanceMailTemplates;
 use App\Modules\Finance\Invoices\FreeInvoices;
 use App\Modules\Finance\Invoices\Invoice;
@@ -28,6 +35,7 @@ use App\Modules\Finance\Settings\FinanceSettings;
 use App\Modules\Finance\Todo\FinanceTodo;
 use App\Modules\Sessions\Public\BillingGuards;
 use App\Modules\Sessions\Public\DossierBlocks;
+use App\Modules\Sessions\Public\FunderDefaults;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -57,6 +65,7 @@ class FinanceServiceProvider extends ServiceProvider
             PaymentAllocation::MORPH_ALIAS => PaymentAllocation::class,
             CotraitantPayout::MORPH_ALIAS => CotraitantPayout::class,
             ReminderPause::MORPH_ALIAS => ReminderPause::class,
+            FunderProfile::MORPH_ALIAS => FunderProfile::class,
         ]);
 
         FinanceMailTemplates::register();
@@ -66,9 +75,17 @@ class FinanceServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Demo data of the sandbox (tms:demo:seed): bills a dossier of Sessions' contributor.
+        DemoData::register('finance', FinanceDemo::seed(...), ['core', 'sessions']);
+        foreach (self::guideSections() as $section) {
+            UserGuide::register($section);
+        }
         FinanceTodo::register();
         // A payment method in use is never deleted.
         ReferenceUsage::register(ReferenceList::PaymentMethod, 'payments', 'method_id');
+
+        // A new funding takes « pays directly » from its funder's billing rules (Finance › Financeurs).
+        FunderDefaults::register('finance.funders', fn (?array $ids) => FunderProfiles::fundingDefaults($ids));
 
         // « Facturation » block of the dossier page.
         DossierBlocks::register('finance.billing', fn (string $dossierId, User $viewer) => BillingBlock::for($dossierId, $viewer), 30);
@@ -105,5 +122,39 @@ class FinanceServiceProvider extends ServiceProvider
         // Recomputing the chain reads every archived PDF.
         RateLimiter::for('invoice-integrity', fn (Request $request) => Limit::perMinute(6)->by($by($request, 'invoice-integrity')));
         RateLimiter::for('invoice-pdf', fn (Request $request) => Limit::perMinute(30)->by('invoice-pdf:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+    }
+
+    /**
+     * The sections of the user guide on invoicing, payments and funders, each
+     * shown to whoever holds every right it requires (see UserGuideCoverageTest).
+     * The billing block lives on the page of a dossier: that right of Sessions
+     * is named by its key. A free invoice and the payouts need the scope
+     * « Tout » of the invoice rights.
+     *
+     * @return list<GuideSection>
+     */
+    private static function guideSections(): array
+    {
+        $billing = 'Facturation';
+        $payments = 'Règlements et relances';
+        $funders = 'Financeurs';
+        $all = [AccessScope::All];
+
+        return [
+            new GuideSection('finance.to_invoice', $billing, 'Voir ce qui reste à facturer', 1, 'facturation/a-facturer.md', [Permissions::VIEW]),
+            new GuideSection('finance.invoices', $billing, 'Consulter et exporter les factures', 2, 'facturation/consulter.md', [Permissions::VIEW]),
+            new GuideSection('finance.plan', $billing, "Régler la facturation d'un dossier", 3, 'facturation/rythme.md', [Permissions::MANAGE, Permissions::VIEW, 'sessions.dossiers.view']),
+            new GuideSection('finance.drafts', $billing, 'Préparer une facture', 4, 'facturation/preparer.md', [Permissions::MANAGE, Permissions::VIEW]),
+            new GuideSection('finance.validate', $billing, "Valider une facture et vérifier l'intégrité", 5, 'facturation/valider.md', [Permissions::VALIDATE, Permissions::VIEW]),
+            new GuideSection('finance.send', $billing, 'Envoyer une facture par e-mail', 6, 'facturation/envoyer.md', [Permissions::MANAGE, Permissions::VIEW]),
+            new GuideSection('finance.credit_notes', $billing, 'Corriger une facture par un avoir', 7, 'facturation/avoirs.md', [Permissions::MANAGE, Permissions::VIEW]),
+            new GuideSection('finance.free', $billing, 'Facture libre et co-traitance', 8, 'facturation/facture-libre.md', [Permissions::MANAGE, Permissions::VIEW], $all),
+            new GuideSection('finance.settings', $billing, 'Les réglages de facturation', 9, 'facturation/reglages.md', [CorePermissions::SETTINGS_MANAGE]),
+            new GuideSection('finance.payments', $payments, 'Enregistrer les règlements', 1, 'reglements-et-relances/reglements.md', [Permissions::PAYMENTS]),
+            new GuideSection('finance.reminders', $payments, 'Relancer les factures impayées', 2, 'reglements-et-relances/relances.md', [Permissions::MANAGE, Permissions::VIEW]),
+            new GuideSection('finance.payouts', $payments, 'Reverser leur part aux co-traitants', 3, 'reglements-et-relances/reverser.md', [Permissions::VIEW, Permissions::PAYMENTS], $all),
+            new GuideSection('finance.funders.read', $funders, 'Consulter les financeurs', 1, 'financeurs/consulter.md', [Permissions::FUNDERS_VIEW]),
+            new GuideSection('finance.funders.manage', $funders, 'Ajouter un financeur et régler sa facturation', 2, 'financeurs/gerer.md', [Permissions::FUNDERS_MANAGE, Permissions::FUNDERS_VIEW]),
+        ];
     }
 }

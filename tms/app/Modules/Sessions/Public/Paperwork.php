@@ -23,6 +23,7 @@ use App\Modules\Sessions\SessionsVisibility;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Str;
 
 /**
@@ -41,11 +42,13 @@ final class Paperwork
      * contract of a dossier, without Sessions nor Documents knowing it: null
      * when the dossier has none. Kept in the container (one per application).
      *
-     * @param  \Closure(string): ?array<string, mixed>  $provider  dossier id => contract (contract_type, starts_on, ends_on, apprentice_person_id, employer_organisation_id, tutor_person_id, opco_organisation_id, rncp_code)
+     * @param  \Closure(string): ?array<string, mixed>  $provider  dossier id => contract (contract_type, starts_on, ends_on, apprentice_person_id, employer_organisation_id, tutor_person_id, opco_organisation_id, rncp_code, training_id, legal_first_name, legal_last_name, legal_email: the legal representative of the apprentice)
      */
     public static function registerAlternance(\Closure $provider): void
     {
         app()->instance(self::class.'.alternance', $provider);
+        // The grouped reading must tell the same contracts: declared again after this one (registerAlternanceMany).
+        app()->forgetInstance(self::class.'.alternance_many');
     }
 
     /**
@@ -56,6 +59,114 @@ final class Paperwork
         $provider = app()->bound(self::class.'.alternance') ? app(self::class.'.alternance') : null;
 
         return $provider instanceof \Closure ? $provider($dossierId) : null;
+    }
+
+    /**
+     * The same module tells the contracts of many dossiers at once (as
+     * alternance()), in a fixed number of queries (« À traiter »); declared
+     * after registerAlternance(), which drops it.
+     *
+     * @param  \Closure(list<string>): array<string, array<string, mixed>>  $provider  dossier ids => [dossier id => contract]
+     */
+    public static function registerAlternanceMany(\Closure $provider): void
+    {
+        app()->instance(self::class.'.alternance_many', $provider);
+    }
+
+    /**
+     * The contracts of these dossiers (those with one only), as alternance()
+     * tells each; one call of alternance() per dossier when no module
+     * declares the grouped reading.
+     *
+     * @param  list<string>  $dossierIds
+     * @return array<string, array<string, mixed>> dossier id => contract
+     */
+    public static function alternanceMany(array $dossierIds): array
+    {
+        $dossierIds = array_values(array_unique($dossierIds));
+        if ($dossierIds === []) {
+            return [];
+        }
+        $provider = app()->bound(self::class.'.alternance_many') ? app(self::class.'.alternance_many') : null;
+        if ($provider instanceof \Closure) {
+            return $provider($dossierIds);
+        }
+        $out = [];
+        foreach ($dossierIds as $id) {
+            $contract = self::alternance($id);
+            if ($contract !== null) {
+                $out[$id] = $contract;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The same module tells which dossiers have an alternance contract, as a
+     * subquery of dossier ids (the list of the follow-up booklets).
+     *
+     * @param  \Closure(): QueryBuilder  $provider
+     */
+    public static function registerAlternanceDossiers(\Closure $provider): void
+    {
+        app()->instance(self::class.'.alternance_dossiers', $provider);
+    }
+
+    /**
+     * Ids of the dossiers with an alternance contract (none when no module
+     * declares them), for whereIn().
+     */
+    public static function alternanceDossierIds(): QueryBuilder
+    {
+        $provider = app()->bound(self::class.'.alternance_dossiers') ? app(self::class.'.alternance_dossiers') : null;
+
+        return $provider instanceof \Closure ? $provider() : Dossier::query()->select('id')->whereRaw('false')->toBase();
+    }
+
+    /**
+     * The same module tells, for many dossiers at once, the apprentice of
+     * the alternance contract of each (as alternance()['apprentice_person_id']).
+     *
+     * @param  \Closure(list<string>): array<string, string>  $provider  dossier ids => [dossier id => person id]
+     */
+    public static function registerAlternanceApprentices(\Closure $provider): void
+    {
+        app()->instance(self::class.'.alternance_apprentices', $provider);
+    }
+
+    /**
+     * @param  list<string>  $dossierIds
+     * @return array<string, string> dossier id => apprentice person id (dossiers with a contract only)
+     */
+    public static function alternanceApprentices(array $dossierIds): array
+    {
+        $provider = app()->bound(self::class.'.alternance_apprentices') ? app(self::class.'.alternance_apprentices') : null;
+
+        return $provider instanceof \Closure && $dossierIds !== [] ? $provider(array_values(array_unique($dossierIds))) : [];
+    }
+
+    /**
+     * The same module tells, for a period, the dossiers whose alternance
+     * contract covers it (at least one day from $from to $to) and the
+     * apprentice of each, in a fixed number of queries (the automation and
+     * the quality measures of the company booklet).
+     *
+     * @param  \Closure(string, string): array<string, string>  $provider  from, to (Y-m-d) => [dossier id => person id]
+     */
+    public static function registerAlternanceCovering(\Closure $provider): void
+    {
+        app()->instance(self::class.'.alternance_covering', $provider);
+    }
+
+    /**
+     * @return array<string, string> dossier id => apprentice person id (none when no module declares them)
+     */
+    public static function alternanceCovering(string $from, string $to): array
+    {
+        $provider = app()->bound(self::class.'.alternance_covering') ? app(self::class.'.alternance_covering') : null;
+
+        return $provider instanceof \Closure ? $provider($from, $to) : [];
     }
 
     /**

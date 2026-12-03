@@ -31,7 +31,7 @@ use App\Modules\Sessions\Sessions\TrainingSession;
 final class PersonSessionsExport
 {
     /**
-     * @return array{presences: list<array<string, mixed>>, emargements: list<array<string, mixed>>, heures_mensuelles: list<array<string, mixed>>, inscriptions: list<array<string, mixed>>, dossiers: list<array<string, mixed>>, financements: list<array<string, mixed>>}
+     * @return array{livrets: list<array<string, mixed>>, liens_livrets: list<array<string, mixed>>, visites_livrets: list<array{date: string, points: ?string}>, presences: list<array<string, mixed>>, emargements: list<array<string, mixed>>, heures_mensuelles: list<array<string, mixed>>, inscriptions: list<array<string, mixed>>, dossiers: list<array<string, mixed>>, financements: list<array<string, mixed>>}
      */
     public static function for(string $personId): array
     {
@@ -72,6 +72,9 @@ final class PersonSessionsExport
             ])->values()->all())->all();
 
         return [
+            'livrets' => BookletAnonymisation::export($personId),
+            'liens_livrets' => BookletAnonymisation::exportLinks($personId),
+            'visites_livrets' => BookletAnonymisation::exportVisits($personId),
             'emargements' => $signatures->map(fn ($sig): array => [
                 'session' => $sessionOf[$sig->enrolment_id]?->number,
                 'date' => $slots[$sig->slot_id]?->date->toDateString(),

@@ -23,6 +23,7 @@ services:
       CACHE_PREFIX: tms_e2e_
       QUEUE_CONNECTION: sync
       MAIL_MAILER: log
+      TMS_SANDBOX: "true" # e2e database only: allows tms:demo:seed (tests/e2e/prepare.sh --demo)
       TMS_VITE_HOT: "false" # serve public/build, not the Vite dev server
       TMS_E2E_FAKE_AI: "true" # offline AI with a fixed answer (tests/Support/E2eAiClient), no network call
 

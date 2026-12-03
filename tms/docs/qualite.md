@@ -1,4 +1,4 @@
-# Qualité — dossier Qualiopi
+# Qualité - dossier Qualiopi
 
 Le menu **Qualité › Qualiopi** rassemble le dossier de certification de l'organisme sur le référentiel national qualité
 **2026** (annexe du décret n° 2026-728 du 1er août 2026, en vigueur le 1er novembre 2026 : 7 critères, 33 indicateurs).
@@ -10,8 +10,8 @@ Le menu **Qualité › Qualiopi** rassemble le dossier de certification de l'org
 
 | Droit | Permet | Par défaut |
 |---|---|---|
-| `qualite.view` — Consulter le dossier Qualiopi | voir les indicateurs, les preuves et exporter le dossier d'audit | administrateur, direction |
-| `qualite.manage` — Tenir le dossier Qualiopi | modifier le suivi d'un indicateur, ajouter et supprimer des preuves | administrateur, direction |
+| `qualite.view` - Consulter le dossier Qualiopi | voir les indicateurs, les preuves et exporter le dossier d'audit | administrateur, direction |
+| `qualite.manage` - Tenir le dossier Qualiopi | modifier le suivi d'un indicateur, ajouter et supprimer des preuves | administrateur, direction |
 
 Les autres rôles n'ont rien par défaut : l'administrateur accorde ces droits dans **Rôles et droits** (par exemple à la
 personne référente qualité). Un organisme qui n'utilise pas le module ne les accorde pas.
@@ -29,10 +29,11 @@ alternance, sous-traitance…). Les boutons filtrent par statut ou n'affichent q
   - 1 et 5 : fiches formation actives complètes (objectifs, public, prérequis, méthodes, évaluation, accessibilité) ;
   - 8 : candidatures des 12 derniers mois avec test de positionnement reçu (désistements exclus) ;
   - 12 : taux d'abandon des inscriptions des sessions commencées depuis 12 mois (liste d'attente et annulations exclues) ;
-  - 11 : savoir-faire évalués par le centre dans le livret d'apprentissage (apprentis dont le contrat court aujourd'hui) ;
+  - 11 : savoir-faire évalués par le centre dans le livret de suivi des apprentis dont le contrat court aujourd'hui ;
   - 13 : contrats d'alternance avec tuteur désigné ;
   - 28 : pages entreprise des mois écoulés du livret signées par le tuteur (en ligne ou sur papier, apprentis en cours),
-    et visites en entreprise des 12 derniers mois rapportées au nombre d'apprentis ;
+    et visites en entreprise des 12 derniers mois rapportées au nombre d'apprentis (mesures du livret de suivi,
+    `sessions.booklet_*`, mêmes règles qu'avant la bascule du livret d'apprentissage) ;
   - 30 et 2 : taux de réponse et de satisfaction des questionnaires à chaud et à froid des stagiaires (sessions
     terminées depuis 12 mois ; satisfait = moyenne d'au moins 4/5), et satisfaction des entreprises si le questionnaire
     entreprise est utilisé (`questionnaires.md`).

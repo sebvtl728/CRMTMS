@@ -9,7 +9,8 @@ export interface PickedFiche {
 
 /**
  * Searches the fiches of the organisme (finance/clients: at least 2
- * characters); `onlyOrganisations`: entreprises only (co-contractors).
+ * characters); `onlyOrganisations`: entreprises only (co-contractors);
+ * `endpoint`: another search answering { clients } (finance/funders-lookup).
  */
 export function FichePicker({
     id,
@@ -17,12 +18,14 @@ export function FichePicker({
     onChange,
     onlyOrganisations = false,
     placeholder = 'Rechercher une entreprise ou une personne…',
+    endpoint = '/finance/clients',
 }: {
     id: string;
     value: PickedFiche | null;
     onChange: (fiche: PickedFiche | null) => void;
     onlyOrganisations?: boolean;
     placeholder?: string;
+    endpoint?: string;
 }) {
     const [query, setQuery] = useState('');
     const [found, setFound] = useState<PickedFiche[]>([]);
@@ -34,13 +37,13 @@ export function FichePicker({
         }
         const timer = setTimeout(() => {
             const params = new URLSearchParams({ q: query, ...(onlyOrganisations ? { only: 'organisation' } : {}) });
-            fetch(`/finance/clients?${params.toString()}`, { headers: { Accept: 'application/json' } })
+            fetch(`${endpoint}?${params.toString()}`, { headers: { Accept: 'application/json' } })
                 .then((r) => r.json())
                 .then((data: { clients: PickedFiche[] }) => setFound(data.clients));
         }, 250);
 
         return () => clearTimeout(timer);
-    }, [query, onlyOrganisations]);
+    }, [query, onlyOrganisations, endpoint]);
 
     if (value) {
         return (
@@ -71,7 +74,9 @@ export function FichePicker({
                             >
                                 {f.label}
                                 {!onlyOrganisations && (
-                                    <span className="text-muted-foreground ml-1 text-xs">{f.type === 'organisation' ? 'entreprise' : 'personne'}</span>
+                                    <span className="text-muted-foreground ml-1 text-xs">
+                                        {f.type === 'organisation' ? 'entreprise' : 'personne'}
+                                    </span>
                                 )}
                             </button>
                         </li>

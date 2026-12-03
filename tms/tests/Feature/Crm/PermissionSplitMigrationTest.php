@@ -48,6 +48,16 @@ function backTo042(): Tenant
     $tenant = inTenant();
     // A 0.4.2 organisme: the trainer's own actions (lot 1e) did not exist yet (down() would merge them into crm.view / crm.update).
     RoleModel::query()->where('name', Role::Formateur->value)->sole()->revokePermissionTo(Scopes::TRAINER_OWN_EXTRAS);
+    // The commercial role (« Admin (bureau) » since 2026-12-01) had the Chargé de relations' rights.
+    $charge = RoleModel::forSystem(Role::ChargeRelations);
+    $commercial = RoleModel::forSystem(Role::Commercial);
+    $commercial->syncPermissions($charge->permissions()->pluck('name')->all());
+    DB::table(Scopes::TABLE)->where('role_id', $commercial->id)->delete();
+    DB::table(Scopes::TABLE)->insert(DB::table(Scopes::TABLE)->where('role_id', $charge->id)->get(['tenant_id', 'permission', 'scope'])
+        ->map(fn (object $row) => ['tenant_id' => $row->tenant_id, 'role_id' => $commercial->id, 'permission' => $row->permission, 'scope' => $row->scope])->all());
+    DB::table(PermissionSync::TABLE)->where('role', Role::Commercial->value)->delete();
+    DB::table(PermissionSync::TABLE)->insert(DB::table(PermissionSync::TABLE)->where('role', Role::ChargeRelations->value)->get(['tenant_id', 'permission'])
+        ->map(fn (object $row) => ['tenant_id' => $row->tenant_id, 'role' => Role::Commercial->value, 'permission' => $row->permission])->all());
     // Nor the dashboards right (lot 1e).
     // (The administrator keeps every right whatever its age.)
     RoleModel::query()->where('name', '!=', Role::AdminOrganisme->value)->get()->each(fn (RoleModel $r) => $r->revokePermissionTo('crm.dashboards.view'));
@@ -78,14 +88,16 @@ it('migration maps every default role', function () {
     Scopes::forget();
 
     foreach (Role::cases() as $role) {
+        // The commercial role then had the Chargé de relations' defaults (« Admin (bureau) » since 2026-12-01).
+        $defaultsOf = $role === Role::Commercial ? Role::ChargeRelations : $role;
         // The trainer's own actions (lot 1e) are granted later by tms:permissions:sync, not by this 0.5.0 migration.
-        $expected = collect(Permissions::defaultsFor($role))
+        $expected = collect(Permissions::defaultsFor($defaultsOf))
             ->filter(fn (string $p) => str_starts_with($p, 'crm.') || str_starts_with($p, 'catalogue.'))
             ->reject(fn (string $p) => ($role === Role::Formateur && in_array($p, Scopes::TRAINER_OWN_EXTRAS, true)) || ($role !== Role::AdminOrganisme && $p === 'crm.dashboards.view'))->sort()->values()->all();
         expect(crmMatrix()[$role->value], $role->value)->toBe($expected)
             // Like a new organisme: the default scope of each scoped right the role holds.
             ->and(scopesOfRole($role), $role->value)->toEqualCanonicalizing(array_map(fn (AccessScope $s) => $s->value,
-                array_intersect_key(Permissions::defaultScopesFor($role), array_flip($expected))));
+                array_intersect_key(Permissions::defaultScopesFor($defaultsOf), array_flip($expected))));
     }
 
     $old = ['crm.view', 'crm.create', 'crm.update', 'crm.delete'];
@@ -105,19 +117,20 @@ it('migration maps every default role', function () {
 
 it('migration keeps revoked rights revoked', function () {
     backTo042();
-    RoleModel::query()->where('name', 'commercial')->sole()->revokePermissionTo('crm.delete');
+    RoleModel::query()->where('name', 'charge_relations')->sole()->revokePermissionTo('crm.delete');
 
     splitMigration()->up();
     // Removing an action was part of crm.update: kept; nothing else to delete.
-    $deletes = fn () => array_values(array_filter(crmMatrix()['commercial'], fn (string $p) => str_ends_with($p, '.delete')));
+    $deletes = fn () => array_values(array_filter(crmMatrix()['charge_relations'], fn (string $p) => str_ends_with($p, '.delete')));
     expect($deletes())->toBe(['crm.activities.delete'])
-        ->and(crmMatrix()['commercial'])->toContain('crm.fiches.update', 'crm.quotes.view');
+        ->and(crmMatrix()['charge_relations'])->toContain('crm.fiches.update', 'crm.quotes.view');
 
     // Every new name is recorded as offered: the sync right after grants nothing more.
     $before = crmMatrix();
     PermissionSync::run();
+    // (Except the commercial role, completed since with the direction's defaults: « Admin (bureau) ».)
     expect($deletes())->toBe(['crm.activities.delete'])
-        ->and(crmMatrix())->toBe($before);
+        ->and(collect(crmMatrix())->except('commercial')->all())->toBe(collect($before)->except('commercial')->all());
 });
 
 it('migration restricts responsable das by scope', function () {
@@ -136,7 +149,7 @@ it('migration restricts responsable das by scope', function () {
     ]);
     $responsable = userWithRole(Role::ResponsableDas);
     expect(Scopes::of($responsable, 'crm.fiches.view'))->toBe(AccessScope::Das)
-        ->and(Scopes::of(commercial(), 'crm.fiches.view'))->toBe(AccessScope::All);
+        ->and(Scopes::of(chargeRelations(), 'crm.fiches.view'))->toBe(AccessScope::All);
 });
 
 it('migration grants catalogue.delete with catalogue.manage', function () {

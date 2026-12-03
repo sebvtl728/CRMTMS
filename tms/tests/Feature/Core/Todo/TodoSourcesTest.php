@@ -20,7 +20,7 @@ afterEach(fn () => CarbonImmutable::setTestNow());
 it('lists the sources the user may see with their counts and links', function () {
     TodoSources::register('test.one', 'Commercial', 'Devis de test', 'settings.manage', fn (User $u) => 2, fn (User $u) => '/crm/quotes');
     TodoSources::register('test.hidden', 'Finance', 'Invisible', 'finance.payments.manage', fn (User $u) => 5, fn (User $u) => '/finance');
-    $user = userWithRole(Role::Commercial);
+    $user = userWithRole(Role::ChargeRelations);
     $user->givePermissionTo('settings.manage');
 
     $rows = collect(TodoSources::for($user));

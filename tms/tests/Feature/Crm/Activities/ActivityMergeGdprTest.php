@@ -32,7 +32,7 @@ function gdprActivity(array $attributes): Activity
 }
 
 it('merge moves actions of an entreprise, trashed ones too', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $keep = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $drop = Organisation::query()->create(['name' => 'Hotel du lac']);
     $moved = gdprActivity(['organisation_id' => $drop->id, 'subject' => 'Appel – Hotel du lac']);
@@ -51,7 +51,7 @@ it('merge moves actions of an entreprise, trashed ones too', function () {
 });
 
 it('merge moves actions of a person', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $keep = makePerson('Dupont', ['first_name' => 'Jean']);
     $drop = makePerson('Dupond', ['first_name' => 'Jean']);
     $activity = gdprActivity(['person_id' => $drop->id, 'done_at' => null, 'due_at' => now()->addDay()]);
@@ -63,7 +63,7 @@ it('merge moves actions of a person', function () {
 });
 
 it('anonymisation scrubs action reports', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Zébulon', ['first_name' => 'Anatole', 'is_individual' => true]);
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     affiliate($person, $org);
@@ -103,7 +103,7 @@ it('anonymisation scrubs action reports', function () {
 it('lists the actions of a person in her data export', function () {
     // Fixed clock: the reminder due on 20/11 must stay « À faire », not « En retard ».
     $this->travelTo(CarbonImmutable::parse('2026-11-15 10:00', 'Europe/Paris'));
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Durand', ['first_name' => 'Claire']);
     gdprActivity(['person_id' => $person->id, 'subject' => 'Appel – Claire Durand', 'report' => 'Rappeler lundi',
         'done_at' => CarbonImmutable::parse('2026-11-10 10:00', 'Europe/Paris'), 'result_id' => crmItem(ReferenceList::ActionResult, 'Réussi')->id]);

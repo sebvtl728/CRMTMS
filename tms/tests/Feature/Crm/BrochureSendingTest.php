@@ -79,7 +79,7 @@ function brochureSmtp(Closure $send): void
 
 it('sends brochures from a person fiche: mailed with the files, recorded, shown in the history', function () {
     Mail::fake();
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $person = makePerson('Martin', ['first_name' => 'Claire', 'email' => 'claire.martin@example.test', 'is_individual' => true]);
     $haccp = sendingBrochure('HACCP', "%PDF-1.4 haccp\n");
@@ -111,7 +111,7 @@ it('sends brochures from a person fiche: mailed with the files, recorded, shown 
 });
 
 it('shows the recipients and the template text on the fiche pages, only with the right to change actions', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $lea = makePerson('Durand', ['first_name' => 'Léa', 'email' => 'lea@example.test']);
     $noMail = makePerson('Sansmail', ['first_name' => 'Paul']);
@@ -134,7 +134,7 @@ it('shows the recipients and the template text on the fiche pages, only with the
 
 it('sends from an entreprise to an active interlocuteur with the work e-mail, never to someone else or without an address', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $lea = makePerson('Durand', ['first_name' => 'Léa', 'email' => 'lea.perso@example.test']);
     affiliate($lea, $organisation, ['work_email' => 'lea@bistrot.test']);
@@ -159,7 +159,7 @@ it('sends from an entreprise to an active interlocuteur with the work e-mail, ne
 
 it('sends from an opportunity to its contacts and records it on the account fiche', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $lea = makePerson('Durand', ['first_name' => 'Léa', 'email' => 'lea@example.test']);
     $other = makePerson('Autre', ['email' => 'autre@example.test']);
@@ -222,7 +222,7 @@ it('refuses a trashed fiche and a trashed opportunity', function () {
 
 it('offers only current versions of brochures that are not in the trash', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Martin', ['email' => 'm@example.test', 'is_individual' => true]);
     $old = sendingBrochure('HACCP', "%PDF-1.4 v1\n");
     $new = sendingVersion($old->brochure, "%PDF-1.4 v2\n");
@@ -244,7 +244,7 @@ it('offers only current versions of brochures that are not in the trash', functi
 
 it('refuses attachments over 20 Mo with the field message and sends exactly 20 Mo', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Martin', ['email' => 'm@example.test', 'is_individual' => true]);
     $a = sendingBrochure('A', "%PDF-1.4 a\n", 10 * 1024 * 1024);
     $b = sendingBrochure('B', "%PDF-1.4 b\n", 10 * 1024 * 1024 + 1);
@@ -258,7 +258,7 @@ it('refuses attachments over 20 Mo with the field message and sends exactly 20 M
 });
 
 it('validates the subject, the message and the shape of the request', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Martin', ['email' => 'm@example.test', 'is_individual' => true]);
     $version = sendingBrochure('HACCP');
     $url = "/crm/people/{$person->id}/brochures/send";
@@ -271,7 +271,7 @@ it('validates the subject, the message and the shape of the request', function (
 
 it('rate limits sending to 20 a minute per user', function () {
     Queue::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Martin', ['email' => 'm@example.test', 'is_individual' => true]);
     $version = sendingBrochure('HACCP');
 
@@ -285,7 +285,7 @@ it('shows a failed delivery as « Échec » without the server text', function (
     brochureSmtp(function () {
         throw new TransportException('550 5.1.1 <claire.martin@example.test>: Recipient address rejected for user cap-user');
     });
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Martin', ['first_name' => 'Claire', 'email' => 'claire.martin@example.test', 'is_individual' => true]);
     $version = sendingBrochure('HACCP');
 
@@ -302,7 +302,7 @@ it('shows a failed delivery as « Échec » without the server text', function (
 
 it('stays pending until the job runs, then fails for a file missing from the disk', function () {
     Queue::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Martin', ['email' => 'm@example.test', 'is_individual' => true]);
     $version = sendingBrochure('HACCP');
     $this->post("/crm/people/{$person->id}/brochures/send", sendingPayload($version, $person->id))->assertSessionHasNoErrors();
@@ -330,7 +330,7 @@ it('proposes the customised « brochure » template', function () {
 
 it('keeps the address, subject and message out of the journal and clears them when the person is anonymised', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Martin', ['first_name' => 'Claire', 'email' => 'claire.martin@example.test', 'is_individual' => true]);
     $version = sendingBrochure('HACCP');
     $this->post("/crm/people/{$person->id}/brochures/send", sendingPayload($version, $person->id, ['message' => 'Bonjour Claire, un secret perso']))->assertSessionHasNoErrors();
@@ -363,7 +363,7 @@ it('follows a merged fiche', function () {
 
 it('shows a sending on the recipient\'s own fiche, and the sent versions as downloadable', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $lea = makePerson('Durand', ['first_name' => 'Léa', 'email' => 'lea@example.test']);
     affiliate($lea, $organisation);
@@ -411,7 +411,7 @@ it('hides from the history the sendings of opportunities the viewer does not see
 
 it('fails a pending sending whose recipient was anonymised before the job ran', function () {
     Queue::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Martin', ['email' => 'm@example.test', 'is_individual' => true]);
     $this->post("/crm/people/{$person->id}/brochures/send", sendingPayload(sendingBrochure('HACCP'), $person->id))->assertSessionHasNoErrors();
     app(Anonymiser::class)->anonymise($person->refresh(), 'manual');
@@ -424,7 +424,7 @@ it('fails a pending sending whose recipient was anonymised before the job ran', 
 
 it('keeps a sent version of a trashed brochure downloadable from the history, and never an unsent one', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $lea = makePerson('Durand', ['first_name' => 'Léa', 'email' => 'lea@example.test', 'is_individual' => false]);
     $organisation->affiliations()->create(['person_id' => $lea->id, 'is_active' => true, 'work_email' => 'lea@example.test']);
@@ -449,7 +449,7 @@ it('keeps a sent version of a trashed brochure downloadable from the history, an
 
 it('records the contact on the fiche it was sent from and on the recipient, and keeps it when recomputed', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $lea = makePerson('Durand', ['first_name' => 'Léa', 'email' => 'lea@example.test']);
     $bystander = makePerson('Autre', ['email' => 'autre@example.test']);
@@ -478,7 +478,7 @@ it('records the contact on the fiche it was sent from and on the recipient, and 
 
 it('also clears subject and message of sendings made from her fiche or her opportunities, not the recipient\'s address', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Martin', ['first_name' => 'Claire', 'email' => 'claire@example.test', 'is_individual' => true]);
     $contact = makePerson('Contact', ['email' => 'contact@example.test']);
     $opportunity = makeOpportunity($person);
@@ -498,7 +498,7 @@ it('also clears subject and message of sendings made from her fiche or her oppor
 
 it('lists in the RGPD export the sendings made to her or from her fiche, in full', function () {
     Mail::fake();
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $person = makePerson('Durand', ['first_name' => 'Léa', 'email' => 'lea@example.test']);
     affiliate($person, $organisation);

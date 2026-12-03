@@ -14,7 +14,7 @@ beforeEach(function () {
 });
 
 it('gives the quick entry its options and the fiche of the current page', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
 
     $json = $this->getJson("/crm/activities/options?organisation={$org->id}")->assertOk()->json();
@@ -30,7 +30,7 @@ it('gives the quick entry its options and the fiche of the current page', functi
 });
 
 it('prefills the fiche of an opportunity and of a person', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);
     $opportunity = makeOpportunity($org, ['title' => 'HACCP']);
     $person = makePerson('Dupont', ['first_name' => 'Jean']);
@@ -48,7 +48,7 @@ it('leaves out a fiche the user may not use', function () {
     $trashed = Organisation::query()->create(['name' => 'Supprimée']);
     $trashed->delete();
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     expect($this->getJson("/crm/activities/options?organisation={$trashed->id}")->json('context.organisation'))->toBeNull()
         ->and($this->getJson('/crm/activities/options?organisation=pas-un-id')->assertOk()->json('context.organisation'))->toBeNull();
 

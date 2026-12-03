@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
  *  - an entreprise: entreprise of a session (intra / individuel),
  *    contractant of a dossier, funder, host of a trainee's placement;
  *  - a person: trainee (enrolments), contractant (particulier) or contact of
- *    a dossier, funder, trainer.
+ *    a dossier, funder, trainer, tutor of a trainee's placement.
  * Trashed sessions and dossiers count: they can come back.
  */
 final class FicheReferences
@@ -35,8 +35,14 @@ final class FicheReferences
             'dossiers' => ['account_person_id', 'contact_person_id'],
             'fundings' => ['funder_person_id'],
             'trainers' => ['person_id'],
+            'placement_period_hosts' => ['tutor_person_id'],
+            // No unique key: a merge simply repoints the company visits.
+            'follow_up_visits' => ['person_id', 'tutor_person_id'],
         ],
     ];
+
+    /** Linked data whose merge needs its own rule (unique keys): BookletMerge. */
+    private const BOOKLET_TABLES = ['follow_up_pages', 'follow_up_evaluations'];
 
     /**
      * Whether a session, a dossier, an enrolment or a funding names the
@@ -52,6 +58,14 @@ final class FicheReferences
             });
             if ($query->exists()) {
                 return true;
+            }
+        }
+
+        if ($type === 'person') {
+            foreach (self::BOOKLET_TABLES as $table) {
+                if (DB::table($table)->where('person_id', $id)->exists()) {
+                    return true;
+                }
             }
         }
 
@@ -83,6 +97,10 @@ final class FicheReferences
                 && DB::table('trainers')->whereNull('deleted_at')->where('person_id', $keepId)->exists()) {
                 throw ValidationException::withMessages(['drop' => self::TWO_TRAINERS]);
             }
+        }
+
+        if ($type === 'person') {
+            BookletMerge::merge($keepId, $dropId);
         }
 
         $now = now();

@@ -3,17 +3,19 @@
 namespace App\Modules\Admissions\Alternance;
 
 use App\Modules\Admissions\Candidatures\Candidature;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Str;
 
 /**
  * The alternance contract of a dossier, for the paperwork of the other
  * modules (Sessions\Public\Paperwork::registerAlternance): the contract of
- * the candidature (out of the trash) whose dossier it is.
+ * the candidature (out of the trash) whose dossier it is, with the legal
+ * representative of the candidature.
  */
 final class AlternanceFacts
 {
     /**
-     * @return array{contract_type: string, starts_on: string, ends_on: string, apprentice_person_id: string, employer_organisation_id: string, tutor_person_id: ?string, opco_organisation_id: ?string, rncp_code: ?string, training_id: ?string}|null
+     * @return array{contract_type: string, starts_on: string, ends_on: string, apprentice_person_id: string, employer_organisation_id: string, tutor_person_id: ?string, opco_organisation_id: ?string, rncp_code: ?string, training_id: ?string, legal_first_name: ?string, legal_last_name: ?string, legal_email: ?string}|null
      */
     public static function forDossier(string $dossierId): ?array
     {
@@ -27,7 +29,85 @@ final class AlternanceFacts
     }
 
     /**
-     * @return array{contract_type: string, starts_on: string, ends_on: string, apprentice_person_id: string, employer_organisation_id: string, tutor_person_id: ?string, opco_organisation_id: ?string, rncp_code: ?string, training_id: ?string}
+     * The contract of each dossier, as forDossier() tells it (the most
+     * recent candidature of the dossier, with a contract), in two queries.
+     *
+     * @param  list<string>  $dossierIds
+     * @return array<string, array<string, mixed>> dossier id => contract
+     */
+    public static function forDossiers(array $dossierIds): array
+    {
+        $ids = array_values(array_filter($dossierIds, fn (string $id) => Str::isUuid($id)));
+        if ($ids === []) {
+            return [];
+        }
+        $latest = Candidature::query()->whereIn('dossier_id', $ids)->orderBy('created_at')->get()->keyBy('dossier_id');
+        $contracts = AlternanceContract::query()->whereIn('candidature_id', $latest->pluck('id')->all())->get()->keyBy('candidature_id');
+        $out = [];
+        foreach ($latest as $dossierId => $candidature) {
+            $contract = $contracts->get($candidature->id);
+            if ($contract !== null) {
+                $out[(string) $dossierId] = self::of($candidature, $contract);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The apprentice of the contract of each dossier, as forDossier() tells
+     * it (the most recent candidature of the dossier, with a contract), in
+     * two queries.
+     *
+     * @param  list<string>  $dossierIds
+     * @return array<string, string> dossier id => person id
+     */
+    public static function apprentices(array $dossierIds): array
+    {
+        $ids = array_values(array_filter($dossierIds, fn (string $id) => Str::isUuid($id)));
+        if ($ids === []) {
+            return [];
+        }
+        $latest = Candidature::query()->whereIn('dossier_id', $ids)->orderBy('created_at')->get(['id', 'dossier_id', 'person_id'])->keyBy('dossier_id');
+        $withContract = array_flip(AlternanceContract::query()->whereIn('candidature_id', $latest->pluck('id')->all())->pluck('candidature_id')->all());
+
+        return $latest->filter(fn (Candidature $c) => isset($withContract[$c->id]))->map(fn (Candidature $c) => $c->person_id)->all();
+    }
+
+    /**
+     * The dossiers whose contract (as forDossier() tells it: the most
+     * recent candidature of the dossier) covers at least one day from $from
+     * to $to, with the apprentice of each, in three queries.
+     *
+     * @return array<string, string> dossier id => person id
+     */
+    public static function covering(string $from, string $to): array
+    {
+        $covering = Candidature::query()->whereNotNull('dossier_id')
+            ->whereIn('id', AlternanceContract::query()->where('starts_on', '<=', $to)->where('ends_on', '>=', $from)->select('candidature_id'))
+            ->pluck('dossier_id')->unique()->values()->all();
+        if ($covering === []) {
+            return [];
+        }
+        $latest = Candidature::query()->whereIn('dossier_id', $covering)->orderBy('created_at')->get(['id', 'dossier_id', 'person_id'])->keyBy('dossier_id');
+        $kept = array_flip(AlternanceContract::query()->whereIn('candidature_id', $latest->pluck('id')->all())
+            ->where('starts_on', '<=', $to)->where('ends_on', '>=', $from)->pluck('candidature_id')->all());
+
+        return $latest->filter(fn (Candidature $c) => isset($kept[$c->id]))->map(fn (Candidature $c) => $c->person_id)->all();
+    }
+
+    /**
+     * Ids of the dossiers of a candidature (out of the trash) with a
+     * contract, as a subquery.
+     */
+    public static function dossierIds(): QueryBuilder
+    {
+        return Candidature::query()->whereNotNull('dossier_id')
+            ->whereIn('id', AlternanceContract::query()->select('candidature_id'))->select('dossier_id')->toBase();
+    }
+
+    /**
+     * @return array{contract_type: string, starts_on: string, ends_on: string, apprentice_person_id: string, employer_organisation_id: string, tutor_person_id: ?string, opco_organisation_id: ?string, rncp_code: ?string, training_id: ?string, legal_first_name: ?string, legal_last_name: ?string, legal_email: ?string}
      */
     public static function of(Candidature $candidature, AlternanceContract $contract): array
     {
@@ -41,6 +121,20 @@ final class AlternanceFacts
             'opco_organisation_id' => $contract->opco_organisation_id,
             'rncp_code' => $candidature->rncp_code,
             'training_id' => $candidature->training_id,
+            // The legal representative of the candidature (not a person of the CRM): he signs the
+            // company pages of the follow-up booklet of a minor apprentice.
+            ...self::legal($candidature),
         ];
+    }
+
+    /**
+     * @return array{legal_first_name: ?string, legal_last_name: ?string, legal_email: ?string}
+     */
+    private static function legal(Candidature $candidature): array
+    {
+        $legal = is_array($candidature->legal_representative) ? $candidature->legal_representative : [];
+        $value = fn (string $key): ?string => is_string($legal[$key] ?? null) && trim($legal[$key]) !== '' ? trim($legal[$key]) : null;
+
+        return ['legal_first_name' => $value('first_name'), 'legal_last_name' => $value('last_name'), 'legal_email' => $value('email')];
     }
 }

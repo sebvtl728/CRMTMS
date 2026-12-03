@@ -39,7 +39,7 @@ function reRun(string $day): int
 }
 
 it('plans a reactivation call on the dossier account at 6 and 12 months, to the fiche responsible', function () {
-    $owner = commercial();
+    $owner = chargeRelations();
     $hotel = Organisation::query()->create(['name' => 'Hôtel du Parc', 'responsible_user_id' => $owner->id]);
     $dossier = reDossier($hotel);
 
@@ -59,7 +59,7 @@ it('plans a reactivation call on the dossier account at 6 and 12 months, to the 
 });
 
 it('targets the particulier of an individual dossier', function () {
-    $owner = commercial();
+    $owner = chargeRelations();
     $ana = makePerson('Roux', ['first_name' => 'Ana', 'is_individual' => true, 'responsible_user_id' => $owner->id]);
     reDossier($ana);
 
@@ -68,7 +68,7 @@ it('targets the particulier of an individual dossier', function () {
 });
 
 it('falls back on the dossier responsible, else plans nothing', function () {
-    $responsible = commercial();
+    $responsible = chargeRelations();
     reDossier(Organisation::query()->create(['name' => 'Hôtel du Parc']), $responsible->id);
     reDossier(Organisation::query()->create(['name' => 'Hôtel du Lac']));
 
@@ -78,7 +78,7 @@ it('falls back on the dossier responsible, else plans nothing', function () {
 });
 
 it('skips a client with an open opportunity or a newer live dossier, and never plans it later', function () {
-    $owner = commercial();
+    $owner = chargeRelations();
     $hotel = Organisation::query()->create(['name' => 'Hôtel du Parc', 'responsible_user_id' => $owner->id]);
     $first = reDossier($hotel);
     Opportunity::query()->create(['organisation_id' => $hotel->id, 'title' => 'Formation hygiène 2026', 'das_id' => crmItem(ReferenceList::Das, 'Hôtellerie-restauration')->id,
@@ -98,7 +98,7 @@ it('skips a client with an open opportunity or a newer live dossier, and never p
 });
 
 it('skips cancelled dossiers and trashed or anonymised fiches', function () {
-    $owner = commercial();
+    $owner = chargeRelations();
     $cancelled = reDossier(Organisation::query()->create(['name' => 'Hôtel A', 'responsible_user_id' => $owner->id]));
     app(DossierTransitions::class)->cancel($cancelled, crmItem(ReferenceList::CancelReason, crmItem(ReferenceList::CancelReason, 'Autre')->label)->id);
     $trashed = Organisation::query()->create(['name' => 'Hôtel B', 'responsible_user_id' => $owner->id]);
@@ -112,7 +112,7 @@ it('skips cancelled dossiers and trashed or anonymised fiches', function () {
 });
 
 it('uses the last session of the dossier as its end', function () {
-    $owner = commercial();
+    $owner = chargeRelations();
     $hotel = Organisation::query()->create(['name' => 'Hôtel du Parc', 'responsible_user_id' => $owner->id]);
     $dossier = reDossier($hotel);
     l2Enrol($dossier, plSession('2026-02-02', '2026-02-06'), makePerson('Petit', ['first_name' => 'Tom']));

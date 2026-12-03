@@ -32,6 +32,7 @@ import {
     Handshake,
     History,
     KeyRound,
+    Landmark,
     LayoutGrid,
     ListChecks,
     Mail,
@@ -79,7 +80,7 @@ const trainingNavItems: (NavItem & { permission: string })[] = [
     { title: 'Sessions', url: '/sessions', icon: CalendarDays, permission: 'sessions.sessions.view' },
     { title: 'Planning des séances', url: '/sessions/planning', icon: CalendarRange, permission: 'sessions.seances.view' },
     { title: 'Formateurs', url: '/trainers', icon: GraduationCap, permission: 'sessions.trainers.manage' },
-    { title: 'Livrets d\'apprentissage', url: '/admissions/livret', icon: BookOpenCheck, permission: 'admissions.booklet.manage' },
+    { title: 'Livrets', url: '/livrets', icon: BookOpenCheck, permission: 'sessions.booklets.manage' },
     { title: 'Tests en ligne', url: '/admissions/online-tests', icon: ClipboardCheck, permission: 'catalogue.manage' },
 ];
 
@@ -89,6 +90,7 @@ const financeNavItems: (NavItem & { permission: string })[] = [
     { title: 'Factures', url: '/finance/invoices', icon: ReceiptEuro, permission: 'finance.invoices.view' },
     { title: 'À relancer', url: '/finance/reminders', icon: BellRing, permission: 'finance.invoices.manage' },
     { title: 'Règlements', url: '/finance/payments', icon: Banknote, permission: 'finance.payments.manage' },
+    { title: 'Financeurs', url: '/finance/funders', icon: Landmark, permission: 'finance.funders.view' },
     { title: 'À reverser', url: '/finance/payouts', icon: HandCoins, permission: 'finance.payments.manage' },
     { title: 'Réglages de facturation', url: '/finance/settings', icon: Settings2, permission: 'settings.manage' },
 ];
@@ -102,6 +104,7 @@ const qualityNavItems: (NavItem & { permission: string })[] = [
 ];
 
 const myPlanningItem: NavItem = { title: 'Mon planning', url: '/mon-planning', icon: CalendarClock };
+const myLearnersItem: NavItem = { title: 'Mes apprenants', url: '/mes-apprenants', icon: Users };
 
 // Administration, in four sections. Each entry is shown only when the user holds the permission (the server stays the authority).
 type AdminSection = 'organisme' | 'reglages' | 'modeles' | 'technique';
@@ -115,6 +118,7 @@ const adminNavItems: (NavItem & { permission: string; section: AdminSection })[]
     { title: 'Sociétés', url: '/admin/companies', icon: Building2, permission: 'companies.manage', section: 'organisme' },
     { title: 'Utilisateurs', url: '/admin/users', icon: Users, permission: 'users.manage', section: 'organisme' },
     { title: 'Rôles et droits', url: '/admin/roles', icon: KeyRound, permission: 'roles.manage', section: 'organisme' },
+    { title: 'Documentation', url: '/admin/guide', icon: BookOpen, permission: 'users.manage', section: 'organisme' },
     { title: 'Référentiels', url: '/admin/references', icon: ListChecks, permission: 'references.manage', section: 'reglages' },
     { title: 'Champs personnalisés', url: '/admin/custom-fields', icon: SlidersHorizontal, permission: 'settings.manage', section: 'reglages' },
     { title: 'Réglages du CRM', url: '/admin/crm-settings', icon: Settings2, permission: 'settings.manage', section: 'reglages' },
@@ -140,6 +144,7 @@ export function AppSidebar() {
         .map((item) => (item.url === '/crm/todo' ? { ...item, badge: todo_count } : item));
     const trainingItems: NavItem[] = [
         ...(auth.my_planning ? [myPlanningItem] : []),
+        ...(auth.my_learners ? [myLearnersItem] : []),
         ...trainingNavItems
             .filter((item) => auth.permissions.includes(item.permission))
             // A DAS responsible: the candidatures of his DAS still « Identifié », in red.
@@ -186,7 +191,8 @@ export function AppSidebar() {
                     <NavMain
                         items={[
                             myPlanningItem,
-                            ...trainingItems.filter((item) => item.url === '/admissions/livret'),
+                            ...(auth.my_learners ? [myLearnersItem] : []),
+                            ...trainingItems.filter((item) => item.url === '/livrets'),
                             ...commercialItems.filter((item) => item.url === '/crm/todo'),
                         ]}
                         label="Navigation"

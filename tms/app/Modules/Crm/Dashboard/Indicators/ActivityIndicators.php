@@ -62,9 +62,8 @@ final class ActivityIndicators extends BaseIndicator
 
     public function value(DashboardFilters $f, User $user): IndicatorValue
     {
-        $types = fn (string $kind) => ReferenceItem::withTrashed()->where('list', ReferenceList::ActionType)->where('meta->planning', $kind)->pluck('id')->all();
-        $calls = Sources::activities($f, $user)->whereIn('activities.type_id', $types('call'))
-            ->whereBetween('activities.done_at', [$f->start(), $f->end()]);
+        $types = fn (string $kind) => self::typeIds($kind);
+        $calls = self::calls($f, $user);
 
         $open = fn () => TodoQuery::onLiveFiches(Sources::activities($f, $user))->whereNull('activities.done_at')->whereNotNull('activities.due_at');
 
@@ -74,8 +73,7 @@ final class ActivityIndicators extends BaseIndicator
             'crm.meetings_done' => new IndicatorValue(self::done($f, $user, true)->count(), IndicatorValue::COUNT),
             'crm.follow_ups' => new IndicatorValue($open()->whereNotIn('activities.type_id', $types('meeting'))
                 ->whereBetween('activities.due_at', [max($f->start(), CarbonImmutable::now()->setTimezone(self::TZ)->addDay()->startOfDay()), $f->end()])->count(), IndicatorValue::COUNT),
-            'crm.meetings' => new IndicatorValue(Sources::activities($f, $user)->whereIn('activities.type_id', $types('meeting'))
-                ->whereBetween('activities.created_at', [$f->start(), $f->end()])->count(), IndicatorValue::COUNT),
+            'crm.meetings' => new IndicatorValue(self::fixed($f, $user)->count(), IndicatorValue::COUNT),
             'crm.response_rate' => $this->responseRate($calls),
             default => new IndicatorValue($calls->count(), IndicatorValue::COUNT),
         };
@@ -85,6 +83,8 @@ final class ActivityIndicators extends BaseIndicator
     {
         return match ($this->kind()) {
             'crm.todo', 'crm.follow_ups' => '/crm/todo',
+            'crm.calls' => self::doneUrl($f, 'calls'),
+            'crm.meetings' => self::doneUrl($f, 'fixed'),
             'crm.actions_done' => self::doneUrl($f, 'done'),
             'crm.meetings_done' => self::doneUrl($f, 'meetings'),
             default => null,
@@ -101,12 +101,46 @@ final class ActivityIndicators extends BaseIndicator
     public static function done(DashboardFilters $f, User $user, bool $meetingsOnly): Builder
     {
         return TodoQuery::onLiveFiches(Sources::activities($f, $user))
-            ->when($meetingsOnly, fn (Builder $q) => $q->whereIn('activities.type_id',
-                ReferenceItem::withTrashed()->where('list', ReferenceList::ActionType)->where('meta->planning', 'meeting')->pluck('id')->all()))
+            ->when($meetingsOnly, fn (Builder $q) => $q->whereIn('activities.type_id', self::typeIds('meeting')))
             ->whereBetween('activities.done_at', [$f->start(), $f->end()]);
     }
 
-    /** The detail list of the done actions, with the dashboard filters. */
+    /**
+     * Calls done in the period (types meta.planning = call, by done_at): the
+     * source of the « Appels faits » card and of its detail list.
+     *
+     * @return Builder<Activity>
+     */
+    public static function calls(DashboardFilters $f, User $user): Builder
+    {
+        return Sources::activities($f, $user)->whereIn('activities.type_id', self::typeIds('call'))
+            ->whereBetween('activities.done_at', [$f->start(), $f->end()]);
+    }
+
+    /**
+     * Meetings fixed in the period (types meta.planning = meeting, by
+     * created_at): the source of the « Rendez-vous fixés » card and of its
+     * detail list.
+     *
+     * @return Builder<Activity>
+     */
+    public static function fixed(DashboardFilters $f, User $user): Builder
+    {
+        return Sources::activities($f, $user)->whereIn('activities.type_id', self::typeIds('meeting'))
+            ->whereBetween('activities.created_at', [$f->start(), $f->end()]);
+    }
+
+    /**
+     * Ids of the action types of a planning kind (meta.planning), trashed ones included.
+     *
+     * @return list<string>
+     */
+    private static function typeIds(string $kind): array
+    {
+        return ReferenceItem::withTrashed()->where('list', ReferenceList::ActionType)->where('meta->planning', $kind)->pluck('id')->all();
+    }
+
+    /** The detail list of the actions of a card (done, meetings, calls, fixed), with the dashboard filters. */
     private static function doneUrl(DashboardFilters $f, string $kind): string
     {
         $filters = $f->toArray();

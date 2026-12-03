@@ -26,11 +26,11 @@ beforeEach(function () {
     Permissions::registerModule(
         'zz_scopes_test',
         [SCOPED, UNSCOPED],
-        fn (Role $role) => $role === Role::Commercial ? [SCOPED, UNSCOPED] : [],
+        fn (Role $role) => $role === Role::ChargeRelations ? [SCOPED, UNSCOPED] : [],
         [SCOPED => ['Voir (test)', 'Test.'], UNSCOPED => ['Autre (test)', 'Test.']],
         'Test',
         [SCOPED],
-        fn (Role $role) => $role === Role::Commercial ? [SCOPED => AccessScope::Own] : [],
+        fn (Role $role) => $role === Role::ChargeRelations ? [SCOPED => AccessScope::Own] : [],
     );
     Scopes::forget();
 });
@@ -52,13 +52,13 @@ function grantFakeDefaults(bool $keepScopeRows = false): void
 
 function commercialRole(): RoleModel
 {
-    return RoleModel::query()->where('name', 'commercial')->sole();
+    return RoleModel::query()->where('name', 'charge_relations')->sole();
 }
 
 it('treats a scoped permission without row as all', function () {
     grantFakeDefaults();
 
-    expect(Scopes::of(commercial(), SCOPED))->toBe(AccessScope::All);
+    expect(Scopes::of(chargeRelations(), SCOPED))->toBe(AccessScope::All);
 });
 
 it('gives null when the permission is not granted', function () {
@@ -69,13 +69,13 @@ it('gives null when the permission is not granted', function () {
 
 it('stores a scope and journals the change with the previous value', function () {
     grantFakeDefaults();
-    $user = commercial();
+    $user = chargeRelations();
 
-    app(RoleMatrix::class)->setScope(RoleModel::forSystem(Role::Commercial), SCOPED, AccessScope::Das);
+    app(RoleMatrix::class)->setScope(RoleModel::forSystem(Role::ChargeRelations), SCOPED, AccessScope::Das);
 
     expect(Scopes::of($user, SCOPED))->toBe(AccessScope::Das);
     $log = AuditLog::query()->where('event', 'roles.scope_changed')->sole();
-    expect($log->new_values)->toEqual(['permission' => SCOPED, 'scope' => 'das', 'role' => 'commercial', 'role_label' => 'Commercial'])
+    expect($log->new_values)->toEqual(['permission' => SCOPED, 'scope' => 'das', 'role' => 'charge_relations', 'role_label' => 'Chargé de relations'])
         ->and($log->old_values)->toEqual(['permission' => SCOPED, 'scope' => 'all']);
 });
 
@@ -88,7 +88,7 @@ it('never changes the scope of the administrator role', function () {
 it('refuses a scope on a non scoped permission', function () {
     grantFakeDefaults();
 
-    app(RoleMatrix::class)->setScope(RoleModel::forSystem(Role::Commercial), UNSCOPED, AccessScope::Own);
+    app(RoleMatrix::class)->setScope(RoleModel::forSystem(Role::ChargeRelations), UNSCOPED, AccessScope::Own);
 })->throws(AccessDeniedHttpException::class);
 
 it('asks to grant the right first when the permission is not granted', function () {
@@ -105,13 +105,13 @@ it('asks to grant the right first when the permission is not granted', function 
 it('drops the scope row when the permission is revoked', function () {
     grantFakeDefaults();
     $matrix = app(RoleMatrix::class);
-    $matrix->setScope(RoleModel::forSystem(Role::Commercial), SCOPED, AccessScope::Own);
+    $matrix->setScope(RoleModel::forSystem(Role::ChargeRelations), SCOPED, AccessScope::Own);
     expect(DB::table('role_permission_scopes')->where('permission', SCOPED)->count())->toBe(1);
 
-    $matrix->set(RoleModel::forSystem(Role::Commercial), SCOPED, false);
+    $matrix->set(RoleModel::forSystem(Role::ChargeRelations), SCOPED, false);
 
     expect(DB::table('role_permission_scopes')->count())->toBe(0)
-        ->and(Scopes::of(commercial(), SCOPED))->toBeNull();
+        ->and(Scopes::of(chargeRelations(), SCOPED))->toBeNull();
 });
 
 it('keeps scopes isolated between organismes', function () {
@@ -119,12 +119,12 @@ it('keeps scopes isolated between organismes', function () {
     $other = Tenant::factory()->create();
     PermissionSync::forTenant($other);
     app(TenantContext::class)->run($other, fn () => DB::table('role_permission_scopes')->delete());
-    $mine = commercial();
+    $mine = chargeRelations();
     $theirs = userIn($other, []);
-    app(TenantContext::class)->run($other, fn () => $theirs->assignPrimaryRole(Role::Commercial));
+    app(TenantContext::class)->run($other, fn () => $theirs->assignPrimaryRole(Role::ChargeRelations));
 
-    app(RoleMatrix::class)->setScope(RoleModel::forSystem(Role::Commercial), SCOPED, AccessScope::Das);
-    app(TenantContext::class)->run($other, fn () => app(RoleMatrix::class)->setScope(RoleModel::forSystem(Role::Commercial), SCOPED, AccessScope::Own));
+    app(RoleMatrix::class)->setScope(RoleModel::forSystem(Role::ChargeRelations), SCOPED, AccessScope::Das);
+    app(TenantContext::class)->run($other, fn () => app(RoleMatrix::class)->setScope(RoleModel::forSystem(Role::ChargeRelations), SCOPED, AccessScope::Own));
 
     expect(Scopes::of($mine, SCOPED))->toBe(AccessScope::Das);
     app(TenantContext::class)->run($other, function () use ($theirs) {
@@ -135,7 +135,7 @@ it('keeps scopes isolated between organismes', function () {
 
 it('reloads the scopes at each queued job', function () {
     grantFakeDefaults();
-    $user = commercial();
+    $user = chargeRelations();
     expect(Scopes::of($user, SCOPED))->toBe(AccessScope::All);
 
     // Changed by another process (the web): this worker still has its memory.
@@ -153,7 +153,7 @@ it('grants the default scope once with the default right', function () {
     $row = fn () => DB::table('role_permission_scopes')->where('permission', SCOPED)->value('scope');
     expect($row())->toBe('own');
 
-    app(RoleMatrix::class)->setScope(RoleModel::forSystem(Role::Commercial), SCOPED, AccessScope::Das);
+    app(RoleMatrix::class)->setScope(RoleModel::forSystem(Role::ChargeRelations), SCOPED, AccessScope::Das);
     PermissionSync::forTenant(tenant());
     RoleSeeder::seedFor(tenant());
 
@@ -163,11 +163,11 @@ it('grants the default scope once with the default right', function () {
 it('writes the default scopes again on reset and tells which scopes a role uses', function () {
     PermissionSync::forTenant(tenant());
     $matrix = app(RoleMatrix::class);
-    $matrix->setScope(RoleModel::forSystem(Role::Commercial), SCOPED, AccessScope::Das);
+    $matrix->setScope(RoleModel::forSystem(Role::ChargeRelations), SCOPED, AccessScope::Das);
     expect(Scopes::roleUses(commercialRole(), AccessScope::Das))->toBeTrue()
         ->and(DB::table('role_permission_scopes')->where('role_id', commercialRole()->id)->where('permission', SCOPED)->value('scope'))->toBe('das');
 
-    $matrix->reset(RoleModel::forSystem(Role::Commercial));
+    $matrix->reset(RoleModel::forSystem(Role::ChargeRelations));
 
     expect(DB::table('role_permission_scopes')->where('permission', SCOPED)->value('scope'))->toBe('own')
         ->and(Scopes::roleUses(commercialRole(), AccessScope::Own))->toBeTrue()
@@ -184,24 +184,24 @@ it('exposes the scope options in French', function () {
         ['value' => 'trainer', 'label' => 'Ses séances'],
     ])->and(Permissions::isScoped(SCOPED))->toBeTrue()
         ->and(Permissions::isScoped(UNSCOPED))->toBeFalse()
-        ->and(Permissions::defaultScopesFor(Role::Commercial))->toEqual(['crm.revenue.view' => AccessScope::Own, SCOPED => AccessScope::Own, 'documents.view' => AccessScope::Own]);
+        ->and(Permissions::defaultScopesFor(Role::ChargeRelations))->toEqual(['crm.revenue.view' => AccessScope::Own, SCOPED => AccessScope::Own, 'documents.view' => AccessScope::Own]);
 });
 
 it('keeps the default scope when a right is revoked then granted again', function () {
     PermissionSync::forTenant(tenant());
     $matrix = app(RoleMatrix::class);
-    $matrix->setScope(RoleModel::forSystem(Role::Commercial), SCOPED, AccessScope::Das);
+    $matrix->setScope(RoleModel::forSystem(Role::ChargeRelations), SCOPED, AccessScope::Das);
 
-    $matrix->set(RoleModel::forSystem(Role::Commercial), SCOPED, false);
-    $matrix->set(RoleModel::forSystem(Role::Commercial), SCOPED, true);
+    $matrix->set(RoleModel::forSystem(Role::ChargeRelations), SCOPED, false);
+    $matrix->set(RoleModel::forSystem(Role::ChargeRelations), SCOPED, true);
 
-    expect(Scopes::of(commercial(), SCOPED))->toBe(AccessScope::Own)
+    expect(Scopes::of(chargeRelations(), SCOPED))->toBe(AccessScope::Own)
         ->and(DB::table('role_permission_scopes')->where('permission', SCOPED)->value('scope'))->toBe('own');
 });
 
 it('forgets the memoised scope when the role of a user changes', function () {
     PermissionSync::forTenant(tenant());
-    $user = commercial();
+    $user = chargeRelations();
     expect(Scopes::of($user, SCOPED))->toBe(AccessScope::Own);
 
     $user->assignPrimaryRole(Role::Assistant);

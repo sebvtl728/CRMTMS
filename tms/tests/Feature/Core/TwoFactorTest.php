@@ -33,9 +33,9 @@ it('admin without 2fa is forced to enrol', fn () => $this->actingAs(admin())->ge
 it('direction without 2fa is forced to enrol', fn () => $this->actingAs(direction())->get('/dashboard')->assertRedirect('/two-factor/setup'));
 
 it('commercial without 2fa is not forced unless tenant forces it', function () {
-    $this->actingAs(commercial())->get('/dashboard')->assertOk();
+    $this->actingAs(chargeRelations())->get('/dashboard')->assertOk();
     tenant()->update(['settings->security->force_2fa' => true]);
-    $this->actingAs(commercial())->get('/dashboard')->assertRedirect('/two-factor/setup');
+    $this->actingAs(chargeRelations())->get('/dashboard')->assertRedirect('/two-factor/setup');
 });
 
 it('lets an enrolled admin through', fn () => $this->actingAs(admin(twoFactor: true))->get('/dashboard')->assertOk());
@@ -132,7 +132,7 @@ it('an admin cannot disable a mandatory 2fa, a commercial can disable an optiona
         ->delete('/two-factor')->assertForbidden();
     expect($admin->fresh()->hasTwoFactorEnabled())->toBeTrue();
 
-    $commercial = commercial(twoFactor: true);
+    $commercial = chargeRelations(twoFactor: true);
     $this->actingAs($commercial)->withSession(['auth.password_confirmed_at' => time()])
         ->delete('/two-factor')->assertRedirect('/two-factor/setup');
     $commercial->refresh();
@@ -172,7 +172,7 @@ it('asks for the code after the password when 2fa is confirmed', function () {
 });
 
 it('logs in without challenge when 2fa is not enabled', function () {
-    $commercial = commercial();
+    $commercial = chargeRelations();
     $commercial->forceFill(['password' => TWO_FACTOR_PASSWORD])->save();
 
     loginWithPassword($commercial)->assertRedirect('/dashboard');
@@ -319,7 +319,7 @@ it('enabling 2fa revokes the other sessions and the remember token', function ()
 });
 
 it('regenerating recovery codes and disabling 2fa revoke the other sessions', function () {
-    $commercial = commercial(twoFactor: true);
+    $commercial = chargeRelations(twoFactor: true);
     $other = otherSessionOf($commercial);
     $token = $commercial->remember_token;
 

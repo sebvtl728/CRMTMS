@@ -342,7 +342,7 @@ it('lets every crm role read and download the library', function () {
     $this->actingAs(admin(twoFactor: true));
     $brochure = depositBrochure('HACCP');
 
-    foreach ([commercial(), assistant()] as $user) {
+    foreach ([chargeRelations(), assistant()] as $user) {
         $this->actingAs($user)->get('/catalogue/brochures')->assertOk();
         $this->get("/catalogue/brochures/{$brochure->id}/download")->assertOk();
         $this->post('/catalogue/brochures', ['title' => 'Nope', 'file' => brochureFile()])->assertForbidden();

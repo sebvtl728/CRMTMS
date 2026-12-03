@@ -32,7 +32,7 @@ Un même e-mail peut exister dans plusieurs organismes ; chaque compte ne se con
 Sessions : `SESSION_DRIVER=database` (révocation à la désactivation d'un compte) et `SESSION_DOMAIN` vide
 (cookie limité à l'hôte, jamais partagé entre sous-domaines d'organismes).
 
-Application : http://localhost:8080 — santé : http://localhost:8080/health
+Application : http://localhost:8080 - santé : http://localhost:8080/health
 
 ## Rôles PostgreSQL
 
@@ -130,6 +130,35 @@ Octopus-ERP lancé sur un poste de développement peut servir de **bac à sable*
   (nom : `scutil --get LocalHostName`), les autres postes du réseau ouvrent `http://<nom-du-mac>.local:8080` et les liens
   envoyés par e-mail (signature, tests de positionnement) fonctionnent depuis ces postes.
 
+### Jeu de démonstration
+
+Pour remplir le bac à sable d'un organisme de démonstration complet (comptes, entreprises, opportunités, devis, catalogue, sessions, dossiers, factures, candidatures, questionnaires…), avec des noms fictifs :
+
+```bash
+docker compose exec app php artisan tms:demo:seed [--tenant=<identifiant>]
+```
+
+- Refusé hors bac à sable (`TMS_SANDBOX=true` et `APP_ENV=local`, comme ci-dessus) : rien ne peut s'écrire sur un serveur.
+- **Idempotent** : sans effet si le compte `commercial@demo.test` existe déjà ; tout ou rien (une transaction). Repartir de zéro = **Bac à sable › Repartir de zéro**, puis relancer la commande.
+- Un compte par rôle (`admin`, `direction`, `commercial` = rôle « Admin (bureau) », `charge` = « Chargé de relations », `assistant`, `responsable_das`, `formateur` et un rôle personnalisé « Chargé d'accueil »), identifiants `<clé>@demo.test`. Les fiches, opportunités, devis et actions du CRM appartiennent au compte `charge` (écrans « Ses fiches » remplis) ; les captures des écrans commerciaux sont prises avec lui. Mot de passe : `TMS_DEMO_PASSWORD`, sinon un mot de passe aléatoire affiché **une seule fois** ; `TMS_DEMO_TOTP_SECRET` (secret TOTP) active la 2FA des comptes dont le rôle l'exige.
+- Chaque module déclare ses données par `Core\Platform\Demo\DemoData::register('cle', fn (DemoContext $c) => …, after: [...])` dans le `boot` de son fournisseur, par ses propres services (jamais les tables d'un autre module) ; les identifiants à transmettre au contributeur suivant passent par `DemoContext`.
+- Pile e2e : `bash tests/e2e/prepare.sh --demo` recrée `tms_e2e` avec ce jeu (organisme « Organisme de démonstration », mot de passe et secret TOTP de test propres à cette base).
+
+### Régénérer les captures d'écran de la documentation
+
+Les images de la documentation des utilisateurs (`public/guide/captures/*.png`, citées par `![…](capture:<nom>)` dans `resources/guide`) se prennent sur le jeu de démonstration :
+
+```bash
+cd tms
+bash tests/e2e/prepare.sh --demo     # base e2e neuve avec le jeu de démonstration
+npm run guide:captures               # playwright.guide.config.ts, tests/e2e/guide/captures.spec.ts
+```
+
+- **À lancer une fois par jeu neuf** : certaines captures modifient les données pour les suivantes (devis accepté, dossier créé, fiches à la corbeille). `GUIDE_CAPTURES=<préfixe>,…` n'en prend que quelques-unes.
+- Prérequis : Docker avec le projet compose `tms` démarré, la pile e2e (port 8081), `npm ci` sur l'hôte et Google Chrome installé (`GUIDE_BROWSER_CHANNEL` pour un autre canal, ex. `chromium`) : aucun téléchargement de navigateur.
+- Pour photographier une branche d'un worktree, faire pointer le conteneur `app-e2e` sur le worktree par un fichier compose local (non versionné), puis relancer `prepare.sh --demo`.
+- Un test (`UserGuideCoverageTest`) échoue si une section cite une capture absente.
+
 ## Production : installation en une ligne
 
 Deux scripts publiés avec chaque version : `proxmox.sh` (crée un conteneur LXC sur un nœud Proxmox VE et
@@ -205,7 +234,7 @@ d'activation et des secrets à conserver.
 | `TMS_MODE` | `single` | `single` = un organisme ; `multi` = plateforme partagée (organisme trouvé par nom d'hôte) |
 | `TMS_PRINT_SECRETS` | `1` | `0` : ne pas afficher les secrets, seulement leur emplacement |
 | `TMS_NONINTERACTIVE` | `0` | `proxmox.sh` : `1` = pas de questions |
-| `CTID`, `CT_HOSTNAME`, `CT_CORES`, `CT_RAM`, `CT_DISK`, `CT_STORAGE`, `CT_BRIDGE`, `CT_IP`, `CT_GW`, `TEMPLATE_STORAGE` | prochain libre, `tms`, `2`, `4096`, `20`, 1er stockage actif, `vmbr0`, `dhcp`, —, `local` | `proxmox.sh` : conteneur (`CT_GW` obligatoire si `CT_IP` est une adresse fixe CIDR) |
+| `CTID`, `CT_HOSTNAME`, `CT_CORES`, `CT_RAM`, `CT_DISK`, `CT_STORAGE`, `CT_BRIDGE`, `CT_IP`, `CT_GW`, `TEMPLATE_STORAGE` | prochain libre, `tms`, `2`, `4096`, `20`, 1er stockage actif, `vmbr0`, `dhcp`, -, `local` | `proxmox.sh` : conteneur (`CT_GW` obligatoire si `CT_IP` est une adresse fixe CIDR) |
 
 Tant que le dépôt GitHub n'est pas renseigné dans les scripts (`TMS_GITHUB_REPO`), `TMS_DIST_URL` et
 `TMS_IMAGE_OWNER` sont obligatoires ; l'installateur s'arrête avec un message clair sinon.

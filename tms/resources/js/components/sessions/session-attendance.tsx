@@ -89,7 +89,7 @@ interface DaySlot {
     is_today: boolean;
     /** The séance's day is still to come: signing opens that day. */
     is_future: boolean;
-    /** A past day the user (a manager) may open a catch-up for. */
+    /** A past day, or today once validated, the user (a manager) may open a catch-up for. */
     can_catch_up: boolean;
 }
 
@@ -140,7 +140,9 @@ function OnlineSigning({ seanceId, slots }: { seanceId: string; slots: DaySlot[]
                         </span>
                         {s.slot_id && (s.status === 'validated' || !s.is_today) ? (
                             <Button asChild variant="outline" size="sm">
-                                <a href={route('sessions.signing.show', s.slot_id)}>{s.status === 'validated' ? 'Voir' : 'Valider'}</a>
+                                <a href={route('sessions.signing.show', s.slot_id)}>
+                                    {s.status !== 'validated' ? 'Valider' : s.can_catch_up && s.signed < s.expected ? 'Faire un rattrapage' : 'Voir'}
+                                </a>
                             </Button>
                         ) : s.is_today ? (
                             <Button size="sm" disabled={busy !== null} onClick={() => open(s.half)}>

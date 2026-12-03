@@ -172,7 +172,7 @@ export default function BrochureFormPage({ brochure, options, kinds, default_kin
 
                     {editing && (
                         <section aria-label="Versions" className="grid gap-2 rounded-xl border p-4">
-                            <h2 className="text-sm font-semibold">Versions du fichier</h2>
+                            <h2 className="text-xl font-semibold">Versions du fichier</h2>
                             <ul className="grid gap-1 text-sm">
                                 {brochure.versions.map((v) => (
                                     <li key={v.id} className="flex flex-wrap items-center gap-2">

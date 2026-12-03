@@ -199,6 +199,94 @@ final class IndividualPlanningWriter
     }
 
     /**
+     * Exempts him from every séance of his session from $from to $to (a day,
+     * a week of the agenda), leaving as they are those that cannot change:
+     * cancelled, in a closed month, already entered, of an exempted module,
+     * added to him (counted, never an error). Already exempted: nothing.
+     *
+     * @throws ValidationException
+     */
+    public function exemptRange(Enrolment $enrolment, string $from, string $to, ?string $reason): BulkResult
+    {
+        $reason = self::reason($reason);
+        $result = new BulkResult;
+        $adjustments = IndividualPlanning::adjustmentsOf($enrolment->id);
+        $exemptModules = $adjustments->where('kind', EnrolmentAdjustment::EXEMPT_MODULE)->pluck('session_module_id')->flip();
+        $added = $adjustments->where('kind', EnrolmentAdjustment::ADDED_SEANCE)->pluck('seance_id')->flip();
+        $exempted = $adjustments->where('kind', EnrolmentAdjustment::EXEMPT_SEANCE)->pluck('seance_id')->flip();
+        $candidates = [];
+        foreach (self::inRange($enrolment, $from, $to, $added->keys()->all()) as $seance) {
+            $skip = match (true) {
+                isset($added[$seance->id]) => 'added',
+                isset($exempted[$seance->id]) => false,
+                isset($exemptModules[$seance->session_module_id]) => 'module',
+                default => self::lockedReason($seance),
+            };
+            if ($skip === null) {
+                $candidates[] = $seance->id;
+            } elseif ($skip !== false) {
+                $result->skip($skip);
+            }
+        }
+        if ($candidates !== []) {
+            $this->write($enrolment, $candidates, function (Enrolment $locked, Collection $seances) use ($reason, $result): void {
+                foreach ($seances as $seance) {
+                    if (self::entered($locked->id, $seance)) {
+                        $result->skip('attendance');
+
+                        continue;
+                    }
+                    self::adjustmentAt($locked->id, $seance->id)?->delete();
+                    EnrolmentAdjustment::query()->create([
+                        'enrolment_id' => $locked->id, 'kind' => EnrolmentAdjustment::EXEMPT_SEANCE, 'seance_id' => $seance->id, 'reason' => $reason,
+                    ]);
+                    $result->done++;
+                }
+            });
+        }
+
+        return $result;
+    }
+
+    /**
+     * Cancels his exemptions from the séances from $from to $to, leaving
+     * those of a cancelled séance or a closed month (counted). An exempted
+     * module stays exempted.
+     *
+     * @throws ValidationException
+     */
+    public function unexemptRange(Enrolment $enrolment, string $from, string $to): BulkResult
+    {
+        $result = new BulkResult;
+        $exempted = IndividualPlanning::adjustmentsOf($enrolment->id)->where('kind', EnrolmentAdjustment::EXEMPT_SEANCE)->pluck('seance_id')->flip();
+        $candidates = [];
+        foreach (self::inRange($enrolment, $from, $to, []) as $seance) {
+            if (! isset($exempted[$seance->id])) {
+                continue;
+            }
+            $locked = self::lockedReason($seance);
+            if ($locked === null) {
+                $candidates[] = $seance->id;
+            } else {
+                $result->skip($locked);
+            }
+        }
+        if ($candidates !== []) {
+            $this->write($enrolment, $candidates, function (Enrolment $locked, Collection $seances) use ($result): void {
+                foreach ($seances as $seance) {
+                    $row = self::adjustmentAt($locked->id, $seance->id);
+                    if ($row?->kind === EnrolmentAdjustment::EXEMPT_SEANCE) {
+                        $row->delete();
+                        $result->done++;
+                    }
+                }
+            });
+        }
+
+        return $result;
+    }
+
+    /**
      * Removes one adjustment (an exemption, own hours, a séance added).
      *
      * @throws ValidationException
@@ -283,6 +371,50 @@ final class IndividualPlanningWriter
             || ($enrolment->left_on !== null && $date > $enrolment->left_on->toDateString())) {
             throw ValidationException::withMessages(['seance_ids' => self::NOT_HIS]);
         }
+    }
+
+    /**
+     * The séances of his session (and those added to him) from $from to $to,
+     * within his entry and leaving days, cancelled ones included.
+     *
+     * @param  list<string>  $addedIds
+     * @return Collection<int, Seance>
+     */
+    private static function inRange(Enrolment $enrolment, string $from, string $to, array $addedIds): Collection
+    {
+        $from = max($from, $enrolment->entered_on?->toDateString() ?? $from);
+        $to = min($to, $enrolment->left_on?->toDateString() ?? $to);
+
+        return Seance::query()
+            ->where(fn ($q) => $q->where('training_session_id', $enrolment->training_session_id)->orWhereIn('id', $addedIds))
+            ->whereBetween('date', [$from, $to])->orderBy('id')->get();
+    }
+
+    /** Why the séance cannot change now (cancelled, closed month), null when it can. */
+    private static function lockedReason(Seance $seance): ?string
+    {
+        if ($seance->isCancelled()) {
+            return 'cancelled';
+        }
+        try {
+            Closures::assertOpen($seance->training_session_id, $seance->date->toDateString());
+        } catch (UserFacingHttpException) {
+            return 'closed';
+        }
+
+        return null;
+    }
+
+    /** An attendance or a signature of his already entered on the séance. */
+    private static function entered(string $enrolmentId, Seance $seance): bool
+    {
+        try {
+            self::assertNothingEntered($enrolmentId, $seance);
+        } catch (UserFacingHttpException) {
+            return true;
+        }
+
+        return false;
     }
 
     private static function assertNothingEntered(string $enrolmentId, Seance $seance): void

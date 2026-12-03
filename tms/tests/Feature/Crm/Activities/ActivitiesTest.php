@@ -51,7 +51,7 @@ function makeActivity(array $attributes = []): Activity
 
 it('creates a quick action from an entreprise in one request with only the type and the fiche', function () {
     $this->travelTo(parisTime('2026-11-14 10:15:00'));
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
 
@@ -73,7 +73,7 @@ it('creates a quick action from an entreprise in one request with only the type 
 
 it('a done action sets the last contact of the person and of her active entreprise', function () {
     $this->travelTo(parisTime('2026-11-14 16:00:00'));
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $current = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $former = Organisation::query()->create(['name' => 'Ancien employeur']);
     $person = makePerson('Dupont', ['first_name' => 'Jean']);
@@ -99,7 +99,7 @@ it('a done action sets the last contact of the person and of her active entrepri
 });
 
 it('an action on an opportunity is attached to its fiche and records the contact there', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);
     $opportunity = makeOpportunity($org, ['title' => 'HACCP']);
 
@@ -119,8 +119,8 @@ it('an action on an opportunity is attached to its fiche and records the contact
 
 it('creates the next follow-up when a done action is saved, linked to the same fiches and responsible', function () {
     $this->travelTo(parisTime('2026-11-14 10:00:00'));
-    $user = commercial();
-    $responsible = commercial();
+    $user = chargeRelations();
+    $responsible = chargeRelations();
     $this->actingAs($user);
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $person = makePerson('Dupont', ['first_name' => 'Jean']);
@@ -157,7 +157,7 @@ it('creates the next follow-up when a done action is saved, linked to the same f
 
 it('completes a pending action with result, report and follow-up', function () {
     $this->travelTo(parisTime('2026-11-14 11:00:00'));
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $pending = makeActivity(['organisation_id' => $org->id, 'done_at' => null, 'due_at' => parisTime('2026-11-14 09:00')]);
     expect($org->refresh()->last_contact_at)->toBeNull();
@@ -184,7 +184,7 @@ it('completes a pending action with result, report and follow-up', function () {
 
 it('refuses a done action dated in the future', function () {
     $this->travelTo(parisTime('2026-11-14 10:00:00'));
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
 
     $this->post('/crm/activities', ['type_id' => actionType('Appel'), 'organisation_id' => $org->id, 'done_at' => '2026-11-14T10:30'])
@@ -200,7 +200,7 @@ it('refuses a done action dated in the future', function () {
 });
 
 it('validates the quick entry in French', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
 
     $this->post('/crm/activities', ['organisation_id' => $org->id])->assertSessionHasErrors(['type_id' => 'Choisissez le type d\'action.']);
@@ -221,7 +221,7 @@ it('validates the quick entry in French', function () {
 });
 
 it('derives the status in Europe/Paris: due today is not overdue before midnight', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $today = makeActivity(['organisation_id' => $org->id, 'done_at' => null, 'due_at' => parisTime('2026-11-14 23:30')]);
     $yesterday = makeActivity(['organisation_id' => $org->id, 'done_at' => null, 'due_at' => parisTime('2026-11-13 23:30')]);
@@ -237,7 +237,7 @@ it('derives the status in Europe/Paris: due today is not overdue before midnight
 });
 
 it('updates and deletes an action, the last contact following', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $older = makeActivity(['organisation_id' => $org->id, 'done_at' => parisTime('2026-11-01 10:00')]);
     $latest = makeActivity(['organisation_id' => $org->id, 'done_at' => parisTime('2026-11-10 10:00')]);
@@ -265,7 +265,7 @@ it('updates and deletes an action, the last contact following', function () {
 });
 
 it('masks the report, subject and place in the audit', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Dupont', ['first_name' => 'Jean']);
 
     $this->post('/crm/activities', [
@@ -293,7 +293,7 @@ it('answers 404 for the action of a fiche a Responsable DAS cannot see', functio
     $visibleOrg->das()->sync([$mine->id => ['tenant_id' => tenant()->id]]);
     $hiddenOrg = Organisation::query()->create(['name' => 'Cachée']);
     $hiddenOrg->das()->sync([$other->id => ['tenant_id' => tenant()->id]]);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $visible = makeActivity(['organisation_id' => $visibleOrg->id]);
     $hidden = makeActivity(['organisation_id' => $hiddenOrg->id]);
     // Visible through its opportunity (DAS followed) even on a hidden fiche.
@@ -319,7 +319,7 @@ it('answers 404 for the action of a fiche a Responsable DAS cannot see', functio
 });
 
 it('reads the action of a trashed fiche only with crm.fiches.delete, and never edits it', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Supprimée']);
     $activity = makeActivity(['organisation_id' => $org->id]);
     $org->delete();
@@ -334,7 +334,7 @@ it('reads the action of a trashed fiche only with crm.fiches.delete, and never e
 });
 
 it('refuses an action on an anonymised person', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $person = makePerson('Anonyme');
     $person->forceFill(['anonymised_at' => now()])->save();
 
@@ -344,7 +344,7 @@ it('refuses an action on an anonymised person', function () {
 
 it('shows the actions in the history of the fiche and of the people concerned', function () {
     $this->travelTo(parisTime('2026-11-14 12:00'));
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $person = makePerson('Dupont', ['first_name' => 'Jean']);
     affiliate($person, $org);
@@ -370,7 +370,7 @@ it('shows the actions in the history of the fiche and of the people concerned', 
 });
 
 it('the history provider fails closed without a signed-in user', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     makeActivity(['organisation_id' => $org->id]);
     auth()->logout();
@@ -379,7 +379,7 @@ it('the history provider fails closed without a signed-in user', function () {
 });
 
 it('registers actions as linked data and their reference items as used', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     $person = makePerson('Dupont');
     expect(LinkedData::any($org))->toBeFalse();
@@ -396,7 +396,7 @@ it('registers actions as linked data and their reference items as used', functio
 });
 
 it('enforces at least one fiche and a date in the database', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     // Savepoints: the test transaction survives the refused inserts.
     expect(fn () => DB::transaction(fn () => makeActivity()))->toThrow(QueryException::class, 'activities_subject_check');
     $org = Organisation::query()->create(['name' => 'X']);
@@ -406,7 +406,7 @@ it('enforces at least one fiche and a date in the database', function () {
 it('lists the actions of an opportunity on its page', function () {
     // Fixed clock: the follow-up is due on 20/11 and must stay « à faire », not « en retard ».
     $this->travelTo(parisTime('2026-11-15 10:00'));
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $org = Organisation::query()->create(['name' => 'Le Bistrot']);
     $opportunity = makeOpportunity($org, ['title' => 'HACCP']);
     makeActivity(['opportunity_id' => $opportunity->id, 'organisation_id' => $org->id, 'subject' => 'Devis envoyé', 'done_at' => parisTime('2026-11-10 10:00')]);
@@ -427,7 +427,7 @@ it('hides from a Responsable DAS the actions of an opportunity outside his DAS, 
     $org->das()->sync([$mine->id => ['tenant_id' => tenant()->id]]);
     $person = makePerson('Dupont', ['first_name' => 'Jean']);
     affiliate($person, $org);
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $foreign = makeOpportunity($org, ['title' => 'Autre DAS', 'das_id' => $other->id]);
     $hidden = makeActivity(['organisation_id' => $org->id, 'person_id' => $person->id, 'opportunity_id' => $foreign->id,
         'subject' => 'Action cachée', 'report' => 'Secret DAS B']);

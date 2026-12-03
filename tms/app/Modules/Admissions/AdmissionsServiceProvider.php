@@ -4,10 +4,7 @@ namespace App\Modules\Admissions;
 
 use App\Modules\Admissions\Alternance\AlternanceContract;
 use App\Modules\Admissions\Alternance\AlternanceFacts;
-use App\Modules\Admissions\Booklet\BookletAccess;
-use App\Modules\Admissions\Booklet\BookletAutomation;
 use App\Modules\Admissions\Booklet\BookletEvaluation;
-use App\Modules\Admissions\Booklet\BookletMail;
 use App\Modules\Admissions\Booklet\BookletMonth;
 use App\Modules\Admissions\Booklet\BookletVisit;
 use App\Modules\Admissions\Candidatures\Candidature;
@@ -15,6 +12,7 @@ use App\Modules\Admissions\Candidatures\CandidatureFile;
 use App\Modules\Admissions\Crm\CandidatureLinks;
 use App\Modules\Admissions\Crm\CandidaturesBlock;
 use App\Modules\Admissions\CustomFields\CustomFieldValues;
+use App\Modules\Admissions\Demo\AdmissionsDemo;
 use App\Modules\Admissions\Gdpr\CandidatureAnonymisation;
 use App\Modules\Admissions\Gdpr\PersonCandidaturesExport;
 use App\Modules\Admissions\History\CandidatureHistory;
@@ -29,13 +27,16 @@ use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Access\Role;
 use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Audit\MorphAliases;
-use App\Modules\Core\Automation\DailyAutomations;
+use App\Modules\Core\Guide\GuideSection;
+use App\Modules\Core\Guide\UserGuide;
+use App\Modules\Core\Platform\Demo\DemoData;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\FicheBlocks;
 use App\Modules\Crm\Public\FicheLinks;
 use App\Modules\Sessions\Public\DossierBlocks;
+use App\Modules\Sessions\Public\FollowUpBooklets;
 use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -64,7 +65,6 @@ class AdmissionsServiceProvider extends ServiceProvider
                 $group,
                 array_values(array_intersect(Permissions::scoped(), $permissions)),
                 fn (Role $role): array => array_intersect_key(Permissions::defaultScopesFor($role), array_flip($permissions)),
-                array_intersect_key(Permissions::extraScopes(), array_flip($permissions)),
             );
         }
 
@@ -83,21 +83,28 @@ class AdmissionsServiceProvider extends ServiceProvider
         ]);
 
         PositioningSendings::registerTemplate();
-        BookletMail::registerTemplates();
     }
 
     public function boot(): void
     {
         AdmissionsTodo::register();
+        foreach (self::guideSections() as $section) {
+            UserGuide::register($section);
+        }
+        DemoData::register('admissions', AdmissionsDemo::seed(...), ['core', 'catalogue', 'crm']);
         self::registerReferenceUsage();
         self::registerTrainingUsage();
         self::registerCrm();
         Quality\AdmissionsMeasures::register();
-        Quality\BookletMeasures::register();
-        // The apprenticeship booklet: monthly link of the past month and reminders (Administration › Automatismes).
-        DailyAutomations::register('booklet', fn (CarbonImmutable $today): int => app(BookletAutomation::class)->run($today));
         // The documents of a dossier know its alternance contract (convention d'apprentissage / de professionnalisation).
         Paperwork::registerAlternance(fn (string $dossierId): ?array => AlternanceFacts::forDossier($dossierId));
+        Paperwork::registerAlternanceMany(fn (array $dossierIds): array => AlternanceFacts::forDossiers($dossierIds));
+        Paperwork::registerAlternanceApprentices(fn (array $dossierIds): array => AlternanceFacts::apprentices($dossierIds));
+        FollowUpBooklets::registerDrawingsInUse(fn (array $paths): array => Booklet\BookletAnonymisation::drawingsInUse($paths));
+        Paperwork::registerAlternanceDossiers(fn () => AlternanceFacts::dossierIds());
+        Paperwork::registerAlternanceCovering(fn (string $from, string $to): array => AlternanceFacts::covering($from, $to));
+        // The apprenticeship booklet PDF (Sessions) takes its cover, partners, contract, modules and annexes from the candidature.
+        FollowUpBooklets::registerCompanyPdfHeader(fn (string $dossierId, string $personId): ?array => app(Booklet\ApprenticeshipHeader::class)->for($dossierId, $personId));
 
         // A test sent to a candidate stays downloadable from the history once trashed in the library.
         Brochures::registerSentCheck('admissions.positioning', fn (string $versionId): bool => DB::table('positioning_sending_versions')->where('brochure_version_id', $versionId)->exists());
@@ -132,14 +139,22 @@ class AdmissionsServiceProvider extends ServiceProvider
             return AdmissionsVisibility::candidatures($query, $user)->findOrFail($value);
         });
 
-        // The booklet follow-up: 404 out of the scope of admissions.booklet.manage.
+        // The former addresses of the apprenticeship booklet (redirected): 404 out of the scope of
+        // sessions.booklets.manage on the dossier's booklet; without dossier, out of the candidature's view scope.
         Route::bind('bookletCandidature', function (string $value): Candidature {
             $user = request()->user();
             if (! Str::isUuid($value) || ! $user instanceof User) {
                 throw (new ModelNotFoundException)->setModel(Candidature::class, [$value]);
             }
+            $candidature = Candidature::query()->whereNull('anonymised_at')->whereIn('id', AlternanceContract::query()->select('candidature_id'))->find($value);
+            $reachable = $candidature !== null && ($candidature->dossier_id !== null
+                ? FollowUpBooklets::url($user, $candidature->dossier_id, $candidature->person_id) !== null
+                : AdmissionsVisibility::candidatures(Candidature::query()->whereKey($candidature->id), $user)->exists());
+            if (! $reachable) {
+                throw (new ModelNotFoundException)->setModel(Candidature::class, [$value]);
+            }
 
-            return BookletAccess::candidatures(Candidature::query(), $user)->findOrFail($value);
+            return $candidature;
         });
     }
 
@@ -158,6 +173,34 @@ class AdmissionsServiceProvider extends ServiceProvider
         FicheLinks::registerAnonymisation('admissions.candidatures', fn (array $personIds) => app(CandidatureAnonymisation::class)->forPeople($personIds));
         FicheLinks::registerRetentionHold('admissions.candidatures', fn (CarbonImmutable $threshold) => CandidatureLinks::retentionHold($threshold));
         FicheLinks::registerExport('admissions', fn (string $personId): array => PersonCandidaturesExport::for($personId), [Permissions::CANDIDATURES_VIEW, Permissions::SENSITIVE_VIEW]);
+    }
+
+    /**
+     * The « Candidats » chapter of the user guide, each section shown to
+     * whoever holds every right it requires (see UserGuideCoverageTest). The
+     * rights of other modules are named by their key: Admissions reaches
+     * neither the Catalogue nor Sessions permissions classes.
+     *
+     * @return list<GuideSection>
+     */
+    private static function guideSections(): array
+    {
+        $chapter = 'Candidats et admissions';
+        $view = Permissions::CANDIDATURES_VIEW;
+        $update = Permissions::CANDIDATURES_UPDATE;
+
+        return [
+            new GuideSection('admissions.read', $chapter, 'Consulter les candidats', 1, 'candidats/consulter.md', [$view]),
+            new GuideSection('admissions.write', $chapter, 'Ouvrir une candidature et la faire avancer', 2, 'candidats/ouvrir-et-faire-avancer.md', [$update, $view]),
+            new GuideSection('admissions.positioning', $chapter, 'Faire passer le test de positionnement', 3, 'candidats/test-de-positionnement.md', [$update, $view]),
+            new GuideSection('admissions.positioning.tests', $chapter, 'Préparer les tests de positionnement', 4, 'candidats/preparer-les-tests.md', ['catalogue.manage', 'catalogue.view']),
+            new GuideSection('admissions.alternance', $chapter, "Saisir le contrat d'alternance", 5, 'candidats/contrat-d-alternance.md', [$update, $view]),
+            new GuideSection('admissions.alternance.documents', $chapter, "Les documents d'un alternant", 6, 'candidats/documents-de-l-alternant.md', [$view]),
+            new GuideSection('admissions.dossier', $chapter, 'Créer le dossier de formation', 7, 'candidats/creer-le-dossier.md', [$update, $view, 'sessions.dossiers.update']),
+            new GuideSection('admissions.sensitive', $chapter, 'Les données sensibles des candidats', 8, 'candidats/donnees-sensibles.md', [Permissions::SENSITIVE_VIEW, $view]),
+            new GuideSection('admissions.trash', $chapter, 'Mettre une candidature à la corbeille et la restaurer', 9, 'candidats/corbeille.md', [Permissions::CANDIDATURES_DELETE, $view]),
+            new GuideSection('admissions.settings', $chapter, "Réglages : informations complémentaires et livret d'apprentissage", 10, 'candidats/reglages.md', [CorePermissions::SETTINGS_MANAGE]),
+        ];
     }
 
     public static function registerReferenceUsage(): void

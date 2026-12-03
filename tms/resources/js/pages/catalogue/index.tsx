@@ -168,7 +168,7 @@ export default function CatalogueIndex({ trainings, filters, options, can }: Ind
 
                 <InputError message={errors.training ?? errors.export ?? errors.columns} />
 
-                <section aria-label="Filtres" className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-4">
+                <section aria-label="Filtres" className="bg-muted grid gap-3 rounded-lg p-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="grid gap-1 sm:col-span-2 lg:col-span-4">
                         <Label htmlFor="q" className="text-xs">
                             Recherche (code, intitulé)
@@ -197,41 +197,41 @@ export default function CatalogueIndex({ trainings, filters, options, can }: Ind
                 </p>
 
                 {trainings.data.length === 0 ? (
-                    <div className="text-muted-foreground rounded-xl border p-8 text-center text-sm">
+                    <div className="text-muted-foreground bg-muted rounded-lg p-8 text-center text-sm">
                         {filtered ? 'Aucune formation ne correspond à ces filtres.' : 'Aucune formation dans le catalogue pour le moment.'}
                     </div>
                 ) : (
                     <>
-                        <div className="hidden overflow-x-auto rounded-xl border md:block">
+                        <div className="hidden overflow-x-auto rounded-lg border md:block">
                             <table className="w-full text-sm">
-                                <thead className="bg-muted/50 text-left">
+                                <thead className="text-muted-foreground text-left">
                                     <tr>
                                         {sortHeader('code', 'Code')}
                                         {sortHeader('title', 'Intitulé')}
-                                        <th className="px-3 py-2 font-medium">DAS</th>
-                                        <th className="px-3 py-2 font-medium">Durée</th>
+                                        <th className="px-3 py-2.5 font-semibold">DAS</th>
+                                        <th className="px-3 py-2.5 font-semibold">Durée</th>
                                         {sortHeader('price_company', 'Tarif entreprise HT', 'text-right')}
-                                        <th className="px-3 py-2 text-right font-medium">Tarif particulier HT</th>
-                                        <th className="px-3 py-2 font-medium">Financements</th>
-                                        {can.manage && <th className="px-3 py-2 font-medium">Actions</th>}
+                                        <th className="px-3 py-2.5 text-right font-semibold">Tarif particulier HT</th>
+                                        <th className="px-3 py-2.5 font-semibold">Financements</th>
+                                        {can.manage && <th className="px-3 py-2.5 font-semibold">Actions</th>}
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {trainings.data.map((t) => (
-                                        <tr key={t.id} className="hover:bg-muted/30 border-t">
-                                            <td className="px-3 py-2 whitespace-nowrap">{t.code ?? '-'}</td>
-                                            <td className="px-3 py-2">
-                                                <Link className="font-medium hover:underline" href={route('catalogue.show', t.id)}>
+                                        <tr key={t.id} className="hover:bg-muted/60 border-t">
+                                            <td className="px-3 py-2.5 whitespace-nowrap">{t.code ?? '-'}</td>
+                                            <td className="px-3 py-2.5">
+                                                <Link className="text-primary font-semibold hover:underline" href={route('catalogue.show', t.id)}>
                                                     {t.title}
                                                 </Link>{' '}
                                                 {!t.is_active && <Badge variant="outline">Désactivée</Badge>}
                                             </td>
-                                            <td className="px-3 py-2">{t.das ?? '-'}</td>
-                                            <td className="px-3 py-2 whitespace-nowrap">{duration(t)}</td>
-                                            <td className="px-3 py-2 text-right whitespace-nowrap">{euros(t.price_company)}</td>
-                                            <td className="px-3 py-2 text-right whitespace-nowrap">{euros(t.price_individual)}</td>
-                                            <td className="px-3 py-2">{t.funding_modes.length > 0 ? t.funding_modes.join(', ') : '-'}</td>
-                                            {can.manage && <td className="px-3 py-2">{actions(t)}</td>}
+                                            <td className="px-3 py-2.5">{t.das ?? '-'}</td>
+                                            <td className="px-3 py-2.5 whitespace-nowrap">{duration(t)}</td>
+                                            <td className="px-3 py-2.5 text-right whitespace-nowrap">{euros(t.price_company)}</td>
+                                            <td className="px-3 py-2.5 text-right whitespace-nowrap">{euros(t.price_individual)}</td>
+                                            <td className="px-3 py-2.5">{t.funding_modes.length > 0 ? t.funding_modes.join(', ') : '-'}</td>
+                                            {can.manage && <td className="px-3 py-2.5">{actions(t)}</td>}
                                         </tr>
                                     ))}
                                 </tbody>

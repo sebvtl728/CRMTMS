@@ -20,7 +20,7 @@ beforeEach(function () {
 });
 
 it('searches 50 000 fiches in less than a second under rls', function () {
-    $user = commercial();
+    $user = chargeRelations();
     $this->actingAs($user);
     $tenant = tenant()->id;
 

@@ -28,7 +28,7 @@ beforeEach(function () {
     fakeImportDisk();
     CrmServiceProvider::registerReferenceUsage();
     CapFormationReferenceSeeder::run(tenant());
-    $this->user = commercial();
+    $this->user = chargeRelations();
     $this->actingAs($this->user);
 });
 
@@ -214,7 +214,7 @@ it('« Anonymiser maintenant » needs crm.gdpr and the name typed', function () 
     $person = makePerson('Durand', ['first_name' => 'Claire']);
     GdprPending::query()->create(['person_id' => $person->id, 'listed_at' => now()]);
 
-    $this->actingAs(commercial())->post("/crm/people/{$person->id}/anonymise", ['confirmation' => 'Claire Durand'])->assertForbidden();
+    $this->actingAs(chargeRelations())->post("/crm/people/{$person->id}/anonymise", ['confirmation' => 'Claire Durand'])->assertForbidden();
 
     $direction = direction(twoFactor: true);
     $this->actingAs($direction)->post("/crm/people/{$person->id}/anonymise", ['confirmation' => 'Durand'])->assertSessionHasErrors('confirmation');

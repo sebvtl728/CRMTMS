@@ -15,6 +15,7 @@ use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Crm\Public\Trainees;
 use App\Modules\Finance\Billing\Particulier;
+use App\Modules\Finance\Funders\FunderProfiles;
 use App\Modules\Finance\Integrity;
 use App\Modules\Finance\Payments\Balances;
 use App\Modules\Finance\Payments\Payment;
@@ -172,6 +173,9 @@ class InvoiceController extends Controller
             'balance' => $this->balance($invoice),
             'reminders' => ReminderController::forPage($invoice, $canSend),
             'warnings' => $this->warnings($invoice),
+            // What the funder wants attached to its invoices (Finance › Financeurs).
+            'funder_documents' => $invoice->recipient_type === 'organisation' && $invoice->kind === Invoice::INVOICE
+                ? FunderProfiles::of($invoice->recipient_id)?->required_documents : null,
             // The message of the last action (validated, sent, payment recorded…): Inertia does not share it.
             'status' => $request->session()->get('status'),
             'payments' => $this->payments($invoice),

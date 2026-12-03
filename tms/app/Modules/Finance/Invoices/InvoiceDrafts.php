@@ -6,6 +6,7 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Finance\Funders\FunderProfiles;
 use App\Modules\Finance\Permissions;
 use App\Modules\Finance\Plans\BillingPlans;
 use App\Modules\Sessions\Public\Billing;
@@ -127,6 +128,7 @@ final class InvoiceDrafts
                 'period_from' => $starts === [] ? null : min($starts), 'period_to' => $ends === [] ? null : max($ends),
                 'cut_off' => null, 'rhythm' => $plan['rhythm'], 'basis' => $plan['basis'],
                 'created_by' => $user->id, 'updated_by' => $user->id,
+                ...self::chorus($dossier, $who['funding_id']),
             ]);
             $this->totals($invoice);
 
@@ -224,6 +226,7 @@ final class InvoiceDrafts
                 'created_by' => $user->id,
                 'updated_by' => $user->id,
                 ...self::header($row),
+                ...self::chorus($dossier, $row['kind'] === Invoice::INVOICE ? $row['recipient']['funding_id'] : null),
             ]);
             $this->insertLines($invoice, $row['lines'], $company, 0);
             $this->totals($invoice);
@@ -315,6 +318,32 @@ final class InvoiceDrafts
             'corrected_invoice_id' => $row['corrected_invoice_id'],
             'is_advance' => $row['kind'] === Invoice::INVOICE && ($row['advance'] ?? false),
         ];
+    }
+
+    /**
+     * The Chorus Pro references of a new invoice to a funder whose rules say
+     * it deposits there (Finance › Financeurs): its service code and, as the
+     * engagement number, the agreement number of the funding. Nothing for
+     * the contractor or another funder.
+     *
+     * @param  array<string, mixed>  $dossier
+     * @return array{service_code?: ?string, buyer_reference?: ?string}
+     */
+    private static function chorus(array $dossier, ?string $fundingId): array
+    {
+        $funding = null;
+        foreach ($fundingId === null ? [] : $dossier['fundings'] as $f) {
+            if ($f['id'] === $fundingId && $f['funder']['type'] === 'organisation') {
+                $funding = $f;
+            }
+        }
+        $profile = $funding === null ? null : FunderProfiles::of((string) $funding['funder']['id']);
+        if ($profile === null || ! $profile->chorus_pro) {
+            return [];
+        }
+        $agreement = is_string($funding['agreement_number'] ?? null) && $funding['agreement_number'] !== '' ? mb_substr($funding['agreement_number'], 0, 60) : null;
+
+        return ['service_code' => $profile->chorus_service_code, 'buyer_reference' => $agreement];
     }
 
     /**
