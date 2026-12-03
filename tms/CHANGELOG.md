@@ -5,6 +5,18 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.54] - 2026-12-03
+
+### Sécurité
+
+- Mise à jour de Laravel en 12.75.0 : corrige deux failles publiées le 3 décembre (contournement d'une validation par une clé de tableau vide, déni de service par un corps de requête JSON piégé).
+- Un échec d'envoi du courriel RGPD aux gestionnaires n'inscrit plus le texte du serveur d'envoi dans le journal (il peut citer l'adresse du destinataire) : seuls la classe de l'erreur et son code y figurent.
+
+### Interne
+
+- Remplacement de `BigDecimal::stripTrailingZeros()`, obsolète, par `strippedOfTrailingZeros()` (heures des modules, réponses numériques des tests en ligne).
+- Règle de numérotation des nouvelles migrations ajoutée au guide du dépôt.
+
 ## [0.15.53] - 2026-12-02
 
 ### Modifié
