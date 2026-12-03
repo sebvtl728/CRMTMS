@@ -41,13 +41,14 @@ final class AttendanceSigning
 
     /**
      * Opens (creates, reopens or renews) the half-day: a new token each
-     * time, the previous one dead.
+     * time, the previous one dead. No author: opened by the morning
+     * automation (SigningAutoOpen).
      *
      * @return array{slot: SignSlot, token: string}
      *
      * @throws UserFacingHttpException
      */
-    public function open(TrainingSession $session, string $date, string $half, User $by): array
+    public function open(TrainingSession $session, string $date, string $half, ?User $by): array
     {
         if (! in_array($half, SignSlot::HALVES, true)) {
             throw ValidationException::withMessages(['half' => 'Demi-journée inconnue.']);
@@ -75,7 +76,7 @@ final class AttendanceSigning
                 'token_hash' => hash('sha256', $token),
                 'token_encrypted' => $token,
                 'opened_at' => CarbonImmutable::now(),
-                'opened_by' => $by->id,
+                'opened_by' => $by?->id,
             ])->save();
 
             return $slot;

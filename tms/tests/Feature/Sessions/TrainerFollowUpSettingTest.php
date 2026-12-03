@@ -17,5 +17,5 @@ it('defaults the trainer follow-up to 3 months, 0 disables it', function () {
 
     $this->put('/admin/abandon-rule/trainer-follow-up', ['months' => 37])
         ->assertSessionHasErrors(['months' => 'Le délai du suivi formateur est un nombre de mois de 0 à 36.']);
-    $this->actingAs(commercial())->put('/admin/abandon-rule/trainer-follow-up', ['months' => 2])->assertForbidden();
+    $this->actingAs(chargeRelations())->put('/admin/abandon-rule/trainer-follow-up', ['months' => 2])->assertForbidden();
 });

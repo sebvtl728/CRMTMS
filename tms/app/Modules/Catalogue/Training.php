@@ -41,12 +41,15 @@ use Illuminate\Support\Facades\Auth;
  * @property string|null $accessibility
  * @property string|null $access_terms
  * @property string|null $rncp_code « RNCP » followed by digits, uppercase
+ * @property string|null $rs_code « RS » followed by digits, uppercase (Répertoire spécifique)
  * @property string|null $results
  * @property BpfObjective|null $bpf_objective BPF cadre F-3
  * @property list<array{title: string, competences: list<array{title: string, skills: list<string>}>}>|null $competences grid (Competences)
  * @property array<string, string> $custom_values values of the custom fields (TrainingCustomFields), keyed by field id
  * @property string|null $nsf_code NSF group of specialities (Nsf::CODES), BPF cadre F-4
  * @property bool $is_active
+ * @property bool $follow_up_booklet a follow-up booklet is opened for every enrolled trainee
+ * @property bool $positioning_test its candidatures go through the positioning test (Admissions)
  * @property string|null $created_by
  * @property string|null $updated_by
  * @property string|null $source_system software an import took it from
@@ -75,13 +78,15 @@ class Training extends Model
     /** @var list<string> */
     protected $fillable = [
         'code', 'title', 'das_id', 'duration_hours', 'duration_days', 'centre_hours', 'company_hours', 'audience', 'prerequisites',
-        'price_company', 'price_individual', 'is_active',
-        'description', 'objectives', 'methods', 'evaluation', 'sanction', 'accessibility', 'access_terms', 'results', 'rncp_code', 'bpf_objective', 'nsf_code', 'competences', 'custom_values',
+        'price_company', 'price_individual', 'is_active', 'follow_up_booklet', 'positioning_test',
+        'description', 'objectives', 'methods', 'evaluation', 'sanction', 'accessibility', 'access_terms', 'results', 'rncp_code', 'rs_code', 'bpf_objective', 'nsf_code', 'competences', 'custom_values',
     ];
 
     /** @var array<string, mixed> */
     protected $attributes = [
         'is_active' => true,
+        'follow_up_booklet' => false,
+        'positioning_test' => true,
         'custom_values' => '{}',
     ];
 
@@ -127,6 +132,8 @@ class Training extends Model
             'price_company' => 'decimal:2',
             'price_individual' => 'decimal:2',
             'is_active' => 'boolean',
+            'follow_up_booklet' => 'boolean',
+            'positioning_test' => 'boolean',
             'objectives' => 'array',
             'bpf_objective' => BpfObjective::class,
             'competences' => 'array',

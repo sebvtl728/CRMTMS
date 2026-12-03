@@ -84,10 +84,10 @@ final class IcalFeed
         $lines = [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
-            'PRODID:-//TMS//Agenda commercial//FR',
+            'PRODID:-//Octopus-ERP//Agenda commercial//FR',
             'CALSCALE:GREGORIAN',
             'METHOD:PUBLISH',
-            'X-WR-CALNAME:'.self::text('Mon agenda TMS'),
+            'X-WR-CALNAME:'.self::text('Mon agenda Octopus-ERP'),
             'X-WR-TIMEZONE:'.self::TZID,
             'REFRESH-INTERVAL;VALUE=DURATION:PT15M',
             'X-PUBLISHED-TTL:PT15M',

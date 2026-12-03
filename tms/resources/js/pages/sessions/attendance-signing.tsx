@@ -96,6 +96,27 @@ export default function AttendanceSigning({ state: initial }: { state: SlotState
         return false;
     };
 
+    /** On-site catch-up of one trainee: the signing page in a new tab, the catch-up opened first when needed. */
+    const signHere = async () => {
+        if (state.catch_up.open && state.catch_up.public_url) {
+            window.open(state.catch_up.public_url, '_blank', 'noreferrer');
+            return;
+        }
+        const tab = window.open('', '_blank');
+        setBusy(true);
+        const answer = await sendJson<SlotState>('POST', route('sessions.signing.catch-up', state.id));
+        setBusy(false);
+        if (answer.ok && answer.data) {
+            setState(answer.data);
+            setError(null);
+            if (tab && answer.data.catch_up.public_url) tab.location.href = answer.data.catch_up.public_url;
+            else tab?.close();
+            return;
+        }
+        tab?.close();
+        setError(answer.message);
+    };
+
     const signed = state.rows.filter((r) => r.signed_at !== null).length;
     const missing = state.rows.length - signed;
 
@@ -157,9 +178,9 @@ export default function AttendanceSigning({ state: initial }: { state: SlotState
                             <div className="grid gap-2 border-t pt-3">
                                 <p className="font-medium">Rattrapage</p>
                                 <p className="text-muted-foreground text-sm">
-                                    Un stagiaire présent n'a pas signé ? Faites-le signer sur cet appareil (rattrapage sur place, jusqu'à ce soir
-                                    minuit) ou envoyez-lui un lien par e-mail (bouton « Envoyer un lien » sur sa ligne, dans la liste ci-dessous).
-                                    Chaque rattrapage est à confirmer dans l'onglet « Présences » de la session.
+                                    Un stagiaire présent n'a pas signé ? Sur sa ligne, ci-dessous : « Signer ici » ouvre la page de signature sur cet
+                                    appareil (jusqu'à ce soir minuit), « Envoyer un lien » la lui envoie par e-mail. Chaque rattrapage est à confirmer
+                                    dans l'onglet « Présences » de la session.
                                 </p>
                                 {state.catch_up.open && state.catch_up.public_url ? (
                                     <div className="flex flex-wrap gap-2">
@@ -270,6 +291,12 @@ export default function AttendanceSigning({ state: initial }: { state: SlotState
                                             </Badge>
                                         )}
                                         {r.catch_up_state === 'refused' && <Badge variant="destructive">Rattrapage refusé</Badge>}
+                                        {!r.signed_at && state.can_catch_up && (
+                                            <Button variant="outline" size="sm" disabled={busy} onClick={signHere}>
+                                                <Tablet className="h-4 w-4" />
+                                                Signer ici
+                                            </Button>
+                                        )}
                                         {!r.signed_at && state.can_catch_up && (
                                             <Button
                                                 variant="outline"

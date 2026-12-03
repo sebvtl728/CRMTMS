@@ -77,18 +77,31 @@ export function OpportunityCards({ rows, showAccount = true }: { rows: Opportuni
 }
 
 /** « Opportunités » tab of an entreprise or a person. */
-export function FicheOpportunities({ rows, createHref }: { rows: OpportunityRow[]; createHref: string | null }) {
+export type CreateLink = { href: string; label: string };
+
+export function FicheOpportunities({
+    rows,
+    createHref,
+    createLinks = [],
+}: {
+    rows: OpportunityRow[];
+    createHref: string | null;
+    createLinks?: CreateLink[];
+}) {
+    const links: CreateLink[] = createHref ? [{ href: createHref, label: 'Nouvelle opportunité' }] : createLinks;
     return (
         <div role="tabpanel" id="panel-Opportunités" aria-labelledby="tab-Opportunités" className="grid gap-3">
-            {createHref && (
-                <div>
-                    <Link href={createHref} className="text-sm font-medium underline">
-                        Nouvelle opportunité
-                    </Link>
+            {links.length > 0 && (
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                    {links.map((l) => (
+                        <Link key={l.href} href={l.href} className="text-sm font-medium underline">
+                            {l.label}
+                        </Link>
+                    ))}
                 </div>
             )}
             {rows.length === 0 ? (
-                <div className="text-muted-foreground rounded-xl border p-6 text-center text-sm">Aucune opportunité pour cette fiche.</div>
+                <div className="text-muted-foreground bg-muted rounded-lg p-6 text-center text-sm">Aucune opportunité pour cette fiche.</div>
             ) : (
                 <OpportunityCards rows={rows} showAccount={false} />
             )}

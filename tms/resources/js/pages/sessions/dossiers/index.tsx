@@ -69,7 +69,7 @@ export default function DossiersIndex({ dossiers, filters, options, can }: Index
     }, [search]);
 
     const sortHeader = (column: string, label: string) => (
-        <th className="px-3 py-2 font-medium" aria-sort={filters.sort === column ? (filters.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+        <th className="px-3 py-2.5 font-semibold" aria-sort={filters.sort === column ? (filters.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
             <button
                 type="button"
                 onClick={() => visit({ sort: column, dir: filters.sort === column && filters.dir === 'asc' ? 'desc' : 'asc' })}
@@ -146,7 +146,7 @@ export default function DossiersIndex({ dossiers, filters, options, can }: Index
                     </div>
                 </div>
 
-                <section aria-label="Filtres" className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-4">
+                <section aria-label="Filtres" className="bg-muted grid gap-3 rounded-lg p-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="grid gap-1 sm:col-span-2 lg:col-span-4">
                         <Label htmlFor="q" className="text-xs">
                             Recherche (numéro, contractant, formation)
@@ -187,48 +187,48 @@ export default function DossiersIndex({ dossiers, filters, options, can }: Index
                 </p>
 
                 {dossiers.data.length === 0 ? (
-                    <div className="text-muted-foreground rounded-xl border p-8 text-center text-sm">
+                    <div className="text-muted-foreground bg-muted rounded-lg p-8 text-center text-sm">
                         {filtered ? 'Aucun dossier ne correspond à ces filtres.' : 'Aucun dossier pour le moment.'}
                     </div>
                 ) : (
                     <>
-                        <div className="hidden overflow-x-auto rounded-xl border md:block">
+                        <div className="hidden overflow-x-auto rounded-lg border md:block">
                             <table className="w-full text-sm">
-                                <thead className="bg-muted/50 text-left">
+                                <thead className="text-muted-foreground text-left">
                                     <tr>
                                         {sortHeader('number', 'Numéro')}
-                                        <th className="px-3 py-2 font-medium">Contractant</th>
-                                        <th className="px-3 py-2 font-medium">Formations</th>
-                                        <th className="px-3 py-2 text-right font-medium">Prix HT</th>
-                                        <th className="px-3 py-2 text-right font-medium">Reste à financer</th>
-                                        <th className="px-3 py-2 font-medium">Responsable</th>
-                                        <th className="px-3 py-2 font-medium">État</th>
+                                        <th className="px-3 py-2.5 font-semibold">Contractant</th>
+                                        <th className="px-3 py-2.5 font-semibold">Formations</th>
+                                        <th className="px-3 py-2.5 text-right font-semibold">Prix HT</th>
+                                        <th className="px-3 py-2.5 text-right font-semibold">Reste à financer</th>
+                                        <th className="px-3 py-2.5 font-semibold">Responsable</th>
+                                        <th className="px-3 py-2.5 font-semibold">État</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {dossiers.data.map((d) => (
-                                        <tr key={d.id} className="hover:bg-muted/30 border-t">
-                                            <td className="px-3 py-2 whitespace-nowrap">
-                                                <Link href={route('dossiers.show', d.id)} className="font-medium hover:underline">
+                                        <tr key={d.id} className="hover:bg-muted/60 border-t">
+                                            <td className="px-3 py-2.5 whitespace-nowrap">
+                                                <Link href={route('dossiers.show', d.id)} className="text-primary font-semibold hover:underline">
                                                     {d.number}
                                                 </Link>
                                             </td>
-                                            <td className="px-3 py-2">
+                                            <td className="px-3 py-2.5">
                                                 {d.account.label}
                                                 <div className="text-muted-foreground text-xs">
                                                     {d.account.type === 'organisation' ? 'Entreprise' : 'Particulier'}
                                                     {d.das && ` · ${d.das}`}
                                                 </div>
                                             </td>
-                                            <td className="px-3 py-2">{d.training_titles.length > 0 ? d.training_titles.join(', ') : '-'}</td>
-                                            <td className="px-3 py-2 text-right whitespace-nowrap">{d.price}</td>
+                                            <td className="px-3 py-2.5">{d.training_titles.length > 0 ? d.training_titles.join(', ') : '-'}</td>
+                                            <td className="px-3 py-2.5 text-right whitespace-nowrap">{d.price}</td>
                                             <td
                                                 className={`px-3 py-2 text-right ${d.remaining_cents < 0 ? 'text-destructive' : d.remaining_cents > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}`}
                                             >
                                                 {d.remaining}
                                             </td>
-                                            <td className="px-3 py-2">{d.responsible ?? '-'}</td>
-                                            <td className="px-3 py-2">{statusBadge(d)}</td>
+                                            <td className="px-3 py-2.5">{d.responsible ?? '-'}</td>
+                                            <td className="px-3 py-2.5">{statusBadge(d)}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -239,7 +239,7 @@ export default function DossiersIndex({ dossiers, filters, options, can }: Index
                             {dossiers.data.map((d) => (
                                 <li key={d.id} className="grid gap-1 rounded-xl border p-3 text-sm">
                                     <div className="flex items-center justify-between gap-2">
-                                        <Link href={route('dossiers.show', d.id)} className="font-medium hover:underline">
+                                        <Link href={route('dossiers.show', d.id)} className="text-primary font-semibold hover:underline">
                                             {d.number}
                                         </Link>
                                         {statusBadge(d)}

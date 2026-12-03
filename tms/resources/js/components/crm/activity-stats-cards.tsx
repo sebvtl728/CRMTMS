@@ -91,11 +91,11 @@ export function ActivityStatsCards({ stats }: { stats: ActivityStats }) {
                     <CardDescription>Actions · {current.month}</CardDescription>
                     <CardTitle className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
                         <span>
-                            <span className="text-3xl">{numberFormat.format(current.created)}</span>{' '}
+                            <span className="text-[40px] leading-[1.1] tracking-tight">{numberFormat.format(current.created)}</span>{' '}
                             <span className="text-muted-foreground text-sm font-normal">créée{current.created > 1 ? 's' : ''}</span>
                         </span>
                         <span>
-                            <span className="text-3xl">{numberFormat.format(current.done)}</span>{' '}
+                            <span className="text-[40px] leading-[1.1] tracking-tight">{numberFormat.format(current.done)}</span>{' '}
                             <span className="text-muted-foreground text-sm font-normal">réalisée{current.done > 1 ? 's' : ''}</span>
                         </span>
                     </CardTitle>
@@ -116,7 +116,7 @@ export function ActivityStatsCards({ stats }: { stats: ActivityStats }) {
             <Card>
                 <CardHeader>
                     <CardDescription>Rendez-vous pris · {current.month}</CardDescription>
-                    <CardTitle className="text-3xl">{numberFormat.format(current.meetings)}</CardTitle>
+                    <CardTitle className="text-[40px] leading-[1.1] tracking-tight">{numberFormat.format(current.meetings)}</CardTitle>
                     <CardDescription>
                         <Trend now={current.meetings} before={previous.meetings} />
                     </CardDescription>

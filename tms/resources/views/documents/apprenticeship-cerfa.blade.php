@@ -26,7 +26,7 @@
 </head>
 <body>
     <h1>Contrat d'apprentissage : fiche de pré-remplissage du Cerfa</h1>
-    <div class="muted">Candidature {{ $number }} - à recopier sur le portail de l'OPCO ; les champs « à compléter » ne sont pas connus du TMS.</div>
+    <div class="muted">Candidature {{ $number }} - à recopier sur le portail de l'OPCO ; les champs « à compléter » ne sont pas connus d'Octopus-ERP.</div>
     @foreach ($sections as $section)
         <h2>{{ $section['title'] }}</h2>
         <table>

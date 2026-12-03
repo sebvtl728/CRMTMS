@@ -21,10 +21,10 @@ final class SessionSurveysBlock
 {
     /** @var array<string, string> */
     public const LABELS = [
-        'hot.trainee' => 'À chaud — stagiaires',
-        'cold.trainee' => 'À froid — stagiaires',
-        'hot.client' => 'À chaud — entreprise',
-        'cold.client' => 'À froid — entreprise',
+        'hot.trainee' => 'À chaud - stagiaires',
+        'cold.trainee' => 'À froid - stagiaires',
+        'hot.client' => 'À chaud - entreprise',
+        'cold.client' => 'À froid - entreprise',
     ];
 
     /**

@@ -66,7 +66,7 @@ export default function OnlineTestsIndex({ tests }: { tests: Row[]; status?: str
             <div className="flex flex-col gap-4 p-4">
                 <Heading
                     title="Tests en ligne"
-                    description="Tests de positionnement passés à l’écran par les candidats (ordinateur seulement), corrigés dans le TMS."
+                    description="Tests de positionnement passés à l’écran par les candidats (ordinateur seulement), corrigés dans Octopus-ERP."
                 />
                 <form onSubmit={submit} className="flex max-w-xl flex-wrap items-start gap-2">
                     <div className="grid flex-1 gap-1">

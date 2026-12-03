@@ -84,6 +84,8 @@ export interface FundingOptions {
     enrolment: Option[];
     /** OPCO of the contractant's collective agreement, proposed for a new funding. */
     suggested_opco?: { id: string | null; label: string; idcc: string; official: string | null } | null;
+    /** Billing rules of the funders (Finance › Financeurs): a new funding takes « pays directly » from its funder. */
+    funder_defaults?: Record<string, { pays_directly: boolean }>;
 }
 
 function statusVariant(status: FundingStatus): 'default' | 'secondary' | 'outline' | 'destructive' {
@@ -143,7 +145,7 @@ function FundingDialog({
         agreement_number: input?.agreement_number ?? '',
         agreed_on: input?.agreed_on ?? '',
         notes: input?.notes ?? '',
-        pays_directly: input?.pays_directly ?? false,
+        pays_directly: input?.pays_directly ?? (suggested?.id ? (options.funder_defaults?.[suggested.id]?.pays_directly ?? false) : false),
         advance_percent: input?.advance_percent ?? '',
         advance_on: input?.advance_on ?? '',
     });
@@ -152,10 +154,13 @@ function FundingDialog({
     const pick = (type: 'organisation' | 'person', p: Picked | null) => {
         setFunderType(type);
         setFunder(p);
+        // A new funding takes « pays directly » from the funder's billing rules; an existing one is never changed.
+        const rules = !funding && type === 'organisation' && p ? options.funder_defaults?.[p.id] : undefined;
         setData((d) => ({
             ...d,
             funder_organisation_id: type === 'organisation' && p ? p.id : '',
             funder_person_id: type === 'person' && p ? p.id : '',
+            ...(rules ? { pays_directly: rules.pays_directly } : {}),
         }));
     };
 
@@ -451,7 +456,7 @@ export function FundingSection({
     return (
         <section aria-label="Financements" className="grid gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold">Financements</h2>
+                <h2 className="text-xl font-semibold">Financements</h2>
                 {options && (
                     <Button type="button" size="sm" onClick={() => setEditing('new')}>
                         <Plus className="h-4 w-4" />
@@ -469,18 +474,18 @@ export function FundingSection({
             )}
 
             {fundings.length === 0 ? (
-                <div className="text-muted-foreground rounded-xl border p-6 text-center text-sm">Aucun financement.</div>
+                <div className="text-muted-foreground bg-muted rounded-lg p-6 text-center text-sm">Aucun financement.</div>
             ) : (
-                <div className="overflow-x-auto rounded-xl border">
+                <div className="overflow-x-auto rounded-lg border">
                     <table className="w-full text-sm">
-                        <thead className="bg-muted/50 text-left">
+                        <thead className="text-muted-foreground text-left">
                             <tr>
-                                <th className="px-3 py-2 font-medium">Financeur</th>
-                                <th className="px-3 py-2 font-medium">Type</th>
-                                <th className="px-3 py-2 font-medium">Finance</th>
-                                <th className="px-3 py-2 font-medium">État</th>
-                                <th className="px-3 py-2 font-medium">Prise en charge</th>
-                                <th className="px-3 py-2 text-right font-medium">Montant HT</th>
+                                <th className="px-3 py-2.5 font-semibold">Financeur</th>
+                                <th className="px-3 py-2.5 font-semibold">Type</th>
+                                <th className="px-3 py-2.5 font-semibold">Finance</th>
+                                <th className="px-3 py-2.5 font-semibold">État</th>
+                                <th className="px-3 py-2.5 font-semibold">Prise en charge</th>
+                                <th className="px-3 py-2.5 text-right font-semibold">Montant HT</th>
                                 {options && <th className="px-3 py-2" />}
                             </tr>
                         </thead>
@@ -490,7 +495,7 @@ export function FundingSection({
 
                                 return (
                                     <tr key={f.id} className="border-t align-top">
-                                        <td className="px-3 py-2">
+                                        <td className="px-3 py-2.5">
                                             {f.funder.can_open ? (
                                                 <Link href={ficheRoute(f.funder.type, f.funder.id)} className="hover:underline">
                                                     {name}
@@ -506,12 +511,12 @@ export function FundingSection({
                                             {f.advance && <div className="text-muted-foreground text-xs">{f.advance}</div>}
                                             {f.notes && <div className="text-muted-foreground text-xs whitespace-pre-line">{f.notes}</div>}
                                         </td>
-                                        <td className="px-3 py-2">{f.type ?? '-'}</td>
-                                        <td className="px-3 py-2">{f.target?.label ?? 'Le dossier'}</td>
-                                        <td className="px-3 py-2">
+                                        <td className="px-3 py-2.5">{f.type ?? '-'}</td>
+                                        <td className="px-3 py-2.5">{f.target?.label ?? 'Le dossier'}</td>
+                                        <td className="px-3 py-2.5">
                                             <Badge variant={statusVariant(f.status)}>{f.status_label}</Badge>
                                         </td>
-                                        <td className="px-3 py-2">
+                                        <td className="px-3 py-2.5">
                                             {f.agreement_number ?? '-'}
                                             {f.agreed_on && <div className="text-muted-foreground text-xs">Accord du {formatDay(f.agreed_on)}</div>}
                                         </td>
@@ -521,7 +526,7 @@ export function FundingSection({
                                             {f.amount}
                                         </td>
                                         {options && (
-                                            <td className="px-3 py-2 text-right whitespace-nowrap">
+                                            <td className="px-3 py-2.5 text-right whitespace-nowrap">
                                                 {f.input && (
                                                     <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(f)}>
                                                         Modifier
@@ -544,10 +549,10 @@ export function FundingSection({
                         </tbody>
                         <tfoot>
                             <tr className="border-t font-semibold">
-                                <td className="px-3 py-2" colSpan={5}>
+                                <td className="px-3 py-2.5" colSpan={5}>
                                     Financé (hors refusés) sur {balance.price} HT
                                 </td>
-                                <td className="px-3 py-2 text-right whitespace-nowrap">{balance.funded}</td>
+                                <td className="px-3 py-2.5 text-right whitespace-nowrap">{balance.funded}</td>
                                 {options && <td />}
                             </tr>
                         </tfoot>

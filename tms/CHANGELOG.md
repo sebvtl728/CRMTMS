@@ -14,6 +14,187 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - Remplacement de `BigDecimal::stripTrailingZeros()`, obsolète, par `strippedOfTrailingZeros()` (heures des modules, réponses numériques des tests en ligne).
 - Règle de numérotation des nouvelles migrations ajoutée au guide du dépôt.
 
+## [0.15.53] - 2026-12-02
+
+### Modifié
+
+- Sessions : l'écran s'ouvre désormais en vue **Colonnes** (la **Liste** reste à un clic, et le dernier choix est toujours retenu sur l'appareil). Le guide précise qu'une carte se déplace par sa poignée, de *Planifiée* à *Confirmée* ou l'inverse.
+
+## [0.15.52] - 2026-12-02
+
+### Corrigé
+
+- Jeu de démonstration : le mot de passe généré s'affiche désormais tel qu'il est enregistré. Environ un mot de passe sur 250 contenait `\<` ou `</>`, que la console retirait, et le mot de passe affiché était alors refusé à la connexion.
+
+## [0.15.51] - 2026-12-01
+
+### Ajouté
+
+- **Candidatures : « Non retenu » depuis la carte Entretien** : un bouton à côté de « Admis » ouvre le changement d'étape réglé sur « Non retenu », motif à choisir.
+- **Textes de l'application** : les tirets longs « — » sont remplacés par des tirets simples « - » dans les écrans, e-mails, documents et guides.
+
+## [0.15.50] - 2026-12-01
+
+### Ajouté
+
+- **Test de positionnement facultatif** : case **Test de positionnement** sur la fiche formation (cochée par défaut, comportement inchangé) et, sur la candidature, case « Test demandé pour ce candidat » pour faire une exception d'un clic. Sans test, les étapes « Test envoyé » / « Test reçu » disparaissent, l'entretien et l'admission ne le réclament plus et la mesure Qualiopi (indicateur 8) ne compte que les candidatures avec test ; un test déjà envoyé ou reçu reste affiché.
+
+## [0.15.49] - 2026-12-01
+
+### Ajouté
+
+- **Alertes des responsables** : une **cloche** en haut de chaque page donne le total « À traiter » et y mène ; chaque matin du lundi au vendredi, un **récapitulatif « À traiter » par e-mail** part à chaque utilisateur qui a des éléments en attente (liste et nombres, lien vers la page, aucune donnée personnelle ; Administration › Automatismes, activé par défaut ; modèle d'e-mail « Récapitulatif À traiter »). Les lignes suivent les droits et leur périmètre : le responsable d'un DAS pour ses DAS, la direction et Admin (bureau) pour tout l'organisme.
+
+### Modifié
+
+- **Responsable DAS** : il reçoit par défaut « Saisir les présences » sur « Ses DAS » (valider une demi-journée d'émargement, confirmer un rattrapage), accordé une fois à la mise à jour ; « Clôturer les présences » reste à la direction.
+
+## [0.15.48] - 2026-12-01
+
+### Ajouté
+
+- **Mes apprenants (formateur)** : une page **Mes apprenants** dans le menu d'un formateur liste les stagiaires des sessions où il intervient (en cours, à venir, terminées depuis moins de 90 jours), avec recherche, prochaine séance, heures réalisées et prévues, pastille « À signer » quand une demi-journée ouverte aujourd'hui n'est pas signée, et accès au suivi et au livret. Le suivi n'affiche ni motifs d'écart, ni e-mail ; les présences ne se saisissent que sur ses propres séances.
+
+## [0.15.47] - 2026-12-01
+
+### Ajouté
+
+- **Documentation par rôle** : chaque utilisateur a **Ma documentation** (`/aide`, imprimable), un guide d'utilisation limité à ce que ses droits et périmètres lui permettent de faire (rôles personnalisés compris), avec captures d'écran ; un formateur n'y trouve que les écrans de son menu (son planning, ses livrets, ses appels de suivi). Administration › **Documentation** : mot d'accueil et contact, aperçu de la documentation d'un rôle ou d'un utilisateur, envoi du lien par e-mail à un utilisateur ou à tout un rôle (modèle « Lien vers la documentation »). Guide : `admin.md` § 26.
+- **Jeu de démonstration du bac à sable** (`tms:demo:seed`) et captures d'écran de la documentation (`npm run guide:captures`) : voir `install.md`.
+
+## [0.15.46] - 2026-12-01
+
+### Modifié
+
+- **Rôle « Admin (bureau) »** : le rôle système « Commercial » s'appelle désormais « Admin (bureau) » partout (Rôles et droits, Utilisateurs, invitations), avec pour le moment les droits et périmètres par défaut de la direction. Dans un organisme existant, le rôle est complété à la mise à jour par les droits que détient sa direction (hors gestion des utilisateurs, des rôles et des connecteurs), sans rien retirer ni réduire ; la double authentification reste au choix de l'administrateur. Le nom technique `commercial` ne change pas (`--role commercial`). Guide : `admin.md` § 10.
+
+## [0.15.45] - 2026-12-01
+
+### Modifié
+
+- **Rattrapage d'émargement plus simple** : possible dès qu'une demi-journée du jour est validée (avant, il fallait attendre le lendemain) ; bouton **Signer ici** sur la ligne d'un stagiaire qui n'a pas signé (page de signature dans un nouvel onglet) à côté de **Envoyer un lien** ; dans les présences de la séance, **Faire un rattrapage** mène à la demi-journée validée où il manque des signatures.
+
+### Corrigé
+
+- **Rattrapage de plusieurs demi-journées** : une demi-journée validée sans la signature du stagiaire est de nouveau proposée (l'absence écrite par la validation l'excluait) ; seule une absence saisie à la main l'exclut.
+
+## [0.15.44] - 2026-12-01
+
+### Ajouté
+
+- CRM : depuis la fiche d'un interlocuteur, « Nouvelle opportunité » ouvre le formulaire sur son entreprise (un lien par entreprise active) avec lui-même comme contact.
+
+## [0.15.43] - 2026-12-01
+
+### Ajouté
+
+- **Entreprises : une colonne cochée devient un critère de filtre** : cocher une colonne dans « Colonnes de l'export » ajoute son critère dans la zone Filtres (la décocher le retire) : « contient » pour SIRET, IDCC, e-mail, téléphone, site web, adresse, ville et pays (code), « commence par » pour le code postal (69 = Rhône), liste pour la forme juridique, le type d'établissement et la taille, période « du … au … » pour le dernier contact et la création. La liste et l'export suivent les mêmes critères, mémorisés dans les filtres enregistrés.
+- **Entreprises : « Réinitialiser les filtres »** toujours visible en haut de la zone Filtres : vide tous les critères, garde les colonnes cochées.
+
+### Corrigé
+
+- **Entreprises** : deux critères saisis à la suite ne s'annulent plus ; le filtre « Type » est de nouveau gardé dans un filtre enregistré.
+
+## [0.15.42] - 2026-12-01
+
+### Modifié
+
+- **Livret d'apprentissage dans le livret de suivi** : la partie entreprise du livret d'un apprenti (pages du mois, liens à l'apprenti et au tuteur, signatures, visa, colonne entreprise de la grille) se suit désormais dans Formation › **Livrets**, sous-onglets **Entreprise** et **Visites** du livret de l'apprenti ; la carte Alternance de la candidature mène au livret par **Suivi du livret**. Tout ce qui avait été saisi est repris à la mise à jour, sans perte. Les liens déjà envoyés aux apprentis et aux tuteurs continuent de marcher (y compris le code déjà demandé) et les anciennes pages Livrets d'apprentissage redirigent vers les nouvelles. L'automatisme « Livret d'apprentissage » ne renvoie rien de ce qui était déjà parti. Guide : `sessions.md` § 13, `admissions.md` § 4 bis.
+- **Droit « Suivre les livrets »** : il couvre aussi le livret d'apprentissage (pages entreprise, visites, envoi des liens) et remplace « Suivre le livret d'apprentissage », retiré ; chaque rôle qui avait l'ancien droit reçoit le nouveau avec le même périmètre.
+- **PDF du livret d'apprentissage** : plus de lignes vierges ni de cases de signature vides à remplir à la main ; seules les parties saisies sont imprimées et chaque case indique « Signé en ligne le … par … », « Signé sur place le … par … », « Signé sur papier » ou « Non signée ».
+
+### Ajouté
+
+- **Signature du représentant légal en ligne** : quand l'apprenti est mineur, son représentant légal reçoit après lui le lien du mois, lit la page et la signe (code par e-mail et signature dessinée) ; le lien du tuteur suit. Nouveau modèle d'e-mail « Livret d'apprentissage : suivi du mois (représentant légal) » ; « À traiter » signale un représentant légal sans e-mail.
+- **Visites en entreprise signées sur place** : le tuteur, et l'apprenti s'il est présent, signent la visite sur l'écran du formateur ; une visite signée ne se modifie plus.
+
+## [0.15.41] - 2026-11-30
+
+### Ajouté
+
+- **Finance › Financeurs** : l'annuaire des OPCO et financeurs publics (fiches entreprises du CRM de type « OPCO » ou « Financeur public », jamais dupliquées), avec ce que chacun doit (accordé, facturé, encaissé, reste dû, retard), ses financements et ses factures. **+ Ajouter** reprend ou crée France Travail, la Caisse des dépôts, l'Agefiph, le FIPHFP, Transitions Pro, l'État (DREETS), les régions cochées et les 11 OPCO, ou fait d'une entreprise existante un financeur.
+- **Règles de facturation d'un financeur** : paie directement l'organisme (repris sur chaque nouveau financement), dépôt Chorus Pro (code service et n° de prise en charge repris sur ses factures), délai de paiement (échéance et mention du PDF), pièces à joindre (rappelées sur la facture), contact et e-mail de facturation (adresse de ses factures). Nouveaux droits « Consulter les financeurs » et « Gérer les financeurs » (administrateur et direction).
+
+## [0.15.40] - 2026-11-30
+
+### Ajouté
+
+- **Livret de stage** : chaque stagiaire (hors alternant) d'une session avec des périodes de stage a une page par stage, à ses propres dates. Le tuteur se choisit (ou se crée) dans le stage du stagiaire. Le stagiaire décrit ses activités et signe par un lien reçu par e-mail ; le lien du tuteur part alors tout seul (appréciation, grille côté stage, signature). Sous-onglet **Stage** du livret (envois, « signé sur papier », colonnes de stage dans la grille), PDF du livret de stage, et compteur dans Formation › Livrets.
+- **Automatisme « Livret de stage »** (désactivé par défaut, Administration › Automatismes) : lien au stagiaire le dernier jour de son stage à 13 h 30, rappels à 7 et 14 jours ; « À traiter » signale les stages sans tuteur ou sans e-mail.
+
+## [0.15.39] - 2026-11-30
+
+### Corrigé
+
+- **Correction d'un test en ligne** : les notes données à la main comptent tout de suite. La carte du candidat, « Score ou niveau » et le PDF affichent la note acquise jusqu'ici (« 17 / 30 (1 à noter) ») au lieu de la seule note automatique, qui restait à 0 pour un test sans corrigé automatique. Une question rédigée laissée sans réponse vaut 0 sans attendre la correction : « Corriger (N à noter) » ne compte plus que les réponses à lire.
+
+## [0.15.38] - 2026-11-30
+
+### Ajouté
+
+- **Tableaux de bord › Semaine** : « Voir le détail » sur **Appels faits** et **Rendez-vous fixés** ouvre la liste des actions qui composent le chiffre (même périmètre et mêmes filtres que la carte) ; pour un rendez-vous fixé, la date de création et la date prévue.
+
+## [0.15.37] - 2026-11-30
+
+### Ajouté
+
+- **Livret de suivi (partie centre)** : nouvelle case **Livret de suivi (centre)** sur la fiche formation et nouveau menu **Livrets** (droit « Suivre les livrets », à périmètre « Ses fiches », « Ses DAS », « Ses séances » ou « Tout »). Pour chaque stagiaire, une page par mois de séances : observations du formateur par semaine, visa, grille de compétences (A, ECA, NA), et un bouton **PDF** qui imprime la partie centre. L'anonymisation d'une personne efface ses travaux, observations, noms de signature et dessins, et son export RGPD contient une section « livrets ». Le **livret d'apprentissage** d'un alternant lit désormais sa partie centre dans ce livret : les pages, signatures et visas déjà saisis y sont repris sans perte. Guide : `sessions.md` § 13.
+- **Livret dans la page Suivi d'un stagiaire** : l'onglet **Livret** de sa page **Suivi** est le livret lui-même (même écran que Formation › Livrets), avec des sous-onglets selon son profil : **Centre**, **Entreprise** pour un alternant (mois entreprise du livret d'apprentissage : envoi des liens à l'apprenti et au tuteur, signé sur papier, visa) et **Grille de compétences**. Chaque enregistrement ramène au même sous-onglet ; **Télécharger le PDF** et, pour un alternant, **PDF du livret d'apprentissage**. Guide : `sessions.md` § 3 et § 13.
+- **Livret de suivi : saisie avec l'apprenant** : sur chaque mois de l'onglet Centre, **Saisir avec l'apprenant** permet au formateur de taper avec lui son travail semaine par semaine (**Enregistrer**) puis de le faire signer à l'écran (**Signer**) ; la page indique « Signé sur place », « Signé en ligne » ou « Signé sur papier ». Le lien du livret d'apprentissage reste : la première signature compte, le lien montre alors la page centre en lecture seule et l'apprenti n'y signe plus que sa page entreprise (le lien se ferme s'il n'a plus rien à signer). Guide : `sessions.md` § 13.
+
+## [0.15.36] - 2026-11-30
+
+### Ajouté
+
+- **Émargement ouvert automatiquement** : chaque matin, l'émargement en ligne de chaque demi-journée qui a une séance s'ouvre tout seul (Administration › Automatismes, activé par défaut). Le formateur n'a plus qu'à afficher le QR code ; un oubli d'ouverture ne laisse plus une journée sans signatures. Une demi-journée déjà ouverte n'est pas touchée.
+
+### Modifié
+
+- **Générer les séances** : quand il n'y a rien à créer (heures du module déjà planifiées ou aucun créneau libre), l'assistant le dit et rappelle qu'il ne modifie pas les séances existantes : pour leur donner un formateur, une salle ou d'autres horaires, cochez-les puis « Modifier la sélection ».
+- **Alertes des séances condensées** : au-delà de trois alertes après l'enregistrement de séances (formateur ou salle déjà pris, férié…), le message les regroupe par type et par personne ou salle (« severine a déjà une séance aux mêmes heures : 106 séances du 01/12/2026 au 22/02/2027 (S-2026-0004). ») au lieu de les lister une à une ; le détail reste sur chaque séance du planning.
+
+## [0.15.35] - 2026-11-30
+
+### Modifié
+
+- **Planning individuel en agenda** : la page « Suivi » d'un stagiaire s'ouvre sur un onglet **Agenda** (mois ou semaine) qui montre ses séances, ses dispenses, ses rattrapages, ses horaires et, pour un alternant, ses jours en entreprise. Un clic sur une séance permet de changer ses horaires ou de le dispenser de la séance, de la journée ou de la semaine (les séances verrouillées sont ignorées et signalées), et d'annuler de la même façon. La fenêtre « Planning individuel » est remplacée par cet agenda.
+
+## [0.15.34] - 2026-11-30
+
+### Ajouté
+
+- **Code RS sur la fiche formation** : nouveau champ **Code RS (Répertoire spécifique)** à côté du code RNCP. À la saisie, le même encadré affiche la fiche officielle de France compétences (intitulé, état, fin d'enregistrement ; vert, orange ou rouge) et **Reprendre du RS** remplit, s'ils sont vides, l'objectif BPF (« Certification ou habilitation enregistrée au répertoire spécifique (RS) »), la spécialité NSF et la grille de compétences. « À traiter » et le filtre du catalogue signalent aussi les codes RS inactifs, inconnus ou finissant dans 6 mois. Le répertoire est chargé par la même commande `tms:rncp:sync`, qui garde désormais les fiches RS de l'export.
+
+## [0.15.33] - 2026-11-30
+
+### Corrigé
+
+- **IA Anthropic refusée à chaque utilisation** : la proposition d'une fiche formation par l'IA affichait « L'intelligence artificielle a refusé la demande (modèle ou paramètres incorrects) » alors que le test du connecteur réussissait. L'API Anthropic refuse une sortie structurée de plus de 16 champs à type union (`["string", "null"]`) et la fiche formation en comptait 20. Quand la limite serait dépassée, les textes facultatifs partent désormais comme de simples textes (texte vide = non renseigné) ; un schéma encore trop complexe est refusé avant tout appel, avec un message dédié (« format de réponse demandé trop complexe pour ce fournisseur », le connecteur n'est pas en cause), qui sert aussi quand Anthropic refuse le schéma. Le test du connecteur envoie maintenant des champs nullables et imbriqués, comme une vraie demande. Le test en ligne tiré d'un PDF envoyait aussi une liste de types (`["string", "boolean", "null"]`) dans un `anyOf`, que l'API peut refuser : chaque type a désormais sa propre branche, et tout mot-clé refusé par Anthropic (`oneOf`, objet sans `additionalProperties: false`…) est signalé avant l'appel.
+
+## [0.15.32] - 2026-11-30
+
+### Modifié
+
+- **Thème visuel étendu** : fiches entreprise et personne, devis, factures, catalogue et administration suivent le nouveau thème (titres plus grands, panneaux d'informations sur fond parchemin, tableaux et liens harmonisés).
+
+## [0.15.31] - 2026-11-30
+
+### Corrigé
+
+- **Nom de l'application sur un serveur installé** : l'installateur écrit `APP_NAME=` vide dans le `.env` ; le nom affiché (titres, expéditeur des e-mails, double authentification) était alors vide. Il vaut désormais « Octopus-ERP » quand `APP_NAME` est vide ou absent.
+
+## [0.15.30] - 2026-11-29
+
+### Modifié
+
+- **Le logiciel s'appelle désormais Octopus-ERP** : titre des pages, nom de l'expéditeur des e-mails et de l'application de double authentification, agenda Outlook/iCal (« Mon agenda Octopus-ERP »), libellés des écrans, PDF, messages d'installation et de sauvegarde, documentation. Les noms techniques ne changent pas (`/opt/tms`, unités `tms-*`, base `tms`, commandes `tms:`) et les files d'attente, le cache et les sessions gardent leur préfixe `tms` : la mise à jour ne perd aucun travail en attente et ne déconnecte personne. Un serveur dont le `.env` fixe `APP_NAME` garde ce nom.
+
+## [0.15.29] - 2026-11-29
+
+### Modifié
+
+- **Nouveau thème visuel** (`DESIGN.md`) : un seul bleu d'action, texte encre, fonds blanc et parchemin, police système (SF Pro), texte courant à 17 px, boutons en pilule, cartes arrondies sans ombre ; mode sombre adapté et couleurs d'état foncées pour rester lisibles (contraste AA).
+
 ## [0.15.28] - 2026-11-27
 
 ### Ajouté
@@ -343,7 +524,7 @@ La 0.14.1 n'a pas été publiée (formatage refusé par la CI) : son contenu est
   (ou le lendemain d'une confirmation tardive), **rappel la veille** aux stagiaires et aux formateurs, **relance des
   signatures en ligne** en attente (nouveau lien, 2 fois au plus) ; délais réglables, bouton **Exécuter maintenant**.
   Trois nouveaux modèles d'e-mails. Rien ne part deux fois.
-- **À traiter** (menu, avec compteur) : ce qui attend chacun selon ses droits — sessions à préparer, rattrapages à
+- **À traiter** (menu, avec compteur) : ce qui attend chacun selon ses droits - sessions à préparer, rattrapages à
   confirmer, demi-journées non validées, devis sans réponse, actions à faire, candidatures, montants à facturer,
   factures à relancer.
 
@@ -477,7 +658,7 @@ passent à une version suivante.
   publication. Le candidat passe le test **sur ordinateur** par son lien (réponses enregistrées au fil de l'eau,
   chronomètre, copier-coller bloqué, sorties de la page relevées) ; correction automatique des questions fermées, notation
   à la main des réponses rédigées sur la candidature, note dans « Score ou niveau » ; **copie du candidat en PDF**.
-- **Test de positionnement — Générer le lien** : le lien personnel du candidat s'affiche sur la candidature avec
+- **Test de positionnement - Générer le lien** : le lien personnel du candidat s'affiche sur la candidature avec
   **Copier**, sans e-mail obligatoire ; « Envoyer par e-mail » reste possible.
 - **Accueil (CRM)** : cartes **Actions** (créées et réalisées dans le mois) et **Rendez-vous pris** (fixés dans le mois),
   comparées au mois précédent, avec les 12 derniers mois, dans le périmètre de chacun.
@@ -487,13 +668,13 @@ passent à une version suivante.
   DAS et/ou aux formations ; la carte « Test de positionnement » d'une candidature propose ceux de sa formation ou de son
   DAS, **Envoyer le test** les envoie par e-mail avec un **lien personnel** (14 jours, sans compte) où le candidat dépose
   sa copie (PDF ou photos) : elle arrive sur la candidature, « Reçu le » et l'étape suivent.
-- **Admissions — parcours du candidat** (carte Orientation) : *À définir*, *Alternance* ou *Stagiaire* (formation
+- **Admissions - parcours du candidat** (carte Orientation) : *À définir*, *Alternance* ou *Stagiaire* (formation
   continue sans contrat). La carte Alternance n'apparaît que pour le parcours Alternance ; un contrat met le parcours à
   Alternance et le garde ; filtre **Parcours** et colonne de l'export.
 
 ### Modifié
 
-- Admissions : le **test de positionnement est obligatoire** — Entretien et Admis exigent sa date de réception ; le
+- Admissions : le **test de positionnement est obligatoire** - Entretien et Admis exigent sa date de réception ; le
   bouton « Passer le test » est retiré, comme « Joindre le test » (les copies déposées par le candidat restent affichées).
 - Menu : **Candidats** passe dans **Formation**, au-dessus de Dossiers.
 - Admissions : l'onglet **Apprenants** devient **Stagiaires**, le badge « Apprenant » devient « Stagiaire ».

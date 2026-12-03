@@ -69,7 +69,7 @@ function rememberView(view: View): void {
     }
 }
 
-function sessionsQuery(filters: Filters, view: View = 'liste', withCancelled = false): Record<string, string> {
+function sessionsQuery(filters: Filters, view: View = 'colonnes', withCancelled = false): Record<string, string> {
     const query: Record<string, string> = {};
     if (view === 'colonnes') {
         query.vue = 'colonnes';
@@ -130,7 +130,7 @@ export default function SessionsIndex({ view, sessions, board, with_cancelled, f
     }, [search]);
 
     const sortHeader = (column: string, label: string) => (
-        <th className="px-3 py-2 font-medium" aria-sort={filters.sort === column ? (filters.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+        <th className="px-3 py-2.5 font-semibold" aria-sort={filters.sort === column ? (filters.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
             <button
                 type="button"
                 onClick={() => visit({ sort: column, dir: filters.sort === column && filters.dir === 'asc' ? 'desc' : 'asc' })}
@@ -206,7 +206,7 @@ export default function SessionsIndex({ view, sessions, board, with_cancelled, f
                     </div>
                 </div>
 
-                <section aria-label="Filtres" className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-4">
+                <section aria-label="Filtres" className="bg-muted grid gap-3 rounded-lg p-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="grid gap-1 sm:col-span-2 lg:col-span-4">
                         <Label htmlFor="q" className="text-xs">
                             Recherche (numéro, formation, lieu)
@@ -274,53 +274,53 @@ export default function SessionsIndex({ view, sessions, board, with_cancelled, f
                 )}
 
                 {!sessions ? null : sessions.data.length === 0 ? (
-                    <div className="text-muted-foreground rounded-xl border p-8 text-center text-sm">
+                    <div className="text-muted-foreground bg-muted rounded-lg p-8 text-center text-sm">
                         {filtered ? 'Aucune session ne correspond à ces filtres.' : 'Aucune session pour le moment.'}
                     </div>
                 ) : (
                     <>
-                        <div className="hidden overflow-x-auto rounded-xl border md:block">
+                        <div className="hidden overflow-x-auto rounded-lg border md:block">
                             <table className="w-full text-sm">
-                                <thead className="bg-muted/50 text-left">
+                                <thead className="text-muted-foreground text-left">
                                     <tr>
                                         {sortHeader('number', 'Numéro')}
-                                        <th className="px-3 py-2 font-medium">Intitulé, formation</th>
-                                        <th className="px-3 py-2 font-medium">Type</th>
-                                        <th className="px-3 py-2 font-medium">Modalité</th>
+                                        <th className="px-3 py-2.5 font-semibold">Intitulé, formation</th>
+                                        <th className="px-3 py-2.5 font-semibold">Type</th>
+                                        <th className="px-3 py-2.5 font-semibold">Modalité</th>
                                         {sortHeader('starts_on', 'Dates')}
-                                        <th className="px-3 py-2 font-medium">Lieu</th>
-                                        <th className="px-3 py-2 font-medium">Places</th>
-                                        <th className="px-3 py-2 font-medium">Responsable</th>
-                                        <th className="px-3 py-2 font-medium">État</th>
+                                        <th className="px-3 py-2.5 font-semibold">Lieu</th>
+                                        <th className="px-3 py-2.5 font-semibold">Places</th>
+                                        <th className="px-3 py-2.5 font-semibold">Responsable</th>
+                                        <th className="px-3 py-2.5 font-semibold">État</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {sessions.data.map((s) => (
-                                        <tr key={s.id} className="hover:bg-muted/30 border-t">
-                                            <td className="px-3 py-2 whitespace-nowrap">
+                                        <tr key={s.id} className="hover:bg-muted/60 border-t">
+                                            <td className="px-3 py-2.5 whitespace-nowrap">
                                                 <Link
                                                     href={route('sessions.show', s.id)}
-                                                    className="inline-flex items-center gap-1.5 font-medium hover:underline"
+                                                    className="text-primary inline-flex items-center gap-1.5 font-semibold hover:underline"
                                                 >
                                                     <SessionColorDot color={s.color} />
                                                     {s.number}
                                                 </Link>
                                             </td>
-                                            <td className="px-3 py-2">
+                                            <td className="px-3 py-2.5">
                                                 {s.title && <div className="font-medium">{s.title}</div>}
                                                 {s.training?.title ?? '-'}
                                                 {s.das && <div className="text-muted-foreground text-xs">{s.das}</div>}
                                             </td>
-                                            <td className="px-3 py-2">
+                                            <td className="px-3 py-2.5">
                                                 {s.kind_label}
                                                 {s.organisation && <div className="text-muted-foreground text-xs">{s.organisation.label}</div>}
                                             </td>
-                                            <td className="px-3 py-2">{s.modality ?? '-'}</td>
-                                            <td className="px-3 py-2 whitespace-nowrap">{sessionDates(s)}</td>
-                                            <td className="px-3 py-2">{sessionLocation(s)}</td>
-                                            <td className="px-3 py-2 whitespace-nowrap">{places(s)}</td>
-                                            <td className="px-3 py-2">{s.responsible ?? '-'}</td>
-                                            <td className="px-3 py-2">{statusBadge(s)}</td>
+                                            <td className="px-3 py-2.5">{s.modality ?? '-'}</td>
+                                            <td className="px-3 py-2.5 whitespace-nowrap">{sessionDates(s)}</td>
+                                            <td className="px-3 py-2.5">{sessionLocation(s)}</td>
+                                            <td className="px-3 py-2.5 whitespace-nowrap">{places(s)}</td>
+                                            <td className="px-3 py-2.5">{s.responsible ?? '-'}</td>
+                                            <td className="px-3 py-2.5">{statusBadge(s)}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -333,7 +333,7 @@ export default function SessionsIndex({ view, sessions, board, with_cancelled, f
                                     <div className="flex items-center justify-between gap-2">
                                         <Link
                                             href={route('sessions.show', s.id)}
-                                            className="inline-flex items-center gap-1.5 font-medium hover:underline"
+                                            className="text-primary inline-flex items-center gap-1.5 font-semibold hover:underline"
                                         >
                                             <SessionColorDot color={s.color} />
                                             {s.number}

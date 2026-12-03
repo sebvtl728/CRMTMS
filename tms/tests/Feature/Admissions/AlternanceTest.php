@@ -81,7 +81,7 @@ it('checks the dates and the CRM fiches', function () {
 
 it('shows the contract on the candidature page and deletes it', function () {
     $c = adInterview();
-    $this->actingAs(commercial())->put("/admissions/candidatures/{$c->id}/alternance", adContract())->assertRedirect();
+    $this->actingAs(chargeRelations())->put("/admissions/candidatures/{$c->id}/alternance", adContract())->assertRedirect();
 
     $this->get("/admissions/candidatures/{$c->id}")->assertInertia(fn (Assert $p) => $p
         ->where('candidature.alternance.contract_type', 'apprenticeship')
@@ -97,7 +97,7 @@ it('shows the contract on the candidature page and deletes it', function () {
 it('admits the candidate at the interview once the contract is saved', function () {
     $c = adInterview();
 
-    $this->actingAs(commercial())->put("/admissions/candidatures/{$c->id}/alternance", adContract())
+    $this->actingAs(chargeRelations())->put("/admissions/candidatures/{$c->id}/alternance", adContract())
         ->assertRedirect()->assertSessionHas('status', 'Contrat enregistré : candidat admis.');
 
     expect($c->fresh()->status)->toBe(CandidatureStatus::Admitted);
@@ -107,7 +107,7 @@ it('keeps the contract and says why when the candidate cannot be admitted yet', 
     $c = adInterview();
     Candidature::query()->whereKey($c->id)->update(['training_id' => null]);
 
-    $this->actingAs(commercial())->put("/admissions/candidatures/{$c->id}/alternance", adContract())
+    $this->actingAs(chargeRelations())->put("/admissions/candidatures/{$c->id}/alternance", adContract())
         ->assertRedirect()->assertSessionHas('status', 'Contrat enregistré. Pas encore admis : Choisissez la formation visée avant d\'admettre le candidat.');
 
     expect($c->fresh()->status)->toBe(CandidatureStatus::Interview)
@@ -119,7 +119,7 @@ it('leaves an admitted candidate where he is when the contract changes', functio
     app(AlternanceWriter::class)->save($c, adContract(), admin());
     app(CandidatureTransitions::class)->move($c->fresh(), CandidatureStatus::Admitted, admin());
 
-    $this->actingAs(commercial())->put("/admissions/candidatures/{$c->id}/alternance", adContract(['contract_type' => 'professionalisation']))
+    $this->actingAs(chargeRelations())->put("/admissions/candidatures/{$c->id}/alternance", adContract(['contract_type' => 'professionalisation']))
         ->assertSessionHas('status', 'Contrat enregistré.');
     expect($c->fresh()->status)->toBe(CandidatureStatus::Admitted);
 });

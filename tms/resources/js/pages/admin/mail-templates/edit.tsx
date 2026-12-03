@@ -86,7 +86,7 @@ export default function MailTemplateEdit({ template: t }: { template: TemplateDa
     const sendTest = () => router.post(route('admin.mail-templates.test', t.key), data, { preserveScroll: true, preserveState: true });
 
     const reset = () => {
-        if (!window.confirm('Rétablir le modèle par défaut ? Votre texte sera remplacé par celui du TMS.')) return;
+        if (!window.confirm('Rétablir le modèle par défaut ? Votre texte sera remplacé par celui d’Octopus-ERP.')) return;
         router.delete(route('admin.mail-templates.destroy', t.key), {
             preserveScroll: true,
             // The form shows the default text again (the page props changed, not the form's state).
@@ -172,7 +172,7 @@ export default function MailTemplateEdit({ template: t }: { template: TemplateDa
                             )}
                         </form>
                         <aside className="grid content-start gap-2">
-                            <h2 className="text-sm font-semibold">Variables</h2>
+                            <h2 className="text-xl font-semibold">Variables</h2>
                             <p className="text-muted-foreground text-xs">
                                 Cliquez pour insérer à l'endroit du curseur. Elles sont remplacées par leur valeur à l'envoi.
                             </p>

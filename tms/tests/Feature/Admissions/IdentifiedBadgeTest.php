@@ -29,7 +29,7 @@ it('shows no badge to a user who sees every candidature or none', function () {
 
     expect(IdentifiedBadge::count(adUser([Permissions::CANDIDATURES_VIEW => null])))->toBe(0)
         ->and(IdentifiedBadge::count(adUser([Permissions::CANDIDATURES_VIEW => AccessScope::Own])))->toBe(0)
-        ->and(IdentifiedBadge::count(commercial()))->toBe(0);
+        ->and(IdentifiedBadge::count(chargeRelations()))->toBe(0);
 });
 
 it('caches the count 60 seconds under the tenant', function () {

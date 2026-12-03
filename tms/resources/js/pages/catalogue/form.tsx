@@ -1,4 +1,4 @@
-import { RncpPanel } from '@/components/catalogue/rncp-panel';
+import { RncpPanel, type RncpSuggestion } from '@/components/catalogue/rncp-panel';
 import TrainingAssistant, { type AssistantPatch } from '@/components/catalogue/training-assistant';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -19,6 +19,7 @@ interface FormProps {
         id: string;
         code: string | null;
         rncp_code: string | null;
+        rs_code: string | null;
         bpf_objective: string | null;
         nsf_code: string | null;
         competences_text: string;
@@ -33,6 +34,8 @@ interface FormProps {
         price_company: string | null;
         price_individual: string | null;
         is_active: boolean;
+        follow_up_booklet: boolean;
+        positioning_test: boolean;
         description: string | null;
         objectives: string[];
         methods: string | null;
@@ -80,6 +83,7 @@ type TrainingForm = {
     modules: ModuleForm[];
     code: string;
     rncp_code: string;
+    rs_code: string;
     bpf_objective: string;
     nsf_code: string;
     competences_text: string;
@@ -93,6 +97,8 @@ type TrainingForm = {
     prerequisites: string;
     price_company: string;
     price_individual: string;
+    follow_up_booklet: boolean;
+    positioning_test: boolean;
     funding_mode_ids: string[];
     custom_values: Record<string, string>;
 };
@@ -119,6 +125,7 @@ export default function TrainingFormPage({ training, options, assistant, brochur
     const { data, setData, post, put, processing, errors, isDirty } = useForm<TrainingForm>({
         code: training?.code ?? '',
         rncp_code: training?.rncp_code ?? '',
+        rs_code: training?.rs_code ?? '',
         bpf_objective: training?.bpf_objective ?? '',
         nsf_code: training?.nsf_code ?? '',
         competences_text: training?.competences_text ?? '',
@@ -132,6 +139,8 @@ export default function TrainingFormPage({ training, options, assistant, brochur
         prerequisites: training?.prerequisites ?? '',
         price_company: amountInput(training?.price_company),
         price_individual: amountInput(training?.price_individual),
+        follow_up_booklet: training?.follow_up_booklet ?? false,
+        positioning_test: training?.positioning_test ?? true,
         funding_mode_ids: training?.funding_mode_ids ?? [],
         // Every visible field is sent, an empty one clears its value.
         custom_values: Object.fromEntries(custom_fields.map((f) => [f.id, training?.custom_values?.[f.id] ?? ''])),
@@ -159,6 +168,15 @@ export default function TrainingFormPage({ training, options, assistant, brochur
         { title: editing ? 'Modifier' : 'Nouvelle formation', href: '#' },
     ];
 
+    /** « Reprendre du RNCP / du RS »: fills the BPF objective, NSF group and competence grid only if empty. */
+    const applyCertification = (s: RncpSuggestion) =>
+        setData((d) => ({
+            ...d,
+            bpf_objective: d.bpf_objective || (s.bpf_objective ?? ''),
+            nsf_code: d.nsf_code || (s.nsf_code ?? ''),
+            competences_text: d.competences_text.trim() !== '' ? d.competences_text : s.competences_text,
+        }));
+
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         if (editing) {
@@ -169,7 +187,16 @@ export default function TrainingFormPage({ training, options, assistant, brochur
     };
 
     const text = (
-        key: 'code' | 'rncp_code' | 'duration_hours' | 'duration_days' | 'centre_hours' | 'company_hours' | 'price_company' | 'price_individual',
+        key:
+            | 'code'
+            | 'rncp_code'
+            | 'rs_code'
+            | 'duration_hours'
+            | 'duration_days'
+            | 'centre_hours'
+            | 'company_hours'
+            | 'price_company'
+            | 'price_individual',
         label: string,
         props: Record<string, unknown> = {},
     ) => (
@@ -330,17 +357,9 @@ export default function TrainingFormPage({ training, options, assistant, brochur
                             </div>
                             {text('code', 'Code', { maxLength: 20, placeholder: 'Ex. HACCP-3J' })}
                             {text('rncp_code', 'Code RNCP', { maxLength: 20, placeholder: 'Ex. RNCP36004' })}
-                            <RncpPanel
-                                code={data.rncp_code}
-                                onApply={(s) =>
-                                    setData((d) => ({
-                                        ...d,
-                                        bpf_objective: d.bpf_objective || (s.bpf_objective ?? ''),
-                                        nsf_code: d.nsf_code || (s.nsf_code ?? ''),
-                                        competences_text: d.competences_text.trim() !== '' ? d.competences_text : s.competences_text,
-                                    }))
-                                }
-                            />
+                            <RncpPanel code={data.rncp_code} onApply={applyCertification} />
+                            {text('rs_code', 'Code RS (Répertoire spécifique)', { maxLength: 20, placeholder: 'Ex. RS5000' })}
+                            <RncpPanel code={data.rs_code} onApply={applyCertification} />
                             <div className="grid gap-2">
                                 <Label htmlFor="das_id">DAS *</Label>
                                 <Select value={data.das_id || undefined} onValueChange={(v) => setData('das_id', v)}>
@@ -698,9 +717,31 @@ export default function TrainingFormPage({ training, options, assistant, brochur
                             <InputError message={errors.funding_mode_ids ?? itemError(errors, 'funding_mode_ids')} />
                         </fieldset>
 
+                        <fieldset className="grid gap-2 rounded-xl border p-4">
+                            <legend className="px-2 text-sm font-semibold">Livret de suivi</legend>
+                            <Label className="flex items-center gap-2 font-normal">
+                                <Checkbox checked={data.follow_up_booklet} onCheckedChange={(v) => setData('follow_up_booklet', v === true)} />
+                                Livret de suivi (centre)
+                            </Label>
+                            <p className="text-muted-foreground text-sm">Ouvre un livret de suivi pour tous les inscrits de cette formation</p>
+                            <InputError message={errors.follow_up_booklet} />
+                        </fieldset>
+
+                        <fieldset className="grid gap-2 rounded-xl border p-4">
+                            <legend className="px-2 text-sm font-semibold">Admission</legend>
+                            <Label className="flex items-center gap-2 font-normal">
+                                <Checkbox checked={data.positioning_test} onCheckedChange={(v) => setData('positioning_test', v === true)} />
+                                Test de positionnement
+                            </Label>
+                            <p className="text-muted-foreground text-sm">
+                                Les candidats de cette formation passent un test avant l’entretien (modifiable candidat par candidat)
+                            </p>
+                            <InputError message={errors.positioning_test} />
+                        </fieldset>
+
                         {editing && (
                             <section aria-label="Plaquettes" className="grid gap-2 rounded-xl border p-4">
-                                <h2 className="text-sm font-semibold">Plaquettes</h2>
+                                <h2 className="text-xl font-semibold">Plaquettes</h2>
                                 {brochures.length === 0 ? (
                                     <p className="text-muted-foreground text-sm">Aucune plaquette rattachée à cette formation ni à son DAS.</p>
                                 ) : (

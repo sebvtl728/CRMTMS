@@ -1,16 +1,16 @@
 # Guide utilisateur : factures, règlements et relances (0.9, 0.9.1)
 
-Le TMS **émet les factures officielles** de l'organisme, directement depuis le dossier de formation, **au réel des heures faites**. Ce guide s'adresse aux gestionnaires et à la direction. Les réglages (droits, sociétés, numérotation) sont dans `admin.md` (§ 3, § 10, § 18) ; les heures réalisées, dans `sessions.md`.
+Octopus-ERP **émet les factures officielles** de l'organisme, directement depuis le dossier de formation, **au réel des heures faites**. Ce guide s'adresse aux gestionnaires et à la direction. Les réglages (droits, sociétés, numérotation) sont dans `admin.md` (§ 3, § 10, § 18) ; les heures réalisées, dans `sessions.md`.
 
 Règlements, factures soldées et relances : depuis la 0.9.1 (§ 12 à § 14). Pas encore : reçus d'encaissement, remises en banque, rapprochement bancaire, paiement en ligne, export comptable et facture électronique (0.9.2).
 
 ## 1. Qui est facturé
 
-Pour chaque dossier, le TMS prépare une facture **par destinataire** :
+Pour chaque dossier, Octopus-ERP prépare une facture **par destinataire** :
 
 - **Le contractant du dossier** (l'entreprise, ou le particulier) : il reçoit la facture de tout ce qui n'est pas payé directement par un financeur.
 - **Un financeur qui paie directement l'organisme** (OPCO, France Travail, Région…) : il reçoit **sa propre facture pour sa part**. Pour cela, son financement doit être **Accordé**, cocher **« Paie directement l'organisme »** (page du dossier, section Financements) et porter un **numéro de prise en charge** (numéro d'accord). Un financement seulement demandé ne réduit pas la facture du contractant ; s'il est accordé plus tard, la page « À facturer » propose la facture du financeur et l'avoir correspondant au contractant (§ 4).
-- **Un financeur facturé hors du TMS** (par exemple le CPF, réglé par la plateforme EDOF) : son type de financement est marqué « Facturé hors du TMS » (Administration › Référentiels › Types de financeur). Sa part est retirée de la facture du contractant, aucune facture n'est émise pour elle dans le TMS, et la facture du contractant porte la mention « Part réglée par <financeur> ». Le type « CPF » est marqué ainsi d'origine (à la mise à jour 0.9, le type nommé exactement « CPF » de chaque organisme l'est aussi) ; décochez la case si votre organisme facture lui-même le CPF.
+- **Un financeur facturé hors d'Octopus-ERP** (par exemple le CPF, réglé par la plateforme EDOF) : son type de financement est marqué « Facturé hors d'Octopus-ERP » (Administration › Référentiels › Types de financeur). Sa part est retirée de la facture du contractant, aucune facture n'est émise pour elle dans Octopus-ERP, et la facture du contractant porte la mention « Part réglée par <financeur> ». Le type « CPF » est marqué ainsi d'origine (à la mise à jour 0.9, le type nommé exactement « CPF » de chaque organisme l'est aussi) ; décochez la case si votre organisme facture lui-même le CPF.
 
 Le financeur ne peut pas être le contractant lui-même : « Paie directement » est alors refusé. Un financement refusé ne compte jamais.
 
@@ -20,7 +20,7 @@ Chaque dossier a son **rythme**, réglé dans le bloc **Facturation** de la page
 
 - **Fin de formation** (par défaut) : une facture quand toutes les sessions du dossier sont terminées et leurs mois de présences clôturés.
 - **Mensuel au réalisé** : une facture par mois clôturé. **Seules les heures réalisées d'un mois clôturé sont facturées** : un mois non clôturé n'est jamais facturé, et le mensuel ne se combine pas avec la base « au prévu ».
-- **Échéancier** : des échéances (date et pourcentage, 100 % au total, 24 au plus). Les échéances intermédiaires ne portent que sur la **part du contractant** et sortent en **« Facture d'acompte »** ; les financeurs sont facturés à la **dernière échéance**, au réalisé, qui régularise tout — sauf l'acompte qu'on leur demande (ci-dessous).
+- **Échéancier** : des échéances (date et pourcentage, 100 % au total, 24 au plus). Les échéances intermédiaires ne portent que sur la **part du contractant** et sortent en **« Facture d'acompte »** ; les financeurs sont facturés à la **dernière échéance**, au réalisé, qui régularise tout - sauf l'acompte qu'on leur demande (ci-dessous).
 - **Acompte demandé à un financeur** : sur un financement **accordé** qui **paie directement l'organisme**, « Acompte demandé au financeur (%) » et « Facturé à partir du » (date). Dès cette date et tant que la formation n'est pas terminée, le financeur doit au moins ce pourcentage de son montant : il reçoit une **« Facture d'acompte »**, quel que soit le rythme (fin de formation, mensuel, échéancier). Une fois la formation terminée, sa part redevient celle du réalisé : la facture suivante déduit l'acompte (un avoir si l'acompte dépassait le réalisé) et rappelle les **acomptes déjà facturés** (numéro, date, TTC).
 
 La **base** de calcul :
@@ -36,7 +36,7 @@ Les frais (déplacement, repas, forfaits) sont facturés en entier à la premiè
 
 ## 3. Absences non justifiées et dédit
 
-- **Absences non justifiées** : réglage de l'organisme (Finance › Réglages de facturation, « Non facturées » par défaut), que chaque dossier peut remplacer. Avec « Facturées au contractant », les heures d'un stagiaire **absent** (et la part manquante d'un « partiel ») sur des séances passées sont facturées **au contractant seul**, sur une ligne distincte « Absences non justifiées — non imputables sur les fonds de la formation professionnelle », au tarif horaire de la ligne. Jamais une absence justifiée, une séance annulée, un module en intervalle (pas de présence par séance) ni un stagiaire sorti (règle d'abandon). Jamais imputées à un financeur. **Le réglage de l'organisme ne vaut que pour les dossiers pas encore facturés** : à la première facture validée, le dossier garde la règle alors appliquée, et un changement ultérieur du réglage de l'organisme ne le touche plus (rien de nouveau n'est dû). Le bloc Facturation du dossier propose « Comme l'organisme : … » (le réglage du moment, figé à son tour à la première facture) ou l'autre choix, « Pour ce dossier : … ».
+- **Absences non justifiées** : réglage de l'organisme (Finance › Réglages de facturation, « Non facturées » par défaut), que chaque dossier peut remplacer. Avec « Facturées au contractant », les heures d'un stagiaire **absent** (et la part manquante d'un « partiel ») sur des séances passées sont facturées **au contractant seul**, sur une ligne distincte « Absences non justifiées - non imputables sur les fonds de la formation professionnelle », au tarif horaire de la ligne. Jamais une absence justifiée, une séance annulée, un module en intervalle (pas de présence par séance) ni un stagiaire sorti (règle d'abandon). Jamais imputées à un financeur. **Le réglage de l'organisme ne vaut que pour les dossiers pas encore facturés** : à la première facture validée, le dossier garde la règle alors appliquée, et un changement ultérieur du réglage de l'organisme ne le touche plus (rien de nouveau n'est dû). Le bloc Facturation du dossier propose « Comme l'organisme : … » (le réglage du moment, figé à son tour à la première facture) ou l'autre choix, « Pour ce dossier : … ».
 - **Dédit d'abandon** : si la règle d'abandon du dossier prévoit un dédit (`sessions.md` § 4), il est facturé **en entier au contractant** (jamais aux financeurs : il n'est pas imputable sur les fonds de la formation professionnelle), sur une **ligne distincte**, **hors champ de la TVA**. Aucun dédit pour un abandon de force majeure. *Traitement à faire confirmer par l'expert-comptable (§ 11).*
 
 ## 4. La page « À facturer » (menu Finance)
@@ -97,7 +97,7 @@ Le PDF reprend la charte des devis. Mentions : société émettrice (identité, 
 
 ## 9. L'envoi par e-mail et le renvoi
 
-Sur la page d'une facture validée (droit « Préparer les factures ») : **Envoyer**. L'adresse est préremplie avec l'e-mail du destinataire figé, modifiable ; l'objet et le message viennent du modèle d'e-mail « Facture » (Administration › Modèles d'e-mails). L'e-mail part en **texte simple** avec le **PDF archivé** en pièce jointe, sur la messagerie de l'organisme. La facture passe à « Envoyée ». En cas d'échec, un bandeau donne la raison ; **Renvoyer** (ou « Envoyer à une autre adresse ») refait un envoi. L'historique de chaque envoi est conservé. Avant l'envoi, le TMS vérifie que le PDF archivé n'a pas été altéré ; sinon rien ne part.
+Sur la page d'une facture validée (droit « Préparer les factures ») : **Envoyer**. L'adresse est préremplie avec l'e-mail du destinataire figé, modifiable ; l'objet et le message viennent du modèle d'e-mail « Facture » (Administration › Modèles d'e-mails). L'e-mail part en **texte simple** avec le **PDF archivé** en pièce jointe, sur la messagerie de l'organisme. La facture passe à « Envoyée ». En cas d'échec, un bandeau donne la raison ; **Renvoyer** (ou « Envoyer à une autre adresse ») refait un envoi. L'historique de chaque envoi est conservé. Avant l'envoi, Octopus-ERP vérifie que le PDF archivé n'a pas été altéré ; sinon rien ne part.
 
 ## 10. Liste, export et intégrité
 
@@ -108,11 +108,11 @@ Sur la page d'une facture validée (droit « Préparer les factures ») : **Envo
 
 Avant la première facture réelle :
 
-- le **régime de TVA** de chaque société (exonération de la formation professionnelle continue — art. 261, 4-4° a du CGI, art. L. 213-93 du CIBS dès 2027 —, ou assujettie) ;
+- le **régime de TVA** de chaque société (exonération de la formation professionnelle continue - art. 261, 4-4° a du CGI, art. L. 213-93 du CIBS dès 2027 -, ou assujettie) ;
 - le **traitement du dédit** (ligne distincte, hors champ de la TVA, facturée au seul contractant) et des **absences non justifiées** facturées ;
-- le **CPF facturé hors du TMS** (réglé par EDOF, coché d'origine sur le type « CPF ») : sa part n'apparaît que comme mention sur la facture du contractant ;
-- les mentions de pied de facture et l'absence de n° de TVA et d'e-mail de facturation dédié dans les fiches du CRM (le TMS utilise l'e-mail de la fiche) ;
-- la **conservation 10 ans** des pièces (le TMS n'efface jamais une facture validée, l'anonymisation RGPD d'une personne non plus ; voir `admin.md` § 11) ;
+- le **CPF facturé hors d'Octopus-ERP** (réglé par EDOF, coché d'origine sur le type « CPF ») : sa part n'apparaît que comme mention sur la facture du contractant ;
+- les mentions de pied de facture et l'absence de n° de TVA et d'e-mail de facturation dédié dans les fiches du CRM (Octopus-ERP utilise l'e-mail de la fiche) ;
+- la **conservation 10 ans** des pièces (Octopus-ERP n'efface jamais une facture validée, l'anonymisation RGPD d'une personne non plus ; voir `admin.md` § 11) ;
 - les **règles du particulier** (délai de rétractation de 14 jours, acompte de 30 % au plus, § 15) et le texte des **relances** (mention des pénalités et de l'indemnité de 40 € pour les seuls professionnels, § 14).
 
 ## 12. Les règlements (0.9.1)
@@ -131,7 +131,7 @@ Le **reste dû** d'une facture = TTC − avoirs validés qui la corrigent − r�
 - **Non réglée** (rien de réglé), **Partiellement réglée**, ou **Soldée** (reste dû nul ; un avoir qui l'annule entièrement la solde aussi) ;
 - **En retard** quand elle n'est pas soldée et que son échéance est passée (jour de Paris).
 
-Un règlement suivi d'un avoir peut laisser un **trop-perçu** (affiché, jamais remboursé par le TMS : faites le remboursement hors du TMS).
+Un règlement suivi d'un avoir peut laisser un **trop-perçu** (affiché, jamais remboursé par Octopus-ERP : faites le remboursement hors d'Octopus-ERP).
 
 Où le voir : la liste **Finance › Factures** (colonne Reste dû, état de paiement, filtre **Paiement** : « Non soldées », « En retard »), la page de la facture (bloc **Règlements**), le bloc **Facturation** du dossier (réglé, reste à encaisser) et l'**export CSV** (colonnes Réglé, Reste dû, État de paiement).
 
@@ -143,7 +143,7 @@ Où le voir : la liste **Finance › Factures** (colonne Reste dû, état de pai
 - **Depuis la page de la facture** : **Relancer (niveau n)** ouvre la fenêtre d'envoi préremplie (adresse, objet et message modifiables).
 - **Suspendre les relances** (litige, échéancier accordé), avec un motif ; **Reprendre les relances** les rétablit. Journalisé.
 - **Relance automatique** (case dans les réglages, désactivée par défaut) : chaque matin à 8 h 30, le niveau dû de chaque facture part tout seul (historique : « automatique »), jamais deux relances d'une facture le même jour.
-- **Modèles** : Administration › Modèles d'e-mails, « Relance de facture — niveau 1, 2, 3 ». Variables : numéro, société, destinataire, montant TTC, reste dû, échéance, jours de retard, niveau, et `{penalites}` : la mention des **pénalités de retard et de l'indemnité forfaitaire de 40 €**, remplie pour un **professionnel** et **toujours vide pour un particulier**.
+- **Modèles** : Administration › Modèles d'e-mails, « Relance de facture - niveau 1, 2, 3 ». Variables : numéro, société, destinataire, montant TTC, reste dû, échéance, jours de retard, niveau, et `{penalites}` : la mention des **pénalités de retard et de l'indemnité forfaitaire de 40 €**, remplie pour un **professionnel** et **toujours vide pour un particulier**.
 
 Les relances apparaissent dans l'historique d'envoi de la facture ; « Renvoyer » refait la dernière relance échouée.
 
@@ -171,7 +171,7 @@ Formevol.
 - **Tout le reste est commun** aux autres factures : numérotation, validation (PDF archivé, journal chaîné, contenu
   figé), envoi, règlements, relances et avoirs. « Recalculer » n'existe pas (rien n'est calculé).
 - **Pas de double facturation** : sur les dossiers des stagiaires du marché, déclarez le financement de l'acheteur avec
-  un type de financement **« facturé hors TMS »** (Administration › Référentiels › Types de financement) : sa part ne
+  un type de financement **« facturé hors d'Octopus-ERP »** (Administration › Référentiels › Types de financement) : sa part ne
   sort plus dans « À facturer » et se facture par la facture libre.
 - **À reverser** (menu Finance, droit « Gérer les règlements ») : seules les lignes qui **désignent un co-traitant**
   y figurent. Par facture et co-traitant : le **dû** (TTC de ses lignes, moins ses lignes reprises par un avoir validé),
@@ -183,3 +183,38 @@ Formevol.
   facturation est **« Tout »** la voient, la créent, la valident ou suivent ses reversements.
 - **Plus tard** : préremplissage des lignes depuis les heures réalisées des sessions d'un marché, dépôt automatique sur
   Chorus Pro (Factur-X), acomptes propres à chaque financeur.
+
+## 17. Les financeurs (Finance › Financeurs)
+
+L'annuaire des **OPCO** et des **financeurs publics**, leurs règles de facturation et ce que chacun doit. Droits
+« Consulter les financeurs » et « Gérer les financeurs » (sans périmètre : tout l'organisme ; par défaut administrateur et
+direction).
+
+- **Un financeur est une fiche entreprise du CRM** qui porte le type « OPCO » ou « Financeur public » (Administration ›
+  Listes › Types d'organisation). Aucune fiche n'est dupliquée : c'est la même fiche que celle choisie sur un financement.
+- **+ Ajouter › Depuis l'annuaire** : France Travail, Caisse des dépôts (Mon Compte Formation), Agefiph, FIPHFP,
+  Transitions Pro, État (DREETS), les régions (cochez les vôtres) et les 11 OPCO. Une fiche existante au même nom (ou, pour
+  un OPCO, à l'un de ses noms connus) est reprise et reçoit le type ; sinon elle est créée. Ceux déjà présents sont grisés.
+  Règles posées à l'ajout : paie l'organisme directement ; Chorus Pro pour l'État et les régions. Rien d'autre n'est
+  inventé : SIRET, code service, délai et pièces sont à compléter.
+- **+ Ajouter › Fiche existante** : une entreprise du CRM devient financeur (choix du type).
+- **Liste** : recherche (nom, SIRET), filtre Type, case « Avec encours » (reste dû > 0) ; colonnes Facturé, Reste dû,
+  Retard, et leurs totaux. Un clic ouvre le financeur.
+- **Page d'un financeur** : **Accordé** (HT, financements « Accordé » des dossiers ni annulés ni à la corbeille),
+  **Facturé** (TTC des factures émises, moins les avoirs validés), **Encaissé** (règlements affectés), **Reste dû**,
+  **En retard** (reste dû des factures dont l'échéance est passée) ; puis ses **financements** (lien vers le dossier) et
+  ses **factures et avoirs** émis (lien vers la facture). Toutes les factures adressées à la fiche comptent, de financeur
+  ou de contractant, de dossier ou libres.
+- **Règles de facturation** :
+  - **Paie directement l'organisme** (sinon il rembourse le client) : reprise sur chaque **nouveau** financement de ce
+    financeur (case « Paie directement l'organisme » cochée ou décochée au choix du financeur) ; un financement existant
+    ne change jamais.
+  - **Dépôt sur Chorus Pro** : SIRET et **code service** ; le brouillon d'une facture à ce financeur reprend le code service
+    et, comme n° d'engagement, le **n° de prise en charge** du financement.
+  - **Délai de paiement** : l'échéance de ses factures et la mention « Paiement à N jours » du PDF ; vide : celui de la
+    société.
+  - **Pièces à joindre** : rappelées sur la page de chaque facture à ce financeur.
+  - **Contact facturation** : son **e-mail** remplace celui de la fiche sur les factures (figé à la validation, adresse
+    proposée à l'envoi).
+- Une facture validée ne change jamais : une règle modifiée vaut pour les factures suivantes.
+- **Plus tard** : dépôt automatique sur Chorus Pro et EDOF (connecteurs).

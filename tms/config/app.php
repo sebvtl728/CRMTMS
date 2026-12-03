@@ -13,7 +13,8 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'TMS'),
+    // The installer writes « APP_NAME= » (empty): env() then gives '', not the default.
+    'name' => env('APP_NAME') ?: 'Octopus-ERP',
 
     'version' => env('APP_VERSION', 'dev'),
 

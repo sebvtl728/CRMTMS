@@ -9,6 +9,7 @@ use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Finance\Billing\Particulier;
+use App\Modules\Finance\Funders\PaymentTerms;
 use App\Modules\Finance\Integrity;
 use App\Modules\Finance\Plans\BillingPlans;
 use App\Modules\Sessions\Public\Billing;
@@ -62,7 +63,7 @@ final class InvoiceValidator
 
     public const DUE_CHANGED = 'Le montant dû a changé : recalculez le brouillon avant de le valider.';
 
-    public const NOT_INVOICEABLE = 'Ce destinataire ne peut plus être facturé (financement supprimé, ne payant plus directement l\'organisme ou facturé hors du TMS) : supprimez ce brouillon.';
+    public const NOT_INVOICEABLE = 'Ce destinataire ne peut plus être facturé (financement supprimé, ne payant plus directement l\'organisme ou facturé hors d\'Octopus-ERP) : supprimez ce brouillon.';
 
     public const TRASHED = 'Ce dossier est à la corbeille : restaurez-le avant de valider une facture.';
 
@@ -126,7 +127,7 @@ final class InvoiceValidator
             $invoice->forceFill([
                 'number' => $number,
                 'issued_on' => $today->toDateString(),
-                'due_on' => $today->addDays($company->payment_terms_days)->toDateString(),
+                'due_on' => $today->addDays(PaymentTerms::days($invoice, $company))->toDateString(),
                 'recipient_snapshot' => InvoiceRecipient::current($invoice),
                 'validated_by' => $user->id,
                 'validated_at' => CarbonImmutable::now(),

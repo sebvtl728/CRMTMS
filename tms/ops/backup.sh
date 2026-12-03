@@ -70,8 +70,8 @@ send_alert() {
     [[ -n "${TMS_ALERT_EMAIL:-}" ]] || { log_info "TMS_ALERT_EMAIL non défini : aucune alerte envoyée."; return 0; }
     # The likeliest failure is a stopped or crash-looping app container: fall back to a
     # one-off container of the same image when exec is impossible.
-    if compose exec -T app php artisan tms:alert "$message" --subject="[TMS] Échec de la sauvegarde" >/dev/null 2>&1 \
-        || compose run --rm --no-deps -T app php artisan tms:alert "$message" --subject="[TMS] Échec de la sauvegarde" >/dev/null 2>&1; then
+    if compose exec -T app php artisan tms:alert "$message" --subject="[Octopus-ERP] Échec de la sauvegarde" >/dev/null 2>&1 \
+        || compose run --rm --no-deps -T app php artisan tms:alert "$message" --subject="[Octopus-ERP] Échec de la sauvegarde" >/dev/null 2>&1; then
         log_info "Alerte envoyée par e-mail à ${TMS_ALERT_EMAIL}."
     else
         log_error "Impossible d'envoyer l'alerte par e-mail à ${TMS_ALERT_EMAIL}."

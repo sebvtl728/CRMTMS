@@ -147,37 +147,37 @@ export default function BrochuresIndex({ brochures, filters, kinds, can }: Index
                 </p>
 
                 {brochures.data.length === 0 ? (
-                    <div className="text-muted-foreground rounded-xl border p-8 text-center text-sm">
+                    <div className="text-muted-foreground bg-muted rounded-lg p-8 text-center text-sm">
                         {filters.q || filters.type ? 'Aucun document ne correspond à cette recherche.' : 'Aucun document pour le moment.'}
                     </div>
                 ) : (
                     <>
-                        <div className="hidden overflow-x-auto rounded-xl border md:block">
+                        <div className="hidden overflow-x-auto rounded-lg border md:block">
                             <table className="w-full text-sm">
-                                <thead className="bg-muted/50 text-left">
+                                <thead className="text-muted-foreground text-left">
                                     <tr>
-                                        <th className="px-3 py-2 font-medium">Titre</th>
-                                        <th className="px-3 py-2 font-medium">Type</th>
-                                        <th className="px-3 py-2 font-medium">Concerne</th>
-                                        <th className="px-3 py-2 font-medium">Fichier</th>
-                                        <th className="px-3 py-2 font-medium">Mise à jour</th>
-                                        <th className="px-3 py-2 font-medium">Actions</th>
+                                        <th className="px-3 py-2.5 font-semibold">Titre</th>
+                                        <th className="px-3 py-2.5 font-semibold">Type</th>
+                                        <th className="px-3 py-2.5 font-semibold">Concerne</th>
+                                        <th className="px-3 py-2.5 font-semibold">Fichier</th>
+                                        <th className="px-3 py-2.5 font-semibold">Mise à jour</th>
+                                        <th className="px-3 py-2.5 font-semibold">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {brochures.data.map((b) => (
-                                        <tr key={b.id} className="hover:bg-muted/30 border-t align-top">
-                                            <td className="px-3 py-2 font-medium">{b.title}</td>
-                                            <td className="px-3 py-2">{b.kind_label}</td>
-                                            <td className="px-3 py-2">{concerns(b)}</td>
-                                            <td className="px-3 py-2">
+                                        <tr key={b.id} className="hover:bg-muted/60 border-t align-top">
+                                            <td className="px-3 py-2.5 font-medium">{b.title}</td>
+                                            <td className="px-3 py-2.5">{b.kind_label}</td>
+                                            <td className="px-3 py-2.5">{concerns(b)}</td>
+                                            <td className="px-3 py-2.5">
                                                 {b.original_name ?? '-'} <span className="text-muted-foreground">{formatSize(b.size)}</span>
                                                 {b.versions_count > 1 && (
                                                     <span className="text-muted-foreground"> · {b.versions_count} versions</span>
                                                 )}
                                             </td>
-                                            <td className="px-3 py-2 whitespace-nowrap">{formatDate(b.updated_at)}</td>
-                                            <td className="px-3 py-2">{actions(b)}</td>
+                                            <td className="px-3 py-2.5 whitespace-nowrap">{formatDate(b.updated_at)}</td>
+                                            <td className="px-3 py-2.5">{actions(b)}</td>
                                         </tr>
                                     ))}
                                 </tbody>

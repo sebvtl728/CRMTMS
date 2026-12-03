@@ -83,7 +83,7 @@ class SmtpConnector implements Connector, HasFormLabels
                 ->from(new Address((string) $settings['from_address'], (string) ($settings['from_name'] ?? '')))
                 ->to($recipient)
                 ->subject('Test de la connexion SMTP')
-                ->text('Ceci est un e-mail de test envoyé depuis votre TMS. Si vous le lisez, la configuration SMTP fonctionne.'));
+                ->text('Ceci est un e-mail de test envoyé depuis Octopus-ERP. Si vous le lisez, la configuration SMTP fonctionne.'));
 
             return new ConnectionTestResult(true, "E-mail de test envoyé à {$recipient}.");
         } catch (SmtpHostRefused $e) {

@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './guide.css';
 
 @plugin 'tailwindcss-animate';
 
@@ -7,12 +8,50 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
+    /* DESIGN.md: SF Pro (system font), Inter only if installed locally; no external font. */
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+        'SF Pro Text', 'SF Pro Display', -apple-system, BlinkMacSystemFont, system-ui, 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
-    --radius-lg: var(--radius);
-    --radius-md: calc(var(--radius) - 2px);
-    --radius-sm: calc(var(--radius) - 4px);
+    /* Type scale: body 17px / 1.47, caption 14px, fine print 12px; tight Apple tracking. */
+    --text-xs: 0.75rem;
+    --text-xs--line-height: 1.33;
+    --text-xs--letter-spacing: -0.01em;
+    --text-sm: 0.875rem;
+    --text-sm--line-height: 1.43;
+    --text-sm--letter-spacing: -0.016em;
+    --text-base: 1.0625rem;
+    --text-base--line-height: 1.47;
+    --text-base--letter-spacing: -0.022em;
+    --text-lg: 1.1875rem;
+    --text-lg--line-height: 1.32;
+    --text-lg--letter-spacing: -0.012em;
+    --text-xl: 1.3125rem;
+    --text-xl--line-height: 1.19;
+    --text-xl--letter-spacing: 0.011em;
+    --text-2xl: 1.75rem;
+    --text-2xl--line-height: 1.14;
+    --text-2xl--letter-spacing: 0.007em;
+    --text-3xl: 2.125rem;
+    --text-3xl--line-height: 1.18;
+    --text-3xl--letter-spacing: -0.011em;
+
+    /* Radii grammar: 5px / 8px compact utility, 18px cards, pills. */
+    --radius-xs: 5px;
+    --radius-sm: 5px;
+    --radius-md: var(--radius);
+    --radius-lg: 18px;
+    --radius-xl: 18px;
+    --radius-2xl: 18px;
+
+    /* No shadow on chrome (cards, buttons, menus, dialogs): only product imagery gets one. */
+    --shadow-*: initial;
+    --shadow-product: rgba(0, 0, 0, 0.22) 3px 5px 30px;
+
+    /* Status colors: the 600 shades fail WCAG AA as text on white / parchment; use the 700 ones. */
+    --color-green-600: oklch(0.527 0.154 150.069);
+    --color-amber-600: oklch(0.555 0.163 48.998);
+    --color-red-600: oklch(0.54 0.23 27.4);
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -77,74 +116,78 @@
 }
 
 :root {
-    --background: hsl(0, 0%, 100%);
-    --foreground: hsl(0, 0%, 3.9%);
-    --card: hsl(0, 0%, 100%);
-    --card-foreground: hsl(0, 0%, 3.9%);
-    --popover: hsl(0, 0%, 100%);
-    --popover-foreground: hsl(0, 0%, 3.9%);
-    --primary: hsl(0, 0%, 9%);
-    --primary-foreground: hsl(0, 0%, 98%);
-    --secondary: hsl(0, 0%, 96.1%);
-    --secondary-foreground: hsl(0, 0%, 9%);
-    --muted: hsl(0, 0%, 96.1%);
-    --muted-foreground: hsl(0, 0%, 45.1%);
-    --accent: hsl(0, 0%, 96.1%);
-    --accent-foreground: hsl(0, 0%, 9%);
-    --destructive: hsl(0, 84.2%, 60.2%);
-    --destructive-foreground: hsl(0, 0%, 98%);
-    --border: hsl(0, 0%, 92.8%);
-    --input: hsl(0, 0%, 89.8%);
-    --ring: hsl(0, 0%, 3.9%);
-    --chart-1: hsl(12, 76%, 61%);
-    --chart-2: hsl(173, 58%, 39%);
-    --chart-3: hsl(197, 37%, 24%);
-    --chart-4: hsl(43, 74%, 66%);
-    --chart-5: hsl(27, 87%, 67%);
-    --radius: 0.5rem;
-    --sidebar-background: hsl(0, 0%, 98%);
-    --sidebar-foreground: hsl(240, 5.3%, 30%);
-    --sidebar-primary: hsl(0, 0%, 10%);
-    --sidebar-primary-foreground: hsl(0, 0%, 98%);
-    --sidebar-accent: hsl(0, 0%, 94%);
-    --sidebar-accent-foreground: hsl(0, 0%, 30%);
-    --sidebar-border: hsl(0, 0%, 91%);
-    --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+    /* DESIGN.md tokens: ink #1d1d1f, canvas white, parchment #f5f5f7, hairline #e0e0e0, Action Blue #0066cc. */
+    --background: #ffffff;
+    --foreground: #1d1d1f;
+    --card: #ffffff;
+    --card-foreground: #1d1d1f;
+    --popover: #ffffff;
+    --popover-foreground: #1d1d1f;
+    --primary: #0066cc;
+    --primary-foreground: #ffffff;
+    --secondary: #f5f5f7;
+    --secondary-foreground: #1d1d1f;
+    --muted: #f5f5f7;
+    /* #7a7a7a (ink-muted-48) is 3.9:1 on parchment; #6e6e73 keeps AA (4.7:1). */
+    --muted-foreground: #6e6e73;
+    --accent: #f0f0f0;
+    --accent-foreground: #1d1d1f;
+    --destructive: #c9252c;
+    --destructive-foreground: #ffffff;
+    --border: #e0e0e0;
+    --input: #d2d2d7;
+    --ring: #0071e3;
+    --chart-1: #0066cc;
+    --chart-2: hsl(173, 58%, 32%);
+    --chart-3: #1d1d1f;
+    --chart-4: hsl(43, 74%, 50%);
+    --chart-5: hsl(27, 87%, 55%);
+    --radius: 8px;
+    --sidebar-background: #f5f5f7;
+    --sidebar-foreground: #333333;
+    --sidebar-primary: #0066cc;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e8e8ed;
+    --sidebar-accent-foreground: #1d1d1f;
+    --sidebar-border: #e0e0e0;
+    --sidebar-ring: #0071e3;
 }
 
 .dark {
-    --background: hsl(0, 0%, 3.9%);
-    --foreground: hsl(0, 0%, 98%);
-    --card: hsl(0, 0%, 3.9%);
-    --card-foreground: hsl(0, 0%, 98%);
-    --popover: hsl(0, 0%, 3.9%);
-    --popover-foreground: hsl(0, 0%, 98%);
-    --primary: hsl(0, 0%, 98%);
-    --primary-foreground: hsl(0, 0%, 9%);
-    --secondary: hsl(0, 0%, 14.9%);
-    --secondary-foreground: hsl(0, 0%, 98%);
-    --muted: hsl(0, 0%, 6.9%);
-    --muted-foreground: hsl(0, 0%, 63.9%);
-    --accent: hsl(0, 0%, 14.9%);
-    --accent-foreground: hsl(0, 0%, 98%);
-    --destructive: hsl(0, 84%, 60%);
-    --destructive-foreground: hsl(0, 0%, 98%);
-    --border: hsl(0, 0%, 14.9%);
-    --input: hsl(0, 0%, 14.9%);
-    --ring: hsl(0, 0%, 83.1%);
-    --chart-1: hsl(220, 70%, 50%);
+    /* Dark tiles: #000 canvas, #1d1d1f / #272729 surfaces, Sky Link Blue #2997ff (dark only). */
+    --background: #000000;
+    --foreground: #f5f5f7;
+    --card: #1d1d1f;
+    --card-foreground: #f5f5f7;
+    --popover: #1d1d1f;
+    --popover-foreground: #f5f5f7;
+    /* White on #2997ff is 2.9:1, so primary buttons carry ink text in dark mode (7:1). */
+    --primary: #2997ff;
+    --primary-foreground: #000000;
+    --secondary: #272729;
+    --secondary-foreground: #f5f5f7;
+    --muted: #272729;
+    --muted-foreground: #a1a1a6;
+    --accent: #2a2a2c;
+    --accent-foreground: #f5f5f7;
+    --destructive: #ff453a;
+    --destructive-foreground: #000000;
+    --border: #333336;
+    --input: #424245;
+    --ring: #2997ff;
+    --chart-1: #2997ff;
     --chart-2: hsl(160, 60%, 45%);
     --chart-3: hsl(30, 80%, 55%);
-    --chart-4: hsl(280, 65%, 60%);
-    --chart-5: hsl(340, 75%, 55%);
-    --sidebar-background: hsl(0, 0%, 7%);
-    --sidebar-foreground: hsl(0, 0%, 80%);
-    --sidebar-primary: hsl(360, 100%, 100%);
-    --sidebar-primary-foreground: hsl(0, 0%, 100%);
-    --sidebar-accent: hsl(0, 0%, 15.9%);
-    --sidebar-accent-foreground: hsl(240, 4.8%, 95.9%);
-    --sidebar-border: hsl(0, 0%, 15.9%);
-    --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+    --chart-4: hsl(280, 65%, 65%);
+    --chart-5: hsl(340, 75%, 60%);
+    --sidebar-background: #1d1d1f;
+    --sidebar-foreground: #cccccc;
+    --sidebar-primary: #2997ff;
+    --sidebar-primary-foreground: #000000;
+    --sidebar-accent: #2a2a2c;
+    --sidebar-accent-foreground: #f5f5f7;
+    --sidebar-border: #333336;
+    --sidebar-ring: #2997ff;
 }
 
 @layer base {
@@ -154,5 +197,14 @@
 
     body {
         @apply bg-background text-foreground;
+        font-size: var(--text-base);
+        line-height: var(--text-base--line-height);
+        letter-spacing: var(--text-base--letter-spacing);
+    }
+
+    h1,
+    h2,
+    h3 {
+        letter-spacing: -0.015em;
     }
 }

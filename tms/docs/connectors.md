@@ -97,22 +97,22 @@ Appliquée à l'enregistrement (règle `SmtpHost`, qui résout l'hôte en A/AAAA
 
 ## Connecteur Microsoft 365 (envoi des e-mails)
 
-`Mail365\Microsoft365MailConnector` (clé `microsoft365_mail`, type envoi). Les e-mails du TMS envoyés par l'application (devis, plaquettes, invitations, récapitulatifs, e-mails de test) partent par **Microsoft Graph**, depuis **une seule boîte** Microsoft 365, avec une application Azure autorisée en **application** (`Mail.Send`, flux « client credentials », sans mot de passe de boîte). Pas de configuration par société (interface `OrganismeWide`) : une seule configuration pour l'organisme. Restent sur la messagerie de l'instance (`MAIL_*` du `.env`) : la réinitialisation du mot de passe et l'alerte d'exploitation `tms:alert`.
+`Mail365\Microsoft365MailConnector` (clé `microsoft365_mail`, type envoi). Les e-mails d'Octopus-ERP envoyés par l'application (devis, plaquettes, invitations, récapitulatifs, e-mails de test) partent par **Microsoft Graph**, depuis **une seule boîte** Microsoft 365, avec une application Azure autorisée en **application** (`Mail.Send`, flux « client credentials », sans mot de passe de boîte). Pas de configuration par société (interface `OrganismeWide`) : une seule configuration pour l'organisme. Restent sur la messagerie de l'instance (`MAIL_*` du `.env`) : la réinitialisation du mot de passe et l'alerte d'exploitation `tms:alert`.
 
 Paramètres : `tenant` (annuaire précis : son ID ou un de ses domaines, par ex. `organisme.fr`, `organisme.onmicrosoft.com` ; `common`, `organizations` et `consumers` sont refusés), `client_id`, `from_address` (la boîte d'expédition), `from_name` (facultatif). Secret : `client_secret`. Changer `tenant` ou `client_id` oblige à ressaisir le secret.
 
 ### Procédure pour l'administrateur Microsoft 365
 
-1. Portail Azure › **Microsoft Entra ID** › **Inscriptions d'applications** › **Nouvelle inscription**. Nom : « TMS – envoi des e-mails ». Types de comptes : « Comptes dans cet annuaire organisationnel uniquement ». Aucune URI de redirection. Notez l'**ID d'application (client)** et l'**ID de l'annuaire (locataire)**.
+1. Portail Azure › **Microsoft Entra ID** › **Inscriptions d'applications** › **Nouvelle inscription**. Nom : « Octopus-ERP – envoi des e-mails ». Types de comptes : « Comptes dans cet annuaire organisationnel uniquement ». Aucune URI de redirection. Notez l'**ID d'application (client)** et l'**ID de l'annuaire (locataire)**.
 2. **Autorisations des API** › Ajouter une autorisation › Microsoft Graph › **Autorisations de l'application** (et non « déléguées ») › `Mail.Send`.
 3. **Accorder le consentement administrateur** pour l'annuaire (le bouton doit afficher une coche verte « Accordé »).
-4. **Certificats et secrets** › Nouveau secret client. Copiez la **Valeur** (pas l'ID du secret) et **notez sa date d'expiration** : passé cette date, les envois échouent (« secret expiré ? ») jusqu'au remplacement du secret dans le TMS.
+4. **Certificats et secrets** › Nouveau secret client. Copiez la **Valeur** (pas l'ID du secret) et **notez sa date d'expiration** : passé cette date, les envois échouent (« secret expiré ? ») jusqu'au remplacement du secret dans Octopus-ERP.
 5. **Restreindre l'application à la seule boîte d'expédition.** Par défaut, `Mail.Send` en application permet d'envoyer au nom de **toutes** les boîtes de l'annuaire : limitez-la dans Exchange Online PowerShell, avec une stratégie d'accès d'application (ou, équivalent récent, RBAC pour les applications) :
 
    ```powershell
    # Groupe de sécurité à extension messagerie (ou boîte) contenant la seule boîte d'expédition
    New-ApplicationAccessPolicy -AccessRight RestrictAccess -AppId <ID d'application> `
-     -PolicyScopeGroupId envoi-tms@organisme.fr -Description "TMS : envoi depuis la boîte d'expédition uniquement"
+     -PolicyScopeGroupId envoi-tms@organisme.fr -Description "Octopus-ERP : envoi depuis la boîte d'expédition uniquement"
 
    # Vérification : AccessCheckResult doit être « Granted » pour la boîte d'expédition, « Denied » pour une autre
    Test-ApplicationAccessPolicy -Identity envoi@organisme.fr -AppId <ID d'application>
@@ -120,15 +120,15 @@ Paramètres : `tenant` (annuaire précis : son ID ou un de ses domaines, par ex.
    ```
 
    La stratégie peut mettre une heure à s'appliquer.
-6. Dans le TMS : `/admin/connectors` › **Microsoft 365 (envoi des e-mails)** : annuaire (domaine ou ID), ID d'application, secret client, adresse d'expédition (la boîte), nom d'expéditeur. Enregistrez, activez, puis **Tester la connexion** : le TMS obtient un jeton puis envoie un e-mail de test à **votre** adresse (« E-mail de test envoyé à … »). En cas de refus, vérifiez la permission `Mail.Send`, le consentement et la stratégie d'accès.
-7. Avant l'expiration du secret : créez-en un nouveau dans Azure et remplacez-le dans le TMS.
+6. Dans Octopus-ERP : `/admin/connectors` › **Microsoft 365 (envoi des e-mails)** : annuaire (domaine ou ID), ID d'application, secret client, adresse d'expédition (la boîte), nom d'expéditeur. Enregistrez, activez, puis **Tester la connexion** : Octopus-ERP obtient un jeton puis envoie un e-mail de test à **votre** adresse (« E-mail de test envoyé à … »). En cas de refus, vérifiez la permission `Mail.Send`, le consentement et la stratégie d'accès.
+7. Avant l'expiration du secret : créez-en un nouveau dans Azure et remplacez-le dans Octopus-ERP.
 
 ### À savoir
 
 - **Domaine** : publiez SPF, **DKIM** (activé pour le domaine dans Microsoft 365) et **DMARC** pour le domaine de la boîte d'expédition, sinon les devis risquent le dossier des indésirables.
 - **Expéditeur** : le message part toujours depuis la boîte configurée (Graph l'impose). Le nom affiché est `from_name`, à défaut celui du message ; l'adresse de réponse (`Reply-To`) est conservée. Les e-mails apparaissent dans les **éléments envoyés** de la boîte.
 - **Priorité** : SMTP de la société > Microsoft 365 de l'organisme > SMTP de l'organisme > messagerie de l'instance. Désactiver le connecteur rétablit le SMTP de l'organisme.
-- **Gros e-mails** : jusqu'à 3 Mo (encodé), le message part en un appel (`/sendMail`, MIME). Au-delà (plaquettes jointes, jusqu'à 20 Mo), le TMS crée un brouillon (corps HTML conservé ; la partie texte brut est abandonnée ; destinataires), ajoute les pièces jointes (celles d'au moins 3 000 000 octets par **sessions d'envoi**, morceaux de 3,75 Mo) puis l'envoie ; en cas d'échec le brouillon est supprimé.
+- **Gros e-mails** : jusqu'à 3 Mo (encodé), le message part en un appel (`/sendMail`, MIME). Au-delà (plaquettes jointes, jusqu'à 20 Mo), Octopus-ERP crée un brouillon (corps HTML conservé ; la partie texte brut est abandonnée ; destinataires), ajoute les pièces jointes (celles d'au moins 3 000 000 octets par **sessions d'envoi**, morceaux de 3,75 Mo) puis l'envoie ; en cas d'échec le brouillon est supprimé.
 - **Erreurs** : refus (401/403), ressource introuvable (404) et toute autre erreur 4xx = échec définitif du devis ou de la plaquette (« Échec », message français fixe, sans texte de Microsoft) ; limitation (429), indisponibilité (5xx) ou délai dépassé = nouvelle tentative du job. Un délai dépassé *après* acceptation par Microsoft peut, rarement, produire un doublon à la nouvelle tentative (même limite qu'en SMTP).
 - **Sécurité** : le secret est chiffré, jamais réaffiché ni journalisé ; le jeton d'application est mis en cache chiffré (clé préfixée par l'organisme et l'id de la configuration), jamais en base ; seuls `login.microsoftonline.com`, `graph.microsoft.com` et les adresses de dépôt Outlook sont appelés, en https, sans redirection (`HostPolicy` strict).
 
@@ -144,7 +144,7 @@ Paramètres : `tenant` (annuaire précis : son ID ou un de ses domaines, par ex.
 
 ### Correspondance de la réponse
 
-| Champ du TMS | Champ de l'API |
+| Champ d'Octopus-ERP | Champ de l'API |
 |---|---|
 | raison sociale | `nom_raison_sociale` (sinon `nom_complet`) |
 | SIRET | `siret` de l'établissement trouvé (parmi `siege` et `matching_etablissements`) |
@@ -177,22 +177,22 @@ Paramètres : `tenant` (annuaire Azure : son ID, un de ses domaines `xxx.onmicro
 ### Déclarer l'application dans Azure (une fois par organisme)
 
 1. Portail Azure › **Microsoft Entra ID** › **Inscriptions d'applications** › **Nouvelle inscription**.
-   - Nom : « TMS – agenda ».
+   - Nom : « Octopus-ERP – agenda ».
    - Types de comptes : « Comptes dans cet annuaire organisationnel uniquement » (recommandé ; renseignez alors `tenant` avec l'ID de l'annuaire).
    - **URI de redirection** : plateforme **Web**, `https://<adresse de l'organisme>/settings/calendar/outlook/callback`. Exemple : `https://tms.example.fr/settings/calendar/outlook/callback`. Ajoutez une URI par adresse si l'organisme en a plusieurs.
 2. **Autorisations des API** › Ajouter › Microsoft Graph › **Autorisations déléguées** : `Calendars.ReadWrite` et `offline_access`. Ne choisissez pas d'autorisation « Application ». Facultatif : « Accorder le consentement administrateur » évite à chaque utilisateur de consentir lui-même.
 3. **Certificats et secrets** › Nouveau secret client. Copiez la **Valeur** (et non l'ID du secret) et notez sa date d'expiration.
-4. Dans le TMS : `/admin/connectors` › Microsoft 365. Renseignez :
+4. Dans Octopus-ERP : `/admin/connectors` › Microsoft 365. Renseignez :
    - `tenant` : ID de l'annuaire ;
    - `client_id` : ID d'application (client) ;
    - `client_secret` : la valeur copiée.
 
    Activez puis lancez **Tester**. Avec un annuaire précis, le test vérifie l'identifiant et le secret auprès de Microsoft. Avec `common`, il vérifie seulement que Microsoft est joignable.
-5. Avant l'expiration du secret : créez-en un nouveau dans Azure et remplacez-le dans le TMS. Changer `tenant` ou `client_id` oblige à ressaisir le secret.
+5. Avant l'expiration du secret : créez-en un nouveau dans Azure et remplacez-le dans Octopus-ERP. Changer `tenant` ou `client_id` oblige à ressaisir le secret.
 
 ### Côté utilisateur
 
-« Mon agenda » (`/settings/calendar`) › **Connecter Outlook** : connexion Microsoft, consentement, retour au TMS. Les actions déjà planifiées des 180 prochains jours sont alors envoyées, ainsi que les séances à venir d'un formateur (de ce jour à 180 jours). **Déconnecter Outlook** arrête l'envoi, retire de l'agenda Outlook les rendez-vous, appels et séances que le TMS y avait créés (job `RemoveOutlookEvents`, par lots de 200, tant que les jetons sont encore valides), puis supprime les jetons. Le retrait est « au mieux » : un évènement que Microsoft refuse de supprimer reste dans l'agenda, mais le TMS garde sa trace. Une reconnexion le met alors à jour au lieu d'en créer un second : déconnecter puis reconnecter ne crée jamais de doublon.
+« Mon agenda » (`/settings/calendar`) › **Connecter Outlook** : connexion Microsoft, consentement, retour à Octopus-ERP. Les actions déjà planifiées des 180 prochains jours sont alors envoyées, ainsi que les séances à venir d'un formateur (de ce jour à 180 jours). **Déconnecter Outlook** arrête l'envoi, retire de l'agenda Outlook les rendez-vous, appels et séances qu'Octopus-ERP y avait créés (job `RemoveOutlookEvents`, par lots de 200, tant que les jetons sont encore valides), puis supprime les jetons. Le retrait est « au mieux » : un évènement que Microsoft refuse de supprimer reste dans l'agenda, mais Octopus-ERP garde sa trace. Une reconnexion le met alors à jour au lieu d'en créer un second : déconnecter puis reconnecter ne crée jamais de doublon.
 
 ### Fonctionnement et sécurité
 
@@ -234,7 +234,7 @@ OutlookSources::register('module.cle', $find, serves: fn (User $u): bool => /* a
 - `serves` (facultatif) : la source a des éléments pour l'utilisateur. « Connecter Outlook » (routes et bloc de « Mon agenda ») est alors proposé même sans le CRM (`OutlookController::allowed`, capacité `calendar.outlook`) ; sans droit ni source : 403.
 - `connected` (facultatif) : appelé quand l'utilisateur vient de connecter (ou reconnecter) Outlook, lien actif ; la source pousse ses éléments à venir. Sessions pousse les séances du formateur lié (actif) de ce jour à `IcalFeed::DAYS_AFTER` jours : une déconnexion retire les copies, une reconnexion les remet.
 - **Qui reçoit** : seul le formateur de la séance, si sa fiche est liée à un compte actif qui a connecté Outlook (aucun droit CRM n'est requis, contrairement aux actions).
-- **Quoi** : une séance **planifiée**, non supprimée, d'une session ni annulée ni à la corbeille. Titre « <session> — <module> », heures de Paris, lieu, lien vers « Mon planning ». Jamais de stagiaire, de note ni de prix.
+- **Quoi** : une séance **planifiée**, non supprimée, d'une session ni annulée ni à la corbeille. Titre « <session> - <module> », heures de Paris, lieu, lien vers « Mon planning ». Jamais de stagiaire, de note ni de prix.
 - **Quand** : après validation de la transaction qui crée, déplace, annule ou supprime la séance, change son formateur ou sa salle, annule, met à la corbeille ou restaure la session, renomme la session, le module ou la salle, ou lie, délie, désactive ou réactive le formateur (ses séances à venir) ; et quand le formateur connecte Outlook (ses séances des 180 prochains jours). Le job `PushSourceToOutlook` (`TenantAwareJob`) suit le même principe que `PushActivityToOutlook` : état relu à l'exécution, un seul à la fois par élément, `transactionId` contre les doublons, reprises sur 429 / 5xx. Il n'est mis en file que si le connecteur est actif et que quelqu'un a un lien actif, ou que l'élément a déjà une copie.
 - **Journal** : « Élément <source> <id> : évènement Outlook créé / mis à jour / supprimé / recréé », sans donnée personnelle ; `payload_ref` = `<source>:<id>`.
 
@@ -246,9 +246,9 @@ OutlookSources::register('module.cle', $find, serves: fn (User $u): bool => /* a
 |---|---|---|
 | Fournisseur (`provider`) | `anthropic` | `openai_compatible` (OpenAI, Mistral, serveur local Ollama / vLLM / LM Studio…) |
 | Modèle (`model`) | facultatif : vide = `claude-opus-5-5` (`AnthropicClient::DEFAULT_MODEL`) ; liste proposée modifiable (`SUGGESTED_MODELS`) | **obligatoire** (ex. `gpt-4.1`, `mistral-large-latest`, `llama3.1:8b`) |
-| Adresse (`base_url`) | — (`https://api.anthropic.com`, fixe ; adresse et case réseau local ni affichées, ni validées, ni enregistrées) | **obligatoire**, `…/v1` (ex. `https://api.openai.com/v1`) |
+| Adresse (`base_url`) | - (`https://api.anthropic.com`, fixe ; adresse et case réseau local ni affichées, ni validées, ni enregistrées) | **obligatoire**, `…/v1` (ex. `https://api.openai.com/v1`) |
 | Clé d'API (secret `api_key`) | obligatoire | facultative |
-| « Serveur sur le réseau local » (`local_network`) | — | voir ci-dessous |
+| « Serveur sur le réseau local » (`local_network`) | - | voir ci-dessous |
 
 Les identifiants de modèle évoluent : l'administrateur peut saisir tout identifiant accepté par son fournisseur. Changer de fournisseur ou d'adresse impose de ressaisir la clé (`SERVER_SETTINGS`) : une clé enregistrée n'est jamais envoyée à un autre serveur.
 
@@ -257,7 +257,7 @@ Les identifiants de modèle évoluent : l'administrateur peut saisir tout identi
 Les modules métier n'utilisent **que** ce service :
 
 - `configured(): bool` : connecteur activé et complet (Anthropic : une clé ; compatible OpenAI : adresse valide et modèle).
-- `structured(string $system, string $user, array $jsonSchema, string $purpose): array` : une requête dont la réponse doit être un objet JSON conforme au schéma. Le schéma complet est vérifié sur la réponse (`AiSchema::conform` : types — un nombre entier écrit `7.0` vaut l'entier `7` —, champs obligatoires, `enum`, longueurs, bornes, nombre d'éléments) et les clés non déclarées sont retirées ; les contraintes que les fournisseurs n'acceptent pas toutes (`maxLength`, `minimum`, `maxItems`…) ne sont pas envoyées (`AiSchema::sendable`) mais vérifiées ici ; un type nullable `["string", "null"]` est envoyé sous la forme documentée par les fournisseurs `anyOf: [{type: "string", …}, {type: "null"}]` (récursivement), la vérification restant faite sur le schéma d'origine. `$purpose` est un nom court (`[a-z0-9_.-]`, ex. `training.from_pdf`), journalisé.
+- `structured(string $system, string $user, array $jsonSchema, string $purpose): array` : une requête dont la réponse doit être un objet JSON conforme au schéma. Le schéma complet est vérifié sur la réponse (`AiSchema::conform` : types - un nombre entier écrit `7.0` vaut l'entier `7` -, champs obligatoires, `enum`, longueurs, bornes, nombre d'éléments) et les clés non déclarées sont retirées ; les contraintes que les fournisseurs n'acceptent pas toutes (`maxLength`, `minimum`, `maxItems`…) ne sont pas envoyées (`AiSchema::sendable`) mais vérifiées ici ; un type nullable `["string", "null"]` est envoyé sous la forme documentée par les fournisseurs `anyOf: [{type: "string", …}, {type: "null"}]` (récursivement), la vérification restant faite sur le schéma d'origine. Anthropic limite une sortie structurée à **16 champs à type union** et **24 champs facultatifs** (`AnthropicClient::schema`) : au-delà de 16 unions, les textes nullables partent comme de simples chaînes (chaîne vide = `null`, relue ainsi par `conform`) ; encore au-delà, ou si le schéma garde une liste de types, un objet sans `additionalProperties: false`, `oneOf` ou `not` (`AiSchema::unsupported`), `AiUnavailable::schemaTooComplex()` sans appel. Une liste de types `[X, Y, "null"]` part en une branche `anyOf` par type. Un nouveau schéma métier doit passer `AnthropicClient::schema()` (test du module, comme `TrainingAssistantTest`). `$purpose` est un nom court (`[a-z0-9_.-]`, ex. `training.from_pdf`), journalisé.
 - Erreurs (messages **fixes en français**, jamais le texte du fournisseur, affichables tels quels : `UserFacingHttpException`) :
   - `AiUnavailable` (503) : non configuré, modèle refusé (`model_not_found`, `key_model_access_denied`, erreur sur le paramètre `model`, `not_found_error` « model: » d'Anthropic : le message nomme le modèle du connecteur, majuscules comprises), clé refusée (401/403), demande refusée (autre 4xx), adresse refusée, saturée (429), injoignable ou trop lente (5xx, 529, délai dépassé) ; `->retryable` vrai pour 429, 5xx et délai ;
   - `AiInvalidResponse` (502) : JSON cassé, pas un objet, non conforme au schéma, réponse tronquée (`max_tokens`, `length`) ou refusée (`refusal`). Rien n'est alors proposé.
@@ -267,14 +267,14 @@ Les modules métier n'utilisent **que** ce service :
 
 - **Anthropic** : `POST https://api.anthropic.com/v1/messages`, en-têtes `x-api-key` et `anthropic-version: 2026-10-21` ; sortie structurée par `output_config.format` (`json_schema`), lue dans les blocs `text`. Un appel d'outil forcé (`tool_choice`) n'est pas utilisé : les modèles actuels le refusent. Aucun paramètre d'échantillonnage (`temperature`…) n'est envoyé.
 - **Compatible OpenAI** : `POST {base_url}/chat/completions`, `Authorization: Bearer` seulement si une clé est enregistrée ; `response_format` `json_schema` (`strict`) ; si le serveur le refuse (400/422), une seconde demande en `json_object`, le schéma étant alors donné dans le message système. Le contenu du message est décodé en JSON (bloc Markdown « ```json » toléré).
-- Délai : **120 s** au plus (`AiClient::TIMEOUT_SECONDS`, une IA locale peut être lente), connexion 10 s ; réponse bornée à `MAX_OUTPUT_TOKENS` (16 000 ; Anthropic 32 000, raisonnement compris, avec `output_config.effort` = `low` : extraction structurée, plus rapide et moins coûteuse — un modèle saisi par l'administrateur doit accepter `effort`, comme les modèles proposés).
+- Délai : **120 s** au plus (`AiClient::TIMEOUT_SECONDS`, une IA locale peut être lente), connexion 10 s ; réponse bornée à `MAX_OUTPUT_TOKENS` (16 000 ; Anthropic 32 000, raisonnement compris, avec `output_config.effort` = `low` : extraction structurée, plus rapide et moins coûteuse - un modèle saisi par l'administrateur doit accepter `effort`, comme les modèles proposés).
 
 ### Réseau : « Serveur sur le réseau local »
 
 - **Réglage de la plateforme** `tms.connectors.allow_local_ai` (variable `TMS_ALLOW_LOCAL_AI`) : vrai par défaut en mode `single` (installation propre à un organisme), **faux en mode `multi`** (plateforme partagée : un administrateur d'organisme ne doit pas atteindre le réseau interne de l'hébergeur). Faux : la case n'est pas proposée, son enregistrement est refusé (« Les serveurs d'IA sur le réseau local ne sont pas autorisés sur cette plateforme. ») et un appel vers une configuration déjà cochée est refusé.
 - **Case décochée** (par défaut) : `https://` obligatoire et l'hôte doit résoudre vers des adresses **publiques** uniquement (`HostPolicy` strict), à l'enregistrement et à chaque appel.
-- **Case cochée** (avertissement affiché, plateforme qui l'autorise) : l'adresse peut être **privée** (RFC 1918, ULA) — **seulement** l'hôte et le port enregistrés (`AiEndpoint::guard` : tout autre hôte, port ou schéma est refusé), pour ce connecteur seulement (aucun réglage global). `http` n'est permis que si **toutes** les adresses de l'hôte sont privées (`https` vers une adresse publique reste possible).
-- **Jamais**, même case cochée (`AiEndpoint::localViolation`) : le TMS lui-même — le serveur d'IA doit être une **autre machine** : `localhost`, boucle locale (`127.0.0.0/8`, `::1`), les services de la pile (`app`, `caddy`, `postgres`, `redis`, `gotenberg`, `worker`, `scheduler`, `vite`, `AiEndpoint::STACK_HOSTS`) par leur nom (seul, ou suivi de `.local` / `.internal` ; `app.exemple.fr` n'est pas concerné) **et** par leurs adresses, comparées octet par octet quelle que soit l'écriture (IPv6 développée, IPv4 encapsulée `::ffff:…` ou `::a.b.c.d`) ; ni les adresses lien-local (dont `169.254.169.254`, métadonnées du cloud), non spécifiées, multicast et réservées (`HostPolicy::localNetworkViolation`).
+- **Case cochée** (avertissement affiché, plateforme qui l'autorise) : l'adresse peut être **privée** (RFC 1918, ULA) - **seulement** l'hôte et le port enregistrés (`AiEndpoint::guard` : tout autre hôte, port ou schéma est refusé), pour ce connecteur seulement (aucun réglage global). `http` n'est permis que si **toutes** les adresses de l'hôte sont privées (`https` vers une adresse publique reste possible).
+- **Jamais**, même case cochée (`AiEndpoint::localViolation`) : Octopus-ERP lui-même - le serveur d'IA doit être une **autre machine** : `localhost`, boucle locale (`127.0.0.0/8`, `::1`), les services de la pile (`app`, `caddy`, `postgres`, `redis`, `gotenberg`, `worker`, `scheduler`, `vite`, `AiEndpoint::STACK_HOSTS`) par leur nom (seul, ou suivi de `.local` / `.internal` ; `app.exemple.fr` n'est pas concerné) **et** par leurs adresses, comparées octet par octet quelle que soit l'écriture (IPv6 développée, IPv4 encapsulée `::ffff:…` ou `::a.b.c.d`) ; ni les adresses lien-local (dont `169.254.169.254`, métadonnées du cloud), non spécifiées, multicast et réservées (`HostPolicy::localNetworkViolation`).
 - Dans tous les cas : redirections **non suivies** (une redirection = « adresse non autorisée »), connexion épinglée sur les adresses vérifiées (`HostPolicy::pinned`), réponse limitée à **2 Mo** (`AiClient::MAX_RESPONSE_BYTES` : transfert interrompu au-delà, `AiInvalidResponse`).
 
 ### Test et journal

@@ -43,9 +43,9 @@ export function ListTable({
     const linked = columns.find((c) => titleKeys.includes(c)) ?? columns[0];
 
     return (
-        <div className="hidden overflow-x-auto rounded-xl border md:block">
+        <div className="hidden overflow-x-auto rounded-lg border md:block">
             <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left">
+                <thead className="text-muted-foreground text-left">
                     <tr>
                         {columns.map((c) => {
                             const sortKey = sortKeys[c];
@@ -54,7 +54,7 @@ export function ListTable({
                             return (
                                 <th
                                     key={c}
-                                    className="px-4 py-2 font-medium"
+                                    className="px-3 py-2.5 font-semibold"
                                     aria-sort={current ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}
                                 >
                                     {sortKey ? (
@@ -76,12 +76,12 @@ export function ListTable({
                 </thead>
                 <tbody>
                     {rows.map((row) => (
-                        <tr key={row.id} className="hover:bg-muted/30 border-t">
+                        <tr key={row.id} className="hover:bg-muted/60 border-t">
                             {columns.map((c) => (
-                                <td key={c} className={c === linked ? 'px-4 py-2 font-medium' : 'px-4 py-2'}>
+                                <td key={c} className={c === linked ? 'px-3 py-2.5 font-semibold' : 'px-3 py-2.5'}>
                                     {c === linked ? (
                                         <>
-                                            <Link href={href(row.id)} className="hover:underline">
+                                            <Link href={href(row.id)} className="text-primary hover:underline">
                                                 {row.cells[c] || '-'}
                                             </Link>
                                             {row.deleted && (

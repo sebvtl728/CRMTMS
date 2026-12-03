@@ -97,6 +97,7 @@ export interface PlacementRow {
         enrolment_id: string;
         trainee: string;
         host: { id: string; label: string; trashed: boolean } | null;
+        tutor: { id: string; label: string; email: boolean } | null;
         from: string;
         to: string;
         own_dates: boolean;
@@ -353,7 +354,11 @@ export function SessionModules({
     const target = switching === null ? null : planning.options?.dating_mode.find((o) => o.value !== switching.dating_mode);
     const switchMode = () => {
         if (switching && target) {
-            router.post(route('sessions.modules.mode', [sessionId, switching.id]), { dating_mode: target.value }, { ...visit, onFinish: () => setSwitching(null) });
+            router.post(
+                route('sessions.modules.mode', [sessionId, switching.id]),
+                { dating_mode: target.value },
+                { ...visit, onFinish: () => setSwitching(null) },
+            );
         }
     };
 

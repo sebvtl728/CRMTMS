@@ -183,11 +183,13 @@ final class Permissions
         return match ($role) {
             Role::AdminOrganisme => self::all(),
             Role::Direction => [...$views, self::ACTIVITIES_TEAM, self::REVENUE_VIEW, self::REVENUE_MANAGE, self::EXPORT, self::GDPR, self::DASHBOARDS_VIEW],
-            Role::Commercial, Role::ChargeRelations => [...self::domains(), self::MERGE, self::REVENUE_VIEW, self::IMPORT, self::EXPORT, self::DASHBOARDS_VIEW],
+            Role::ChargeRelations => [...self::domains(), self::MERGE, self::REVENUE_VIEW, self::IMPORT, self::EXPORT, self::DASHBOARDS_VIEW],
             // Removing an action was part of « Modifier » before 0.5.0.
             Role::Assistant => [...$views, ...$updates, self::ACTIVITIES_DELETE, self::DASHBOARDS_VIEW],
             Role::ResponsableDas => [...$views, self::REVENUE_VIEW, self::EXPORT, self::DASHBOARDS_VIEW],
             // A trainer reaches his séances, and his own actions (the follow-up calls, lot 1e): never the fiches.
+            // « Admin (bureau) »: the direction's defaults (Permissions::defaultsFor).
+            Role::Commercial => [],
             Role::Formateur => [self::ACTIVITIES_VIEW, self::ACTIVITIES_UPDATE],
         };
     }
@@ -201,7 +203,7 @@ final class Permissions
     public static function defaultScopesFor(Role $role): array
     {
         return match ($role) {
-            Role::Commercial, Role::ChargeRelations => [self::REVENUE_VIEW => AccessScope::Own],
+            Role::ChargeRelations => [self::REVENUE_VIEW => AccessScope::Own],
             Role::ResponsableDas => array_fill_keys(self::scoped(), AccessScope::Das),
             Role::Formateur => [self::ACTIVITIES_VIEW => AccessScope::Own, self::ACTIVITIES_UPDATE => AccessScope::Own],
             default => [],

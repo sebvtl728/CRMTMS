@@ -1,5 +1,4 @@
 import InputError from '@/components/input-error';
-import { IndividualPlanningDialog } from '@/components/sessions/individual-planning';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -275,7 +274,6 @@ export function EnrolmentList({
 }) {
     const [abandoning, setAbandoning] = useState<EnrolmentRow | null>(null);
     const [editing, setEditing] = useState<EnrolmentRow | null>(null);
-    const [planning, setPlanning] = useState<EnrolmentRow | null>(null);
 
     const act = (row: EnrolmentRow, action: 'promote' | 'cancel') => {
         if (action === 'cancel' && !window.confirm(`Annuler l'inscription de ${row.person.label} ? Personne n'est promu automatiquement.`)) return;
@@ -283,12 +281,12 @@ export function EnrolmentList({
     };
 
     if (rows.length === 0) {
-        return <div className="text-muted-foreground rounded-xl border p-6 text-center text-sm">Aucun stagiaire inscrit.</div>;
+        return <div className="text-muted-foreground bg-muted rounded-lg p-6 text-center text-sm">Aucun stagiaire inscrit.</div>;
     }
 
     return (
         <>
-            <ul className="divide-y rounded-xl border">
+            <ul className="divide-y rounded-lg border">
                 {rows.map((row) => (
                     <li key={row.id} className="grid gap-2 p-3 sm:grid-cols-[1fr_auto] sm:items-center">
                         <div className="grid gap-1">
@@ -361,9 +359,9 @@ export function EnrolmentList({
                                         <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(row)}>
                                             Modifier
                                         </Button>
-                                        {row.status !== 'waitlisted' && (
-                                            <Button type="button" size="sm" variant="ghost" onClick={() => setPlanning(row)}>
-                                                Planning individuel
+                                        {row.status !== 'waitlisted' && row.follow_up_url && (
+                                            <Button asChild size="sm" variant="ghost">
+                                                <Link href={`${row.follow_up_url}?onglet=agenda`}>Planning individuel</Link>
                                             </Button>
                                         )}
                                         <Button
@@ -384,7 +382,6 @@ export function EnrolmentList({
             </ul>
             {abandoning && references && <AbandonDialog row={abandoning} reasons={references.abandon_reason} onClose={() => setAbandoning(null)} />}
             {editing && references && <EditDialog row={editing} categories={references.bpf_category} onClose={() => setEditing(null)} />}
-            {planning && <IndividualPlanningDialog enrolmentId={planning.id} name={planning.person.label} onClose={() => setPlanning(null)} />}
         </>
     );
 }

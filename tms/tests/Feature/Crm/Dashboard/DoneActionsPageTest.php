@@ -57,7 +57,7 @@ it('lists the actions done in the period, as many as the card counts', function 
     daAction('Rendez-vous physique', $me, ['done_at' => '2026-11-17 11:00']);
     daAction('Appel', $me, ['due_at' => '2026-11-25 09:00']); // not done
     daAction('Appel', $me, ['done_at' => '2026-10-28 09:00']); // last month
-    daAction('Appel', commercial(), ['done_at' => '2026-11-05 09:00']); // not his
+    daAction('Appel', chargeRelations(), ['done_at' => '2026-11-05 09:00']); // not his
 
     $this->actingAs($me)->get('/crm/dashboards/actions?kind=done&tab=month&preset=this_month')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('crm/dashboards/actions')
@@ -69,6 +69,48 @@ it('lists the actions done in the period, as many as the card counts', function 
 
     $this->actingAs($me)->get('/crm/dashboards/actions?kind=meetings&tab=month&preset=this_month')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('title', 'Rendez-vous faits')->has('actions.data', 1));
+});
+
+it('links the calls done and meetings fixed cards of the week to their detail list', function () {
+    $week = DashboardFilters::from(['responsible' => '0195f2a0-0000-7000-8000-000000000001'], CarbonImmutable::now(), 'week');
+
+    $calls = Indicators::get('crm.calls')?->detailUrl($week);
+    expect($calls)->toStartWith('/crm/dashboards/actions?')
+        ->and($calls)->toContain('kind=calls')->toContain('tab=week')->toContain('preset=this_week')->toContain('responsible=0195f2a0-0000-7000-8000-000000000001')
+        ->and(Indicators::get('crm.meetings')?->detailUrl($week))->toContain('kind=fixed')->toContain('tab=week')
+        ->and(Indicators::get('crm.response_rate')?->detailUrl($week))->toBeNull();
+});
+
+it('lists the calls done and the meetings fixed of the week, as many as their cards count', function () {
+    $me = daUser();
+    daAction('Appel', $me, ['done_at' => '2026-11-16 09:10']);
+    daAction('Appel', $me, ['done_at' => '2026-11-18 08:30']);
+    daAction('Appel', $me, ['due_at' => '2026-11-19 09:00']); // not done
+    daAction('Appel', $me, ['done_at' => '2026-11-10 09:00']); // last week
+    daAction('E-mail', $me, ['done_at' => '2026-11-17 09:00']); // not a call
+    daAction('Appel', chargeRelations(), ['done_at' => '2026-11-17 09:00']); // not his
+    daAction('Rendez-vous physique', $me, ['due_at' => '2026-12-01 10:00']); // fixed today
+    $this->travelTo(CarbonImmutable::parse('2026-11-12 10:00', 'Europe/Paris'));
+    daAction('Rendez-vous physique', $me, ['due_at' => '2026-11-20 10:00']); // fixed last week
+    $this->travelTo(CarbonImmutable::parse('2026-11-18 10:00', 'Europe/Paris'));
+
+    $count = fn (string $key) => Indicators::get($key)?->value(DashboardFilters::from([], CarbonImmutable::now(), 'week'), $me)->value;
+
+    $this->actingAs($me)->get('/crm/dashboards/actions?kind=calls&tab=week&preset=this_week')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('crm/dashboards/actions')
+            ->where('title', 'Appels faits')
+            ->where('date_label', 'Fait le')
+            ->where('period', 'du 16/11/2026 au 22/11/2026')
+            ->has('actions.data', 2)
+            ->where('actions.total', $count('crm.calls'))
+            ->where('actions.data.0.date', fn ($d) => str_starts_with($d, '2026-11-18T08:30')));
+
+    $this->actingAs($me)->get('/crm/dashboards/actions?kind=fixed&tab=week&preset=this_week')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('title', 'Rendez-vous fixés')
+            ->where('date_label', 'Fixé le')
+            ->has('actions.data', 1)
+            ->where('actions.total', $count('crm.meetings'))
+            ->where('actions.data.0.due_at', fn ($d) => str_starts_with($d, '2026-12-01T10:00')));
 });
 
 it('needs the dashboards and actions rights', function () {

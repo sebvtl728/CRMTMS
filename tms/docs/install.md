@@ -32,7 +32,7 @@ Un même e-mail peut exister dans plusieurs organismes ; chaque compte ne se con
 Sessions : `SESSION_DRIVER=database` (révocation à la désactivation d'un compte) et `SESSION_DOMAIN` vide
 (cookie limité à l'hôte, jamais partagé entre sous-domaines d'organismes).
 
-Application : http://localhost:8080 — santé : http://localhost:8080/health
+Application : http://localhost:8080 - santé : http://localhost:8080/health
 
 ## Rôles PostgreSQL
 
@@ -115,7 +115,7 @@ encore exécutés par la CI GitHub (ils demandent la pile Docker complète) : su
 
 ## Bac à sable local (démonstration)
 
-Le TMS lancé sur un poste de développement peut servir de **bac à sable** et de démonstration pour d'autres organismes.
+Octopus-ERP lancé sur un poste de développement peut servir de **bac à sable** et de démonstration pour d'autres organismes.
 
 - **Activer** : dans le `.env` local, `APP_ENV=local` et `TMS_SANDBOX=true`, puis `docker compose exec app php artisan optimize:clear`.
   Les deux sont requis : un serveur tourne en `APP_ENV=production`, et l'installateur comme `update.sh` n'écrivent jamais
@@ -129,6 +129,35 @@ Le TMS lancé sur un poste de développement peut servir de **bac à sable** et 
 - **Réseau local** : le port 8080 écoute sur toutes les interfaces. Avec `APP_URL=http://<nom-du-mac>.local:8080`
   (nom : `scutil --get LocalHostName`), les autres postes du réseau ouvrent `http://<nom-du-mac>.local:8080` et les liens
   envoyés par e-mail (signature, tests de positionnement) fonctionnent depuis ces postes.
+
+### Jeu de démonstration
+
+Pour remplir le bac à sable d'un organisme de démonstration complet (comptes, entreprises, opportunités, devis, catalogue, sessions, dossiers, factures, candidatures, questionnaires…), avec des noms fictifs :
+
+```bash
+docker compose exec app php artisan tms:demo:seed [--tenant=<identifiant>]
+```
+
+- Refusé hors bac à sable (`TMS_SANDBOX=true` et `APP_ENV=local`, comme ci-dessus) : rien ne peut s'écrire sur un serveur.
+- **Idempotent** : sans effet si le compte `commercial@demo.test` existe déjà ; tout ou rien (une transaction). Repartir de zéro = **Bac à sable › Repartir de zéro**, puis relancer la commande.
+- Un compte par rôle (`admin`, `direction`, `commercial` = rôle « Admin (bureau) », `charge` = « Chargé de relations », `assistant`, `responsable_das`, `formateur` et un rôle personnalisé « Chargé d'accueil »), identifiants `<clé>@demo.test`. Les fiches, opportunités, devis et actions du CRM appartiennent au compte `charge` (écrans « Ses fiches » remplis) ; les captures des écrans commerciaux sont prises avec lui. Mot de passe : `TMS_DEMO_PASSWORD`, sinon un mot de passe aléatoire affiché **une seule fois** ; `TMS_DEMO_TOTP_SECRET` (secret TOTP) active la 2FA des comptes dont le rôle l'exige.
+- Chaque module déclare ses données par `Core\Platform\Demo\DemoData::register('cle', fn (DemoContext $c) => …, after: [...])` dans le `boot` de son fournisseur, par ses propres services (jamais les tables d'un autre module) ; les identifiants à transmettre au contributeur suivant passent par `DemoContext`.
+- Pile e2e : `bash tests/e2e/prepare.sh --demo` recrée `tms_e2e` avec ce jeu (organisme « Organisme de démonstration », mot de passe et secret TOTP de test propres à cette base).
+
+### Régénérer les captures d'écran de la documentation
+
+Les images de la documentation des utilisateurs (`public/guide/captures/*.png`, citées par `![…](capture:<nom>)` dans `resources/guide`) se prennent sur le jeu de démonstration :
+
+```bash
+cd tms
+bash tests/e2e/prepare.sh --demo     # base e2e neuve avec le jeu de démonstration
+npm run guide:captures               # playwright.guide.config.ts, tests/e2e/guide/captures.spec.ts
+```
+
+- **À lancer une fois par jeu neuf** : certaines captures modifient les données pour les suivantes (devis accepté, dossier créé, fiches à la corbeille). `GUIDE_CAPTURES=<préfixe>,…` n'en prend que quelques-unes.
+- Prérequis : Docker avec le projet compose `tms` démarré, la pile e2e (port 8081), `npm ci` sur l'hôte et Google Chrome installé (`GUIDE_BROWSER_CHANNEL` pour un autre canal, ex. `chromium`) : aucun téléchargement de navigateur.
+- Pour photographier une branche d'un worktree, faire pointer le conteneur `app-e2e` sur le worktree par un fichier compose local (non versionné), puis relancer `prepare.sh --demo`.
+- Un test (`UserGuideCoverageTest`) échoue si une section cite une capture absente.
 
 ## Production : installation en une ligne
 
@@ -205,7 +234,7 @@ d'activation et des secrets à conserver.
 | `TMS_MODE` | `single` | `single` = un organisme ; `multi` = plateforme partagée (organisme trouvé par nom d'hôte) |
 | `TMS_PRINT_SECRETS` | `1` | `0` : ne pas afficher les secrets, seulement leur emplacement |
 | `TMS_NONINTERACTIVE` | `0` | `proxmox.sh` : `1` = pas de questions |
-| `CTID`, `CT_HOSTNAME`, `CT_CORES`, `CT_RAM`, `CT_DISK`, `CT_STORAGE`, `CT_BRIDGE`, `CT_IP`, `CT_GW`, `TEMPLATE_STORAGE` | prochain libre, `tms`, `2`, `4096`, `20`, 1er stockage actif, `vmbr0`, `dhcp`, —, `local` | `proxmox.sh` : conteneur (`CT_GW` obligatoire si `CT_IP` est une adresse fixe CIDR) |
+| `CTID`, `CT_HOSTNAME`, `CT_CORES`, `CT_RAM`, `CT_DISK`, `CT_STORAGE`, `CT_BRIDGE`, `CT_IP`, `CT_GW`, `TEMPLATE_STORAGE` | prochain libre, `tms`, `2`, `4096`, `20`, 1er stockage actif, `vmbr0`, `dhcp`, -, `local` | `proxmox.sh` : conteneur (`CT_GW` obligatoire si `CT_IP` est une adresse fixe CIDR) |
 
 Tant que le dépôt GitHub n'est pas renseigné dans les scripts (`TMS_GITHUB_REPO`), `TMS_DIST_URL` et
 `TMS_IMAGE_OWNER` sont obligatoires ; l'installateur s'arrête avec un message clair sinon.
@@ -222,12 +251,12 @@ pas approuvée (certificat racine : `docker compose -f /opt/tms/compose.prod.yam
 #### Derrière Nginx Proxy Manager ou un autre proxy qui termine le TLS
 
 Cas rencontré sur le terrain : le serveur n'est pas joignable directement depuis Internet, un proxy existant
-(Nginx Proxy Manager, Traefik, HAProxy…) reçoit le trafic et le relaie au TMS.
+(Nginx Proxy Manager, Traefik, HAProxy…) reçoit le trafic et le relaie à Octopus-ERP.
 
-1. Sur le serveur du TMS, mettre `TMS_TLS=internal` dans `/opt/tms/.env`, puis recréer Caddy pour qu'il relise la
+1. Sur le serveur d'Octopus-ERP, mettre `TMS_TLS=internal` dans `/opt/tms/.env`, puis recréer Caddy pour qu'il relise la
    variable : `docker compose --project-directory /opt/tms -f /opt/tms/compose.prod.yaml --env-file /opt/tms/.env up -d caddy`. Caddy ne demande plus de certificat
    Let's Encrypt (le proxy s'en charge) et sert le domaine avec son autorité locale.
-2. Dans le proxy, pour le domaine du TMS : schéma **https**, port **443**, adresse IP du serveur TMS, **WebSockets
+2. Dans le proxy, pour le domaine d'Octopus-ERP : schéma **https**, port **443**, adresse IP du serveur Octopus-ERP, **WebSockets
    activés**. Le proxy doit présenter le nom du domaine à Caddy (SNI), sinon Caddy ne sait pas quel certificat
    servir et la connexion échoue ; dans Nginx Proxy Manager, onglet *Advanced* de l'hôte :
    ```nginx
@@ -239,7 +268,7 @@ Cas rencontré sur le terrain : le serveur n'est pas joignable directement depui
    ajouter une réécriture DNS locale du domaine vers l'**adresse IP du proxy sur le réseau local** (par exemple
    *DNS rewrites* d'AdGuard Home, ou l'équivalent de Pi-hole / du routeur).
 
-**Limite actuelle** : le TMS ne fait confiance qu'à Caddy pour `X-Forwarded-For` ; derrière un second proxy, il voit
+**Limite actuelle** : Octopus-ERP ne fait confiance qu'à Caddy pour `X-Forwarded-For` ; derrière un second proxy, il voit
 l'adresse du proxy pour tous les visiteurs. Les limites par adresse IP (connexion, lien d'activation, flux iCal,
 visiteurs non connectés…) sont alors **partagées par tous les utilisateurs**, et le journal d'audit note l'adresse
 du proxy. Un mode « proxy dédié » (adresse du proxy de confiance configurable) est à prévoir ; d'ici là, ne pas
@@ -316,7 +345,7 @@ de passe pour le distant).
 **Exemple 1 : un NAS (Synology, QNAP…) joint en SFTP.** restic se connecte lui-même au NAS en SFTP, avec une clé SSH
 dédiée et l'empreinte du NAS que vous aurez vérifiée : la copie refuse de partir vers une machine dont l'empreinte a
 changé, et ne demande jamais rien. Sur le NAS, activez SFTP et créez un utilisateur `tms-backup` qui n'a accès qu'à un
-dossier `tms-backups`. Sur le serveur TMS, en root :
+dossier `tms-backups`. Sur le serveur Octopus-ERP, en root :
 
 ```bash
 ssh-keygen -t ed25519 -f /root/.ssh/tms_nas -N '' -C 'tms-sauvegardes'      # clé dédiée, sans phrase secrète

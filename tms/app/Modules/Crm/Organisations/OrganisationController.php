@@ -76,6 +76,9 @@ class OrganisationController extends Controller
                 'type' => $this->options(ReferenceList::OrganisationType),
                 'sector' => $this->options(ReferenceList::Sector),
                 'origin' => $this->options(ReferenceList::ContactOrigin),
+                'legal_form' => $this->options(ReferenceList::LegalFormOrg, $filters['legal_form']),
+                'establishment_type' => $this->options(ReferenceList::EstablishmentType, $filters['establishment_type']),
+                'company_size' => $this->options(ReferenceList::CompanySize, $filters['company_size']),
                 'responsible' => User::query()->whereNull('deactivated_at')->orderBy('name')->get(['id', 'name'])
                     ->map(fn (User $u) => ['value' => $u->id, 'label' => $u->name])->all(),
                 'training' => OpportunityTrainings::filterOptions($filters['training']),

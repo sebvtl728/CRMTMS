@@ -22,7 +22,7 @@ beforeEach(function () {
     fakeImportDisk();
     CrmServiceProvider::registerReferenceUsage();
     CapFormationReferenceSeeder::run(tenant());
-    $this->user = commercial();
+    $this->user = chargeRelations();
 });
 
 /** A csv upload as the browser sends it. */
@@ -249,7 +249,7 @@ it('never overwrites a profile of another type of data with the same name', func
 });
 
 it('lets only its author or an administrator overwrite a profile', function () {
-    $author = commercial();
+    $author = chargeRelations();
     $profile = ImportProfile::query()->create(['name' => 'Export Formevol', 'target' => ImportTarget::Organisations,
         'field_map' => ['Ville' => 'city'], 'value_map' => [], 'options' => []]);
     $profile->forceFill(['created_by' => $author->id])->save();
@@ -481,7 +481,7 @@ it('refuses to undo an import that is not finished', function () {
 
 it('lists the history: everyone sees their own imports, the administrator all of them', function () {
     $mine = simulatedBatch($this->user, "Raison sociale\nGarage Martin\n");
-    $colleague = commercial();
+    $colleague = chargeRelations();
     $theirs = simulatedBatch($colleague, "Raison sociale\nCafé des Arts\n");
     $this->actingAs($this->user)->post("/crm/import/{$mine->id}/run");
 
@@ -503,7 +503,7 @@ it('lists the history: everyone sees their own imports, the administrator all of
 });
 
 it('hides the import of a colleague from a commercial but not from the administrator', function () {
-    $colleague = commercial();
+    $colleague = chargeRelations();
     $theirs = simulatedBatch($colleague, "Raison sociale\nCafé des Arts\n");
 
     $this->actingAs($this->user);
@@ -519,7 +519,7 @@ it('hides the import of a colleague from a commercial but not from the administr
 });
 
 it('lets the administrator mark a colleague\'s stuck import as failed', function () {
-    $colleague = commercial();
+    $colleague = chargeRelations();
     $theirs = simulatedBatch($colleague, "Raison sociale\nCafé des Arts\n");
     DB::table('import_batches')->where('id', $theirs->id)->update(['status' => 'running', 'updated_at' => now()->subMinutes(20)]);
 

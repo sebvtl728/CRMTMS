@@ -1,0 +1,431 @@
+<?php
+
+namespace App\Modules\Sessions\Booklets;
+
+use App\Exceptions\UserFacingHttpException;
+use App\Http\Controllers\Controller;
+use App\Modules\Catalogue\Trainings;
+use App\Modules\Core\Signatures\SignatureDrawing;
+use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Attendance\Attendances;
+use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Sessions\TrainingSession;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
+
+/**
+ * « Livrets »: the trainees whose follow-up booklet the user follows
+ * (sessions.booklets.manage on its scope, BookletAccess) and the booklet of
+ * one of them (BookletView, as the « Livret » tab of the « Suivi » page).
+ * Its writes redirect back: to this page or to the « Suivi » tab they came
+ * from, on the same sub-tab (?partie=, the URL they were sent from).
+ * Anything out of the user's reach is a 404.
+ */
+final class FollowUpBookletController extends Controller
+{
+    public const PER_PAGE = 25;
+
+    public const PARTS = ['centre' => 'Centre', 'company' => 'Entreprise', 'placement' => 'Stage'];
+
+    public const NO_PLACEMENT = 'Ce livret n\'a pas de partie stage.';
+
+    public const NO_COMPANY = 'Ce livret n\'a pas de partie entreprise.';
+
+    /** ?partie= of the list also takes the names of the sub-tabs. */
+    private const PART_ALIASES = ['entreprise' => 'company', 'stage' => 'placement'];
+
+    public function index(Request $request, Fiches $fiches, Trainings $trainings): InertiaResponse
+    {
+        $user = $this->user($request);
+        $q = trim((string) $request->query('q', ''));
+        $asked = $request->query('partie');
+        $asked = is_string($asked) ? (self::PART_ALIASES[$asked] ?? $asked) : '';
+        $part = isset(self::PARTS[$asked]) ? $asked : '';
+        $sessionId = is_string($request->query('session')) && Str::isUuid($request->query('session')) ? (string) $request->query('session') : '';
+
+        $query = BookletAccess::parcours($user);
+        $sessionIds = clone $query;
+        $sessionIds->getQuery()->groups = null;
+        $sessionOptions = $this->sessionOptions($sessionIds->select('enrolments.training_session_id')->distinct()->pluck('training_session_id')->all(), $trainings);
+        if ($sessionId !== '') {
+            $query->where('enrolments.training_session_id', $sessionId);
+        }
+        $parcours = $query->get();
+        $people = $fiches->personLabels($parcours->pluck('person_id')->unique()->values()->all());
+        $label = fn (string $personId): string => $people[$personId]['label'] ?? 'Stagiaire';
+
+        if ($q !== '') {
+            $needle = mb_strtolower($q);
+            $parcours = $parcours->filter(fn (Enrolment $e) => str_contains(mb_strtolower($label($e->person_id)), $needle));
+        }
+        $pairs = fn ($rows) => $rows->map(fn (Enrolment $e) => ['dossier_id' => $e->dossier_id, 'person_id' => $e->person_id])->values()->all();
+        $profiles = [];
+        if ($part !== '') {
+            // The part filter needs the profile of every candidate (one batch).
+            $profiles = BookletProfile::forMany($pairs($parcours));
+            $parcours = $parcours->filter(fn (Enrolment $e) => $profiles[BookletProfile::key($e->dossier_id, $e->person_id)][$part]);
+        }
+        $parcours = $parcours->sortBy(fn (Enrolment $e) => mb_strtolower($label($e->person_id)).$e->dossier_id)->values();
+        $total = $parcours->count();
+        $lastPage = max(1, (int) ceil($total / self::PER_PAGE));
+        $current = min(max(1, (int) $request->query('page', 1)), $lastPage);
+        $page = $parcours->forPage($current, self::PER_PAGE)->values();
+        $profiles = BookletProfile::forMany($pairs($page)) + $profiles;
+        $titles = $this->trainingTitles($page, $trainings);
+        $pending = CentrePages::pendingMany($pairs($page));
+        $placements = PlacementPages::summaryMany($pairs($page));
+
+        return Inertia::render('sessions/booklets/index', [
+            'rows' => $page->map(function (Enrolment $e) use ($label, $titles, $profiles, $pending, $placements): array {
+                $key = BookletProfile::key($e->dossier_id, $e->person_id);
+
+                return [
+                    'dossier_id' => $e->dossier_id,
+                    'person_id' => $e->person_id,
+                    'trainee' => $label($e->person_id),
+                    'training' => $titles[$key] ?? null,
+                    'parts' => $profiles[$key],
+                    // Centre pages of a finished month not yet visaed.
+                    'pending' => $profiles[$key]['centre'] ? $pending[$key] : 0,
+                    // Placements: how many, signed by both, ended and still to sign.
+                    'placement' => $placements[$key] ?? null,
+                ];
+            })->all(),
+            'total' => $total,
+            'page' => $current,
+            'last_page' => $lastPage,
+            'q' => $q,
+            'part' => $part,
+            'session' => $sessionId,
+            'parts_options' => collect(self::PARTS)->map(fn (string $label, string $key) => ['value' => $key, 'label' => $label])->values()->all(),
+            'session_options' => $sessionOptions,
+        ]);
+    }
+
+    /**
+     * @param  list<string>  $ids
+     * @return list<array{value: string, label: string}>
+     */
+    private function sessionOptions(array $ids, Trainings $trainings): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $sessions = TrainingSession::withTrashed()->whereIn('id', $ids)->orderByDesc('starts_on')->limit(200)->get();
+        $titles = $trainings->findMany($sessions->pluck('training_id')->filter()->unique()->values()->all());
+
+        return $sessions->map(fn (TrainingSession $s) => ['value' => $s->id, 'label' => $s->label($titles[$s->training_id]->title ?? null)])->all();
+    }
+
+    public function show(Request $request, string $dossierId, string $personId, Fiches $fiches, Trainings $trainings): InertiaResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        // ?partie= (?onglet= for older links): the same booklet as the « Livret » tab of the trainee's « Suivi » page.
+        $asked = $request->query('partie', $request->query('onglet'));
+        $view = BookletView::for($dossierId, $personId, $user, is_string($asked) ? $asked : null, requirePart: false);
+        abort_if($view === null, 404);
+
+        return Inertia::render('sessions/booklets/show', [
+            ...$view,
+            'trainee' => $fiches->personLabels([$personId])[$personId]['label'] ?? 'Stagiaire',
+            'training' => $this->trainingTitles(collect([(object) ['dossier_id' => $dossierId, 'person_id' => $personId]]), $trainings)[$dossierId.'|'.$personId] ?? null,
+        ]);
+    }
+
+    public function pdf(Request $request, string $dossierId, string $personId, CentrePdf $pdf): Response
+    {
+        $this->allowed($request, $dossierId, $personId);
+        if (! BookletProfile::of($dossierId, $personId)['centre'] && ! CentrePages::hasSaved($dossierId, $personId)) {
+            throw new UserFacingHttpException(409, 'Ce livret n\'a pas de partie centre.');
+        }
+
+        return response($pdf->pdf($dossierId, $personId), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.CentrePdf::fileName($pdf->trainee($personId)).'"',
+        ]);
+    }
+
+    public function placementPdf(Request $request, string $dossierId, string $personId, PlacementPdf $pdf): Response
+    {
+        $this->allowed($request, $dossierId, $personId);
+        if (PlacementPages::of($dossierId, $personId) === []) {
+            throw new UserFacingHttpException(409, self::NO_PLACEMENT);
+        }
+
+        return response($pdf->pdf($dossierId, $personId), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.PlacementPdf::fileName($pdf->trainee($personId)).'"',
+        ]);
+    }
+
+    /** « Envoyer au stagiaire » / « Envoyer au tuteur » (or again: the open link is closed). */
+    public function placementSend(Request $request, string $dossierId, string $personId, string $periodId, string $signer, FollowUpLinks $links): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requirePlacement($dossierId, $personId);
+        $link = $links->send(PlacementPages::page($periodId, $dossierId, $personId), $signer, $user);
+
+        return back()->with('success', 'Lien envoyé à '.$link->email.'.');
+    }
+
+    /** « Signé sur papier » for the trainee's or the tutor's part (his open link closes). */
+    public function placementPaper(Request $request, string $dossierId, string $personId, string $periodId, string $signer): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requirePlacement($dossierId, $personId);
+        PlacementPages::markPaper(PlacementPages::page($periodId, $dossierId, $personId), $signer, $user);
+
+        return back();
+    }
+
+    /** The apprenticeship booklet PDF (company part: header of the contract, months, grid, visits). */
+    public function companyPdf(Request $request, string $dossierId, string $personId, CompanyPdf $pdf): Response
+    {
+        $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        $rendered = $pdf->render($dossierId, $personId);
+
+        return response($rendered['pdf'], 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$rendered['file_name'].'"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /** The tutor's observations of a company page, typed by the trainer (told by the tutor). */
+    public function companyObservations(Request $request, string $dossierId, string $personId, string $month): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        $weeks = $request->input('observations');
+        CompanyPages::saveObservations($dossierId, $personId, $month, is_array($weeks) ? $weeks : [], $user);
+
+        return back();
+    }
+
+    public function companyVisa(Request $request, string $dossierId, string $personId, string $month): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        CompanyPages::visa($dossierId, $personId, $month, $user);
+
+        return back();
+    }
+
+    public function companyUnvisa(Request $request, string $dossierId, string $personId, string $month): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        CompanyPages::unvisa($dossierId, $personId, $month, $user);
+
+        return back();
+    }
+
+    /** « Envoyer à l'apprenti » / « Envoyer au tuteur » for a month (or again: the open link is closed). */
+    public function companySend(Request $request, string $dossierId, string $personId, string $month, string $signer, FollowUpLinks $links): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        $link = $links->send(CompanyPages::page($dossierId, $personId, $month), $signer, $user);
+
+        return back()->with('success', 'Lien envoyé à '.$link->email.'.');
+    }
+
+    /** « Signé sur papier » for the apprentice's part (company and centre pages of the month) or the tutor's. */
+    public function companyPaper(Request $request, string $dossierId, string $personId, string $month, string $signer): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        CompanyPages::markPaper($dossierId, $personId, $month, $signer, $user);
+
+        return back();
+    }
+
+    public function storeVisit(Request $request, string $dossierId, string $personId): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        FollowUpVisits::create($dossierId, $personId, $request->only(['visited_on', 'points', 'trainer_user_id']), $user);
+
+        return back()->with('success', 'Visite enregistrée.');
+    }
+
+    public function updateVisit(Request $request, string $dossierId, string $personId, string $visitId): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        FollowUpVisits::update($dossierId, $personId, $visitId, $request->only(['visited_on', 'points', 'trainer_user_id']), $user);
+
+        return back()->with('success', 'Visite modifiée.');
+    }
+
+    /** The tutor or the apprentice signs a visit on the trainer's screen (« signé sur place »). */
+    public function signVisit(Request $request, string $dossierId, string $personId, string $visitId, string $signer): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        $drawing = $request->input('drawing');
+        FollowUpVisits::sign($dossierId, $personId, $visitId, $signer, SignatureDrawing::decode(is_string($drawing) ? $drawing : ''), $user);
+
+        return back()->with('success', 'Signature enregistrée.');
+    }
+
+    public function destroyVisit(Request $request, string $dossierId, string $personId, string $visitId): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCompany($dossierId, $personId);
+        FollowUpVisits::delete($dossierId, $personId, $visitId, $user);
+
+        return back()->with('success', 'Visite supprimée.');
+    }
+
+    public function observations(Request $request, string $dossierId, string $personId, string $month): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCentre($dossierId, $personId);
+        $weeks = $request->input('observations');
+        CentrePages::saveObservations($dossierId, $personId, $month, is_array($weeks) ? $weeks : [], $user);
+
+        return back();
+    }
+
+    public function visa(Request $request, string $dossierId, string $personId, string $month): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCentre($dossierId, $personId);
+        CentrePages::visa($dossierId, $personId, $month, $user);
+
+        return back();
+    }
+
+    public function unvisa(Request $request, string $dossierId, string $personId, string $month): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCentre($dossierId, $personId);
+        CentrePages::unvisa($dossierId, $personId, $month, $user);
+
+        return back();
+    }
+
+    /** The learner's weeks typed with him on the trainer's screen (« Saisir avec l'apprenant »). */
+    public function learnerEntries(Request $request, string $dossierId, string $personId, string $month): RedirectResponse
+    {
+        $this->allowed($request, $dossierId, $personId);
+        $this->requireCentre($dossierId, $personId);
+        $weeks = $request->input('entries');
+        CentrePages::saveOnSite($dossierId, $personId, $month, is_array($weeks) ? $weeks : []);
+
+        return back();
+    }
+
+    /** The learner signs on the trainer's screen (no link: « signé sur place »). */
+    public function learnerSignature(Request $request, string $dossierId, string $personId, string $month, Fiches $fiches): RedirectResponse
+    {
+        $this->allowed($request, $dossierId, $personId);
+        $this->requireCentre($dossierId, $personId);
+        $drawing = $request->input('drawing');
+        $png = SignatureDrawing::decode(is_string($drawing) ? $drawing : '');
+        $weeks = $request->input('entries');
+        CentrePages::signOnSite(
+            $dossierId, $personId, $month, is_array($weeks) ? $weeks : [], $png,
+            $fiches->personLabels([$personId])[$personId]['label'] ?? 'Stagiaire',
+            (string) $request->ip(), (string) $request->userAgent(),
+        );
+
+        return back();
+    }
+
+    public function grid(Request $request, string $dossierId, string $personId, FollowUpGrid $grid): RedirectResponse
+    {
+        $user = $this->allowed($request, $dossierId, $personId);
+        $this->requireCentre($dossierId, $personId);
+        $data = $request->validate([
+            'key' => ['required', 'string', 'max:64'],
+            'level' => ['nullable', 'string', 'max:3'],
+        ], [
+            'key.required' => 'Savoir-faire inconnu.', 'key.string' => 'Savoir-faire inconnu.', 'key.max' => 'Savoir-faire inconnu.',
+            'level.string' => 'Choisissez A, ECA ou NA.', 'level.max' => 'Choisissez A, ECA ou NA.',
+        ]);
+        $level = $data['level'] ?? null;
+        $grid->set($dossierId, $personId, $data['key'], FollowUpPage::CENTRE, $level !== null && $level !== '' ? $level : null, $user);
+
+        return back();
+    }
+
+    private function user(Request $request): User
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
+
+    private function allowed(Request $request, string $dossierId, string $personId): User
+    {
+        $user = $this->user($request);
+        abort_unless(BookletAccess::allows($user, $dossierId, $personId), 404);
+
+        return $user;
+    }
+
+    private function requirePlacement(string $dossierId, string $personId): void
+    {
+        if (! BookletProfile::of($dossierId, $personId)['placement']) {
+            throw new UserFacingHttpException(409, self::NO_PLACEMENT);
+        }
+    }
+
+    private function requireCompany(string $dossierId, string $personId): void
+    {
+        if (! BookletProfile::of($dossierId, $personId)['company']) {
+            throw new UserFacingHttpException(409, self::NO_COMPANY);
+        }
+    }
+
+    private function requireCentre(string $dossierId, string $personId): void
+    {
+        if (! BookletProfile::of($dossierId, $personId)['centre']) {
+            throw new UserFacingHttpException(409, 'Ce livret n\'a pas de partie centre.');
+        }
+    }
+
+    /**
+     * Title of the training of the most recent live session of each parcours
+     * (one query for the enrolments, one for the sessions, one for the titles).
+     *
+     * @param  Collection<int, mixed>  $parcours  objects with dossier_id and person_id
+     * @return array<string, string> 'dossier|person' => title
+     */
+    private function trainingTitles(Collection $parcours, Trainings $trainings): array
+    {
+        if ($parcours->isEmpty()) {
+            return [];
+        }
+        $enrolments = Enrolment::query()->whereIn('dossier_id', $parcours->pluck('dossier_id')->unique()->all())
+            ->whereIn('person_id', $parcours->pluck('person_id')->unique()->all())
+            ->whereIn('status', Attendances::ATTENDING)->get(['dossier_id', 'person_id', 'training_session_id']);
+        $sessions = TrainingSession::withTrashed()->whereIn('id', $enrolments->pluck('training_session_id')->unique()->all())
+            ->get(['id', 'training_id', 'starts_on'])->keyBy('id');
+        $titles = $trainings->findMany($sessions->pluck('training_id')->filter()->unique()->values()->all());
+
+        $out = [];
+        $starts = [];
+        foreach ($enrolments as $e) {
+            $session = $sessions[$e->training_session_id] ?? null;
+            $key = $e->dossier_id.'|'.$e->person_id;
+            $title = $session === null ? null : ($titles[$session->training_id]->title ?? null);
+            if ($title !== null && ($starts[$key] ?? '') <= $session->starts_on->toDateString()) {
+                $out[$key] = $title;
+                $starts[$key] = $session->starts_on->toDateString();
+            }
+        }
+
+        return $out;
+    }
+}

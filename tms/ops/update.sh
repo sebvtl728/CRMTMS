@@ -300,7 +300,7 @@ NEW_DIGEST="$(image_digest_of "$BUNDLE_ROOT")" || die "Empreinte d'image de la v
 
 # 2. Same version, downgrade.
 if [[ "$TARGET" == "$OLD_VERSION" && "$FORCE" -ne 1 ]]; then
-    log_info "TMS est déjà en version $TARGET : aucune mise à jour nécessaire (--force pour la réinstaller)."
+    log_info "Octopus-ERP est déjà en version $TARGET : aucune mise à jour nécessaire (--force pour la réinstaller)."
     exit 0
 fi
 if version_lt "$TARGET" "$OLD_VERSION" && [[ "$ALLOW_DOWNGRADE" -ne 1 ]]; then

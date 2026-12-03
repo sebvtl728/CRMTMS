@@ -41,7 +41,7 @@ function qsTraining(string $title, array $attributes = []): Training
 }
 
 it('prefills a quote from its opportunity and creates it as a numbered draft', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $company = Company::factory()->default()->create(['quote_prefix' => 'CF', 'quote_validity_days' => 45]);
     Company::factory()->create(['name' => 'Autre société']);
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
@@ -108,7 +108,7 @@ it('prefills a quote from its opportunity and creates it as a numbered draft', f
 });
 
 it('uses the particulier price and the particulier as recipient', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $company = Company::factory()->default()->create();
     $person = makePerson('Martin', ['is_individual' => true]);
     $haccp = qsTraining('HACCP', ['price_company' => '1200.00', 'price_individual' => '900.00']);
@@ -125,7 +125,7 @@ it('uses the particulier price and the particulier as recipient', function () {
 });
 
 it('an exempt company gives 0 % on every line and no rate to choose', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $company = Company::factory()->default()->create(['vat_regime' => VatRegime::Exempt]);
     $opportunity = makeOpportunity(Organisation::query()->create(['name' => 'Le Bistrot']));
 
@@ -152,7 +152,7 @@ it('an exempt company gives 0 % on every line and no rate to choose', function (
 });
 
 it('accepts a French amount such as 12 500,00 and refuses wrong lines in French', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $company = Company::factory()->default()->create();
     $opportunity = makeOpportunity(Organisation::query()->create(['name' => 'Le Bistrot']));
 
@@ -188,7 +188,7 @@ it('accepts a French amount such as 12 500,00 and refuses wrong lines in French'
 });
 
 it('refuses to change a quote that is no longer a draft', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $opportunity = makeOpportunity(Organisation::query()->create(['name' => 'Le Bistrot']));
     $quote = makeQuote($opportunity);
     $quote->forceFill(['status' => QuoteStatus::Sent, 'sent_at' => now()])->save();
@@ -211,13 +211,13 @@ it('lets an assistant edit a draft but not delete it', function () {
     $this->delete("/crm/quotes/{$quote->id}")->assertForbidden();
     expect($quote->refresh()->trashed())->toBeFalse();
 
-    $this->actingAs(commercial())->delete("/crm/quotes/{$quote->id}")->assertRedirect(route('crm.opportunities.show', $opportunity));
+    $this->actingAs(chargeRelations())->delete("/crm/quotes/{$quote->id}")->assertRedirect(route('crm.opportunities.show', $opportunity));
     expect($quote->refresh()->trashed())->toBeTrue()
         ->and(Timeline::for($opportunity->organisation)->where('type', 'quote')->pluck('title')->all())->toBe([]);
 });
 
 it('edits the lines of a draft, keeping its number and company', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $opportunity = makeOpportunity(Organisation::query()->create(['name' => 'Le Bistrot']));
     $quote = makeQuote($opportunity);
     $other = Company::factory()->create(['quote_prefix' => 'AUT']);
@@ -239,7 +239,7 @@ it('edits the lines of a draft, keeping its number and company', function () {
 });
 
 it('duplicates a quote as a new draft with a new number', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $opportunity = makeOpportunity(Organisation::query()->create(['name' => 'Le Bistrot']));
     $quote = makeQuote($opportunity);
     $this->travelTo(CarbonImmutable::parse('2026-11-20 09:00', 'Europe/Paris'));
@@ -256,13 +256,13 @@ it('duplicates a quote as a new draft with a new number', function () {
 });
 
 it('lists quotes with filters and sorts', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $hotel = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
     $support = crmItem(ReferenceList::Das, 'Métiers supports');
     $second = Company::factory()->create(['quote_prefix' => 'SEC']);
     $bistrot = Organisation::query()->create(['name' => 'Le Bistrot']);
     $garage = Organisation::query()->create(['name' => 'Garage Martin']);
-    $owner = commercial();
+    $owner = chargeRelations();
     $a = makeQuote(makeOpportunity($bistrot, ['das_id' => $hotel->id, 'responsible_user_id' => $owner->id]));
     $this->travelTo(CarbonImmutable::parse('2026-12-02 09:00', 'Europe/Paris'));
     $b = makeQuote(makeOpportunity($garage, ['das_id' => $support->id, 'title' => 'Comptabilité']), $second, [[
@@ -296,7 +296,7 @@ it('lists quotes with filters and sorts', function () {
 });
 
 it('keeps a training, a DAS and an interlocuteur used by a quote', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $contact = makePerson('Durand');
     affiliate($contact, $organisation);
@@ -322,7 +322,7 @@ it('keeps a training, a DAS and an interlocuteur used by a quote', function () {
 });
 
 it('shows the status changes of a quote in the timeline', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $opportunity = makeOpportunity($organisation);
     $quote = makeQuote($opportunity);
@@ -342,7 +342,7 @@ it('shows the status changes of a quote in the timeline', function () {
 });
 
 it('refuses a quote for an opportunity on a trashed fiche or without a company', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $opportunity = makeOpportunity($organisation);
 
@@ -357,7 +357,7 @@ it('refuses a quote for an opportunity on a trashed fiche or without a company',
 });
 
 it('carries a new version over without what is no longer allowed', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $organisation = Organisation::query()->create(['name' => 'Le Bistrot']);
     $contact = makePerson('Durand');
     $affiliation = affiliate($contact, $organisation);
@@ -382,7 +382,7 @@ it('carries a new version over without what is no longer allowed', function () {
 });
 
 it('shows a numbering collision as a French error, on creation and on a new version', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $opportunity = makeOpportunity(Organisation::query()->create(['name' => 'Le Bistrot']));
     $quote = makeQuote($opportunity);
     // A sequence reset by hand: the next number already exists.
@@ -396,7 +396,7 @@ it('shows a numbering collision as a French error, on creation and on a new vers
 });
 
 it('never rewrites a quote that is no longer a draft', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $quote = makeQuote(makeOpportunity(Organisation::query()->create(['name' => 'Le Bistrot'])));
     $quote->forceFill(['status' => QuoteStatus::Sent])->save();
 
@@ -408,7 +408,7 @@ it('never rewrites a quote that is no longer a draft', function () {
 });
 
 it('carries the funding mode of the opportunity into the quote, editable on the draft and kept by a new version', function () {
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     $company = Company::factory()->default()->create();
     $opportunity = makeOpportunity(Organisation::query()->create(['name' => 'Le Bistrot']));
     $opco = crmItem(ReferenceList::FundingMode, 'OPCO');

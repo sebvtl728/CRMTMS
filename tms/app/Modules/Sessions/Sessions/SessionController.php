@@ -57,8 +57,8 @@ class SessionController extends Controller
         $filters = SessionListQuery::filters($request->query());
         $today = TrainingSession::today();
 
-        // « Liste » (default) or « Colonnes » (the kanban, spec § 4.3).
-        $view = $request->query('vue') === 'colonnes' ? 'colonnes' : 'liste';
+        // « Colonnes » (default, the kanban, spec § 4.3) or « Liste ».
+        $view = $request->query('vue') === 'liste' ? 'liste' : 'colonnes';
         $withCancelled = filter_var($request->query('annulees', false), FILTER_VALIDATE_BOOL);
 
         $page = $view === 'liste' ? SessionListQuery::build($filters, $user, $today)->paginate(25)->withQueryString() : null;

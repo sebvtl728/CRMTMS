@@ -48,8 +48,8 @@ function dashCommercial(User $user): ?array
 it('shows my follow-ups, the weighted pipeline of the paris month and my next meetings', function () {
     // Saturday 14/11/2026, 10:00 in Paris.
     $this->travelTo(CarbonImmutable::parse('2026-11-14 10:00:00', 'Europe/Paris'));
-    $me = commercial();
-    $colleague = commercial();
+    $me = chargeRelations();
+    $colleague = chargeRelations();
     $this->actingAs($me);
     $hotel = Organisation::query()->create(['name' => 'Hôtel du Lac']);
 
@@ -136,7 +136,7 @@ it('keeps a responsable das to his das', function () {
 it('cuts the month on paris time and leaves the summary out without a crm view right', function () {
     // 1 December 00:30 in Paris is still 30 November in UTC.
     $this->travelTo(CarbonImmutable::parse('2026-12-01 00:30:00', 'Europe/Paris'));
-    $me = commercial();
+    $me = chargeRelations();
     $this->actingAs($me);
     $hotel = Organisation::query()->create(['name' => 'Hôtel du Lac']);
     makeOpportunity($hotel, ['amount' => '1000.00', 'expected_close_on' => '2026-11-30']);

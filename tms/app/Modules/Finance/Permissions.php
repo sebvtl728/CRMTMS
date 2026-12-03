@@ -33,6 +33,16 @@ final class Permissions
      */
     public const PAYMENTS = 'finance.payments.manage';
 
+    /**
+     * Finance › Financeurs (spec 2026-11-30): the directory of the funders
+     * and what each owes, unscoped (the outstanding sums every dossier of the
+     * organisme).
+     */
+    public const FUNDERS_VIEW = 'finance.funders.view';
+
+    /** Add funders to the directory and change their billing rules, unscoped. */
+    public const FUNDERS_MANAGE = 'finance.funders.manage';
+
     /** Theme on the « Rôles et droits » screen. */
     public const GROUP = 'Factures';
 
@@ -46,6 +56,8 @@ final class Permissions
             self::MANAGE => ['Préparer les factures', 'Régler le rythme de facturation d\'un dossier, préparer et modifier les brouillons de factures et d\'avoirs, envoyer les factures.'],
             self::VALIDATE => ['Valider les factures', 'Valider une facture ou un avoir : numéro définitif, contenu figé et archivé. Une facture validée ne se modifie plus.'],
             self::PAYMENTS => ['Enregistrer les règlements', 'Saisir, modifier et supprimer les règlements reçus et leur répartition sur les factures, sur tout l\'organisme.'],
+            self::FUNDERS_VIEW => ['Consulter les financeurs', 'Voir l\'annuaire des financeurs (OPCO, financeurs publics), leurs règles de facturation et ce que chacun doit, sur tout l\'organisme.'],
+            self::FUNDERS_MANAGE => ['Gérer les financeurs', 'Ajouter des financeurs à l\'annuaire et modifier leurs règles de facturation (paiement direct, Chorus Pro, délai, pièces, contact).'],
         ];
     }
 
@@ -54,7 +66,7 @@ final class Permissions
      */
     public static function all(): array
     {
-        return [self::VIEW, self::MANAGE, self::VALIDATE, self::PAYMENTS];
+        return [self::VIEW, self::MANAGE, self::VALIDATE, self::PAYMENTS, self::FUNDERS_VIEW, self::FUNDERS_MANAGE];
     }
 
     /**
@@ -74,7 +86,9 @@ final class Permissions
     {
         return match ($role) {
             Role::AdminOrganisme, Role::Direction => self::all(),
-            Role::Commercial, Role::ChargeRelations, Role::Assistant => [self::VIEW, self::MANAGE],
+            Role::ChargeRelations, Role::Assistant => [self::VIEW, self::MANAGE],
+            // « Admin (bureau) »: the direction's defaults (Permissions::defaultsFor).
+            Role::Commercial => [],
             Role::ResponsableDas, Role::Formateur => [],
         };
     }

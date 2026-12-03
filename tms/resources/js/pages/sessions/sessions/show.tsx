@@ -1,4 +1,3 @@
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { SessionBlocks, type SessionBlock } from '@/components/session-blocks';
 import { EnrolDialog, type EnrolDossierOption } from '@/components/sessions/enrolment-dialog';
@@ -145,7 +144,7 @@ export default function SessionShow({
     const field = (label: string, value: ReactNode) => (
         <div className="grid gap-0.5">
             <dt className="text-muted-foreground text-xs">{label}</dt>
-            <dd className="text-sm">{value}</dd>
+            <dd>{value}</dd>
         </div>
     );
 
@@ -153,7 +152,7 @@ export default function SessionShow({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={session.title ?? `Session ${session.number}`} />
 
-            <div className="flex flex-col gap-6 p-4">
+            <div className="flex flex-col gap-8 p-4 md:p-8">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="grid gap-2">
                         {session.color && (
@@ -162,14 +161,14 @@ export default function SessionShow({
                                 <span className="text-muted-foreground">Couleur de la session dans le planning</span>
                             </div>
                         )}
-                        <Heading
-                            title={session.title ?? `Session ${session.number}`}
-                            description={
-                                session.title
+                        <header className="space-y-1">
+                            <h1 className="text-3xl font-semibold">{session.title ?? `Session ${session.number}`}</h1>
+                            <p className="text-muted-foreground">
+                                {session.title
                                     ? `${session.training?.title ?? 'Formation introuvable'} · Session ${session.number}`
-                                    : (session.training?.title ?? 'Formation introuvable')
-                            }
-                        />
+                                    : (session.training?.title ?? 'Formation introuvable')}
+                            </p>
+                        </header>
                         <div className="flex flex-wrap gap-2">
                             <Badge variant={sessionStatusVariant(session.status)}>{session.status_label}</Badge>
                             <Badge variant="outline">{session.kind_label}</Badge>
@@ -232,7 +231,7 @@ export default function SessionShow({
 
                 {step === 'configuration' && (
                     <div className="grid gap-6">
-                        <section aria-label="Informations" className="rounded-xl border p-4">
+                        <section aria-label="Informations" className="bg-muted rounded-lg p-6">
                             <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                 {field(
                                     'Formation',
@@ -255,7 +254,10 @@ export default function SessionShow({
                                           'Entreprise',
                                           session.organisation ? (
                                               session.organisation.can_open ? (
-                                                  <Link href={route('crm.organisations.show', session.organisation.id)} className="hover:underline">
+                                                  <Link
+                                                      href={route('crm.organisations.show', session.organisation.id)}
+                                                      className="text-primary hover:underline"
+                                                  >
                                                       {session.organisation.label}
                                                       {session.organisation.trashed && ' (supprimée)'}
                                                   </Link>
@@ -286,7 +288,7 @@ export default function SessionShow({
                     <div className="grid gap-6">
                         <section id="enrolments" aria-label="Inscrits" className="grid scroll-mt-4 gap-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <h2 id="fundings" className="scroll-mt-4 text-sm font-semibold">
+                                <h2 id="fundings" className="scroll-mt-4 text-xl font-semibold">
                                     Inscrits · {places.taken}
                                     {places.capacity !== null &&
                                         ` / ${places.capacity} places (${places.free} libre${(places.free ?? 0) > 1 ? 's' : ''})`}
@@ -303,7 +305,7 @@ export default function SessionShow({
 
                         {waiting.length > 0 && (
                             <section aria-label="Liste d'attente" className="grid gap-3">
-                                <h2 className="text-sm font-semibold">Liste d'attente · {waiting.length}</h2>
+                                <h2 className="text-xl font-semibold">Liste d'attente · {waiting.length}</h2>
                                 <p className="text-muted-foreground text-sm">
                                     Ordre d'arrivée ; une place libérée ne promeut personne automatiquement.
                                 </p>

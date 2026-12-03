@@ -134,7 +134,7 @@ it('lists first, then anonymises after 30 days only', function () {
 it('is idempotent and mails the gdpr managers the number listed, without personal data', function () {
     $admin = admin(twoFactor: true);
     $direction = direction(twoFactor: true);
-    $commercial = commercial();
+    $commercial = chargeRelations();
     agedPerson('Zébulonnière', 4);
     agedPerson('Ancien', 5);
 
@@ -157,7 +157,7 @@ it('removes a person from the list after a new contact', function () {
     AnonymiseExpired::dispatch();
     expect(GdprPending::query()->count())->toBe(1);
 
-    $this->actingAs(commercial())->post("/crm/people/{$person->id}/notes", ['body' => 'Rappel'])->assertSessionHasNoErrors();
+    $this->actingAs(chargeRelations())->post("/crm/people/{$person->id}/notes", ['body' => 'Rappel'])->assertSessionHasNoErrors();
     AnonymiseExpired::dispatch();
 
     expect(GdprPending::query()->count())->toBe(0);
@@ -202,8 +202,8 @@ it('shows the screen « À anonymiser » with the planned date (crm.gdpr only)',
         ->where('pending.0.planned_at', now()->addDays(30)->toDateString())
         ->where('retention.years', 3));
 
-    $this->actingAs(commercial())->get('/crm/gdpr')->assertForbidden();
-    $this->actingAs(commercial())->post("/crm/gdpr/{$person->id}/keep", ['reason' => 'x'])->assertForbidden();
+    $this->actingAs(chargeRelations())->get('/crm/gdpr')->assertForbidden();
+    $this->actingAs(chargeRelations())->post("/crm/gdpr/{$person->id}/keep", ['reason' => 'x'])->assertForbidden();
 });
 
 it('changes the retention period (admin), audited and bounded', function () {
@@ -235,7 +235,7 @@ it('postpones a person while an import is running', function () {
     AnonymiseExpired::dispatch();
     $this->travel(31)->days();
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     fakeImportDisk();
     $batch = uploadImport("Nom\nMartin\n", ImportTarget::People);
     $batch->forceFill(['status' => ImportBatch::RUNNING])->save();
@@ -253,7 +253,7 @@ it('ignores a stuck import', function () {
     AnonymiseExpired::dispatch();
     $this->travel(31)->days();
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     fakeImportDisk();
     $batch = uploadImport("Nom\nMartin\n", ImportTarget::People);
     $batch->forceFill(['status' => ImportBatch::RUNNING])->save();
@@ -271,7 +271,7 @@ it('tells the managers how many anonymisations a live import postponed', functio
     $this->travel(31)->days();
     agedPerson('Nouveau', 4);
 
-    $this->actingAs(commercial());
+    $this->actingAs(chargeRelations());
     fakeImportDisk();
     $batch = uploadImport("Nom\nMartin\n", ImportTarget::People);
     $batch->forceFill(['status' => ImportBatch::RUNNING])->save();

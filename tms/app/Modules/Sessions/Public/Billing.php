@@ -18,6 +18,7 @@ use App\Modules\Sessions\Dossiers\DossierStatus;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Enrolments\EnrolmentStatus;
 use App\Modules\Sessions\Fundings\Funding;
+use App\Modules\Sessions\Fundings\FundingStatus;
 use App\Modules\Sessions\Modules\DatingMode;
 use App\Modules\Sessions\Modules\SessionModule;
 use App\Modules\Sessions\Modules\SessionModules;
@@ -454,6 +455,69 @@ final class Billing
         if (Str::isUuid($dossierId)) {
             Dossier::withTrashed()->whereKey($dossierId)->lockForUpdate()->first(['id']);
         }
+    }
+
+    /**
+     * What the agreed fundings of these funders (entreprise fiches) amount
+     * to, keyed by fiche: Σ amount HT in integer cents and the number of
+     * dossiers, fundings « agreed » of dossiers out of the trash and not
+     * cancelled (Finance › Financeurs). One query whatever their number.
+     *
+     * @param  list<string>  $organisationIds
+     * @return array<string, array{agreed_cents: int, dossier_count: int}>
+     */
+    public static function agreedByFunders(array $organisationIds): array
+    {
+        $ids = array_values(array_unique(array_filter($organisationIds, fn (string $id) => Str::isUuid($id))));
+        if ($ids === []) {
+            return [];
+        }
+
+        return DB::table('fundings')
+            ->join('dossiers', 'dossiers.id', '=', 'fundings.dossier_id')
+            ->whereIn('fundings.funder_organisation_id', $ids)
+            ->where('fundings.status', FundingStatus::Agreed->value)
+            ->whereNull('dossiers.deleted_at')
+            ->where('dossiers.status', '!=', DossierStatus::Cancelled->value)
+            ->groupBy('fundings.funder_organisation_id')
+            ->selectRaw('fundings.funder_organisation_id as funder, sum(fundings.amount) as total, count(distinct fundings.dossier_id) as dossiers')
+            ->get()
+            ->mapWithKeys(fn ($r) => [(string) $r->funder => ['agreed_cents' => Amounts::cents((string) $r->total), 'dossier_count' => (int) $r->dossiers]])
+            ->all();
+    }
+
+    /**
+     * The fundings of a funder (entreprise fiche) on dossiers out of the
+     * trash, newest dossier first, at most $limit: dossier, state, amount HT
+     * in cents, agreement number, whether it pays directly.
+     *
+     * @return list<array{id: string, dossier_id: string, dossier_number: string, dossier_status: string, status: string, status_label: string, amount_cents: int, agreement_number: ?string, agreed_on: ?string, pays_directly: bool}>
+     */
+    public static function fundingsOfFunder(string $organisationId, int $limit = 200): array
+    {
+        if (! Str::isUuid($organisationId)) {
+            return [];
+        }
+
+        return Funding::query()
+            ->join('dossiers', 'dossiers.id', '=', 'fundings.dossier_id')
+            ->where('fundings.funder_organisation_id', $organisationId)
+            ->whereNull('dossiers.deleted_at')
+            ->orderByDesc('dossiers.created_at')->orderByDesc('fundings.created_at')
+            ->limit($limit)
+            ->get(['fundings.*', 'dossiers.number as dossier_number', 'dossiers.status as dossier_status'])
+            ->map(fn (Funding $f) => [
+                'id' => $f->id,
+                'dossier_id' => $f->dossier_id,
+                'dossier_number' => (string) $f->getAttribute('dossier_number'),
+                'dossier_status' => (string) $f->getAttribute('dossier_status'),
+                'status' => $f->status->value,
+                'status_label' => $f->status->label(),
+                'amount_cents' => Amounts::cents((string) $f->amount),
+                'agreement_number' => $f->agreement_number,
+                'agreed_on' => $f->agreed_on?->toDateString(),
+                'pays_directly' => $f->pays_directly,
+            ])->values()->all();
     }
 
     /**

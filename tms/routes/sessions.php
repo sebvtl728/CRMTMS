@@ -9,6 +9,9 @@ use App\Modules\Sessions\Attendance\Signing\PublicSigningController;
 use App\Modules\Sessions\Attendance\Signing\SignatureDrawingController;
 use App\Modules\Sessions\Attendance\Signing\SignedSheetController;
 use App\Modules\Sessions\Attendance\Signing\SigningController;
+use App\Modules\Sessions\Booklets\FollowUpBookletController;
+use App\Modules\Sessions\Booklets\FollowUpLinks;
+use App\Modules\Sessions\Booklets\PublicFollowUpBookletController;
 use App\Modules\Sessions\Dossiers\DossierController;
 use App\Modules\Sessions\Dossiers\DossierFromQuoteController;
 use App\Modules\Sessions\Enrolments\EnrolmentController;
@@ -24,6 +27,7 @@ use App\Modules\Sessions\Resources\ResourceSettingsController;
 use App\Modules\Sessions\Sessions\SessionController;
 use App\Modules\Sessions\Sessions\SessionStatusController;
 use App\Modules\Sessions\Settings\AbandonRuleController;
+use App\Modules\Sessions\Trainers\MyLearnersController;
 use App\Modules\Sessions\Trainers\MyPlanningController;
 use App\Modules\Sessions\Trainers\TrainerController;
 use Illuminate\Support\Facades\Route;
@@ -91,6 +95,8 @@ Route::middleware(['auth'])->prefix('sessions')->name('sessions.')->group(functi
         Route::post('{trainingSession}/modules/{sessionModule}/seances/preview', [SeanceController::class, 'preview'])->name('seances.preview');
         Route::post('{trainingSession}/modules/{sessionModule}/seances/generate', [SeanceController::class, 'generate'])->name('seances.generate');
         Route::get('{trainingSession}/placements/organisations', [PlacementController::class, 'organisations'])->middleware('throttle:sessions-trainees')->name('placements.organisations');
+        Route::get('{trainingSession}/placements/people', [PlacementController::class, 'people'])->middleware('throttle:sessions-trainees')->name('placements.people');
+        Route::post('{trainingSession}/placements/people', [PlacementController::class, 'storePerson'])->middleware('throttle:sessions-trainees')->name('placements.people.store');
         Route::post('{trainingSession}/placements', [PlacementController::class, 'store'])->name('placements.store');
         Route::put('{trainingSession}/placements/{placementPeriod}', [PlacementController::class, 'update'])->name('placements.update');
         Route::delete('{trainingSession}/placements/{placementPeriod}', [PlacementController::class, 'destroy'])->name('placements.destroy');
@@ -176,6 +182,7 @@ Route::middleware(['auth', 'can:sessions.sessions.update'])->prefix('enrolments'
     // His individual planning (2026-11-24).
     Route::get('{enrolment}/planning', [IndividualPlanningController::class, 'show'])->name('planning.show');
     Route::post('{enrolment}/planning/exemptions', [IndividualPlanningController::class, 'exempt'])->name('planning.exempt');
+    Route::delete('{enrolment}/planning/exemptions', [IndividualPlanningController::class, 'unexempt'])->name('planning.unexempt');
     Route::get('{enrolment}/planning/available', [IndividualPlanningController::class, 'available'])->middleware('throttle:sessions-trainees')->name('planning.available');
     Route::post('{enrolment}/planning/additions', [IndividualPlanningController::class, 'add'])->name('planning.add');
     Route::put('{enrolment}/planning/seances/{seanceId}/hours', [IndividualPlanningController::class, 'hours'])->whereUuid('seanceId')->name('planning.hours');
@@ -238,4 +245,59 @@ Route::middleware(['auth'])->prefix('mon-planning')->name('my-planning.')->group
     Route::get('/', [MyPlanningController::class, 'show'])->name('show');
     Route::post('unavailabilities', [MyPlanningController::class, 'storeUnavailability'])->name('unavailabilities.store');
     Route::delete('unavailabilities/{unavailability}', [MyPlanningController::class, 'destroyUnavailability'])->name('unavailabilities.destroy');
+});
+
+// « Mes apprenants »: the trainees of the trainer linked to the account (MyLearners answers 404 out of his reach).
+Route::middleware(['auth'])->prefix('mes-apprenants')->name('my-learners.')->group(function () {
+    Route::get('/', [MyLearnersController::class, 'index'])->name('index');
+    Route::get('{learner}', [MyLearnersController::class, 'show'])->name('show');
+});
+
+// « Livrets »: follow-up booklets (centre pages, grid); BookletAccess answers 404 out of the user's scope.
+Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->name('sessions.booklets.')
+    ->whereUuid(['dossierId', 'personId'])->group(function () {
+        Route::get('/', [FollowUpBookletController::class, 'index'])->name('index');
+        Route::get('{dossierId}/{personId}', [FollowUpBookletController::class, 'show'])->name('show');
+        Route::get('{dossierId}/{personId}/centre.pdf', [FollowUpBookletController::class, 'pdf'])->name('pdf');
+        Route::put('{dossierId}/{personId}/grille', [FollowUpBookletController::class, 'grid'])->name('grid');
+        Route::put('{dossierId}/{personId}/mois/{month}/observations', [FollowUpBookletController::class, 'observations'])->where('month', '\d{4}-\d{2}')->name('observations');
+        Route::post('{dossierId}/{personId}/mois/{month}/visa', [FollowUpBookletController::class, 'visa'])->where('month', '\d{4}-\d{2}')->name('visa');
+        Route::delete('{dossierId}/{personId}/mois/{month}/visa', [FollowUpBookletController::class, 'unvisa'])->where('month', '\d{4}-\d{2}')->name('unvisa');
+        Route::put('{dossierId}/{personId}/mois/{month}/apprenant', [FollowUpBookletController::class, 'learnerEntries'])->where('month', '\d{4}-\d{2}')->name('learner');
+        Route::post('{dossierId}/{personId}/mois/{month}/apprenant/signature', [FollowUpBookletController::class, 'learnerSignature'])->where('month', '\d{4}-\d{2}')->name('learner.sign');
+        // Company part (apprenticeship booklet): the PDF, visa, tutor's observations, links, « Signé sur papier », visits.
+        Route::get('{dossierId}/{personId}/apprentissage.pdf', [FollowUpBookletController::class, 'companyPdf'])->middleware('throttle:admissions-booklet')->name('company.pdf');
+        Route::put('{dossierId}/{personId}/mois/{month}/entreprise/observations', [FollowUpBookletController::class, 'companyObservations'])->where('month', '\d{4}-\d{2}')->name('company.observations');
+        Route::post('{dossierId}/{personId}/mois/{month}/entreprise/visa', [FollowUpBookletController::class, 'companyVisa'])->where('month', '\d{4}-\d{2}')->name('company.visa');
+        Route::delete('{dossierId}/{personId}/mois/{month}/entreprise/visa', [FollowUpBookletController::class, 'companyUnvisa'])->where('month', '\d{4}-\d{2}')->name('company.unvisa');
+        Route::post('{dossierId}/{personId}/mois/{month}/entreprise/envoyer/{signer}', [FollowUpBookletController::class, 'companySend'])
+            ->where(['month' => '\d{4}-\d{2}', 'signer' => 'trainee|tutor|legal'])->middleware('throttle:positioning-send')->name('company.send');
+        Route::post('{dossierId}/{personId}/mois/{month}/entreprise/papier/{signer}', [FollowUpBookletController::class, 'companyPaper'])
+            ->where(['month' => '\d{4}-\d{2}', 'signer' => 'trainee|tutor|legal'])->name('company.paper');
+        Route::post('{dossierId}/{personId}/visites', [FollowUpBookletController::class, 'storeVisit'])->name('company.visits.store');
+        Route::put('{dossierId}/{personId}/visites/{visitId}', [FollowUpBookletController::class, 'updateVisit'])->whereUuid('visitId')->name('company.visits.update');
+        Route::delete('{dossierId}/{personId}/visites/{visitId}', [FollowUpBookletController::class, 'destroyVisit'])->whereUuid('visitId')->name('company.visits.destroy');
+        Route::post('{dossierId}/{personId}/visites/{visitId}/signature/{signer}', [FollowUpBookletController::class, 'signVisit'])
+            ->whereUuid('visitId')->where('signer', 'tutor|trainee')->name('company.visits.sign');
+        // Placement part: the PDF, the links to the trainee and the tutor, « Signé sur papier ».
+        Route::get('{dossierId}/{personId}/stage.pdf', [FollowUpBookletController::class, 'placementPdf'])->name('placement.pdf');
+        Route::post('{dossierId}/{personId}/stages/{periodId}/envoyer/{signer}', [FollowUpBookletController::class, 'placementSend'])
+            ->whereUuid('periodId')->where('signer', 'trainee|tutor')->middleware('throttle:positioning-send')->name('placement.send');
+        Route::post('{dossierId}/{personId}/stages/{periodId}/papier/{signer}', [FollowUpBookletController::class, 'placementPaper'])
+            ->whereUuid('periodId')->where('signer', 'trainee|tutor')->name('placement.paper');
+    });
+
+// Public page of a follow-up booklet link (trainee, tutor; no account): livret-suivi/{token}, and livret/{token}
+// (the address of the apprenticeship booklet's monthly links, kept): any valid link opens by both.
+Route::prefix(FollowUpLinks::PUBLIC_PATH)->name('follow-up-booklet.public.')->where(['token' => '[A-Za-z0-9]{40}'])->group(function () {
+    Route::get('{token}', [PublicFollowUpBookletController::class, 'show'])->middleware('throttle:follow-up-booklet-public')->name('show');
+    Route::post('{token}/save', [PublicFollowUpBookletController::class, 'save'])->middleware('throttle:follow-up-booklet-public')->name('save');
+    Route::post('{token}/code', [PublicFollowUpBookletController::class, 'code'])->middleware('throttle:follow-up-booklet-public-post')->name('code');
+    Route::post('{token}/sign', [PublicFollowUpBookletController::class, 'sign'])->middleware('throttle:follow-up-booklet-public-post')->name('sign');
+});
+Route::prefix(FollowUpLinks::COMPANY_PATH)->name('booklet.public.')->where(['token' => '[A-Za-z0-9]{40}'])->group(function () {
+    Route::get('{token}', [PublicFollowUpBookletController::class, 'show'])->middleware('throttle:booklet-public')->name('show');
+    Route::post('{token}/save', [PublicFollowUpBookletController::class, 'save'])->middleware('throttle:booklet-public')->name('save');
+    Route::post('{token}/code', [PublicFollowUpBookletController::class, 'code'])->middleware('throttle:booklet-public-post')->name('code');
+    Route::post('{token}/sign', [PublicFollowUpBookletController::class, 'sign'])->middleware('throttle:booklet-public-post')->name('sign');
 });

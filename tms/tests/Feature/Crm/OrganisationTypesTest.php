@@ -23,14 +23,14 @@ function otType(string $label): ReferenceItem
 it('seeds the organisation types of an organisme, OPCO and public funders marking funders', function () {
     expect(ReferenceItem::query()->where('list', ReferenceList::OrganisationType)->orderBy('position')->pluck('label')->all())
         ->toBe(['Entreprise cliente', 'OPCO', 'Financeur public', 'Sous-traitant', 'Co-traitant', 'Prescripteur'])
-        ->and(otType('OPCO')->meta)->toBe(['funder' => true])
-        ->and(otType('Financeur public')->meta)->toBe(['funder' => true])
+        ->and(otType('OPCO')->meta)->toBe(['funder' => true, 'funder_kind' => 'opco'])
+        ->and(otType('Financeur public')->meta)->toBe(['funder' => true, 'funder_kind' => 'public'])
         ->and(otType('Sous-traitant')->meta)->toBeNull();
 });
 
 it('stores the types of an entreprise, shows them and filters the list', function () {
     $opco = otType('OPCO');
-    $this->actingAs(commercial())->post('/crm/organisations', ['name' => 'OPCO EP', 'type_ids' => [$opco->id]])->assertRedirect();
+    $this->actingAs(chargeRelations())->post('/crm/organisations', ['name' => 'OPCO EP', 'type_ids' => [$opco->id]])->assertRedirect();
     Organisation::query()->create(['name' => 'Hôtel du Lac']);
 
     $org = Organisation::query()->where('name', 'OPCO EP')->sole();

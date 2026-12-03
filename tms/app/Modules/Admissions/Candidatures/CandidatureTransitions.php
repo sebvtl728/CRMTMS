@@ -50,8 +50,9 @@ final class CandidatureTransitions
             if ($to === CandidatureStatus::Admitted && ($missing = CustomFieldValues::missingForAdmission($locked)) !== []) {
                 throw ValidationException::withMessages(['custom_values' => 'À remplir avant l\'admission : '.implode(', ', $missing).'.']);
             }
-            // The positioning test is compulsory: back before the interview and the admission.
-            if (in_array($to, [CandidatureStatus::Interview, CandidatureStatus::Admitted], true) && $locked->positioning_received_on === null) {
+            // A positioning test asked for (training or candidature) is back before the interview and the admission.
+            if (in_array($to, [CandidatureStatus::Interview, CandidatureStatus::Admitted], true) && $locked->positioning_received_on === null
+                && PositioningRequirement::for($locked)) {
                 throw ValidationException::withMessages(['positioning_received_on' => self::TEST_REQUIRED]);
             }
 

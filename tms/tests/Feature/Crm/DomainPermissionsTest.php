@@ -37,7 +37,7 @@ it('declares the rights per domain with their scope', function () {
     // Themes of the « Rôles et droits » screen, in the order of the plan.
     $this->actingAs(admin(twoFactor: true))->get('/admin/roles')->assertInertia(fn (Assert $page) => $page
         ->where('groups', fn ($groups) => collect($groups)->pluck('label')->all() === [
-            'Entreprises et personnes', 'Opportunités', 'Devis', 'Actions et agenda', "Chiffre d'affaires", 'Tableaux de bord', 'Catalogue', 'Dossiers', 'Sessions et inscriptions', 'Planning et présences', 'Formateurs et salles', 'Factures', 'Candidatures', 'Données sensibles des candidats', "Livret d'apprentissage", 'Qualité', 'Documents', 'Questionnaires', 'Imports, exports et RGPD', 'Administration',
+            'Entreprises et personnes', 'Opportunités', 'Devis', 'Actions et agenda', "Chiffre d'affaires", 'Tableaux de bord', 'Catalogue', 'Dossiers', 'Sessions et inscriptions', 'Planning et présences', 'Formateurs et salles', 'Livrets', 'Factures', 'Candidatures', 'Données sensibles des candidats', 'Qualité', 'Documents', 'Questionnaires', 'Imports, exports et RGPD', 'Administration',
         ]));
 });
 
@@ -112,12 +112,12 @@ it('fiche update without quote update', function () {
 });
 
 it('team todo needs activities.team', function () {
-    $seller = commercial();
+    $seller = chargeRelations();
     $this->actingAs($seller)->get('/crm/todo?team=1')->assertOk()
         ->assertInertia(fn (Assert $p) => $p->where('team', false)->where('can_team', false));
     $this->get('/crm/planning')->assertInertia(fn (Assert $p) => $p->where('can_team', false)->where('users', []));
 
-    RoleModel::query()->where('name', 'commercial')->sole()->givePermissionTo(Permissions::ACTIVITIES_TEAM);
+    RoleModel::query()->where('name', 'charge_relations')->sole()->givePermissionTo(Permissions::ACTIVITIES_TEAM);
     app(PermissionRegistrar::class)->forgetCachedPermissions();
 
     $this->actingAs($seller->fresh())->get('/crm/todo?team=1')->assertOk()
@@ -138,7 +138,7 @@ it('sidebar shows only allowed domains', function () {
             ->where('auth.permissions', fn ($p) => collect($p)->filter(fn (string $name) => str_starts_with($name, 'crm.'))->values()->all() === ['crm.quotes.view'])
             ->where('todo_count', 0));
 
-    $this->actingAs(commercial())->get('/dashboard')
+    $this->actingAs(chargeRelations())->get('/dashboard')
         ->assertInertia(fn (Assert $page) => $page->where('auth.permissions', fn ($p) => collect($p)->contains('crm.fiches.view')
             && collect($p)->contains('crm.activities.update') && ! collect($p)->contains('crm.activities.team')));
 });

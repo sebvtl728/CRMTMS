@@ -113,7 +113,7 @@ class AiConnector implements Connector, HasFormFields, HasFormLabels, OrganismeW
                 // Refused on a shared platform (multi mode): the box is not offered.
                 'hidden' => ! AiEndpoint::localAllowed(),
                 'default' => false,
-                'warning' => 'À cocher seulement pour une IA installée sur le réseau local de l\'organisme (adresse privée d\'une autre machine que le TMS). Le TMS pourra alors joindre cette adresse et ce port précis, en http si besoin : vérifiez qu\'il s\'agit bien de votre serveur d\'IA. Les contenus envoyés à l\'IA (programmes de formation) y transitent.',
+                'warning' => 'À cocher seulement pour une IA installée sur le réseau local de l\'organisme (adresse privée d\'une autre machine qu\'Octopus-ERP). Octopus-ERP pourra alors joindre cette adresse et ce port précis, en http si besoin : vérifiez qu\'il s\'agit bien de votre serveur d\'IA. Les contenus envoyés à l\'IA (programmes de formation) y transitent.',
                 'visible_when' => $openAi,
             ],
             'api_key' => [
@@ -128,8 +128,18 @@ class AiConnector implements Connector, HasFormFields, HasFormLabels, OrganismeW
         try {
             $provider = AiProvider::tryFrom((string) ($c->settings['provider'] ?? '')) ?? throw AiUnavailable::notConfigured();
             $client = $this->ai->client($provider);
-            $schema = ['type' => 'object', 'properties' => ['ok' => ['type' => 'boolean']], 'required' => ['ok'], 'additionalProperties' => false];
-            AiSchema::conform($client->structured($c, 'Tu vérifies une connexion. Réponds uniquement par l\'objet JSON demandé.', 'Réponds {"ok": true}.', $schema), $schema);
+            // Same request as a real use (model, effort, format), with the schema
+            // features business modules use: nullable types, nested objects.
+            $schema = ['type' => 'object', 'properties' => [
+                'ok' => ['type' => 'boolean'],
+                'label' => ['type' => ['string', 'null'], 'maxLength' => 50],
+                'hours' => ['type' => ['number', 'null'], 'minimum' => 0],
+                'items' => ['type' => 'array', 'maxItems' => 2, 'items' => [
+                    'type' => 'object', 'properties' => ['name' => ['type' => 'string', 'maxLength' => 50]], 'required' => ['name'], 'additionalProperties' => false,
+                ]],
+            ], 'required' => ['ok', 'label', 'hours', 'items'], 'additionalProperties' => false];
+            AiSchema::conform($client->structured($c, 'Tu vérifies une connexion. Réponds uniquement par l\'objet JSON demandé.',
+                'Réponds {"ok": true, "label": null, "hours": null, "items": [{"name": "test"}]}.', $schema), $schema);
 
             return new ConnectionTestResult(true, 'Intelligence artificielle joignable (modèle '.$client->model($c).').');
         } catch (AiUnavailable|AiInvalidResponse $e) {

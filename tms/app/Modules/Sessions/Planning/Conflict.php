@@ -16,6 +16,10 @@ final readonly class Conflict
         public string $type,
         public string $message,
         public ?string $date = null,
+        /** Who or what it is about (a trainer, a room, a trainee), to group alerts (Conflicts::summary). */
+        public ?string $subject = null,
+        /** The other session (« S-2026-0004 »), when another séance is in the way. */
+        public ?string $ref = null,
     ) {}
 
     /**

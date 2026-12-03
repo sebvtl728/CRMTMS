@@ -205,26 +205,26 @@ export default function UsersIndex({ users, dasOptions, roleOptions, invitations
                     </div>
                 )}
 
-                <section className="overflow-x-auto rounded-xl border">
+                <section className="overflow-x-auto rounded-lg border">
                     <table className="w-full text-sm">
-                        <thead className="bg-muted/50 text-left">
+                        <thead className="text-muted-foreground text-left">
                             <tr>
-                                <th className="px-4 py-2 font-medium">Nom</th>
-                                <th className="px-4 py-2 font-medium">Adresse e-mail</th>
-                                <th className="px-4 py-2 font-medium">Rôle</th>
-                                <th className="px-4 py-2 font-medium">Statut</th>
-                                <th className="px-4 py-2 font-medium">2FA</th>
-                                <th className="px-4 py-2 font-medium">Dernière connexion</th>
-                                {dasOptions && <th className="px-4 py-2 font-medium">DAS suivis</th>}
-                                <th className="px-4 py-2 font-medium">Actions</th>
+                                <th className="px-4 py-2.5 font-semibold">Nom</th>
+                                <th className="px-4 py-2.5 font-semibold">Adresse e-mail</th>
+                                <th className="px-4 py-2.5 font-semibold">Rôle</th>
+                                <th className="px-4 py-2.5 font-semibold">Statut</th>
+                                <th className="px-4 py-2.5 font-semibold">2FA</th>
+                                <th className="px-4 py-2.5 font-semibold">Dernière connexion</th>
+                                {dasOptions && <th className="px-4 py-2.5 font-semibold">DAS suivis</th>}
+                                <th className="px-4 py-2.5 font-semibold">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {users.map((user) => (
                                 <tr key={user.id} className="border-t">
-                                    <td className="px-4 py-2">{user.name}</td>
-                                    <td className="px-4 py-2">{user.email}</td>
-                                    <td className="px-4 py-2">
+                                    <td className="px-4 py-2.5">{user.name}</td>
+                                    <td className="px-4 py-2.5">{user.email}</td>
+                                    <td className="px-4 py-2.5">
                                         <select
                                             aria-label={`Rôle de ${user.name}`}
                                             className="border-input bg-background h-8 rounded-md border px-2 text-sm"
@@ -239,13 +239,13 @@ export default function UsersIndex({ users, dasOptions, roleOptions, invitations
                                             ))}
                                         </select>
                                     </td>
-                                    <td className="px-4 py-2">
+                                    <td className="px-4 py-2.5">
                                         <UserStatus user={user} />
                                     </td>
-                                    <td className="px-4 py-2">{user.two_factor ? 'Activée' : '-'}</td>
-                                    <td className="px-4 py-2">{formatDate(user.last_login_at)}</td>
+                                    <td className="px-4 py-2.5">{user.two_factor ? 'Activée' : '-'}</td>
+                                    <td className="px-4 py-2.5">{formatDate(user.last_login_at)}</td>
                                     {dasOptions && (
-                                        <td className="px-4 py-2">
+                                        <td className="px-4 py-2.5">
                                             {user.follows_das ? (
                                                 <Button type="button" variant="outline" size="sm" onClick={() => setDasUser(user)}>
                                                     {(user.das_ids ?? []).length === 0
@@ -260,23 +260,35 @@ export default function UsersIndex({ users, dasOptions, roleOptions, invitations
                                             )}
                                         </td>
                                     )}
-                                    <td className="px-4 py-2">
-                                        {user.active ? (
-                                            !user.is_self && (
-                                                <Button type="button" variant="outline" size="sm" onClick={() => deactivate(user)}>
-                                                    Désactiver
+                                    <td className="px-4 py-2.5">
+                                        <div className="flex gap-2">
+                                            {user.active && (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => act('post', route('admin.guide.send-user', user.id))}
+                                                >
+                                                    Envoyer la documentation
                                                 </Button>
-                                            )
-                                        ) : (
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => act('post', route('admin.users.reactivate', user.id))}
-                                            >
-                                                Réactiver
-                                            </Button>
-                                        )}
+                                            )}
+                                            {user.active ? (
+                                                !user.is_self && (
+                                                    <Button type="button" variant="outline" size="sm" onClick={() => deactivate(user)}>
+                                                        Désactiver
+                                                    </Button>
+                                                )
+                                            ) : (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => act('post', route('admin.users.reactivate', user.id))}
+                                                >
+                                                    Réactiver
+                                                </Button>
+                                            )}
+                                        </div>
                                     </td>
                                 </tr>
                             ))}
@@ -289,31 +301,31 @@ export default function UsersIndex({ users, dasOptions, roleOptions, invitations
                     {invitations.length === 0 ? (
                         <p className="text-muted-foreground text-sm">Aucune invitation en attente.</p>
                     ) : (
-                        <div className="overflow-x-auto rounded-xl border">
+                        <div className="overflow-x-auto rounded-lg border">
                             <table className="w-full text-sm">
-                                <thead className="bg-muted/50 text-left">
+                                <thead className="text-muted-foreground text-left">
                                     <tr>
-                                        <th className="px-4 py-2 font-medium">Nom</th>
-                                        <th className="px-4 py-2 font-medium">Adresse e-mail</th>
-                                        <th className="px-4 py-2 font-medium">Rôle</th>
-                                        <th className="px-4 py-2 font-medium">Expiration</th>
-                                        <th className="px-4 py-2 font-medium">Actions</th>
+                                        <th className="px-4 py-2.5 font-semibold">Nom</th>
+                                        <th className="px-4 py-2.5 font-semibold">Adresse e-mail</th>
+                                        <th className="px-4 py-2.5 font-semibold">Rôle</th>
+                                        <th className="px-4 py-2.5 font-semibold">Expiration</th>
+                                        <th className="px-4 py-2.5 font-semibold">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {invitations.map((invitation) => (
                                         <tr key={invitation.id} className="border-t">
-                                            <td className="px-4 py-2">{invitation.name}</td>
-                                            <td className="px-4 py-2">{invitation.email}</td>
-                                            <td className="px-4 py-2">{invitation.role}</td>
-                                            <td className="px-4 py-2">
+                                            <td className="px-4 py-2.5">{invitation.name}</td>
+                                            <td className="px-4 py-2.5">{invitation.email}</td>
+                                            <td className="px-4 py-2.5">{invitation.role}</td>
+                                            <td className="px-4 py-2.5">
                                                 {invitation.expired ? (
                                                     <Badge variant="destructive">Expirée</Badge>
                                                 ) : (
                                                     formatDate(invitation.expires_at)
                                                 )}
                                             </td>
-                                            <td className="flex gap-2 px-4 py-2">
+                                            <td className="flex gap-2 px-4 py-2.5">
                                                 <Button
                                                     type="button"
                                                     variant="outline"
