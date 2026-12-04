@@ -10,6 +10,8 @@ use App\Modules\Crm\Gdpr\PersonDataExport;
 use App\Modules\Crm\Organisations\Organisation;
 use Carbon\CarbonImmutable;
 
+require_once __DIR__.'/../Support/gdpr.php';
+
 beforeEach(function () {
     fakeImportDisk();
     CrmServiceProvider::registerReferenceUsage();

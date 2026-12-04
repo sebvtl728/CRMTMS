@@ -386,7 +386,7 @@ final class SessionModules
     /** 210 → « 3,5 » (as typed in the form). */
     public static function input(int $minutes): string
     {
-        return str_replace('.', ',', (string) BigDecimal::of($minutes)->dividedBy(60, 2, RoundingMode::HalfUp)->stripTrailingZeros());
+        return str_replace('.', ',', (string) BigDecimal::of($minutes)->dividedBy(60, 2, RoundingMode::HalfUp)->strippedOfTrailingZeros());
     }
 
     private static function lockSession(TrainingSession $session): TrainingSession

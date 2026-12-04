@@ -6,6 +6,8 @@ use App\Modules\Core\Tenancy\TenantContext;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
 
+require_once __DIR__.'/Support/tenancy.php';
+
 it('runs the callback once per active tenant with its context', function () {
     [$a, $b] = Tenant::factory()->count(2)->create();
     $suspended = Tenant::factory()->suspended()->create();

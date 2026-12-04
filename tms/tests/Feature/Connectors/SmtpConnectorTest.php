@@ -16,6 +16,8 @@ use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\RawMessage;
 
+require_once __DIR__.'/Support/smtp.php';
+
 /** No network: names resolve to a public documentation address, except a few fixtures. */
 beforeEach(function () {
     SmtpHostPolicy::resolveUsing(fn (string $host): array => match ($host) {

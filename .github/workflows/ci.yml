@@ -11,8 +11,31 @@ defaults:
     working-directory: tms
 
 jobs:
+  quality:
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, redis, intl, zip, gd, bcmath, pcntl
+          coverage: none
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: touch .env
+      - run: vendor/bin/pint --test
+      - run: vendor/bin/phpstan analyse --memory-limit=1G
+
+  # The suite split in 4 jobs running at once (one database each), plus the slow group.
   php:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1', '2', '3', '4', 'slow']
+    name: php (${{ matrix.shard }})
     env:
       APP_ENV: testing
       APP_TIMEZONE: Europe/Paris
@@ -96,12 +119,17 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-      - run: vendor/bin/pint --test
-      - run: vendor/bin/phpstan analyse --memory-limit=1G
-      # No --parallel: tms_app cannot create the per-process databases.
-      - run: php artisan test
+      # No --parallel: tms_app cannot create the per-process databases; the
+      # matrix runs one part of the test files per job instead (by file size).
+      - name: Tests, part ${{ matrix.shard }} of 4
+        if: matrix.shard != 'slow'
+        run: |
+          python3 ../.github/scripts/phpunit_shard.py "${{ matrix.shard }}" 4
+          php artisan test --configuration=phpunit.shard.xml
       # Volume tests and the real PDF conversion (excluded from the default run, phpunit.xml).
-      - run: php artisan test --group=slow
+      - name: Slow group
+        if: matrix.shard == 'slow'
+        run: php artisan test --group=slow
 
   js:
     runs-on: ubuntu-latest

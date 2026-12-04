@@ -11,6 +11,6 @@
 
 ![La fiche d'une société](capture:administration-societe)
 
-> **Bon à savoir** : le logo et la signature s'ajoutent une fois la société enregistrée. Le logo de la société par défaut s'affiche aussi en haut du menu de l'application.
+> **Bon à savoir** : le logo et la signature s'ajoutent une fois la société enregistrée. Le logo de la société par défaut s'affiche aussi en haut du menu de l'application et dans l'onglet du navigateur, à la place du logo d'Octopus-ERP.
 
 > **Bon à savoir** : il y a toujours exactement une **Société par défaut** ; pour en changer, cochez la case sur une autre société. Changer un préfixe ne renumérote pas les pièces déjà émises, et chaque société a son propre préfixe. Le régime de TVA se décide avec votre expert-comptable : il s'applique à tous les nouveaux devis et factures de la société.

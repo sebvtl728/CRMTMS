@@ -5,6 +5,24 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- Logo d'Octopus-ERP par défaut : menu, en-tête sur téléphone, pages de connexion et icône de l'onglet du navigateur. Le logo de la société par défaut (Administration › Sociétés) le remplace partout une fois connecté, icône de l'onglet comprise. Les PDF n'impriment toujours que le logo de la société.
+
+## [0.15.54] - 2026-12-03
+
+### Sécurité
+
+- Mise à jour de Laravel en 12.75.0 : corrige deux failles publiées le 3 décembre (contournement d'une validation par une clé de tableau vide, déni de service par un corps de requête JSON piégé).
+- Un échec d'envoi du courriel RGPD aux gestionnaires n'inscrit plus le texte du serveur d'envoi dans le journal (il peut citer l'adresse du destinataire) : seuls la classe de l'erreur et son code y figurent.
+
+### Interne
+
+- Remplacement de `BigDecimal::stripTrailingZeros()`, obsolète, par `strippedOfTrailingZeros()` (heures des modules, réponses numériques des tests en ligne).
+- Règle de numérotation des nouvelles migrations ajoutée au guide du dépôt.
+
+## [0.15.53] - 2026-12-02
+
 ### Modifié
 
 - Sessions : l'écran s'ouvre désormais en vue **Colonnes** (la **Liste** reste à un clic, et le dernier choix est toujours retenu sur l'appareil). Le guide précise qu'une carte se déplace par sa poignée, de *Planifiée* à *Confirmée* ou l'inverse.

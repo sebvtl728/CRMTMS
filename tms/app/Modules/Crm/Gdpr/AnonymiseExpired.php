@@ -151,7 +151,8 @@ class AnonymiseExpired implements ShouldQueue
             try {
                 TenantMailer::for()->to($user->email)->send(new GdprPendingMail($count, $plannedAt, $postponed));
             } catch (Throwable $e) {
-                Log::warning('Courriel RGPD non envoyé', ['user_id' => $user->id, 'exception' => $e->getMessage()]);
+                // Never the transport's own text: it may quote the address.
+                Log::warning('Courriel RGPD non envoyé', ['user_id' => $user->id, 'exception' => $e::class, 'code' => $e->getCode()]);
             }
         }
     }

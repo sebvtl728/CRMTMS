@@ -27,7 +27,7 @@ Le push relance la CI (≈ 40 min). Lancer en arrière-plan, depuis la racine du
 bash .claude/skills/tms-release/release-after.sh <pr> <X.Y.Z>
 ```
 
-`merge-if-green.sh` attend tous les checks et ne fusionne que si tout est vert, sur le commit de tête vu au départ (`--match-head-commit`) ; `release-after.sh` vérifie que `main` porte la version, pousse le tag et suit le workflow de release.
+`merge-if-green.sh` attend tous les checks (lus en JSON : les noms comme « php (1) » contiennent un espace) et ne fusionne que si tout est vert, sur le commit de tête vu au départ (`--match-head-commit`) ; `release-after.sh` vérifie que `main` porte la version, pousse le tag et suit le workflow de release.
 
 L'accès à api.github.com coupe parfois : envelopper l'appel dans une boucle de reprise (`until gh api rate_limit >/dev/null 2>&1; do sleep 10; done`) et, si le tag existe déjà (`git ls-remote --tags origin vX.Y.Z`), reprendre seulement le suivi du run.
 

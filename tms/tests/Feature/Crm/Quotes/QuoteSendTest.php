@@ -1,8 +1,6 @@
 <?php
 
-use App\Modules\Connectors\Core\ConnectorConfig;
 use App\Modules\Connectors\Core\ConnectorRun;
-use App\Modules\Connectors\Smtp\SmtpTransportFactory;
 use App\Modules\Core\Companies\VatRegime;
 use App\Modules\Core\References\CapFormationReferenceSeeder;
 use App\Modules\Core\References\ReferenceItem;
@@ -27,11 +25,10 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
-use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Exception\TransportException;
-use Symfony\Component\Mailer\SentMessage;
-use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\RawMessage;
+
+require_once __DIR__.'/../Support/quote-smtp.php';
 
 beforeEach(function () {
     CrmServiceProvider::registerReferenceUsage();
@@ -40,46 +37,6 @@ beforeEach(function () {
     fakeQuoteGotenberg();
     $this->travelTo(CarbonImmutable::parse('2026-11-14 10:00', 'Europe/Paris'));
 });
-
-/**
- * The organisme's SMTP connector, its transport replaced: $send receives
- * every message (and may throw).
- */
-function quoteSmtp(Closure $send): ConnectorConfig
-{
-    $transport = new class($send) implements TransportInterface
-    {
-        public function __construct(private readonly Closure $send) {}
-
-        public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
-        {
-            ($this->send)($message);
-
-            return null;
-        }
-
-        public function __toString(): string
-        {
-            return 'quote://';
-        }
-    };
-    app()->instance(SmtpTransportFactory::class, new class($transport) extends SmtpTransportFactory
-    {
-        public function __construct(private readonly TransportInterface $fake) {}
-
-        public function make(array $settings, array $secrets): TransportInterface
-        {
-            return $this->fake;
-        }
-    });
-
-    return ConnectorConfig::create([
-        'connector_key' => 'smtp',
-        'enabled' => true,
-        'settings' => ['host' => 'smtp.example.test', 'port' => 587, 'encryption' => 'tls', 'from_address' => 'devis@cap.test', 'from_name' => 'CAP'],
-        'secrets' => ['username' => 'cap-user', 'password' => 's3cret'],
-    ]);
-}
 
 it('sends a quote: frozen, archived, mailed with its pdf, in the timeline and as a contact', function () {
     Mail::fake();

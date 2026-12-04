@@ -10,14 +10,11 @@ use Illuminate\Support\Str;
 use Tests\Fixtures\ProbeItem;
 use Tests\Fixtures\ProbeJob;
 
+require_once __DIR__.'/Support/tenancy.php';
+
 function tenantContext(): TenantContext
 {
     return app(TenantContext::class);
-}
-
-function dbTenantSetting(): ?string
-{
-    return DB::selectOne("select current_setting('app.tenant_id', true) as v")->v;
 }
 
 /**
