@@ -9,7 +9,7 @@ export function useBrand(): { name: string; logoUrl: string | null } {
     return { name: brand?.name || name, logoUrl: brand?.logoUrl ?? null };
 }
 
-/** Logo of the default company (Administration > Sociétés), else the generic icon. */
+/** Logo of the default company (Administration > Sociétés), else the product's logo. */
 export function BrandMark({ className = 'size-8' }: { className?: string }) {
     const { logoUrl } = useBrand();
 
@@ -17,13 +17,7 @@ export function BrandMark({ className = 'size-8' }: { className?: string }) {
         return <img src={logoUrl} alt="" className={`${className} shrink-0 rounded-md bg-white object-contain`} data-testid="brand-logo" />;
     }
 
-    return (
-        <div
-            className={`bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square ${className} shrink-0 items-center justify-center rounded-md`}
-        >
-            <AppLogoIcon className="size-5 fill-current text-white dark:text-black" />
-        </div>
-    );
+    return <AppLogoIcon className={`${className} shrink-0`} data-testid="default-logo" />;
 }
 
 export default function AppLogo() {

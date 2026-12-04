@@ -122,3 +122,32 @@ it('caches the brand per organisme', function () {
         ->and($theirs['name'])->toBe('Autre organisme')
         ->and(Brand::key(tenant()->id))->toStartWith(tenant()->id.':');
 });
+
+it('uses the default icons as favicon for guests and without a company logo', function () {
+    brandCompany();
+
+    $this->get('/login')->assertOk()
+        ->assertSee('<link rel="icon" href="/favicon.ico" sizes="any">', false)
+        ->assertSee('<link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">', false)
+        ->assertSee('<link rel="apple-touch-icon" href="/apple-touch-icon.png">', false);
+
+    $this->actingAs(chargeRelations());
+    $this->get('/dashboard')->assertOk()->assertSee('<link rel="icon" href="/favicon.ico" sizes="any">', false);
+
+    foreach (['favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png', Brand::DEFAULT_LOGO] as $file) {
+        expect(public_path(ltrim($file, '/')))->toBeFile();
+    }
+});
+
+it('uses the logo of the default company as favicon once signed in', function () {
+    $company = brandCompany();
+    $png = brandPng();
+    brandLogo($company, $png);
+    $this->actingAs(chargeRelations());
+
+    $url = '/branding/logo?v='.substr(hash('sha256', $png), 0, 16);
+    $this->get('/dashboard')->assertOk()
+        ->assertSee('<link rel="icon" href="'.$url.'">', false)
+        ->assertSee('<link rel="apple-touch-icon" href="'.$url.'">', false)
+        ->assertDontSee('/favicon.ico', false);
+});
