@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- Logo d'Octopus-ERP par défaut : menu, en-tête sur téléphone, pages de connexion et icône de l'onglet du navigateur. Le logo de la société par défaut (Administration › Sociétés) le remplace partout une fois connecté, icône de l'onglet comprise. Les PDF n'impriment toujours que le logo de la société.
+
 ## [0.15.54] - 2026-12-03
 
 ### Sécurité

@@ -8,7 +8,7 @@ export function PublicBookletShell({ title, subtitle, children }: { title: strin
             <Head title={title} />
             <main className="mx-auto flex w-full max-w-3xl flex-col gap-6">
                 <header className="flex items-center gap-3">
-                    <AppLogoIcon className="size-8 fill-current" />
+                    <AppLogoIcon className="size-8" />
                     <div>
                         <h1 className="text-xl font-semibold">{title}</h1>
                         {subtitle && <p className="text-muted-foreground text-sm">{subtitle}</p>}

@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\DB;
  * header, browser tab): the name of the organisme's default company and its
  * quote logo, served by BrandLogoController (never inlined in the pages).
  * Without a default company (or a blank name): the application name; without
- * a logo: the generic icon (logoUrl null).
+ * a logo: logoUrl null, and the pages show the product's own logo
+ * (DEFAULT_LOGO) and icons (favicon.ico, app.blade.php). Quotes, invoices
+ * and other PDFs never print the product's logo: only the company's.
  *
  * Cached per organisme (key prefixed by the tenant id), dropped after any
  * write to a company (Company::booted), so a new name or logo shows at once.
@@ -21,6 +23,9 @@ use Illuminate\Support\Facades\DB;
 final class Brand
 {
     public const TTL_SECONDS = 3600;
+
+    /** The product's logo, shown wherever the default company has none (public/images). */
+    public const DEFAULT_LOGO = '/images/octopus-logo.png';
 
     public function __construct(private readonly TenantContext $tenants, private readonly CompanyBranding $branding) {}
 
