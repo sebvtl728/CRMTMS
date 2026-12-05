@@ -20,7 +20,7 @@ if [[ "$1" == "-lf" ]]; then echo "256 SHA256:batsfingerprint nas (ED25519)"; ex
 while [[ $# -gt 0 ]]; do [[ "$1" == "-f" ]] && f="$2"; shift; done
 echo "-----BEGIN OPENSSH PRIVATE KEY----- $RANDOM" >"$f"
 echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIkey tms-sauvegardes" >"$f.pub"'
-    stub ssh-keyscan 'echo "${@: -1} ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIhost"'
+    stub ssh-keyscan 'echo "$*" >>"$MOCK_LOG/keyscan.log"; echo "${@: -1} ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIhost"'
     stub ssh '
 echo "$*" >>"$MOCK_LOG/ssh.log"
 [[ -z "${MOCK_FAIL:-}" || "$*" != *"$MOCK_FAIL"* ]]'
@@ -29,11 +29,14 @@ input="$(cat)"
 { echo "ARGS $*"; printf "%s\n" "$input"; } >>"$MOCK_LOG/sftp.log"
 [[ -z "${MOCK_FAIL:-}" || "$*" != *"$MOCK_FAIL"* ]] || exit 1
 if [[ -n "${MOCK_NOFOLDER:-}" && "$input" == ls* ]]; then echo "Can'"'"'t ls: \"/tms-backups\" not found" >&2; exit 1; fi
+if grep -q "^chmod" <<<"$input"; then echo "setstat: Permission denied" >&2; exit 1; fi
 if [[ "$input" == pwd* ]]; then echo "Remote working directory: ${MOCK_PWD:-/home/tms-backup}"; fi
 exit 0'
     cat >"$OPS/backup.sh" <<'SH'
 #!/usr/bin/env bash
-echo "$*" >>"$MOCK_LOG/backup.log"
+# Like lib.sh load_env: a value already in the environment wins over .env.
+repo="${RESTIC_REMOTE_REPOSITORY:-$(sed -n 's/^RESTIC_REMOTE_REPOSITORY=//p' "$TMS_ENV_FILE")}"
+echo "$* repo=$repo" >>"$MOCK_LOG/backup.log"
 echo "Copie vers le dépôt distant."
 [[ -z "${BACKUP_FAIL:-}" ]] || exit 1
 echo "0123abcd"
@@ -193,4 +196,22 @@ answers_default() {
 @test "nothing set up (fingerprint refused): no test backup" {
     run "$OPS/nas-setup.sh" < <(printf 'nas.lan\n\n\n\nn\n')
     [ ! -e "$MOCK_LOG/backup.log" ]
+}
+
+@test "rerun with another NAS: the test backup goes to the new NAS" {
+    "$OPS/nas-setup.sh" < <(answers_default)
+    "$OPS/nas-setup.sh" < <(printf 'nas2.lan\n2222\n\n\no\n')
+    tail -1 "$MOCK_LOG/backup.log" | grep -q 'repo=sftp://tms-backup@nas2.lan:2222//tms-backups/tms$'
+}
+
+@test "chmod refused by the NAS (ACL shares) does not fail the key upload; home made 755 in a chroot" {
+    MOCK_PWD=/ run "$OPS/nas-setup.sh" < <(answers_default)
+    [ "$status" -eq 0 ]
+    grep -qx -- '-chmod 755 home' "$MOCK_LOG/sftp.log"
+    grep -qx -- '-chmod 700 home/.ssh' "$MOCK_LOG/sftp.log"
+}
+
+@test "host key scan accepts ed25519, ecdsa and rsa NAS keys" {
+    "$OPS/nas-setup.sh" < <(answers_default)
+    grep -q -- '-t ed25519,ecdsa,rsa' "$MOCK_LOG/keyscan.log"
 }

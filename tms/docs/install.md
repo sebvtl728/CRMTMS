@@ -383,6 +383,9 @@ signalent un échec les nuits suivantes.
   service « Accueil de l'utilisateur » non activé (étape 1.2). La commande affiche alors une ligne qui commence par
   `ssh-ed25519` : vous pouvez aussi la déposer à la main avec File Station, dans `homes/tms-backup/.ssh/authorized_keys`
   (créez le dossier `.ssh`), puis relancer la commande.
+- « Connexion au NAS impossible avec la clé » : le NAS refuse la clé quand le dossier personnel de `tms-backup`
+  est modifiable par d'autres. Sur un Synology, vérifiez le service « Accueil de l'utilisateur » (étape 1.2) et que
+  `homes/tms-backup` n'est partagé qu'avec `tms-backup` (File Station › Propriétés › Permissions).
 - « Le dossier tms-backups n'existe pas sur le NAS » : créez-le ou donnez à `tms-backup` la lecture/écriture
   (étapes 1.3 et 1.4).
 - « La sauvegarde ou la copie a échoué » : le réglage est gardé ; lisez le message affiché juste au-dessus (NAS plein,

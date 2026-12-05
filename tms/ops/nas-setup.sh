@@ -108,7 +108,7 @@ main() {
 
     # Host key of the NAS, recorded on first use and shown.
     local known="$WORK/known_hosts"
-    ssh-keyscan -t ed25519 -p "$port" "$host" >"$known" 2>/dev/null || true
+    ssh-keyscan -t ed25519,ecdsa,rsa -p "$port" "$host" >"$known" 2>/dev/null || true
     [[ -s "$known" ]] || die "Le NAS $host ne répond pas sur le port $port : vérifiez l'adresse, le port et que SFTP est activé."
     say ""
     say "Code de sécurité du NAS : $(ssh-keygen -lf "$known" | awk '{print $2}')"
@@ -133,7 +133,7 @@ main() {
         if [[ "$listing" == *"not found"* || "$listing" == *"No such file"* ]]; then
             die "Le dossier $folder n'existe pas sur le NAS (ou $user n'y a pas accès). Créez-le, donnez à $user la lecture et l'écriture, puis relancez."
         fi
-        log_error "Connexion au NAS impossible avec la clé : vérifiez que le service « Accueil de l'utilisateur » est activé sur le NAS."
+        log_error "Connexion au NAS impossible avec la clé : vérifiez que le service « Accueil de l'utilisateur » est activé sur le NAS et que le dossier personnel de $user n'est modifiable que par lui."
         nas_manual_hint "$user" "$pubkey"
         exit 1
     fi
@@ -148,7 +148,9 @@ main() {
     say "✓ Réglage enregistré : chaque sauvegarde sera copiée sur le NAS $host (dossier $folder)."
     say ""
     say "Premier essai de copie sur le NAS (quelques minutes)…"
-    if "$TMS_OPS_DIR/backup.sh" --tag manuel; then
+    # The values loaded from the previous .env must not win over the new ones in backup.sh.
+    if env -u RESTIC_REMOTE_REPOSITORY -u RESTIC_REMOTE_SSH_KEY -u RESTIC_REMOTE_SSH_KNOWN_HOSTS \
+        "$TMS_OPS_DIR/backup.sh" --tag manuel; then
         say ""
         say "✓ Copie sur le NAS réussie. Elle se fera ensuite chaque nuit."
     else
@@ -175,8 +177,12 @@ nas_install_key() {
     [[ "$where" != *"directory: /"$'\n'* && "$where" != *"directory: /" ]] || dir=home/.ssh
     printf -- '-get %s/authorized_keys %s/authorized_keys\n' "$dir" "$WORK" | "${sftp_cmd[@]}" >/dev/null 2>&1 || return 1
     nas_merge_authorized_keys "$WORK/authorized_keys" "$pubkey" >"$WORK/authorized_keys.new"
-    printf -- '-mkdir %s\nput %s/authorized_keys.new %s/authorized_keys\nchmod 700 %s\nchmod 600 %s/authorized_keys\n' \
-        "$dir" "$WORK" "$dir" "$dir" "$dir" | "${sftp_cmd[@]}" >/dev/null 2>&1
+    # chmod may be refused on ACL shares (DSM): never fatal. sshd (StrictModes) refuses a home
+    # writable by others: in a chroot the home is « home », made 755.
+    local home_chmod=""
+    [[ "$dir" != home/.ssh ]] || home_chmod=$'-chmod 755 home\n'
+    printf -- '-mkdir %s\nput %s/authorized_keys.new %s/authorized_keys\n%s-chmod 700 %s\n-chmod 600 %s/authorized_keys\n' \
+        "$dir" "$WORK" "$dir" "$home_chmod" "$dir" "$dir" | "${sftp_cmd[@]}" >/dev/null 2>&1
 }
 
 # nas_manual_hint <user> <public key>: what to do by hand when the key could not be installed.
