@@ -146,6 +146,17 @@ main() {
     env_set RESTIC_REMOTE_SSH_KNOWN_HOSTS "$NAS_KNOWN"
     say ""
     say "✓ Réglage enregistré : chaque sauvegarde sera copiée sur le NAS $host (dossier $folder)."
+    say ""
+    say "Premier essai de copie sur le NAS (quelques minutes)…"
+    if "$TMS_OPS_DIR/backup.sh" --tag manuel; then
+        say ""
+        say "✓ Copie sur le NAS réussie. Elle se fera ensuite chaque nuit."
+    else
+        say ""
+        say "✗ La sauvegarde ou la copie a échoué : lisez le message ci-dessus. Le réglage est gardé ;"
+        say "  relancez « sudo $TMS_OPS_DIR/backup.sh --tag manuel » après correction."
+        exit 1
+    fi
 }
 
 # nas_install_key <host> <port> <user> <public key> <ssh options...>: adds the key to

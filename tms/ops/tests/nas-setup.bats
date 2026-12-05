@@ -174,3 +174,23 @@ answers_default() {
     [ "$status" -ne 0 ]
     [[ "$output" == *"openssh-client"* ]] || false
 }
+
+@test "after setup the test backup runs once with tag manuel and success is announced" {
+    run "$OPS/nas-setup.sh" < <(answers_default)
+    [ "$status" -eq 0 ]
+    [ "$(grep -c -- '--tag manuel' "$MOCK_LOG/backup.log")" -eq 1 ]
+    [[ "$output" == *"Copie vers le dépôt distant."* ]] || false
+    [[ "$output" == *"Copie sur le NAS réussie"* ]] || false
+}
+
+@test "failing test backup: exit 1, settings kept, French hint" {
+    BACKUP_FAIL=1 run "$OPS/nas-setup.sh" < <(answers_default)
+    [ "$status" -eq 1 ]
+    grep -q '^RESTIC_REMOTE_REPOSITORY=' "$TMS_ENV_FILE"
+    [[ "$output" == *"Le réglage est gardé"* ]] || false
+}
+
+@test "nothing set up (fingerprint refused): no test backup" {
+    run "$OPS/nas-setup.sh" < <(printf 'nas.lan\n\n\n\nn\n')
+    [ ! -e "$MOCK_LOG/backup.log" ]
+}
