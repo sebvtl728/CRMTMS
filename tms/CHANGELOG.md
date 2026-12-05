@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- Copie des sauvegardes sur un NAS en une commande : `sudo /opt/tms/ops/nas-setup.sh` pose les questions (adresse, utilisateur, dossier), dépose la clé de connexion sur le NAS (mot de passe demandé une fois, jamais enregistré), enregistre le réglage et fait un premier essai. Guide pas à pas dans `docs/install.md`, avec la deuxième copie du NAS vers un stockage en ligne.
+
 ## [0.15.55] - 2026-12-04
 
 ### Ajouté
