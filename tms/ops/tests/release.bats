@@ -34,9 +34,10 @@ list_files() {
     run comm -23 <(printf '%s\n' "$required") <(list_files)
     [ "$status" -eq 0 ]
     [ -z "$output" ]
-    # And nothing beyond the required files plus the documentation.
+    # And nothing beyond the required files plus the optional ones (documentation, NAS setup:
+    # not required by fetch_bundle, so that a bundle of an older version stays installable).
     run comm -13 <(printf '%s\n' "$required") <(list_files)
-    [ "$output" = "docs/install.md" ]
+    [ "$output" = "$(printf 'docs/install.md\nops/nas-setup.sh')" ]
 }
 
 @test "SHA256SUMS lists the archive, install.sh and proxmox.sh and verifies" {
