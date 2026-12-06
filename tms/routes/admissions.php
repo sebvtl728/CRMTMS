@@ -11,6 +11,7 @@ use App\Modules\Admissions\Candidatures\CandidatureStatusController;
 use App\Modules\Admissions\Candidatures\DossierCreationController;
 use App\Modules\Admissions\Candidatures\LookupController;
 use App\Modules\Admissions\Cerfa\CerfaSheetController;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingController;
 use App\Modules\Admissions\OnlineTests\OnlinePassage;
 use App\Modules\Admissions\OnlineTests\OnlineReviewController;
 use App\Modules\Admissions\OnlineTests\OnlineTestController;
@@ -89,4 +90,15 @@ Route::middleware(['auth', 'can:catalogue.manage'])->prefix('admissions/online-t
     Route::put('{test}', [OnlineTestController::class, 'update'])->name('update');
     Route::post('{test}/publish', [OnlineTestController::class, 'publish'])->name('publish');
     Route::delete('{test}', [OnlineTestController::class, 'destroy'])->name('destroy');
+});
+
+// Information meetings (« infos collectives »): rights of the candidatures, 404 outside the view scope.
+Route::middleware(['auth'])->prefix('admissions/infos-collectives')->name('admissions.info-meetings.')->group(function () {
+    Route::get('/', [InfoMeetingController::class, 'index'])->middleware('can:admissions.candidatures.view')->name('index');
+    Route::get('create', [InfoMeetingController::class, 'create'])->middleware('can:admissions.candidatures.update')->name('create');
+    Route::post('/', [InfoMeetingController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('store');
+    Route::get('{infoMeeting}', [InfoMeetingController::class, 'show'])->middleware('can:admissions.candidatures.view')->name('show');
+    Route::get('{infoMeeting}/edit', [InfoMeetingController::class, 'edit'])->middleware('can:admissions.candidatures.update')->name('edit');
+    Route::put('{infoMeeting}', [InfoMeetingController::class, 'update'])->middleware('can:admissions.candidatures.update')->name('update');
+    Route::delete('{infoMeeting}', [InfoMeetingController::class, 'destroy'])->middleware('can:admissions.candidatures.delete')->name('destroy');
 });

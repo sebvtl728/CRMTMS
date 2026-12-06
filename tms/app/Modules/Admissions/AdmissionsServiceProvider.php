@@ -142,6 +142,23 @@ class AdmissionsServiceProvider extends ServiceProvider
             return AdmissionsVisibility::candidatures($query, $user)->findOrFail($value);
         });
 
+        // 404 outside the view scope; the trash too for who may delete.
+        Route::bind('infoMeeting', function (string $value): InfoMeeting {
+            if (! Str::isUuid($value)) {
+                throw (new ModelNotFoundException)->setModel(InfoMeeting::class, [$value]);
+            }
+            $user = request()->user();
+            $query = InfoMeeting::query();
+            if (! $user instanceof User) {
+                return $query->findOrFail($value);
+            }
+            if (Scopes::of($user, Permissions::CANDIDATURES_DELETE) !== null) {
+                $query->withTrashed();
+            }
+
+            return AdmissionsVisibility::infoMeetings($query, $user)->findOrFail($value);
+        });
+
         // The former addresses of the apprenticeship booklet (redirected): 404 out of the scope of
         // sessions.booklets.manage on the dossier's booklet; without dossier, out of the candidature's view scope.
         Route::bind('bookletCandidature', function (string $value): Candidature {
