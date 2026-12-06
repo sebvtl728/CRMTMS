@@ -3,9 +3,11 @@
 namespace App\Modules\Admissions\InfoMeetings;
 
 use App\Exceptions\UserFacingHttpException;
+use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureStatus;
 use App\Modules\Admissions\Candidatures\CandidatureWriter;
+use App\Modules\Admissions\CustomFields\CustomFieldValues;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\Users\User;
@@ -54,7 +56,10 @@ final class EntryReview
      * The people similar to the record and, for $personId (one of them),
      * the fields whose values differ.
      *
-     * @return array{similar: list<array<string, mixed>>, differences: list<array{field: string, label: string, crm: string, entry: string}>, can_update_person: bool}
+     * The CRM values are shown only to a user who may see that person
+     * (otherwise the similar rows give name, birth date and company only).
+     *
+     * @return array{entry: array<string, mixed>, similar: list<array<string, mixed>>, differences: list<array{field: string, label: string, crm: string, entry: string}>, can_update_person: bool}
      */
     public function preview(InfoMeetingEntry $entry, ?string $personId, User $by): array
     {
@@ -62,7 +67,7 @@ final class EntryReview
         $similar = $this->trainees->similar($data);
         $differences = [];
         $canUpdate = false;
-        if ($personId !== null && in_array($personId, array_column($similar, 'id'), true)) {
+        if ($personId !== null && in_array($personId, array_column($similar, 'id'), true) && $this->trainees->mayView($personId, $by)) {
             $crm = $this->trainees->comparable($personId) ?? [];
             $labels = self::labels([...array_values(array_intersect_key($crm, array_flip(self::REFERENCES))), ...array_values(array_intersect_key($data, array_flip(self::REFERENCES)))]);
             foreach (self::LABELS as $field => $label) {
@@ -77,7 +82,49 @@ final class EntryReview
             $canUpdate = $this->trainees->mayUpdate($personId, $by);
         }
 
-        return ['similar' => $similar, 'differences' => $differences, 'can_update_person' => $canUpdate];
+        return ['entry' => $this->typed($data), 'similar' => $similar, 'differences' => $differences, 'can_update_person' => $canUpdate];
+    }
+
+    /**
+     * Corrects a pending record (a typo seen at the review): checked as the
+     * form, the consent kept.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    public function correct(InfoMeetingEntry $entry, array $input, User $by): InfoMeetingEntry
+    {
+        $meeting = $entry->meeting()->firstOrFail();
+        $clean = EntryForm::validate($meeting, $input, requireConsent: false);
+
+        return DB::transaction(function () use ($entry, $clean): InfoMeetingEntry {
+            $locked = $this->lock($entry);
+            $locked->forceFill(['data' => $clean])->save();
+
+            return $locked;
+        });
+    }
+
+    /**
+     * The typed record for the review: values as typed, references and
+     * trainings by their labels.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function typed(array $data): array
+    {
+        $labels = self::labels([$data['education_level_id'] ?? null, $data['professional_situation_id'] ?? null]);
+        $titles = [];
+        foreach (InfoMeetingPresenter::trainings(array_values(array_filter((array) ($data['training_ids'] ?? []), 'is_string'))) as $t) {
+            $titles[] = $t['title'];
+        }
+
+        return [
+            ...array_intersect_key($data, array_flip([...EntryForm::PERSON_FIELDS, 'last_diploma', 'france_travail_id', 'custom_values', 'training_ids'])),
+            'education_level' => $labels[$data['education_level_id'] ?? ''] ?? null,
+            'professional_situation' => $labels[$data['professional_situation_id'] ?? ''] ?? null,
+            'training_titles' => $titles,
+        ];
     }
 
     /**
@@ -106,7 +153,7 @@ final class EntryReview
                 $personId = $this->trainees->create([
                     ...array_intersect_key($data, array_flip(EntryForm::PERSON_FIELDS)),
                     'is_individual' => true,
-                    'das_ids' => [$meeting->das_id],
+                    'das_ids' => array_filter([self::active($meeting->das_id)]),
                     'confirm_duplicate' => true,
                 ]);
             } else {
@@ -115,7 +162,9 @@ final class EntryReview
                 }
                 $replace = array_values(array_intersect($choice['replace'] ?? [], array_keys(self::LABELS)));
                 if ($this->trainees->complete($personId, $data, $replace, $by)) {
-                    $this->trainees->addDas($personId, $meeting->das_id);
+                    if (self::active($meeting->das_id) !== null) {
+                        $this->trainees->addDas($personId, $meeting->das_id);
+                    }
                 } else {
                     $notes[] = 'Fiche de la personne non modifiée : vous n\'avez pas le droit de la modifier.';
                 }
@@ -141,7 +190,7 @@ final class EntryReview
                     'responsible_user_id' => self::activeUser($meeting->responsible_user_id) ?? $by->id,
                     'france_travail_id' => $data['france_travail_id'] ?? null,
                     'last_diploma' => $data['last_diploma'] ?? null,
-                    'custom_values' => (array) ($data['custom_values'] ?? []),
+                    'custom_values' => self::stillValid((array) ($data['custom_values'] ?? []), $by),
                 ], $by)->id;
             }
 
@@ -258,6 +307,27 @@ final class EntryReview
     private static function active(?string $itemId): ?string
     {
         return $itemId !== null && ReferenceItem::query()->whereKey($itemId)->where('is_active', true)->exists() ? $itemId : null;
+    }
+
+    /**
+     * The custom values still accepted (a field hidden or a choice removed
+     * since the record arrived is dropped, never blocking the validation).
+     *
+     * @param  array<mixed>  $values
+     * @return array<string, mixed>
+     */
+    private static function stillValid(array $values, User $by): array
+    {
+        $kept = [];
+        foreach ($values as $id => $value) {
+            try {
+                $kept += array_filter(CustomFieldValues::validate(CustomFieldValues::ENTITY, [(string) $id => $value], AdmissionsVisibility::sensitive($by)), fn ($v) => $v !== null);
+            } catch (ValidationException) {
+                // Dropped.
+            }
+        }
+
+        return $kept;
     }
 
     private static function activeUser(?string $userId): ?string

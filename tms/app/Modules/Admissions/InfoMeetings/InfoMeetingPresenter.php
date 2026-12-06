@@ -3,6 +3,7 @@
 namespace App\Modules\Admissions\InfoMeetings;
 
 use App\Modules\Admissions\AdmissionsVisibility;
+use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Permissions;
 use App\Modules\Catalogue\TrainingData;
 use App\Modules\Catalogue\Trainings;
@@ -10,6 +11,7 @@ use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -65,7 +67,8 @@ final class InfoMeetingPresenter
                 'trashed' => $meeting->trashed(),
             ],
             'counts' => self::counts([$meeting->id])[$meeting->id] ?? self::emptyCounts(),
-            'entries' => self::entries($meeting),
+            'entries' => $entries = self::entries($meeting),
+            'training_summary' => self::trainingSummary($trainings, $entries),
             'entry_form' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting) ? EntryForm::fields($meeting) : null,
             'link' => self::link($meeting),
             'is_today' => $meeting->day() === now('Europe/Paris')->format('Y-m-d'),
@@ -148,15 +151,17 @@ final class InfoMeetingPresenter
      * others (most recent review first). A validated record shows the CRM
      * person (its typed data are erased).
      *
-     * @return list<array{id: string, label: string, status: string, source: string, submitted_at: string, training_count: int, candidatures: int, discard_reason: ?string}>
+     * @return list<array<string, mixed>>
      */
     public static function entries(InfoMeeting $meeting): array
     {
         $rows = $meeting->entries()->orderByRaw("case when status = 'pending' then 0 else 1 end")
             ->orderByRaw("case when status = 'pending' then submitted_at end asc")->orderByDesc('reviewed_at')->get();
         $people = app(Fiches::class)->personLabels(array_values(array_filter($rows->pluck('person_id')->all())));
+        $candidatures = Candidature::query()->whereIn('id', $rows->pluck('candidature_ids')->flatten()->all())
+            ->get(['id', 'number', 'training_id'])->keyBy('id');
 
-        return $rows->map(function (InfoMeetingEntry $e) use ($people): array {
+        return $rows->map(function (InfoMeetingEntry $e) use ($people, $candidatures): array {
             $data = $e->data ?? [];
             $typed = trim(((string) ($data['first_name'] ?? '')).' '.((string) ($data['last_name'] ?? '')));
 
@@ -168,9 +173,32 @@ final class InfoMeetingPresenter
                 'submitted_at' => $e->submitted_at->setTimezone('Europe/Paris')->format('H:i'),
                 'training_count' => count((array) ($data['training_ids'] ?? [])),
                 'candidatures' => count($e->candidature_ids),
+                'birth_date' => is_string($data['birth_date'] ?? null) ? CarbonImmutable::parse($data['birth_date'])->format('d/m/Y') : null,
+                'mobile' => is_string($data['mobile'] ?? null) ? $data['mobile'] : null,
+                'candidature_links' => array_values(array_filter(array_map(fn (string $id) => isset($candidatures[$id])
+                    ? ['number' => $candidatures[$id]->number, 'training_id' => $candidatures[$id]->training_id, 'url' => route('admissions.candidatures.show', $id)] : null, $e->candidature_ids))),
                 'discard_reason' => $e->discard_reason,
             ];
         })->values()->all();
+    }
+
+    /**
+     * Candidatures made per training presented.
+     *
+     * @param  list<array{id: string, title: string, active: bool}>  $trainings
+     * @param  list<array<string, mixed>>  $entries
+     * @return list<array{title: string, candidatures: int}>
+     */
+    private static function trainingSummary(array $trainings, array $entries): array
+    {
+        $counts = [];
+        foreach ($entries as $entry) {
+            foreach ($entry['candidature_links'] as $link) {
+                $counts[$link['training_id']] = ($counts[$link['training_id']] ?? 0) + 1;
+            }
+        }
+
+        return array_map(fn (array $t) => ['title' => $t['title'], 'candidatures' => $counts[$t['id']] ?? 0], $trainings);
     }
 
     /**

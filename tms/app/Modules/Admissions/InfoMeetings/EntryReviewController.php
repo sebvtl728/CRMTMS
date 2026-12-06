@@ -37,6 +37,15 @@ class EntryReviewController extends Controller
         return back()->with('status', self::message('Fiche validée.', $done['notes']));
     }
 
+    public function update(Request $request, InfoMeeting $infoMeeting, string $entry, EntryReview $review): RedirectResponse
+    {
+        InfoMeetingController::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);
+        abort_if($infoMeeting->trashed(), 404);
+        $review->correct(self::entry($infoMeeting, $entry), $request->all(), CandidatureController::user($request));
+
+        return back()->with('status', 'Fiche corrigée.');
+    }
+
     public function discard(Request $request, InfoMeeting $infoMeeting, string $entry, EntryReview $review): RedirectResponse
     {
         InfoMeetingController::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);

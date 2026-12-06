@@ -110,6 +110,7 @@ Route::middleware(['auth'])->prefix('admissions/infos-collectives')->name('admis
     Route::post('{infoMeeting}/entries/validate-all', [EntryReviewController::class, 'validateAll'])->middleware('can:admissions.candidatures.update')->name('entries.validate-all');
     Route::get('{infoMeeting}/entries/{entry}/preview', [EntryReviewController::class, 'preview'])->middleware('can:admissions.candidatures.update')->name('entries.preview');
     Route::post('{infoMeeting}/entries/{entry}/validate', [EntryReviewController::class, 'approve'])->middleware('can:admissions.candidatures.update')->name('entries.validate');
+    Route::put('{infoMeeting}/entries/{entry}', [EntryReviewController::class, 'update'])->middleware('can:admissions.candidatures.update')->name('entries.update');
     Route::post('{infoMeeting}/entries/{entry}/discard', [EntryReviewController::class, 'discard'])->middleware('can:admissions.candidatures.update')->name('entries.discard');
 });
 

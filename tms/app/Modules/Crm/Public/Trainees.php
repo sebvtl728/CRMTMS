@@ -267,6 +267,14 @@ final class Trainees
         return $values;
     }
 
+    /** Whether $user may see that person's record (crm.fiches.view within its scope). */
+    public function mayView(string $personId, User $user): bool
+    {
+        $person = Str::isUuid($personId) ? Person::query()->whereNull('people.anonymised_at')->find($personId) : null;
+
+        return $person !== null && CrmVisibility::allows($user, CrmPermissions::FICHES_VIEW, $person);
+    }
+
     /** Whether $user may change that person (crm.fiches.update within its scope). */
     public function mayUpdate(string $personId, User $user): bool
     {

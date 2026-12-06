@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { formatDay, type EntryFormFields, type InfoMeetingCounts, type InfoMeetingDetail, type InfoMeetingEntryRow } from '@/types/info-meetings';
+import { formatDay, type EntryFormFields, type InfoMeetingCounts, type InfoMeetingDetail, type InfoMeetingEntryRow, type TrainingSummaryRow } from '@/types/info-meetings';
 import { Head, Link, router } from '@inertiajs/react';
 import { Pencil, Trash2 } from 'lucide-react';
 
@@ -14,13 +14,14 @@ export interface ShowProps {
     counts: InfoMeetingCounts;
     entries: InfoMeetingEntryRow[];
     entry_form: EntryFormFields | null;
+    training_summary: TrainingSummaryRow[];
     link: { url: string; svg: string } | null;
     is_today: boolean;
     can: { update: boolean; delete: boolean };
     status?: string;
 }
 
-export default function InfoMeetingShow({ meeting, counts, entries, entry_form, link, is_today, can, status }: ShowProps) {
+export default function InfoMeetingShow({ meeting, counts, entries, entry_form, training_summary, link, is_today, can, status }: ShowProps) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Infos collectives', href: '/admissions/infos-collectives' },
         { title: meeting.title, href: `/admissions/infos-collectives/${meeting.id}` },
@@ -56,7 +57,7 @@ export default function InfoMeetingShow({ meeting, counts, entries, entry_form, 
                     </div>
                 </div>
                 {status && <p className="text-sm text-green-700">{status}</p>}
-                {meeting.trashed && <p className="text-sm text-red-600">Cette info collective est à la corbeille.</p>}
+                {meeting.trashed && <p className="text-sm text-destructive">Cette info collective est à la corbeille.</p>}
 
                 <dl className="grid gap-3 text-sm sm:grid-cols-3">
                     <div>
@@ -91,7 +92,7 @@ export default function InfoMeetingShow({ meeting, counts, entries, entry_form, 
                     <Badge variant="outline">{counts.discarded} écartée(s)</Badge>
                 </div>
 
-                <InfoMeetingEntries meetingId={meeting.id} entries={entries} entryForm={entry_form} live={is_today && !meeting.trashed} />
+                <InfoMeetingEntries meetingId={meeting.id} entries={entries} entryForm={entry_form} trainingSummary={training_summary} live={is_today && !meeting.trashed} />
             </div>
         </AppLayout>
     );

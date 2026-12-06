@@ -206,3 +206,58 @@ it('lists the pending records on the meeting page and validates through the rout
     $other = imMeeting();
     $this->post("/admissions/infos-collectives/{$other->id}/entries/{$entry->id}/discard")->assertNotFound();
 });
+
+it('hides the CRM values from a user who may not see that person and shows the typed record', function () {
+    $meeting = imMeeting();
+    $owner = admin();
+    $lea = makePerson('Martin', ['first_name' => 'Léa', 'city' => 'Lyon', 'email' => 'secret@example.test', 'responsible_user_id' => $owner->id, 'created_by' => $owner->id]);
+    $entry = irEntry($meeting);
+    $user = adUser([Permissions::CANDIDATURES_VIEW => null, Permissions::CANDIDATURES_UPDATE => null, CrmPermissions::FICHES_VIEW => AccessScope::Own, CrmPermissions::FICHES_UPDATE => AccessScope::Own]);
+
+    $preview = app(EntryReview::class)->preview($entry, $lea->id, $user);
+
+    expect($preview['differences'])->toBe([])
+        ->and(json_encode($preview))->not->toContain('secret@example.test')
+        ->and($preview['entry']['email'])->toBe('lea.martin@example.test')
+        ->and($preview['entry']['training_titles'])->toBe(['CAP Cuisine', 'CAP Pâtisserie']);
+});
+
+it('lets a manager correct a typo before validating', function () {
+    $meeting = imMeeting();
+    $entry = irEntry($meeting);
+    $this->actingAs(admin(twoFactor: true));
+
+    $this->put("/admissions/infos-collectives/{$meeting->id}/entries/{$entry->id}", [
+        ...$entry->data, 'email' => 'lea.martin@example.fr',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($entry->fresh()->data['email'])->toBe('lea.martin@example.fr')
+        ->and($entry->fresh()->status)->toBe(InfoMeetingEntry::PENDING);
+});
+
+it('validates when the DAS was deactivated or a choice removed since the record arrived', function () {
+    $field = CustomFieldDefinition::query()->create(['entity' => CustomFieldValues::ENTITY, 'label' => 'Créneau', 'type' => 'choice', 'options' => ['Matin', 'Soir'], 'position' => 1]);
+    $meeting = imMeeting();
+    $entry = irEntry($meeting, ['custom_values' => [$field->id => 'Soir']]);
+    ReferenceItem::query()->whereKey($meeting->das_id)->update(['is_active' => false]);
+    $field->update(['options' => ['Matin']]);
+
+    ['entry' => $done] = app(EntryReview::class)->validate($entry, ['person_id' => null], admin(twoFactor: true));
+
+    expect($done->candidature_ids)->toHaveCount(2)
+        ->and(Candidature::query()->first()->custom_values)->not->toHaveKey($field->id);
+});
+
+it('shows the typed contact and the candidatures made per training on the meeting page', function () {
+    $meeting = imMeeting();
+    $entry = irEntry($meeting);
+    $by = admin(twoFactor: true);
+    $other = irEntry($meeting, ['first_name' => 'Hugo', 'last_name' => 'Durand', 'email' => 'hugo@example.test']);
+    app(EntryReview::class)->validate($other, ['person_id' => null], $by);
+    $this->actingAs($by);
+
+    $this->get("/admissions/infos-collectives/{$meeting->id}")->assertInertia(fn (Assert $p) => $p
+        ->where('entries.0.id', $entry->id)->where('entries.0.birth_date', '03/04/2001')->where('entries.0.mobile', '+33611223344')
+        ->has('entries.1.candidature_links', 2)
+        ->where('training_summary.0.title', 'CAP Cuisine')->where('training_summary.0.candidatures', 1));
+});

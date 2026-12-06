@@ -115,7 +115,22 @@ export interface InfoMeetingEntryRow {
     training_count: number;
     candidatures: number;
     discard_reason: string | null;
+    birth_date: string | null;
+    mobile: string | null;
+    candidature_links: { number: string; training_id: string; url: string }[];
 }
+
+export interface TrainingSummaryRow {
+    title: string;
+    candidatures: number;
+}
+
+/** The record as typed (pending only), references and trainings by label. */
+export type TypedEntry = Partial<Omit<EntryData, 'consent'>> & {
+    education_level: string | null;
+    professional_situation: string | null;
+    training_titles: string[];
+};
 
 export interface SimilarPerson {
     id: string;
@@ -126,6 +141,7 @@ export interface SimilarPerson {
 }
 
 export interface EntryPreview {
+    entry: TypedEntry;
     similar: SimilarPerson[];
     differences: { field: string; label: string; crm: string; entry: string }[];
     can_update_person: boolean;

@@ -63,7 +63,7 @@ export function InfoMeetingQrPanel({
                 </Button>
             )}
             {link && <span className="text-muted-foreground text-sm">Lien ouvert aujourd’hui.</span>}
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && <p className="text-sm text-destructive">{error}</p>}
             <Dialog open={open && link !== null} onOpenChange={setOpen}>
                 <DialogContent className="sm:max-w-xl">
                     <DialogHeader>
