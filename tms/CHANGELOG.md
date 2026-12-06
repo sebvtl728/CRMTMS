@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.56] - 2026-12-06
+
 ### Ajouté
 
 - **Administration › Corbeille** : l'administrateur retrouve tout ce qui a été mis à la corbeille (CRM, catalogue, sessions, dossiers, candidatures…), voit qui l'a supprimé et quand, et le restaure en un clic pendant 12 mois. Une restauration impossible dit quoi faire (« Restaurez d'abord l'entreprise… »). Nouveau droit « Gérer la corbeille », accordé à l'administrateur.
