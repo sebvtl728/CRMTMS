@@ -102,7 +102,8 @@ nas_connect() {
     (umask 077 && mkdir -p "$TMS_SSH_DIR")
     chmod 700 "$TMS_SSH_DIR"
     if [[ ! -f "$NAS_KEY" ]]; then
-        ssh-keygen -q -t ed25519 -N '' -C tms-sauvegardes -f "$NAS_KEY" >/dev/null
+        # Machine and date in the comment: the lines of authorized_keys on the NAS stay distinguishable.
+        ssh-keygen -q -t ed25519 -N '' -C "tms-sauvegardes $(hostname) $(date '+%Y-%m-%d')" -f "$NAS_KEY" >/dev/null
     fi
     chmod 600 "$NAS_KEY"
     local pubkey
@@ -147,11 +148,12 @@ nas_save_known_hosts() {
 }
 
 # nas_save_settings: .env saved as .env.bak-<timestamp> (600), then the copy to the NAS set.
+# Every step checked: callers may run it in an « || » list (errexit off).
 nas_save_settings() {
-    cp -p "$TMS_ENV_FILE" "$TMS_ENV_FILE.bak-$(date '+%Y%m%d-%H%M%S')"
-    chmod 600 "$TMS_ENV_FILE".bak-*
-    env_set RESTIC_REMOTE_REPOSITORY "$(nas_repository "$NAS_USER" "$NAS_HOST" "$NAS_PORT" "$NAS_FOLDER")"
-    env_set RESTIC_REMOTE_SSH_KEY "$NAS_KEY"
+    cp -p "$TMS_ENV_FILE" "$TMS_ENV_FILE.bak-$(date '+%Y%m%d-%H%M%S')" || return 1
+    chmod 600 "$TMS_ENV_FILE".bak-* || return 1
+    env_set RESTIC_REMOTE_REPOSITORY "$(nas_repository "$NAS_USER" "$NAS_HOST" "$NAS_PORT" "$NAS_FOLDER")" || return 1
+    env_set RESTIC_REMOTE_SSH_KEY "$NAS_KEY" || return 1
     env_set RESTIC_REMOTE_SSH_KNOWN_HOSTS "$NAS_KNOWN"
 }
 

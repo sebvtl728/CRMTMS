@@ -538,9 +538,10 @@ mot de passe des sauvegardes est **celui de l'ancien serveur** : celui que vous 
 **3. Faites pointer le nom de domaine** vers la nouvelle machine (chez votre fournisseur de nom de domaine, ou dans
 le proxy), puis connectez-vous : les comptes et les mots de passe sont ceux de l'ancien serveur.
 
-**4. Une fois la reconstruction confirmée**, retirez la clé de l'ancien serveur du NAS : avec File Station, ouvrez
-`homes/tms-backup/.ssh/authorized_keys` et supprimez la **plus ancienne** des lignes qui finissent par
-`tms-sauvegardes` (la plus récente est celle du nouveau serveur).
+**4. Une fois la reconstruction confirmée**, retirez la clé de l'ancien serveur du NAS. La fin de la commande
+affiche la ligne de **ce** serveur (elle commence par `ssh-ed25519` et contient `tms-sauvegardes`, le nom de la
+machine et la date). Avec File Station, ouvrez `homes/tms-backup/.ssh/authorized_keys` : **gardez cette ligne** et
+supprimez les autres lignes qui contiennent `tms-sauvegardes` (ancien serveur, machines d'exercice).
 
 **Si la commande s'arrête sur un message :**
 
@@ -565,10 +566,15 @@ le refuse d'ailleurs sur un serveur qui copie déjà ses sauvegardes sur le NAS.
 2. À « Ce serveur remplace-t-il l'ancien ? », répondez **`n`**.
 3. La fin affiche « **Exercice réussi** » et le récapitulatif : comparez-le aux chiffres du serveur en service.
 
-En exercice, rien n'est écrit sur le NAS et la machine n'envoie rien : les tâches qui envoient les e-mails
-(convocations, relances, rappels) et synchronisent Outlook restent arrêtées. **Ne mettez pas cette machine à jour et
-ne lancez pas `docker compose up` dessus** : cela les relancerait, avec les vraies adresses des stagiaires. Effacez la
-machine de test une fois l'exercice terminé, puis retirez sa clé du NAS (étape 4 ci-dessus).
+En exercice, les sauvegardes du NAS sont seulement lues (seule la clé de connexion de la machine de test y est
+déposée) et la machine n'envoie rien : les tâches qui envoient les e-mails (convocations, relances, rappels) et
+synchronisent Outlook restent arrêtées. **Ne mettez pas cette machine à jour et ne lancez pas `docker compose up`
+dessus** : cela les relancerait, avec les vraies adresses des stagiaires. Si l'exercice s'arrête en route, effacez
+simplement la machine de test.
+
+Une fois l'exercice terminé, effacez la machine de test, puis retirez sa clé du NAS : la fin de l'exercice affiche
+**la ligne de cette machine** ; supprimez exactement cette ligne de `homes/tms-backup/.ssh/authorized_keys` (File
+Station), **et aucune autre** : les autres lignes sont celles du serveur en service, qui en a besoin chaque nuit.
 
 ### Déménager vers un autre serveur
 

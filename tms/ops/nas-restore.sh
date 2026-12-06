@@ -95,7 +95,10 @@ on_exit() {
     local status=$?
     nas_cleanup
     ((status != 0)) || return 0
-    if [[ "$PHASE" == "restoring" ]]; then
+    if [[ "$PHASE" == "restoring" && "$REPLACE" == 0 ]]; then
+        # Drill machine: a plain restore.sh would start worker and scheduler on the real data.
+        log_error "Reconstruction interrompue (exercice). Effacez cette machine de test, ou relancez sudo $TMS_OPS_DIR/nas-restore.sh. Pour revenir à l'état d'avant sans relancer les envois : TMS_RESTORE_KEEP_STOPPED=\"worker scheduler\" ops/restore.sh --with-app-key ${SAFETY}"
+    elif [[ "$PHASE" == "restoring" ]]; then
         log_error "Reconstruction interrompue. Pour revenir à l'état d'avant : ops/restore.sh --with-app-key ${SAFETY}"
     elif [[ "$PHASE" == "checking" && "$PASS_CHANGED" -eq 1 ]]; then
         log_error "Reconstruction abandonnée : les données n'ont pas été modifiées ; seul le mot de passe des sauvegardes de ce serveur est désormais celui de l'ancien serveur (${TMS_ENV_FILE})."
@@ -202,7 +205,14 @@ take_over_password() {
     rc=0
     local_repo "$PASS" -- cat config >/dev/null 2>&1 || rc=$?
     case "$rc" in
-        0) log_info "Le dépôt local s'ouvre déjà avec le mot de passe de l'ancien serveur." ;;
+        0)
+            log_info "Le dépôt local s'ouvre déjà avec le mot de passe de l'ancien serveur."
+            # A run stopped between « key add » and .env: .env takes it now.
+            if [[ "$generated" != "$PASS" ]]; then
+                env_set RESTIC_PASSWORD "$PASS" || die "Écriture de RESTIC_PASSWORD dans ${TMS_ENV_FILE} impossible."
+                PASS_CHANGED=1
+            fi
+            ;;
         10)
             env_set RESTIC_PASSWORD "$PASS" || die "Écriture de RESTIC_PASSWORD dans ${TMS_ENV_FILE} impossible."
             PASS_CHANGED=1
@@ -273,6 +283,9 @@ main() {
     summary="$("$TMS_OPS_DIR/after-restore.sh" --keep-stopped "$stopped")" \
         || die "Échec de la fin de la reconstruction (migrations, redémarrage ou contrôle)."
 
+    PHASE="saving" # the restore is good: never suggest rolling it back from here
+    local key_line
+    key_line="$(cat "$NAS_KEY.pub" 2>/dev/null || true)"
     if [[ "$REPLACE" -eq 1 ]]; then
         nas_save_settings || die "Réglage de la copie sur le NAS non enregistré : relancez sudo $TMS_OPS_DIR/nas-setup.sh."
         PHASE="done"
@@ -284,13 +297,16 @@ Comptes : ceux de l'ancien serveur (mêmes identifiants, même double authentifi
 La copie de chaque nuit reprend sur le NAS ${NAS_HOST} (dossier ${NAS_FOLDER}).
 Mot de passe des sauvegardes : celui de l'ancien serveur (inchangé).
 État d'avant : sauvegarde ${SAFETY} (ops/restore.sh --with-app-key ${SAFETY}).
+Clé de connexion de ce serveur sur le NAS (une fois la reconstruction confirmée, gardez-la et supprimez
+celle de l'ancien serveur dans homes/${NAS_USER}/.ssh/authorized_keys) :
+${key_line}
 EOF
     else
         local -a ids=()
         local container
         while IFS= read -r container; do
             [[ -z "$container" ]] || ids+=("$container")
-        done < <(compose ps -q worker scheduler 2>/dev/null || true)
+        done < <(compose ps -a -q worker scheduler 2>/dev/null || true)
         if ((${#ids[@]} > 0)); then
             docker update --restart=no "${ids[@]}" >/dev/null \
                 || log_error "worker et scheduler pourraient redémarrer avec la machine : ne la redémarrez pas."
@@ -301,6 +317,8 @@ EOF
 Exercice réussi : la sauvegarde du ${CHOSEN_DATE} se remet en place.
 ${summary}
 Les envois automatiques (e-mails, Outlook) restent arrêtés sur cette machine. Ne la mettez pas à jour et effacez-la après l'exercice.
+Ensuite, supprimez du NAS la ligne de cette machine (homes/${NAS_USER}/.ssh/authorized_keys) :
+${key_line}
 EOF
     fi
 }

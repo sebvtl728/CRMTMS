@@ -28,6 +28,16 @@ fi
 
 tms_lock 0
 
+# restart_hint: the command that finishes the job by hand, without starting the services kept
+# stopped (a drill machine must never send e-mails).
+restart_hint() {
+    if [[ -n "$KEEP" ]]; then
+        printf '%s/after-restore.sh --keep-stopped "%s"' "ops" "$KEEP"
+    else
+        printf 'docker compose up -d'
+    fi
+}
+
 log_info "Migrations de la base (sauvegarde d'une version antérieure) et droits par défaut."
 "$TMS_OPS_DIR/migrate.sh" >&2 || die "Échec des migrations après la restauration."
 
@@ -39,7 +49,7 @@ if [[ "$(env_get TMS_MODE)" != "multi" ]]; then
     slugs="$(psql_super "select slug from tenants order by slug")" || die "Lecture des organismes restaurés impossible."
     if ! grep -qxF -- "$current" <<<"$slugs"; then
         [[ "$(grep -c . <<<"$slugs")" -eq 1 ]] \
-            || die "Organisme par défaut « ${current} » absent de la sauvegarde : renseignez TMS_DEFAULT_TENANT dans ${TMS_ENV_FILE} (parmi : $(printf '%s' "$slugs" | tr '\n' ' ')), puis relancez « docker compose up -d »."
+            || die "Organisme par défaut « ${current} » absent de la sauvegarde : renseignez TMS_DEFAULT_TENANT dans ${TMS_ENV_FILE} (parmi : $(printf '%s' "$slugs" | tr '\n' ' ')), puis relancez « $(restart_hint) »."
         log_info "Organisme par défaut : ${slugs} (TMS_DEFAULT_TENANT, valeur précédente : ${current} ; à remettre en cas de retour à l'état d'avant)."
         env_set TMS_DEFAULT_TENANT "$slugs" || die "Écriture de TMS_DEFAULT_TENANT dans ${TMS_ENV_FILE} impossible."
     fi

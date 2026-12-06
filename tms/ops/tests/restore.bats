@@ -51,3 +51,17 @@ refute() {
     refute grep -qF "mot-de-passe" "$BATS_TEST_TMPDIR/docker.log"
     [[ "$output" != *"cle-privee-bats"* ]] || false
 }
+
+@test "after-restore --keep-stopped: an unknown default organisme never suggests starting every service" {
+    cp "$BATS_TEST_DIRNAME/../after-restore.sh" "$OPS/"
+    printf '#!/usr/bin/env bash\nexit 0\n' >"$OPS/migrate.sh"
+    chmod +x "$OPS/migrate.sh"
+    cat >"$BATS_TEST_TMPDIR/bin/docker" <<'SH'
+#!/usr/bin/env bash
+[[ "$*" != *"select slug from tenants"* ]] || printf 'organisme-a\norganisme-b\n'
+SH
+    run "$OPS/after-restore.sh" --keep-stopped "worker scheduler"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"Organisme par défaut"*'ops/after-restore.sh --keep-stopped "worker scheduler"'* ]] || false
+    [[ "$output" != *"docker compose up -d"* ]] || false
+}

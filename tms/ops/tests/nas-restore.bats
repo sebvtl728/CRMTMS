@@ -48,7 +48,7 @@ exit 0'
     stub docker '
 echo "docker $*" >>"$MOCK_LOG/calls.log"
 if [[ "$1" == compose ]]; then
-    [[ "$*" == *" ps -q worker scheduler" ]] && printf "c1\nc2\n"
+    [[ "$*" == *" ps -a -q worker scheduler" ]] && printf "c1\nc2\n"
     exit 0
 fi
 [[ "$1" == run ]] || exit 0
@@ -182,6 +182,7 @@ newest_id() {
     [[ "$output" == *"  Utilisateurs : 7"* ]] || false
     [[ "$output" == *"La copie de chaque nuit reprend sur le NAS nas.lan (dossier tms-backups)."* ]] || false
     [[ "$output" == *"ops/restore.sh --with-app-key 5afe0001"* ]] || false
+    [[ "$output" == *"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIkey tms-sauvegardes"* ]] || false
     # Every NAS read goes through the strict options, without lock.
     while IFS= read -r line; do
         [[ "$line" == *"-o sftp.args="*"StrictHostKeyChecking=yes -o BatchMode=yes --no-lock "* ]] || false
@@ -227,6 +228,8 @@ newest_id() {
     [ "$status" -eq 0 ]
     refute grep -qE ' key (list|add|remove)' "$MOCK_LOG/calls.log"
     grep -q '^restore --with-app-key ' "$MOCK_LOG/calls.log"
+    # The run before stopped between « key add » and .env: .env takes the old password now.
+    grep -qx "RESTIC_PASSWORD=$NAS_PASS" "$TMS_ENV_FILE"
 }
 
 @test "drill: worker and scheduler kept stopped and never restart, nothing written to the NAS nor to .env copy settings" {
@@ -241,6 +244,21 @@ newest_id() {
     [[ "$output" == *"Exercice réussi : la sauvegarde du "*" se remet en place."* ]] || false
     [[ "$output" == *"  Sessions     : 4"* ]] || false
     [[ "$output" == *"restent arrêtés sur cette machine"* ]] || false
+    [[ "$output" == *"supprimez du NAS la ligne de cette machine"*"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIkey tms-sauvegardes"* ]] || false
+}
+
+@test "drill: a failed restore never suggests a rollback that would start worker and scheduler" {
+    MOCK_FAIL_RESTORE=1 run_restore n
+    [ "$status" -ne 0 ]
+    [[ "$output" == *'TMS_RESTORE_KEEP_STOPPED="worker scheduler" ops/restore.sh --with-app-key 5afe0001'* ]] || false
+}
+
+@test "a failure while saving the NAS settings after a good restore never suggests a rollback" {
+    stub cp '[[ "$*" != *".bak-"* ]] || exit 1; exec /bin/cp "$@"'
+    run_restore o
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"relancez sudo"*"nas-setup.sh"* ]] || false
+    [[ "$output" != *"Pour revenir à l'état d'avant"* ]] || false
 }
 
 @test "drill refused on a server that already copies to the NAS, before any connection" {
