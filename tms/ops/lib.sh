@@ -774,6 +774,24 @@ ops_decrypt() {
     return "$status"
 }
 
+# epoch_iso <epoch seconds>: ISO 8601 local time with offset (GNU or BSD date).
+epoch_iso() {
+    { date -d "@$1" '+%Y-%m-%dT%H:%M:%S%z' 2>/dev/null || date -r "$1" '+%Y-%m-%dT%H:%M:%S%z'; } \
+        | sed -E 's/([0-9]{2})([0-9]{2})$/\1:\2/'
+}
+
+# ops_exports_cleanup <volume>: removes ops/exports once the export of export-status.json has
+# expired (expires_epoch passed) or when no export is ready.
+ops_exports_cleanup() {
+    local status expires
+    status="$(ops_json_read "$1" export-status.json)" || status="{}"
+    expires="$(jq -r '.expires_epoch // 0' <<<"$status" 2>/dev/null)" || expires=0
+    [[ "$expires" =~ ^[0-9]+$ ]] || expires=0
+    if ((expires <= $(date +%s))); then
+        ops_file_remove "$1" exports
+    fi
+}
+
 # env_unset <KEY>: removes KEY from the env file; atomic, mode 600.
 env_unset() {
     local tmp

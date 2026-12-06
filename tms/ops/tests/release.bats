@@ -37,7 +37,7 @@ list_files() {
     # And nothing beyond the required files plus the optional ones (documentation, NAS setup:
     # not required by fetch_bundle, so that a bundle of an older version stays installable).
     run comm -13 <(printf '%s\n' "$required") <(list_files)
-    [ "$output" = "$(printf 'docs/install.md\nops/after-restore.sh\nops/nas-apply.sh\nops/nas-lib.sh\nops/nas-restore.sh\nops/nas-setup.sh')" ]
+    [ "$output" = "$(printf 'docs/install.md\nops/after-restore.sh\nops/export-apply.sh\nops/nas-apply.sh\nops/nas-lib.sh\nops/nas-restore.sh\nops/nas-setup.sh')" ]
 }
 
 @test "SHA256SUMS lists the archive, install.sh and proxmox.sh and verifies" {
