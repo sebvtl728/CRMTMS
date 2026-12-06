@@ -13,6 +13,8 @@ Schedule::command('tms:crm:import-watchdog')->everyTenMinutes()->withoutOverlapp
 
 // Files attached to fiches trashed for more than 12 months are deleted (rows kept).
 Schedule::command('tms:crm:purge-attachments')->dailyAt('03:45')->withoutOverlapping()->onOneServer();
+// Administration › Corbeille: 12 months in the trash, then leaf rows nothing references are deleted for good.
+Schedule::command('tms:trash:purge')->dailyAt('04:10')->withoutOverlapping()->onOneServer();
 
 // GDPR: list people past the retention period, anonymise those listed 30 days ago.
 Schedule::command('tms:crm:gdpr-retention')->dailyAt('03:30')->timezone('Europe/Paris')->withoutOverlapping()->onOneServer();

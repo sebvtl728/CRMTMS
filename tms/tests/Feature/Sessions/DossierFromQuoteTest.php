@@ -253,15 +253,13 @@ it('creates one dossier per quote: a second attempt is a 409 with a link (Review
         ->assertStatus(409)
         ->assertJson(['message' => 'Un dossier existe déjà pour ce devis.', 'dossier' => ['number' => $dossier->number, 'url' => route('dossiers.show', $dossier)]]);
 
-    // The service itself, and even with the dossier in the trash (unique quote_id).
-    $dossier->delete();
+    // The service itself.
     expect(fn () => app(DossierFromQuote::class)->create($quote->id, ['lines' => [[], [], []]], $admin))
         ->toThrow(UserFacingHttpException::class, 'Un dossier existe déjà pour ce devis.');
     expect(Dossier::withTrashed()->count())->toBe(1)
         ->and(Funding::query()->count())->toBe(1);
 
     // The assistant page says so with the link.
-    $dossier->restore();
     $this->actingAs($admin)->get(route('dossiers.from-quote', $quote->id))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('sessions/dossiers/from-quote')
             ->where('existing.number', $dossier->number)

@@ -6,6 +6,7 @@ use App\Modules\Catalogue\Brochures\Brochure;
 use App\Modules\Catalogue\Brochures\BrochurePolicy;
 use App\Modules\Catalogue\Brochures\BrochureVersion;
 use App\Modules\Catalogue\Demo\CatalogueDemo;
+use App\Modules\Catalogue\Trash\CatalogueTrash;
 use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Guide\GuideSection;
@@ -50,6 +51,7 @@ class CatalogueServiceProvider extends ServiceProvider
             UserGuide::register($section);
         }
         Quality\CatalogueMeasures::register();
+        CatalogueTrash::register();
         // Demo data of the sandbox (tms:demo:seed): trainings and a brochure.
         DemoData::register('catalogue', CatalogueDemo::seed(...), ['core']);
         // « À traiter »: the RNCP certifications to watch (inactive, ending, unknown).

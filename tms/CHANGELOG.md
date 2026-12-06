@@ -7,6 +7,20 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Ajouté
 
+- **Administration › Corbeille** : l'administrateur retrouve tout ce qui a été mis à la corbeille (CRM, catalogue, sessions, dossiers, candidatures…), voit qui l'a supprimé et quand, et le restaure en un clic pendant 12 mois. Une restauration impossible dit quoi faire (« Restaurez d'abord l'entreprise… »). Nouveau droit « Gérer la corbeille », accordé à l'administrateur.
+- Après 12 mois, seuls les éléments sans rien de rattaché (notes, pièces jointes, tâches, séances vides, salles et tests en ligne jamais utilisés) sont effacés pour de bon, chaque nuit ; le reste sort simplement de la liste.
+
+### Corrigé
+
+- Restaurer une personne dont un rattachement identique a été recréé entre-temps affiche un message au lieu d'une erreur.
+- Un dossier mis à la corbeille ne bloque plus la création d'un nouveau dossier depuis le même devis.
+- Une formation mise à la corbeille garde ses plaquettes pour les retrouver à sa restauration.
+- Une note supprimée ou restaurée met à jour le « dernier contact » de sa fiche ; une action commerciale restaurée revient dans l'agenda Outlook.
+
+## [0.15.55] - 2026-12-04
+
+### Ajouté
+
 - Logo d'Octopus-ERP par défaut : menu, en-tête sur téléphone, pages de connexion et icône de l'onglet du navigateur. Le logo de la société par défaut (Administration › Sociétés) le remplace partout une fois connecté, icône de l'onglet comprise. Les PDF n'impriment toujours que le logo de la société.
 
 ## [0.15.54] - 2026-12-03

@@ -31,6 +31,7 @@ use App\Modules\Crm\Search\RecentViews;
 use App\Modules\Crm\Support\DasLinks;
 use App\Modules\Crm\Support\FilterInput;
 use App\Modules\Crm\Support\FormOptions;
+use App\Modules\Crm\Trash\CrmRestorer;
 use App\Modules\Crm\Visibility\CrmVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -309,12 +310,13 @@ class PersonController extends Controller
         return to_route('crm.people.index')->with('status', 'Personne supprimée. Elle reste récupérable depuis la corbeille.');
     }
 
-    public function restore(Person $person): RedirectResponse
+    public function restore(Person $person, CrmRestorer $restorer): RedirectResponse
     {
         Gate::authorize('restore', $person);
         abort_unless($person->trashed(), 404);
 
-        DB::transaction(fn () => $person->restore());
+        // The single door of the trash: merged or anonymised fiche, link clash… refused with a message.
+        $restorer->person($person->id);
 
         return to_route('crm.people.show', $person)->with('status', 'Personne restaurée.');
     }

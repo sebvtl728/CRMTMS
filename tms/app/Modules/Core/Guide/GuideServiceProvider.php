@@ -69,6 +69,7 @@ class GuideServiceProvider extends ServiceProvider
             new GuideSection('core.admin.settings', $chapter, 'Sécurité, automatismes et sauvegardes', 8, 'administration/parametres.md', [Permissions::SETTINGS_MANAGE]),
             new GuideSection('core.admin.mail-templates', $chapter, "Les modèles d'e-mails", 9, 'administration/modeles-emails.md', [Permissions::SETTINGS_MANAGE]),
             new GuideSection('core.admin.exports', $chapter, 'Les exports système', 10, 'administration/exports-systeme.md', [Permissions::EXPORTS_RUN]),
+            new GuideSection('core.admin.trash', $chapter, 'La corbeille', 11, 'administration/corbeille.md', [Permissions::TRASH_MANAGE]),
         ];
     }
 }

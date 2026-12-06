@@ -112,7 +112,9 @@ class Affiliation extends Model
         }
 
         // Timestamps are stored to the second.
-        static::onlyTrashed()->where($column, $owner->getKey())->where('deleted_at', '>=', $deletedAt->copy()->startOfSecond())->get()->each->restore();
+        // A link whose other fiche is still in the trash stays there (it comes back with that fiche).
+        static::onlyTrashed()->where($column, $owner->getKey())->where('deleted_at', '>=', $deletedAt->copy()->startOfSecond())
+            ->whereHas($column === 'person_id' ? 'organisation' : 'person')->get()->each->restore();
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Modules\Core\Audit\AuditRecorder;
 use App\Modules\Core\Tenancy\StagedFile;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Tenancy\TenantStorage;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -80,14 +81,6 @@ class BrochureStore
     }
 
     /**
-     * A deleted training no longer carries brochures (they stay in the library).
-     */
-    public static function detachTraining(string $trainingId): void
-    {
-        DB::table('brochure_trainings')->where('training_id', $trainingId)->delete();
-    }
-
-    /**
      * Stages the upload, runs $write in a transaction (given the staged path,
      * the new version id and its final path) and discards the staged file on
      * any failure.
@@ -153,7 +146,9 @@ class BrochureStore
     {
         $tenant = app(TenantContext::class)->id();
         if ($trainingIds !== null) {
-            $brochure->trainings()->sync(array_fill_keys($trainingIds, ['tenant_id' => $tenant]));
+            // The links of trainings in the trash are not on the form: kept for their restore.
+            $trashed = $brochure->trainings()->withoutGlobalScope(SoftDeletingScope::class)->whereNotNull('trainings.deleted_at')->pluck('trainings.id')->all();
+            $brochure->trainings()->sync(array_fill_keys(array_values(array_unique([...$trainingIds, ...$trashed])), ['tenant_id' => $tenant]));
         }
         if ($dasIds !== null) {
             $brochure->das()->sync(array_fill_keys($dasIds, ['tenant_id' => $tenant]));

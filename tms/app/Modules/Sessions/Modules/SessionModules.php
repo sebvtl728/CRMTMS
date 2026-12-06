@@ -194,6 +194,28 @@ final class SessionModules
     }
 
     /**
+     * Brings a trashed module back (the administrator's trash) and
+     * recomputes the session's hours, as delete() does. The caller checks
+     * that its session is live.
+     */
+    public function restore(SessionModule $module): void
+    {
+        DB::transaction(function () use ($module): void {
+            $session = self::lockSession(TrainingSession::withTrashed()->findOrFail($module->training_session_id));
+            if ($session->isCancelled()) {
+                throw new UserFacingHttpException(409, SessionWriter::CANCELLED);
+            }
+            $locked = SessionModule::withTrashed()->lockForUpdate()->findOrFail($module->id);
+            if (! $locked->trashed()) {
+                return;
+            }
+            $locked->restore();
+            self::recompute($session);
+        });
+        $module->refresh();
+    }
+
+    /**
      * interval ↔ seances, only without séances nor hours entered (409); an
      * interval module without dates takes the session's.
      *

@@ -131,6 +131,7 @@ class Activity extends Model
                 is_string($before) && $before !== $activity->responsible_user_id ? $before : null);
         });
         static::deleted(fn (Activity $activity) => ActivityChanged::dispatch($activity->id, $activity->responsible_user_id));
+        static::restored(fn (Activity $activity) => ActivityChanged::dispatch($activity->id, $activity->responsible_user_id));
     }
 
     protected function casts(): array

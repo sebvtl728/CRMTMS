@@ -23,6 +23,9 @@ final class Permissions
 
     public const EXPORTS_RUN = 'exports.run';
 
+    /** Administration › Corbeille: see everything trashed in the organisme and restore it (no scope). */
+    public const TRASH_MANAGE = 'trash.manage';
+
     /** « Rôles et droits » screen: the administrator only, never editable. */
     public const ROLES_MANAGE = 'roles.manage';
 
@@ -47,7 +50,7 @@ final class Permissions
      * Rights worth a mandatory double authentification: the roles screen
      * warns when a role without it holds one of them.
      */
-    public const TWO_FACTOR_ADVISED = [self::SETTINGS_MANAGE, self::AUDIT_VIEW, self::EXPORTS_RUN];
+    public const TWO_FACTOR_ADVISED = [self::SETTINGS_MANAGE, self::AUDIT_VIEW, self::EXPORTS_RUN, self::TRASH_MANAGE];
 
     /** Theme of the Core permissions on the « Rôles et droits » screen. */
     public const CORE_GROUP = 'Administration';
@@ -62,6 +65,7 @@ final class Permissions
         self::AUDIT_VIEW => ["Consulter le journal d'audit", "Voir qui a fait quoi et quand dans l'organisme."],
         self::SETTINGS_MANAGE => ['Gérer les paramètres', "Régler la sécurité de l'organisme (déconnexion après inactivité…), les modèles d'e-mails (dont le texte de l'invitation) et la durée de conservation RGPD."],
         self::EXPORTS_RUN => ['Lancer les exports système', "Exports techniques de l'organisme (hors exports Excel des listes)."],
+        self::TRASH_MANAGE => ['Gérer la corbeille', "Voir tout ce qui a été supprimé dans l'organisme et le restaurer."],
     ];
 
     /**
@@ -241,6 +245,7 @@ final class Permissions
             self::AUDIT_VIEW,
             self::SETTINGS_MANAGE,
             self::EXPORTS_RUN,
+            self::TRASH_MANAGE,
         ];
     }
 }
