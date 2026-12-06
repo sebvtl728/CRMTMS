@@ -255,6 +255,23 @@ compose() {
     docker compose --project-directory "$TMS_DIR" -f "$TMS_COMPOSE_FILE" --env-file "$TMS_ENV_FILE" "$@"
 }
 
+# compose_up_except "<services>": starts the stack and waits for it, without the listed services
+# (space separated; empty: every service).
+compose_up_except() {
+    local -a keep=() services=()
+    local service
+    read -r -a keep <<<"${1:-}"
+    if ((${#keep[@]} == 0)); then
+        compose up -d --wait
+        return
+    fi
+    while IFS= read -r service; do
+        [[ -n "$service" && " ${keep[*]} " != *" $service "* ]] && services+=("$service")
+    done < <(compose config --services) || true
+    ((${#services[@]} > 0)) || { log_error "Aucun service à démarrer."; return 1; }
+    compose up -d --wait "${services[@]}"
+}
+
 # load_env: exports the KEY=VALUE pairs of the env file that are not already set
 # in the environment. No shell evaluation (values are never expanded or executed).
 load_env() {
@@ -520,13 +537,33 @@ restic_remote_copy() {
         [[ -n "$known" ]] || { log_error "Copie SFTP : RESTIC_REMOTE_SSH_KNOWN_HOSTS (empreintes du serveur distant, ssh-keyscan) manquant dans ${TMS_ENV_FILE}."; return 1; }
         [[ -f "$known" && -r "$known" ]] || { log_error "Copie SFTP : fichier d'empreintes introuvable ou illisible (RESTIC_REMOTE_SSH_KNOWN_HOSTS=${known})."; return 1; }
         docker_args+=(-v "$key:/run/tms/ssh_key:ro" -v "$known:/run/tms/known_hosts:ro")
-        opts+=(-o "sftp.args=-i /run/tms/ssh_key -o IdentitiesOnly=yes -o UserKnownHostsFile=/run/tms/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes")
+        opts+=(-o "$TMS_SFTP_ARGS")
     fi
     if ! restic_remote_run cat config >/dev/null 2>&1; then
         restic_remote_run init --from-repo "$RESTIC_REPOSITORY" --copy-chunker-params >/dev/null || return 1
     fi
     restic_remote_run copy "$snapshot" >/dev/null || return 1
     restic_remote_run forget --prune --host tms --keep-daily 14 --keep-weekly 8 --keep-monthly 12 >/dev/null
+}
+
+# Options of restic for an sftp: repository: dedicated key and host keys mounted at these paths,
+# host key checked strictly, ssh never asks anything.
+TMS_SFTP_ARGS='sftp.args=-i /run/tms/ssh_key -o IdentitiesOnly=yes -o UserKnownHostsFile=/run/tms/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes'
+
+# restic_nas_run <key> <known hosts> [docker args...] -- <restic args...>: restic against the
+# sftp: repository RESTIC_REPOSITORY (password RESTIC_PASSWORD) of the caller, key and host keys
+# mounted read-only, strict ssh options, never locking it (a reader must not block the nightly
+# copy of the server in service). Returns the code of restic.
+restic_nas_run() {
+    local key="$1" known="$2"
+    shift 2
+    local -a docker_args=(-v "$key:/run/tms/ssh_key:ro" -v "$known:/run/tms/known_hosts:ro")
+    while [[ $# -gt 0 && "$1" != "--" ]]; do
+        docker_args+=("$1")
+        shift
+    done
+    [[ "${1:-}" == "--" ]] && shift
+    restic_run "${docker_args[@]}" -- -o "$TMS_SFTP_ARGS" --no-lock "$@"
 }
 
 # restic_remote_run <restic args...>: restic against the remote repository, the local one as the
