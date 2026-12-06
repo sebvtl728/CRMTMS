@@ -12,6 +12,8 @@ use App\Modules\Admissions\Candidatures\DossierCreationController;
 use App\Modules\Admissions\Candidatures\LookupController;
 use App\Modules\Admissions\Cerfa\CerfaSheetController;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingController;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingLinkController;
+use App\Modules\Admissions\InfoMeetings\PublicInfoMeetingController;
 use App\Modules\Admissions\OnlineTests\OnlinePassage;
 use App\Modules\Admissions\OnlineTests\OnlineReviewController;
 use App\Modules\Admissions\OnlineTests\OnlineTestController;
@@ -101,4 +103,13 @@ Route::middleware(['auth'])->prefix('admissions/infos-collectives')->name('admis
     Route::get('{infoMeeting}/edit', [InfoMeetingController::class, 'edit'])->middleware('can:admissions.candidatures.update')->name('edit');
     Route::put('{infoMeeting}', [InfoMeetingController::class, 'update'])->middleware('can:admissions.candidatures.update')->name('update');
     Route::delete('{infoMeeting}', [InfoMeetingController::class, 'destroy'])->middleware('can:admissions.candidatures.delete')->name('destroy');
+    Route::post('{infoMeeting}/link', [InfoMeetingLinkController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('link.store');
+    Route::delete('{infoMeeting}/link', [InfoMeetingLinkController::class, 'destroy'])->middleware('can:admissions.candidatures.update')->name('link.destroy');
+});
+
+// The public form of an information meeting (no account; the host gives the organisme):
+// limited per link and address (a room shares one address), the same page for any invalid link.
+Route::prefix('info-collective')->name('info-meeting.public.')->group(function () {
+    Route::get('{token}', [PublicInfoMeetingController::class, 'show'])->middleware('throttle:info-meeting-public')->where('token', '[A-Za-z0-9]{40}')->name('show');
+    Route::post('{token}', [PublicInfoMeetingController::class, 'store'])->middleware('throttle:info-meeting-public-post')->where('token', '[A-Za-z0-9]{40}')->name('store');
 });

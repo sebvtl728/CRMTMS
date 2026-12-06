@@ -1,3 +1,4 @@
+import { InfoMeetingQrPanel } from '@/components/admissions/info-meeting-qr';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,11 +11,13 @@ import { Pencil, Trash2 } from 'lucide-react';
 export interface ShowProps {
     meeting: InfoMeetingDetail;
     counts: InfoMeetingCounts;
+    link: { url: string; svg: string } | null;
+    is_today: boolean;
     can: { update: boolean; delete: boolean };
     status?: string;
 }
 
-export default function InfoMeetingShow({ meeting, counts, can, status }: ShowProps) {
+export default function InfoMeetingShow({ meeting, counts, link, is_today, can, status }: ShowProps) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Infos collectives', href: '/admissions/infos-collectives' },
         { title: meeting.title, href: `/admissions/infos-collectives/${meeting.id}` },
@@ -76,6 +79,8 @@ export default function InfoMeetingShow({ meeting, counts, can, status }: ShowPr
                         </dd>
                     </div>
                 </dl>
+
+                <InfoMeetingQrPanel meetingId={meeting.id} link={link} isToday={is_today} canUpdate={can.update} />
 
                 <div className="flex flex-wrap gap-2 text-sm">
                     <Badge variant={counts.pending > 0 ? 'destructive' : 'outline'}>{counts.pending} à vérifier</Badge>

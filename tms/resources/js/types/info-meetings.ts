@@ -56,3 +56,51 @@ const dayFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'nume
 export function formatDay(day: string): string {
     return dayFormat.format(new Date(`${day}T00:00:00Z`));
 }
+
+export interface EntryFormFields {
+    trainings: Option[];
+    situations: Option[];
+    education_levels: Option[];
+    civilities: Option[];
+    custom_fields: { id: string; label: string; type: 'text' | 'textarea' | 'number' | 'date' | 'boolean' | 'choice'; options: string[] | null }[];
+}
+
+export type EntryData = {
+    civility: string | null;
+    first_name: string;
+    last_name: string;
+    birth_date: string;
+    mobile: string;
+    email: string;
+    address_line1: string;
+    address_line2: string;
+    postal_code: string;
+    city: string;
+    professional_situation_id: string | null;
+    education_level_id: string | null;
+    last_diploma: string;
+    france_travail_id: string;
+    training_ids: string[];
+    custom_values: Record<string, string | boolean>;
+    consent: boolean;
+};
+
+export const emptyEntry = (): EntryData => ({
+    civility: null,
+    first_name: '',
+    last_name: '',
+    birth_date: '',
+    mobile: '',
+    email: '',
+    address_line1: '',
+    address_line2: '',
+    postal_code: '',
+    city: '',
+    professional_situation_id: null,
+    education_level_id: null,
+    last_diploma: '',
+    france_travail_id: '',
+    training_ids: [],
+    custom_values: {},
+    consent: false,
+});

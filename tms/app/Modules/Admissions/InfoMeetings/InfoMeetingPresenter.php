@@ -64,11 +64,29 @@ final class InfoMeetingPresenter
                 'trashed' => $meeting->trashed(),
             ],
             'counts' => self::counts([$meeting->id])[$meeting->id] ?? self::emptyCounts(),
+            'link' => self::link($meeting),
+            'is_today' => $meeting->day() === now('Europe/Paris')->format('Y-m-d'),
             'can' => [
                 'update' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting),
                 'delete' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_DELETE, $meeting),
             ],
         ];
+    }
+
+    /**
+     * The open link of today, with its QR code.
+     *
+     * @return array{url: string, svg: string}|null
+     */
+    public static function link(InfoMeeting $meeting): ?array
+    {
+        $token = InfoMeetingLink::current($meeting);
+        if ($token === null) {
+            return null;
+        }
+        $url = InfoMeetingLink::url($token);
+
+        return ['url' => $url, 'svg' => InfoMeetingQr::svg($url)];
     }
 
     /**
