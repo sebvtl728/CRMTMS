@@ -293,6 +293,16 @@ file_mode() {
     run ops_take_request vol nas-request.json
     [ "$status" -ne 0 ]
     [ -f "$BATS_TEST_TMPDIR/elsewhere.json" ]
+    # The link itself goes (never its target): the .path unit would trigger on it forever.
+    [ ! -L "$TMS_OPS_HOST_DIR/nas-request.json" ]
+}
+
+@test "an unreadable request is removed, so the .path unit does not loop on it" {
+    ops_page_setup
+    printf '{not json' >"$TMS_OPS_HOST_DIR/export-request.json"
+    run ops_take_request vol export-request.json
+    [ "$status" -ne 0 ]
+    [ ! -e "$TMS_OPS_HOST_DIR/export-request.json" ]
 }
 
 @test "enable_ops_requests installs the NAS and export units next to the backup ones" {
@@ -311,6 +321,9 @@ file_mode() {
     grep -q "ExecStart=/opt/tms/ops/nas-apply.sh" "$TMS_SYSTEMD_DIR/tms-nas-request.service"
     grep -q "PathExists=/var/lib/docker/volumes/vol/_data/ops/export-request.json" "$TMS_SYSTEMD_DIR/tms-export-request.path"
     grep -q "ExecStart=/opt/tms/ops/export-apply.sh" "$TMS_SYSTEMD_DIR/tms-export-request.service"
+    grep -qF 'ExecStartPre=-/usr/bin/find /var/lib/docker/volumes/vol/_data/ops -maxdepth 1 -name nas-request.json ! -type f -delete' "$TMS_SYSTEMD_DIR/tms-nas-request.service"
+    grep -qF 'ExecStartPre=-/usr/bin/find /var/lib/docker/volumes/vol/_data/ops -maxdepth 1 -name export-request.json ! -type f -delete' "$TMS_SYSTEMD_DIR/tms-export-request.service"
+    grep -q 'IOSchedulingClass=idle' "$TMS_SYSTEMD_DIR/tms-export-request.service"
     grep -q "enable tms-nas-request.path" "$BATS_TEST_TMPDIR/systemctl.log"
     grep -q "enable tms-export-request.path" "$BATS_TEST_TMPDIR/systemctl.log"
 }

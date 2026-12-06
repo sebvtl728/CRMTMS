@@ -13,8 +13,11 @@ use Throwable;
  */
 final class OpsRequests
 {
-    /** A running state older than this: the host stopped without a result. */
+    /** A NAS operation still running after this: the host stopped without a result. */
     public const RUNNING_STALE_MINUTES = 15;
+
+    /** An export (backup, copy, full check, archive) may take hours on a large base. */
+    public const EXPORT_RUNNING_STALE_MINUTES = 6 * 60;
 
     /** RSA 3072 block, base64 decoded. */
     public const CIPHER_BYTES = 384;
@@ -72,7 +75,7 @@ final class OpsRequests
      */
     public static function nasStatus(): ?array
     {
-        $data = self::status('nas-status.json');
+        $data = self::status('nas-status.json', self::RUNNING_STALE_MINUTES);
 
         return $data === null ? null : [
             'state' => $data['state'],
@@ -93,7 +96,7 @@ final class OpsRequests
      */
     public static function exportStatus(): ?array
     {
-        $data = self::status('export-status.json');
+        $data = self::status('export-status.json', self::EXPORT_RUNNING_STALE_MINUTES);
 
         return $data === null ? null : [
             'state' => $data['state'],
@@ -118,11 +121,12 @@ final class OpsRequests
     }
 
     /**
-     * Path of the ready export: present, not expired, same SHA-256 as written by the host.
+     * Path of the ready export: present, not expired, same size, and same SHA-256 as written by the
+     * host when $checksum (download only: hashing gigabytes on every page view is not affordable).
      *
-     * @param  array{state: string, file: ?string, sha256: ?string, expires_epoch: ?int}|null  $status
+     * @param  array{state: string, file: ?string, sha256: ?string, size_bytes: ?int, expires_epoch: ?int}|null  $status
      */
-    public static function exportFile(?array $status = null): ?string
+    public static function exportFile(?array $status = null, bool $checksum = true): ?string
     {
         $status ??= self::exportStatus();
         $name = $status['file'] ?? null;
@@ -131,7 +135,9 @@ final class OpsRequests
             return null;
         }
         $path = BackupStatus::directory().'/exports/'.$name;
-        if (! is_file($path) || is_link($path) || @hash_file('sha256', $path) !== $status['sha256']) {
+        clearstatcache(true, $path);
+        if (! is_file($path) || is_link($path) || @filesize($path) !== $status['size_bytes']
+            || ($checksum && @hash_file('sha256', $path) !== $status['sha256'])) {
             return null;
         }
 
@@ -179,7 +185,7 @@ final class OpsRequests
      *
      * @return array<string, mixed>|null
      */
-    private static function status(string $name): ?array
+    private static function status(string $name, int $staleMinutes): ?array
     {
         $path = BackupStatus::directory().'/'.$name;
         if (! is_file($path) || is_link($path)) {
@@ -197,7 +203,7 @@ final class OpsRequests
         $data['finished_at'] = self::string($data, 'finished_at');
         if ($data['state'] === 'running') {
             $started = self::date(self::string($data, 'started_at'));
-            if ($started === null || $started->lt(CarbonImmutable::now()->subMinutes(self::RUNNING_STALE_MINUTES))) {
+            if ($started === null || $started->lt(CarbonImmutable::now()->subMinutes($staleMinutes))) {
                 $data['state'] = 'failed';
                 $data['message'] = self::NO_ANSWER;
             }

@@ -177,6 +177,30 @@ it('reads a running state older than 15 minutes as failed and accepts a new requ
     expect($this->ops.'/nas-request.json')->toBeFile();
 });
 
+it('gives an export hours, not 15 minutes, before reading running as failed', function () {
+    $admin = confirmedAdmin();
+    $session = ['auth.password_confirmed_at' => time()];
+    file_put_contents($this->ops.'/export-status.json', json_encode(['state' => 'running', 'requested_by_id' => 'x', 'started_at' => now()->subMinutes(40)->toIso8601String()]));
+
+    expect(OpsRequests::exportStatus()['state'])->toBe('running');
+    $this->actingAs($admin)->withSession($session)->post('/admin/backups/export', ['password_encrypted' => $this->cipher])->assertStatus(409);
+
+    file_put_contents($this->ops.'/export-status.json', json_encode(['state' => 'running', 'requested_by_id' => 'x', 'started_at' => now()->subHours(7)->toIso8601String()]));
+    expect(OpsRequests::exportStatus()['state'])->toBe('failed');
+});
+
+it('checks the export by size on the page and by SHA-256 on download only', function () {
+    $admin = confirmedAdmin();
+    $file = readyExport($admin->getKey());
+    file_put_contents($file, 'EXPORT-content');
+
+    $this->actingAs($admin)->get('/admin/backups')->assertInertia(fn (Assert $p) => $p->where('export.state', 'done')->where('export.mine', true));
+    $this->actingAs($admin)->get('/admin/backups/export/download')->assertStatus(410);
+
+    file_put_contents($file, 'shorter');
+    $this->actingAs($admin)->get('/admin/backups')->assertInertia(fn (Assert $p) => $p->where('export', null));
+});
+
 it('writes the disconnect request without any secret', function () {
     $admin = confirmedAdmin();
 

@@ -161,7 +161,7 @@ class BackupController extends Controller
         if ($status === null && ! $pending) {
             return null;
         }
-        $ready = $status !== null && OpsRequests::exportFile($status) !== null;
+        $ready = $status !== null && OpsRequests::exportFile($status, checksum: false) !== null;
         if (! $pending && $status['state'] === 'done' && ! $ready) {
             return null;
         }

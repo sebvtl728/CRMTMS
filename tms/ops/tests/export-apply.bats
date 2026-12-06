@@ -11,6 +11,8 @@ setup() {
     export TMS_SSH_DIR="$BATS_TEST_TMPDIR/ssh"
     export TMS_OPS_HOST_DIR="$BATS_TEST_TMPDIR/storage-ops"
     export TMS_LOCK_FILE="$BATS_TEST_TMPDIR/ops.lock"
+    export TMS_BACKUP_TMPDIR="$BATS_TEST_TMPDIR/var-tmp"
+    mkdir -p "$TMS_BACKUP_TMPDIR"
     mkdir -p "$TMS_OPS_HOST_DIR"
     export MOCK_LOG="$BATS_TEST_TMPDIR/log"
     mkdir -p "$MOCK_LOG"
@@ -22,6 +24,7 @@ setup() {
     cat >"$OPS/export.sh" <<'SH'
 #!/usr/bin/env bash
 { echo "ARGS $*"; echo "LOCK_HELD=${TMS_LOCK_HELD:-}"; } >>"$MOCK_LOG/export.log"
+printf '%s' "$2" >"$MOCK_LOG/output-dir"
 printf '%s' "${TMS_EXPORT_PASSWORD:-}" >"$MOCK_LOG/password-received"
 [[ -z "${EXPORT_FAIL:-}" ]] || { echo "Échec de l'export." >&2; exit 1; }
 out="$2"
@@ -91,6 +94,24 @@ field() {
     [ "$(field state)" = "failed" ]
     [[ "$(field message)" == "Pas assez de place sur le serveur"* ]] || false
     [ ! -e "$MOCK_LOG/export.log" ]
+}
+
+@test "room for three copies (work repository, archive, copy in the volume), else failed" {
+    request
+    free=$(df -Pk "$TMS_OPS_HOST_DIR" | awk 'NR == 2 { print $4 * 1024 }')
+    # 2x fits, 3x does not.
+    printf '{"size_bytes": %s}' "$((free * 2 / 5))" >"$TMS_OPS_HOST_DIR/backup-status.json"
+    run "$OPS/export-apply.sh"
+    [ "$(field state)" = "failed" ]
+    [[ "$(field message)" == "Pas assez de place sur le serveur"* ]] || false
+    [ ! -e "$MOCK_LOG/export.log" ]
+}
+
+@test "the archive is built where export.sh builds its work repository, not in /tmp" {
+    request
+    run "$OPS/export-apply.sh"
+    [ "$(field state)" = "done" ]
+    [[ "$(cat "$MOCK_LOG/output-dir")" == "$TMS_BACKUP_TMPDIR"/* ]] || false
 }
 
 @test "a new export replaces the previous one" {

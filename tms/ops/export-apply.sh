@@ -81,11 +81,12 @@ main() {
     local last free
     last="$(ops_json_read "$VOLUME" backup-status.json | jq -r '.size_bytes // 0' 2>/dev/null)" || last=0
     [[ "$last" =~ ^[0-9]+$ ]] || last=0
-    if free="$(free_bytes)" && [[ "$free" =~ ^[0-9]+$ ]] && ((free < 2 * last)); then
+    # Peak: export.sh's work repository and archive, then the copy in the volume.
+    if free="$(free_bytes)" && [[ "$free" =~ ^[0-9]+$ ]] && ((free < 3 * last)); then
         fail "Pas assez de place sur le serveur pour préparer l'export : libérez de l'espace disque, puis recommencez."
     fi
 
-    WORK="$(umask 077 && mktemp -d "${TMPDIR:-/tmp}/tms-export-apply.XXXXXX")"
+    WORK="$(umask 077 && mktemp -d "${TMS_BACKUP_TMPDIR:-/var/tmp}/tms-export-apply.XXXXXX")"
     trap cleanup EXIT
     local out file
     if ! out="$(TMS_EXPORT_PASSWORD="$password" "$TMS_OPS_DIR/export.sh" --output "$WORK" </dev/null)"; then

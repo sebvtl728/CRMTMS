@@ -677,16 +677,23 @@ if [ -L /s/ops ] || [ -L "/s/ops/$S_NAME" ] || [ ! -f "/s/ops/$S_NAME" ]; then e
 cat "/s/ops/$S_NAME"'
 }
 
-# ops_take_request <volume> <name>: prints the request then removes it, before any work (a
+# ops_take_request <volume> <name>: prints the request (a JSON object) then removes it, before any work (a
 # failing run never re-triggers itself). Status 1 when there is no request.
 ops_take_request() {
     local content
-    content="$(ops_json_read "$1" "$2")" || return 1
+    # Unreadable (symlink, not JSON…): removed all the same (rm takes a link, never its target),
+    # or the .path unit would trigger on it until systemd gives up and ignores later requests.
+    if ! content="$(ops_json_read "$1" "$2")"; then
+        if [[ -n "${TMS_OPS_HOST_DIR:-}" ]]; then rm -f "$TMS_OPS_HOST_DIR/$2"; else ops_remove "$1" "$2" || true; fi
+        return 1
+    fi
     if [[ -n "${TMS_OPS_HOST_DIR:-}" ]]; then
         rm -f "$TMS_OPS_HOST_DIR/$2"
     else
         ops_remove "$1" "$2" || return 1
     fi
+    # Not a JSON object: consumed, but nothing to do.
+    jq -e 'type == "object"' <<<"$content" >/dev/null 2>&1 || return 1
     printf '%s\n' "$content"
 }
 
@@ -812,7 +819,10 @@ Requires=docker.service
 
 [Service]
 Type=oneshot
+ExecStartPre=-/usr/bin/find $(dirname "$2") -maxdepth 1 -name $(basename "$2") ! -type f -delete
 ExecStart=$TMS_DIR/ops/$3
+Nice=10
+IOSchedulingClass=idle
 UNIT
     cat >"$TMS_SYSTEMD_DIR/tms-$1.path" <<UNIT || return 1
 [Unit]
