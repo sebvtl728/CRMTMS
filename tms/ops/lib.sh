@@ -255,6 +255,11 @@ compose() {
     docker compose --project-directory "$TMS_DIR" -f "$TMS_COMPOSE_FILE" --env-file "$TMS_ENV_FILE" "$@"
 }
 
+# psql_super <sql>: one query as the local superuser of the postgres container (socket).
+psql_super() {
+    compose exec -T postgres psql -U postgres -d tms -tA -v ON_ERROR_STOP=1 -c "$1"
+}
+
 # compose_up_except "<services>": starts the stack and waits for it, without the listed services
 # (space separated; empty: every service).
 compose_up_except() {

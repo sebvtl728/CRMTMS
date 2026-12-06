@@ -16,5 +16,6 @@ docker/caddy/Caddyfile
 docker/postgres/init.sh
 docker/postgres/init.sql
 release.env
+ops/after-restore.sh
 ops/nas-setup.sh
 docs/install.md
