@@ -8,6 +8,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 ### Ajouté
 
 - Copie des sauvegardes sur un NAS en une commande : `sudo /opt/tms/ops/nas-setup.sh` pose les questions (adresse, utilisateur, dossier), dépose la clé de connexion sur le NAS (mot de passe demandé une fois, jamais enregistré), enregistre le réglage et fait un premier essai. Guide pas à pas dans `docs/install.md`, avec la deuxième copie du NAS vers un stockage en ligne.
+- Reconstruction guidée d'un serveur perdu à partir des sauvegardes du NAS : `install.sh --depuis-nas` sur une machine neuve, ou `sudo /opt/tms/ops/nas-restore.sh` sur un serveur installé. Questions une par une, liste des sauvegardes du NAS, sauvegarde de sécurité, récapitulatif de contrôle, et la copie de chaque nuit reprend dans le même dossier. Un mode exercice (réponse « n ») remet une sauvegarde sur une machine de test sans rien écrire sur le NAS ni envoyer d'e-mail. Guides « Reconstruire le serveur depuis le NAS » et « Exercice de reconstruction » dans `docs/install.md`.
 
 ## [0.15.55] - 2026-12-04
 
