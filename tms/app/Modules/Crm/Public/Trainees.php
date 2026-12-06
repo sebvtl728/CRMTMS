@@ -51,6 +51,18 @@ final class Trainees
     public function __construct(private readonly DuplicateFinder $duplicates) {}
 
     /**
+     * Identity values cleaned as the person form does (trimmed, names and
+     * e-mail normalised), for a module that checks them before create().
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function normalise(array $data): array
+    {
+        return PersonRequest::normalise($data);
+    }
+
+    /**
      * People whose name or e-mail contains every word of $q (accent- and
      * case-insensitive); the active employees of $organisationId first, then
      * by name.

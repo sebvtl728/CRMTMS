@@ -9,6 +9,7 @@ use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\Fiches;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -60,10 +61,12 @@ final class InfoMeetingPresenter
                 'das' => $labels[$meeting->das_id] ?? null,
                 'origin' => $meeting->origin_id !== null ? ($labels[$meeting->origin_id] ?? null) : null,
                 'responsible' => $meeting->responsible_user_id !== null ? User::query()->whereKey($meeting->responsible_user_id)->value('name') : null,
-                'trainings' => $trainings,
+                'training_list' => $trainings,
                 'trashed' => $meeting->trashed(),
             ],
             'counts' => self::counts([$meeting->id])[$meeting->id] ?? self::emptyCounts(),
+            'entries' => self::entries($meeting),
+            'entry_form' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting) ? EntryForm::fields($meeting) : null,
             'link' => self::link($meeting),
             'is_today' => $meeting->day() === now('Europe/Paris')->format('Y-m-d'),
             'can' => [
@@ -138,6 +141,36 @@ final class InfoMeetingPresenter
         }
 
         return array_values(array_filter(array_map(fn (string $id) => isset($found[$id]) ? ['id' => $id, 'title' => $found[$id]->title, 'active' => $found[$id]->is_active] : null, $ids)));
+    }
+
+    /**
+     * The records of the meeting, pending first (oldest first), then the
+     * others (most recent review first). A validated record shows the CRM
+     * person (its typed data are erased).
+     *
+     * @return list<array{id: string, label: string, status: string, source: string, submitted_at: string, training_count: int, candidatures: int, discard_reason: ?string}>
+     */
+    public static function entries(InfoMeeting $meeting): array
+    {
+        $rows = $meeting->entries()->orderByRaw("case when status = 'pending' then 0 else 1 end")
+            ->orderByRaw("case when status = 'pending' then submitted_at end asc")->orderByDesc('reviewed_at')->get();
+        $people = app(Fiches::class)->personLabels(array_values(array_filter($rows->pluck('person_id')->all())));
+
+        return $rows->map(function (InfoMeetingEntry $e) use ($people): array {
+            $data = $e->data ?? [];
+            $typed = trim(((string) ($data['first_name'] ?? '')).' '.((string) ($data['last_name'] ?? '')));
+
+            return [
+                'id' => $e->id,
+                'label' => $e->person_id !== null ? ($people[$e->person_id]['label'] ?? 'Personne supprimée') : ($typed !== '' ? $typed : 'Fiche'),
+                'status' => $e->status,
+                'source' => $e->source,
+                'submitted_at' => $e->submitted_at->setTimezone('Europe/Paris')->format('H:i'),
+                'training_count' => count((array) ($data['training_ids'] ?? [])),
+                'candidatures' => count($e->candidature_ids),
+                'discard_reason' => $e->discard_reason,
+            ];
+        })->values()->all();
     }
 
     /**

@@ -80,7 +80,7 @@ export function InfoMeetingEntryForm({
 
             <fieldset className="grid gap-2">
                 <legend className="mb-1 text-sm font-medium">Formation(s) qui m’intéressent</legend>
-                {fields.trainings.map((t) => (
+                {fields.training_options.map((t) => (
                     <label key={t.value} className="flex min-h-11 items-center gap-3 text-base">
                         <Checkbox
                             checked={data.training_ids.includes(t.value)}

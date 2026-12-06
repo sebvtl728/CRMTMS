@@ -26,7 +26,7 @@ export interface InfoMeetingDetail extends InfoMeetingSummary {
     das: string | null;
     origin: string | null;
     responsible: string | null;
-    trainings: { id: string; title: string; active: boolean }[];
+    training_list: { id: string; title: string; active: boolean }[];
     trashed: boolean;
 }
 
@@ -58,7 +58,7 @@ export function formatDay(day: string): string {
 }
 
 export interface EntryFormFields {
-    trainings: Option[];
+    training_options: Option[];
     situations: Option[];
     education_levels: Option[];
     civilities: Option[];
@@ -104,3 +104,29 @@ export const emptyEntry = (): EntryData => ({
     custom_values: {},
     consent: false,
 });
+
+export interface InfoMeetingEntryRow {
+    id: string;
+    label: string;
+    status: 'pending' | 'validated' | 'discarded';
+    source: 'public' | 'staff';
+    /** Paris time, H:i. */
+    submitted_at: string;
+    training_count: number;
+    candidatures: number;
+    discard_reason: string | null;
+}
+
+export interface SimilarPerson {
+    id: string;
+    last_name: string;
+    first_name: string | null;
+    birth_date: string | null;
+    organisation_label: string | null;
+}
+
+export interface EntryPreview {
+    similar: SimilarPerson[];
+    differences: { field: string; label: string; crm: string; entry: string }[];
+    can_update_person: boolean;
+}

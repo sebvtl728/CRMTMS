@@ -1,23 +1,26 @@
+import { InfoMeetingEntries } from '@/components/admissions/info-meeting-entries';
 import { InfoMeetingQrPanel } from '@/components/admissions/info-meeting-qr';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { formatDay, type InfoMeetingCounts, type InfoMeetingDetail } from '@/types/info-meetings';
+import { formatDay, type EntryFormFields, type InfoMeetingCounts, type InfoMeetingDetail, type InfoMeetingEntryRow } from '@/types/info-meetings';
 import { Head, Link, router } from '@inertiajs/react';
 import { Pencil, Trash2 } from 'lucide-react';
 
 export interface ShowProps {
     meeting: InfoMeetingDetail;
     counts: InfoMeetingCounts;
+    entries: InfoMeetingEntryRow[];
+    entry_form: EntryFormFields | null;
     link: { url: string; svg: string } | null;
     is_today: boolean;
     can: { update: boolean; delete: boolean };
     status?: string;
 }
 
-export default function InfoMeetingShow({ meeting, counts, link, is_today, can, status }: ShowProps) {
+export default function InfoMeetingShow({ meeting, counts, entries, entry_form, link, is_today, can, status }: ShowProps) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Infos collectives', href: '/admissions/infos-collectives' },
         { title: meeting.title, href: `/admissions/infos-collectives/${meeting.id}` },
@@ -71,7 +74,7 @@ export default function InfoMeetingShow({ meeting, counts, link, is_today, can, 
                     <div className="sm:col-span-3">
                         <dt className="text-muted-foreground">Formations présentées</dt>
                         <dd className="mt-1 flex flex-wrap gap-1">
-                            {meeting.trainings.map((t) => (
+                            {meeting.training_list.map((t) => (
                                 <Badge key={t.id} variant="secondary">
                                     {t.title}
                                 </Badge>
@@ -87,6 +90,8 @@ export default function InfoMeetingShow({ meeting, counts, link, is_today, can, 
                     <Badge variant="secondary">{counts.validated} validée(s)</Badge>
                     <Badge variant="outline">{counts.discarded} écartée(s)</Badge>
                 </div>
+
+                <InfoMeetingEntries meetingId={meeting.id} entries={entries} entryForm={entry_form} live={is_today && !meeting.trashed} />
             </div>
         </AppLayout>
     );

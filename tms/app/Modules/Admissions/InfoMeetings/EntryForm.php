@@ -9,7 +9,7 @@ use App\Modules\Core\CustomFields\CustomFieldDefinitions;
 use App\Modules\Core\CustomFields\CustomFieldType;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
-use App\Modules\Crm\People\PersonRequest;
+use App\Modules\Crm\Public\Trainees;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -40,7 +40,7 @@ final class EntryForm
         $items = fn (ReferenceList $list) => ReferenceItem::options($list)->map(fn (ReferenceItem $i) => ['value' => $i->id, 'label' => $i->label])->values()->all();
 
         return [
-            'trainings' => array_map(fn (array $t) => ['value' => $t['id'], 'label' => $t['title']], InfoMeetingPresenter::trainings($meeting->trainingIds())),
+            'training_options' => array_map(fn (array $t) => ['value' => $t['id'], 'label' => $t['title']], InfoMeetingPresenter::trainings($meeting->trainingIds())),
             'situations' => $items(ReferenceList::ProfessionalSituation),
             'education_levels' => $items(ReferenceList::EducationLevel),
             'civilities' => [['value' => 'Mme', 'label' => 'Madame'], ['value' => 'M.', 'label' => 'Monsieur']],
@@ -61,7 +61,7 @@ final class EntryForm
      */
     public static function validate(InfoMeeting $meeting, array $input, bool $requireConsent = true): array
     {
-        $identity = PersonRequest::normalise(array_intersect_key($input, array_flip(['civility', 'first_name', 'last_name', 'birth_date', 'mobile', 'email', 'address_line1', 'address_line2', 'postal_code', 'city'])));
+        $identity = Trainees::normalise(array_intersect_key($input, array_flip(['civility', 'first_name', 'last_name', 'birth_date', 'mobile', 'email', 'address_line1', 'address_line2', 'postal_code', 'city'])));
         $data = [...$input, ...$identity];
         $rules = [
             'civility' => ['nullable', Rule::in(['M.', 'Mme'])],

@@ -68,7 +68,7 @@ it('shows the meeting and its trainings, never another record', function () {
         ->assertInertia(fn (Assert $p) => $p->component('public/info-meeting')
             ->where('state', 'open')
             ->where('title', 'Info collective Hôtellerie')
-            ->has('form.trainings', 2));
+            ->has('form.training_options', 2));
 });
 
 it('answers the same invalid page for every unusable link', function () {

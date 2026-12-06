@@ -11,6 +11,7 @@ use App\Modules\Admissions\Candidatures\CandidatureStatusController;
 use App\Modules\Admissions\Candidatures\DossierCreationController;
 use App\Modules\Admissions\Candidatures\LookupController;
 use App\Modules\Admissions\Cerfa\CerfaSheetController;
+use App\Modules\Admissions\InfoMeetings\EntryReviewController;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingController;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingLinkController;
 use App\Modules\Admissions\InfoMeetings\PublicInfoMeetingController;
@@ -105,6 +106,11 @@ Route::middleware(['auth'])->prefix('admissions/infos-collectives')->name('admis
     Route::delete('{infoMeeting}', [InfoMeetingController::class, 'destroy'])->middleware('can:admissions.candidatures.delete')->name('destroy');
     Route::post('{infoMeeting}/link', [InfoMeetingLinkController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('link.store');
     Route::delete('{infoMeeting}/link', [InfoMeetingLinkController::class, 'destroy'])->middleware('can:admissions.candidatures.update')->name('link.destroy');
+    Route::post('{infoMeeting}/entries', [EntryReviewController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('entries.store');
+    Route::post('{infoMeeting}/entries/validate-all', [EntryReviewController::class, 'validateAll'])->middleware('can:admissions.candidatures.update')->name('entries.validate-all');
+    Route::get('{infoMeeting}/entries/{entry}/preview', [EntryReviewController::class, 'preview'])->middleware('can:admissions.candidatures.update')->name('entries.preview');
+    Route::post('{infoMeeting}/entries/{entry}/validate', [EntryReviewController::class, 'approve'])->middleware('can:admissions.candidatures.update')->name('entries.validate');
+    Route::post('{infoMeeting}/entries/{entry}/discard', [EntryReviewController::class, 'discard'])->middleware('can:admissions.candidatures.update')->name('entries.discard');
 });
 
 // The public form of an information meeting (no account; the host gives the organisme):
