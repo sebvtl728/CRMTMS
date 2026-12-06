@@ -73,7 +73,9 @@ final class Brochures
         $brochures = Brochure::query()->with('currentVersion')
             ->whereNotNull('current_version_id')->where('kind', Brochure::BROCHURE)
             ->where(fn ($q) => $q
-                ->whereIn('brochures.id', DB::table('brochure_trainings')->select('brochure_id')->whereIn('training_id', $ids))
+                ->whereIn('brochures.id', DB::table('brochure_trainings')->select('brochure_id')
+                    // A trashed training keeps its links (restore) but carries no brochure.
+                    ->whereIn('training_id', Training::query()->whereIn('trainings.id', $ids)->select('trainings.id')))
                 ->orWhereIn('brochures.id', DB::table('brochure_das')->select('brochure_id')
                     ->whereIn('das_id', Training::query()->whereIn('trainings.id', $ids)->select('trainings.das_id'))))
             ->orderBy('title')->orderBy('id')->get();
@@ -214,7 +216,8 @@ final class Brochures
         return Brochure::query()->with('currentVersion')
             ->whereNotNull('current_version_id')->where('kind', Brochure::POSITIONING_TEST)
             ->where(fn ($q) => $q
-                ->when($trainingId !== null, fn ($w) => $w->orWhereIn('brochures.id', DB::table('brochure_trainings')->select('brochure_id')->where('training_id', $trainingId)))
+                ->when($trainingId !== null, fn ($w) => $w->orWhereIn('brochures.id', DB::table('brochure_trainings')->select('brochure_id')
+                    ->whereIn('training_id', Training::query()->whereKey($trainingId)->select('trainings.id'))))
                 ->when($dasIds !== [], fn ($w) => $w->orWhereIn('brochures.id', DB::table('brochure_das')->select('brochure_id')->whereIn('das_id', $dasIds))))
             ->orderBy('title')->orderBy('id')->get()
             ->map(fn (Brochure $b) => self::row($b))->filter()->values()->all();

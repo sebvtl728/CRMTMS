@@ -19,6 +19,7 @@ require __DIR__.'/roles.php';
 require __DIR__.'/mail-templates.php';
 require __DIR__.'/two-factor.php';
 require __DIR__.'/audit.php';
+require __DIR__.'/trash.php';
 require __DIR__.'/companies.php';
 require __DIR__.'/branding.php';
 require __DIR__.'/references.php';

@@ -232,6 +232,20 @@ final class Fiches
     }
 
     /**
+     * Ids of the people, trashed ones included, whose first name, last name
+     * or « Prénom Nom » contains $search (case and accents as typed).
+     *
+     * @return list<string>
+     */
+    public function personIdsNamed(string $search): array
+    {
+        $like = '%'.addcslashes($search, '%_\\').'%';
+
+        return Person::withTrashed()->where(fn ($w) => $w->where('last_name', 'ilike', $like)->orWhere('first_name', 'ilike', $like)
+            ->orWhereRaw("concat_ws(' ', first_name, last_name) ilike ?", [$like]))->pluck('id')->all();
+    }
+
+    /**
      * Primary e-mail of these people keyed by id (null when none), trashed
      * ones included, anonymised ones without e-mail. Unknown ids are left out.
      *

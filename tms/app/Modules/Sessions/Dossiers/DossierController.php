@@ -24,13 +24,13 @@ use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Public\DossierBlocks;
 use App\Modules\Sessions\Sessions\SessionListQuery;
 use App\Modules\Sessions\SessionsVisibility;
+use App\Modules\Sessions\Trash\SessionsRestorer;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -317,11 +317,11 @@ class DossierController extends Controller
         return to_route('dossiers.index')->with('status', "Dossier {$dossier->number} mis à la corbeille.");
     }
 
-    public function restore(Dossier $dossier): RedirectResponse
+    public function restore(Dossier $dossier, SessionsRestorer $restorer): RedirectResponse
     {
         Gate::authorize('restore', $dossier);
 
-        DB::transaction(fn () => $dossier->restore());
+        $restorer->dossier($dossier->id);
 
         return to_route('dossiers.show', $dossier)->with('status', 'Dossier restauré.');
     }

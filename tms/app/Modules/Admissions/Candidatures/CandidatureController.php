@@ -11,6 +11,7 @@ use App\Modules\Admissions\OnlineTests\OnlineReview;
 use App\Modules\Admissions\OnlineTests\OnlineTests;
 use App\Modules\Admissions\Permissions;
 use App\Modules\Admissions\Positioning\PositioningSendings;
+use App\Modules\Admissions\Trash\AdmissionsRestorer;
 use App\Modules\Catalogue\TrainingData;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Audit\AuditRecorder;
@@ -184,10 +185,10 @@ class CandidatureController extends Controller
         return to_route('admissions.candidatures.index')->with('status', 'Candidature mise à la corbeille.');
     }
 
-    public function restore(Request $request, Candidature $candidature): RedirectResponse
+    public function restore(Request $request, Candidature $candidature, AdmissionsRestorer $restorer): RedirectResponse
     {
         self::authorizeOn(self::user($request), Permissions::CANDIDATURES_DELETE, $candidature);
-        $candidature->restore();
+        $restorer->candidature($candidature->id);
 
         return to_route('admissions.candidatures.show', $candidature)->with('status', 'Candidature restaurée.');
     }

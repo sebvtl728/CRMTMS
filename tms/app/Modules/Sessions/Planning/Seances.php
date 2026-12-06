@@ -45,6 +45,8 @@ final class Seances
 
     public const DUPLICATE = 'Une séance de ce module commence déjà à cette heure ce jour-là.';
 
+    public const SLOT_TAKEN = 'Une autre séance occupe déjà ce créneau.';
+
     /** @var array<string, Closure(string): bool> séance id => attendance entered */
     private array $attendance = [];
 
@@ -190,6 +192,37 @@ final class Seances
             $locked->delete();
             self::runScheduleHooks($locked, SeanceChanged::DELETED);
             SeanceOutlook::touch($locked->id);
+        });
+    }
+
+    /**
+     * Brings a trashed séance back (the administrator's trash), with the
+     * locks and the month check of delete(): its slot must still be free
+     * (409), then the schedule hooks run as for a move (planned hours,
+     * attendance) and its Outlook copy comes back. The caller checks that
+     * its session and module are live.
+     */
+    public function restore(Seance $seance): void
+    {
+        $session = TrainingSession::withTrashed()->findOrFail($seance->training_session_id);
+        self::assertSessionOpen($session);
+        DB::transaction(function () use ($seance, $session): void {
+            self::holdSession($session->id);
+            self::lockModule($seance->session_module_id);
+            $locked = Seance::withTrashed()->lockForUpdate()->findOrFail($seance->id);
+            if (! $locked->trashed()) {
+                return;
+            }
+            self::assertMonthOpen($session, $locked->date->toDateString());
+            $taken = Seance::query()->where('session_module_id', $locked->session_module_id)
+                ->where('date', $locked->date->toDateString())->where('starts_at', $locked->starts_at)->exists();
+            if ($taken) {
+                throw new UserFacingHttpException(409, self::SLOT_TAKEN);
+            }
+            $locked->restore();
+            self::runScheduleHooks($locked, SeanceChanged::RESCHEDULED);
+            SeanceOutlook::touch($locked->id);
+            $seance->setRawAttributes($locked->getAttributes(), true);
         });
     }
 
