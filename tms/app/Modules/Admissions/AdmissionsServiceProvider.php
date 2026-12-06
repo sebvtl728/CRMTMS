@@ -88,6 +88,7 @@ class AdmissionsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         AdmissionsTodo::register();
+        Trash\AdmissionsTrash::register();
         foreach (self::guideSections() as $section) {
             UserGuide::register($section);
         }
