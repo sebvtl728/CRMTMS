@@ -86,3 +86,13 @@ it('a trashed dossier whose candidature moved on is refused through the guard', 
 
     expect(atRefusal('sessions.dossier', $first))->toBe('La candidature de ce dossier a été rattachée à un autre dossier entre-temps.');
 });
+
+it('finds an older candidature by its person past the first page', function () {
+    adCandidature(['person_id' => adPerson('Dupont')->id])->delete();
+    adCandidature(['person_id' => adPerson('Martin')->id])->delete();
+    adCandidature(['person_id' => adPerson('Petit')->id])->delete();
+
+    $rows = app(TrashList::class)->page('admissions.candidature', null, 'Dupont', null, 1)['rows'];
+
+    expect(array_column($rows, 'detail'))->toBe(['Léa Dupont']);
+});

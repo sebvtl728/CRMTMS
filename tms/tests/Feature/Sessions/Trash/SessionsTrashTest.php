@@ -2,6 +2,7 @@
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Companies\Company;
+use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Trash\TrashList;
 use App\Modules\Core\Trash\TrashRetention;
 use App\Modules\Core\Trash\TrashSources;
@@ -237,4 +238,22 @@ it('a 13-month-old trashed session is never purged, old notes, tasks, rooms and 
         ->and(SessionTask::withTrashed()->find($task->id))->toBeNull()
         ->and(Room::withTrashed()->find($room->id))->toBeNull()
         ->and(Seance::withTrashed()->find($seance->id))->toBeNull();
+});
+
+it('refuses a séance, a module, a note or a task of a cancelled session', function () {
+    $session = plSession();
+    $module = plModule($session);
+    $seance = plSeance($module, '2026-09-02');
+    app(Seances::class)->delete($seance);
+    $extra = SessionModule::query()->create(['training_session_id' => $session->id, 'position' => 2, 'title' => 'Pratique', 'planned_minutes' => 60, 'dating_mode' => 'interval']);
+    app(SessionModules::class)->delete($extra);
+    $note = SessionNote::query()->create(['training_session_id' => $session->id, 'body' => 'Prévoir les tenues.']);
+    $note->delete();
+    $task = SessionTask::query()->create(['training_session_id' => $session->id, 'title' => 'Réserver la salle']);
+    $task->delete();
+    app(SessionWriter::class)->cancel($session, crmItem(ReferenceList::CancelReason, 'Report')->id);
+
+    foreach (['sessions.seance' => $seance->id, 'sessions.module' => $extra->id, 'sessions.note' => $note->id, 'sessions.task' => $task->id] as $key => $id) {
+        expect(stRefusal($key, $id))->toBe(SessionWriter::CANCELLED);
+    }
 });

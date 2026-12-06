@@ -5,6 +5,7 @@ namespace App\Modules\Catalogue\Trash;
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Catalogue\Brochures\Brochure;
 use App\Modules\Catalogue\Training;
+use App\Modules\Core\Trash\TrashRetention;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -28,6 +29,7 @@ final class CatalogueRestorer
             if (! $training->trashed()) {
                 throw new UserFacingHttpException(409, self::ALREADY);
             }
+            TrashRetention::assertRestorable($training->getAttribute('deleted_at'));
             if ($training->code !== null && Training::query()->where('code', $training->code)->exists()) {
                 throw new UserFacingHttpException(409, "Une autre formation utilise déjà le code « {$training->code} ».");
             }
@@ -52,6 +54,7 @@ final class CatalogueRestorer
             if (! $brochure->trashed()) {
                 throw new UserFacingHttpException(409, self::ALREADY);
             }
+            TrashRetention::assertRestorable($brochure->getAttribute('deleted_at'));
             $brochure->restore();
         });
 

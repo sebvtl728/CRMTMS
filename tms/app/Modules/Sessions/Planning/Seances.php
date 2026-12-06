@@ -205,6 +205,7 @@ final class Seances
     public function restore(Seance $seance): void
     {
         $session = TrainingSession::withTrashed()->findOrFail($seance->training_session_id);
+        self::assertSessionOpen($session);
         DB::transaction(function () use ($seance, $session): void {
             self::holdSession($session->id);
             self::lockModule($seance->session_module_id);

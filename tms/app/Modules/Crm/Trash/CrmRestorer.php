@@ -4,6 +4,7 @@ namespace App\Modules\Crm\Trash;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Tenancy\TenantStorage;
+use App\Modules\Core\Trash\TrashRetention;
 use App\Modules\Crm\Activities\Activity;
 use App\Modules\Crm\Affiliations\Affiliation;
 use App\Modules\Crm\Opportunities\Opportunity;
@@ -185,6 +186,7 @@ final class CrmRestorer
             if (! $row->trashed()) {
                 throw new UserFacingHttpException(409, self::ALREADY);
             }
+            TrashRetention::assertRestorable($row->getAttribute('deleted_at'));
 
             return $restore($row);
         });

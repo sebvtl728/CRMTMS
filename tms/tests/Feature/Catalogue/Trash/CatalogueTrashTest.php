@@ -74,12 +74,14 @@ it('restores a brochure, and never purges the catalogue', function () {
     $training->delete();
 
     expect(array_column(app(TrashList::class)->page('catalogue.brochure', null, null, null)['rows'], 'title'))->toBe(['Plaquette HACCP']);
+    ctgRestore('catalogue.brochure', $brochure->id);
+    expect(Brochure::query()->find($brochure->id))->not->toBeNull();
+    $brochure->delete();
 
     $this->travelTo(CarbonImmutable::parse(TrashRetention::SINCE, 'Europe/Paris')->addMonths(13));
     $this->artisan('tms:trash:purge')->assertSuccessful();
     expect(Brochure::withTrashed()->find($brochure->id))->not->toBeNull()
         ->and(Training::withTrashed()->find($training->id))->not->toBeNull();
 
-    ctgRestore('catalogue.brochure', $brochure->id);
-    expect(Brochure::query()->find($brochure->id))->not->toBeNull();
+    expect(fn () => ctgRestore('catalogue.brochure', $brochure->id))->toThrow(UserFacingHttpException::class, TrashRetention::GONE);
 });

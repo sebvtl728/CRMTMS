@@ -42,7 +42,8 @@ final readonly class TrashQuery
             $query->where($col, '>=', $this->from);
         }
         if ($this->before !== null) {
-            $at = $this->before->setTimezone(config('app.timezone'));
+            // A string keeps the microseconds (a bound Carbon is cut to the second): columns stored in µs page right.
+            $at = $this->before->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s.uP');
             if ($this->key < (string) $this->beforeKey) {
                 $query->where($col, '<=', $at);
             } elseif ($this->key === $this->beforeKey) {

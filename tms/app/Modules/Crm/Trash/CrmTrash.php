@@ -11,6 +11,7 @@ use App\Modules\Crm\Affiliations\Affiliation;
 use App\Modules\Crm\Opportunities\Opportunity;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
+use App\Modules\Crm\Public\Fiches;
 use App\Modules\Crm\Quotes\Quote;
 use App\Modules\Crm\Timeline\Attachment;
 use App\Modules\Crm\Timeline\Note;
@@ -76,11 +77,12 @@ final class CrmTrash
      */
     private static function affiliations(TrashQuery $q): array
     {
-        $rows = $q->apply(Affiliation::query()->with(['person', 'organisation'])
-            ->whereHas('person')->whereHas('organisation'))->get();
-        $rows = $rows->map(fn (Affiliation $a) => new TrashRow($a->id, $a->person->fullName().' – '.$a->organisation->name, self::at($a->deleted_at)));
-
-        return self::searched($rows->all(), $q->search);
+        return $q->apply(Affiliation::query()->with(['person', 'organisation'])
+            ->whereHas('person')->whereHas('organisation')
+            ->when($q->search, fn (Builder $b, string $s) => $b->where(fn (Builder $w) => $w
+                ->whereIn('person_id', app(Fiches::class)->personIdsNamed($s))
+                ->orWhereHas('organisation', fn (Builder $o) => $o->where('name', 'ilike', self::like($s))))))->get()
+            ->map(fn (Affiliation $a) => new TrashRow($a->id, $a->person->fullName().' – '.$a->organisation->name, self::at($a->deleted_at)))->all();
     }
 
     /** @return list<TrashRow> */
@@ -108,10 +110,12 @@ final class CrmTrash
     /** @return list<TrashRow> */
     private static function notes(TrashQuery $q): array
     {
-        $rows = $q->apply(Note::query()->with('notable'))->get()
-            ->map(fn (Note $n) => new TrashRow($n->id, Str::limit($n->body, 60), self::at($n->deleted_at), self::ficheLabel($n->notable)));
-
-        return self::searched($rows->all(), $q->search);
+        return $q->apply(Note::query()->with('notable')->when($q->search, fn (Builder $b, string $s) => $b->where(fn (Builder $w) => $w
+            ->where('body', 'ilike', self::like($s))
+            ->orWhere(fn (Builder $p) => $p->where('notable_type', (new Person)->getMorphClass())->whereIn('notable_id', app(Fiches::class)->personIdsNamed($s)))
+            ->orWhere(fn (Builder $o) => $o->where('notable_type', (new Organisation)->getMorphClass())
+                ->whereIn('notable_id', Organisation::withTrashed()->where('name', 'ilike', self::like($s))->select('id'))))))->get()
+            ->map(fn (Note $n) => new TrashRow($n->id, Str::limit($n->body, 60), self::at($n->deleted_at), self::ficheLabel($n->notable)))->all();
     }
 
     /** @return list<TrashRow> */
@@ -167,21 +171,6 @@ final class CrmTrash
             $fiche instanceof Person => $fiche->fullName(),
             default => null,
         };
-    }
-
-    /**
-     * Search done on the label (small, already paged sets: affiliations, notes whose text is personal).
-     *
-     * @param  list<TrashRow>  $rows
-     * @return list<TrashRow>
-     */
-    private static function searched(array $rows, ?string $search): array
-    {
-        if ($search === null) {
-            return $rows;
-        }
-
-        return array_values(array_filter($rows, fn (TrashRow $r) => Str::contains($r->title.' '.$r->detail, $search, ignoreCase: true)));
     }
 
     private static function like(string $search): string

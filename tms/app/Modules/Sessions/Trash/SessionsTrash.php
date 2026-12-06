@@ -90,24 +90,25 @@ final class SessionsTrash
     /** @return list<TrashRow> */
     private static function seances(TrashQuery $q): array
     {
-        $rows = $q->apply(Seance::query())->get();
+        $rows = $q->apply(Seance::query()->when($q->search, fn (Builder $b, string $s) => $b->where(fn (Builder $w) => $w
+            ->whereRaw("to_char(date, 'DD/MM/YYYY') ilike ?", [self::like($s)])
+            ->orWhereIn('training_session_id', self::sessionsNamed($s)))))->get();
         $sessions = self::sessionLabels($rows->pluck('training_session_id')->all());
-        $rows = $rows->map(fn (Seance $s) => new TrashRow($s->id,
-            'Séance du '.$s->date->format('d/m/Y').' '.$s->start().'–'.$s->end(), self::at($s->deleted_at),
-            $sessions[$s->training_session_id] ?? null));
 
-        return self::searched($rows->all(), $q->search);
+        return $rows->map(fn (Seance $s) => new TrashRow($s->id,
+            'Séance du '.$s->date->format('d/m/Y').' '.$s->start().'–'.$s->end(), self::at($s->deleted_at),
+            $sessions[$s->training_session_id] ?? null))->all();
     }
 
     /** @return list<TrashRow> */
     private static function notes(TrashQuery $q): array
     {
-        $rows = $q->apply(SessionNote::query())->get();
+        $rows = $q->apply(SessionNote::query()->when($q->search, fn (Builder $b, string $s) => $b->where(fn (Builder $w) => $w
+            ->where('body', 'ilike', self::like($s))->orWhereIn('training_session_id', self::sessionsNamed($s)))))->get();
         $sessions = self::sessionLabels($rows->pluck('training_session_id')->all());
-        $rows = $rows->map(fn (SessionNote $n) => new TrashRow($n->id, Str::limit($n->body, 60), self::at($n->deleted_at),
-            $sessions[$n->training_session_id] ?? null));
 
-        return self::searched($rows->all(), $q->search);
+        return $rows->map(fn (SessionNote $n) => new TrashRow($n->id, Str::limit($n->body, 60), self::at($n->deleted_at),
+            $sessions[$n->training_session_id] ?? null))->all();
     }
 
     /** @return list<TrashRow> */
@@ -123,13 +124,14 @@ final class SessionsTrash
     /** @return list<TrashRow> */
     private static function visits(TrashQuery $q): array
     {
-        $rows = $q->apply(FollowUpVisit::query())->get();
+        $rows = $q->apply(FollowUpVisit::query()->when($q->search, fn (Builder $b, string $s) => $b->where(fn (Builder $w) => $w
+            ->whereIn('person_id', app(Fiches::class)->personIdsNamed($s))
+            ->orWhereIn('dossier_id', Dossier::withTrashed()->where('number', 'ilike', self::like($s))->select('id')))))->get();
         $people = app(Fiches::class)->personLabels(array_values(array_unique($rows->pluck('person_id')->all())));
         $numbers = Dossier::withTrashed()->whereKey($rows->pluck('dossier_id')->unique()->all())->pluck('number', 'id')->all();
-        $rows = $rows->map(fn (FollowUpVisit $v) => new TrashRow($v->id, 'Visite du '.$v->visited_on->format('d/m/Y'), self::at($v->deleted_at),
-            trim(($people[$v->person_id]['label'] ?? '').' – Dossier '.($numbers[$v->dossier_id] ?? ''), ' –')));
 
-        return self::searched($rows->all(), $q->search);
+        return $rows->map(fn (FollowUpVisit $v) => new TrashRow($v->id, 'Visite du '.$v->visited_on->format('d/m/Y'), self::at($v->deleted_at),
+            trim(($people[$v->person_id]['label'] ?? '').' – Dossier '.($numbers[$v->dossier_id] ?? ''), ' –')))->all();
     }
 
     /** @return list<TrashRow> */
@@ -142,12 +144,12 @@ final class SessionsTrash
     /** @return list<TrashRow> */
     private static function trainers(TrashQuery $q): array
     {
-        $rows = $q->apply(Trainer::query())->get();
-        $people = app(Fiches::class)->personLabels(array_values(array_unique($rows->pluck('person_id')->all())));
-        $rows = $rows->map(fn (Trainer $t) => new TrashRow($t->id, $people[$t->person_id]['label'] ?? 'Formateur',
-            self::at($t->deleted_at), SessionsRestorer::TRAINER_NOTE));
+        $fiches = app(Fiches::class);
+        $rows = $q->apply(Trainer::query()->when($q->search, fn (Builder $b, string $s) => $b->whereIn('person_id', $fiches->personIdsNamed($s))))->get();
+        $people = $fiches->personLabels(array_values(array_unique($rows->pluck('person_id')->all())));
 
-        return self::searched($rows->all(), $q->search);
+        return $rows->map(fn (Trainer $t) => new TrashRow($t->id, $people[$t->person_id]['label'] ?? 'Formateur',
+            self::at($t->deleted_at), SessionsRestorer::TRAINER_NOTE))->all();
     }
 
     /**
@@ -174,18 +176,14 @@ final class SessionsTrash
     }
 
     /**
-     * Search done on the label (small, already paged sets, or personal texts).
+     * Sessions, trashed ones included, whose number or title contains $search.
      *
-     * @param  list<TrashRow>  $rows
-     * @return list<TrashRow>
+     * @return Builder<TrainingSession>
      */
-    private static function searched(array $rows, ?string $search): array
+    private static function sessionsNamed(string $search): Builder
     {
-        if ($search === null) {
-            return $rows;
-        }
-
-        return array_values(array_filter($rows, fn (TrashRow $r) => Str::contains($r->title.' '.$r->detail, $search, ignoreCase: true)));
+        return TrainingSession::withTrashed()->where(fn (Builder $w) => $w->where('number', 'ilike', self::like($search))
+            ->orWhere('title', 'ilike', self::like($search)))->select('id');
     }
 
     private static function like(string $search): string

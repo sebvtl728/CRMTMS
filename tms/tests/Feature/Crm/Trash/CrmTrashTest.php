@@ -233,3 +233,56 @@ it('after 12 months, a trashed note and attachment are deleted for good, with th
         ->and(Attachment::withTrashed()->find($attachment->id))->toBeNull();
     Storage::disk(TenantStorage::DISK)->assertMissing($path);
 });
+
+it('pages through actions deleted within the same second (microseconds)', function () {
+    $org = ctOrg();
+    $a = ctActivity(['organisation_id' => $org->id, 'subject' => 'Premier']);
+    $b = ctActivity(['organisation_id' => $org->id, 'subject' => 'Second']);
+    $a->delete();
+    $b->delete();
+    Activity::withTrashed()->whereKey($a->id)->update(['deleted_at' => '2026-12-20 10:00:00.300+01']);
+    Activity::withTrashed()->whereKey($b->id)->update(['deleted_at' => '2026-12-20 10:00:00.700+01']);
+
+    $seen = [];
+    $cursor = null;
+    do {
+        $page = app(TrashList::class)->page('crm.activity', null, null, $cursor, 1);
+        array_push($seen, ...array_column($page['rows'], 'title'));
+        $cursor = $page['next'];
+    } while ($cursor !== null);
+
+    expect($seen)->toBe(['Second', 'Premier']);
+});
+
+it('finds an older note by its text past the first page', function () {
+    $org = ctOrg();
+    ctNote($org, 'Rappeler Dupont en janvier.')->delete();
+    ctNote($org, 'Autre note A.')->delete();
+    ctNote($org, 'Autre note B.')->delete();
+
+    $rows = app(TrashList::class)->page('crm.note', null, 'Dupont', null, 1)['rows'];
+
+    expect(array_column($rows, 'title'))->toBe(['Rappeler Dupont en janvier.']);
+});
+
+it('refuses, after 12 months, what left the trash, also through the fiche button', function () {
+    $org = ctOrg();
+    $org->delete();
+    $this->travelTo(CarbonImmutable::parse(TrashRetention::SINCE, 'Europe/Paris')->addMonths(13));
+
+    expect(ctRefusal('crm.organisation', $org->id))->toBe('Cet élément a quitté la corbeille (plus de 12 mois) : il ne se restaure plus.');
+});
+
+it('restoring an entreprise never revives a link to a person still in the trash', function () {
+    $org = ctOrg();
+    $person = makePerson('Durand');
+    $link = affiliate($person, $org);
+    $org->delete();
+    $person->delete();
+
+    ctRestore('crm.organisation', $org->id);
+
+    expect(Affiliation::query()->find($link->id))->toBeNull();
+    ctRestore('crm.person', $person->id);
+    expect(Affiliation::query()->find($link->id))->not->toBeNull();
+});

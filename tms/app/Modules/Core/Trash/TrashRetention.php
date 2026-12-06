@@ -2,6 +2,7 @@
 
 namespace App\Modules\Core\Trash;
 
+use App\Exceptions\UserFacingHttpException;
 use Carbon\CarbonImmutable;
 
 /**
@@ -24,6 +25,16 @@ final class TrashRetention
     }
 
     /** Day an item deleted at $deletedAt leaves the trash. */
+    public const GONE = 'Cet élément a quitté la corbeille (plus de 12 mois) : il ne se restaure plus.';
+
+    /** Refuses (409) the restore of a row trashed before the retention limit: it left the trash. */
+    public static function assertRestorable(mixed $deletedAt): void
+    {
+        if ($deletedAt !== null && CarbonImmutable::parse($deletedAt)->lessThan(self::notBefore(CarbonImmutable::now()))) {
+            throw new UserFacingHttpException(409, self::GONE);
+        }
+    }
+
     public static function expiresOn(CarbonImmutable $deletedAt): CarbonImmutable
     {
         return ($deletedAt->greaterThan(self::since()) ? $deletedAt : self::since())->addMonthsNoOverflow(self::MONTHS);

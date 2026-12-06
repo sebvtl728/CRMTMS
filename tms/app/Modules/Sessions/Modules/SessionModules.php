@@ -202,6 +202,9 @@ final class SessionModules
     {
         DB::transaction(function () use ($module): void {
             $session = self::lockSession(TrainingSession::withTrashed()->findOrFail($module->training_session_id));
+            if ($session->isCancelled()) {
+                throw new UserFacingHttpException(409, SessionWriter::CANCELLED);
+            }
             $locked = SessionModule::withTrashed()->lockForUpdate()->findOrFail($module->id);
             if (! $locked->trashed()) {
                 return;

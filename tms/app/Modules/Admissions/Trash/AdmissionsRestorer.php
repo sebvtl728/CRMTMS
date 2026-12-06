@@ -6,6 +6,7 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\OnlineTests\OnlineTest;
 use App\Modules\Core\Audit\AuditLog;
+use App\Modules\Core\Trash\TrashRetention;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Public\Admission;
 use Carbon\CarbonImmutable;
@@ -34,6 +35,7 @@ final class AdmissionsRestorer
             if (! $candidature->trashed()) {
                 throw new UserFacingHttpException(409, self::ALREADY);
             }
+            TrashRetention::assertRestorable($candidature->getAttribute('deleted_at'));
             if ($this->fiches->anonymisedIds([$candidature->person_id]) !== []) {
                 throw new UserFacingHttpException(409, self::ANONYMISED);
             }
@@ -54,6 +56,7 @@ final class AdmissionsRestorer
             if (! $test->trashed()) {
                 throw new UserFacingHttpException(409, self::ALREADY);
             }
+            TrashRetention::assertRestorable($test->getAttribute('deleted_at'));
             $test->restore();
         });
 

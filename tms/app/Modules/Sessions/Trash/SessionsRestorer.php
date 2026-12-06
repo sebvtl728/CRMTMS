@@ -4,6 +4,7 @@ namespace App\Modules\Sessions\Trash;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Catalogue\Trainings;
+use App\Modules\Core\Trash\TrashRetention;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Booklets\FollowUpVisit;
 use App\Modules\Sessions\Dossiers\Dossier;
@@ -230,6 +231,7 @@ final class SessionsRestorer
         if (! $row->trashed()) {
             throw new UserFacingHttpException(409, self::ALREADY);
         }
+        TrashRetention::assertRestorable($row->getAttribute('deleted_at'));
 
         return $row;
     }
@@ -239,6 +241,9 @@ final class SessionsRestorer
         $session = TrainingSession::withTrashed()->find($sessionId);
         if ($session !== null && $session->trashed()) {
             throw self::parent('la session', $session->label($this->trainings->find($session->training_id)?->title));
+        }
+        if ($session !== null && $session->isCancelled()) {
+            throw new UserFacingHttpException(409, SessionWriter::CANCELLED);
         }
     }
 
