@@ -40,8 +40,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * (create()):
  *
  *  - the quote (Crm\Public\AcceptedQuotes, seen by the user) is locked and a
- *    dossier per quote only (lock + unique dossiers.quote_id, trashed ones
- *    included): a second attempt is DossierExists (409);
+ *    live dossier per quote only (lock + partial unique dossiers.quote_id,
+ *    one in the trash does not count): a second attempt is DossierExists (409);
  *  - the dossier keeps the quote, its opportunity, issuer, contractant,
  *    contact (when still live) and the opportunity's DAS; a quote line with a
  *    training becomes a training line (pricing mode chosen, proposed from
@@ -88,11 +88,12 @@ final class DossierFromQuote
     ) {}
 
     /**
-     * The dossier already made from the quote $quoteId (trashed included).
+     * The live dossier made from the quote $quoteId (one in the trash no
+     * longer blocks a new one: partial unique index, administrator's trash).
      */
     public static function existing(string $quoteId): ?Dossier
     {
-        return Str::isUuid($quoteId) ? Dossier::withTrashed()->where('quote_id', $quoteId)->first() : null;
+        return Str::isUuid($quoteId) ? Dossier::query()->where('quote_id', $quoteId)->first() : null;
     }
 
     /**
