@@ -36,7 +36,7 @@
 
 **Files:**
 - Modify: `tms/ops/lib.sh` (après `enable_backup_requests`)
-- Modify: `tms/ops/install.sh`, `tms/ops/update.sh` (appel de `enable_ops_requests` à la place de `enable_backup_requests`)
+- Modify: `tms/ops/install/install.sh`, `tms/ops/update.sh` (appel de `enable_ops_requests` à la place de `enable_backup_requests`)
 - Test: `tms/ops/tests/lib.bats`
 
 **Interfaces:**
