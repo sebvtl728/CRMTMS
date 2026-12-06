@@ -5,6 +5,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Candidats › Infos collectives** : préparez une réunion d'information (DAS, formations présentées, responsable, origine), projetez un QR code le jour même et chaque participant remplit sa fiche complète sur son téléphone (identité, coordonnées, situation, niveau, formations qui l'intéressent, informations complémentaires). Pour une personne qui ne peut pas la remplir seule, le responsable l'ajoute lui-même.
+- Les fiches reçues arrivent « à vérifier » : le responsable choisit une personne semblable du CRM (différences affichées, « Remplacer » à cocher) ou en crée une, puis une candidature « Identifié » s'ouvre pour chaque formation cochée. Elles apparaissent dans « À traiter » ; une fiche non validée est effacée trois mois après la réunion.
+
 ## [0.15.56] - 2026-12-06
 
 ### Ajouté

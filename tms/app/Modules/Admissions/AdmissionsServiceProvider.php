@@ -218,6 +218,7 @@ class AdmissionsServiceProvider extends ServiceProvider
             new GuideSection('admissions.alternance.documents', $chapter, "Les documents d'un alternant", 6, 'candidats/documents-de-l-alternant.md', [$view]),
             new GuideSection('admissions.dossier', $chapter, 'Créer le dossier de formation', 7, 'candidats/creer-le-dossier.md', [$update, $view, 'sessions.dossiers.update']),
             new GuideSection('admissions.sensitive', $chapter, 'Les données sensibles des candidats', 8, 'candidats/donnees-sensibles.md', [Permissions::SENSITIVE_VIEW, $view]),
+            new GuideSection('admissions.info_meetings', $chapter, 'Animer une info collective', 2, 'candidats/infos-collectives.md', [Permissions::CANDIDATURES_UPDATE, $view]),
             new GuideSection('admissions.trash', $chapter, 'Mettre une candidature à la corbeille et la restaurer', 9, 'candidats/corbeille.md', [Permissions::CANDIDATURES_DELETE, $view]),
             new GuideSection('admissions.settings', $chapter, "Réglages : informations complémentaires et livret d'apprentissage", 10, 'candidats/reglages.md', [CorePermissions::SETTINGS_MANAGE]),
         ];
