@@ -16,6 +16,7 @@ use App\Modules\Admissions\Demo\AdmissionsDemo;
 use App\Modules\Admissions\Gdpr\CandidatureAnonymisation;
 use App\Modules\Admissions\Gdpr\PersonCandidaturesExport;
 use App\Modules\Admissions\History\CandidatureHistory;
+use App\Modules\Admissions\InfoMeetings\InfoMeeting;
 use App\Modules\Admissions\OnlineTests\OnlineAttempt;
 use App\Modules\Admissions\OnlineTests\OnlineTest;
 use App\Modules\Admissions\Positioning\PositioningSending;
@@ -76,6 +77,7 @@ class AdmissionsServiceProvider extends ServiceProvider
             AlternanceContract::MORPH_ALIAS => AlternanceContract::class,
             PositioningSending::MORPH_ALIAS => PositioningSending::class,
             OnlineTest::MORPH_ALIAS => OnlineTest::class,
+            InfoMeeting::MORPH_ALIAS => InfoMeeting::class,
             OnlineAttempt::MORPH_ALIAS => OnlineAttempt::class,
             BookletMonth::MORPH_ALIAS => BookletMonth::class,
             BookletEvaluation::MORPH_ALIAS => BookletEvaluation::class,
@@ -210,10 +212,13 @@ class AdmissionsServiceProvider extends ServiceProvider
         ReferenceUsage::register(ReferenceList::ContactOrigin, 'candidatures', 'origin_id');
         ReferenceUsage::register(ReferenceList::CandidatureRefusalReason, 'candidatures', 'decision_reason_id');
         ReferenceUsage::register(ReferenceList::Das, 'online_test_das', 'das_id');
+        ReferenceUsage::register(ReferenceList::Das, 'info_meetings', 'das_id');
+        ReferenceUsage::register(ReferenceList::ContactOrigin, 'info_meetings', 'origin_id');
     }
 
     public static function registerTrainingUsage(): void
     {
         TrainingUsage::register('candidatures', fn (string $trainingId): bool => Candidature::withTrashed()->where('training_id', $trainingId)->exists());
+        TrainingUsage::register('info_meetings', fn (string $trainingId): bool => DB::table(InfoMeeting::TRAININGS_TABLE)->where('training_id', $trainingId)->exists());
     }
 }
