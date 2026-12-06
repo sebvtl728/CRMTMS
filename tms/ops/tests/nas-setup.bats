@@ -5,7 +5,7 @@
 setup() {
     OPS="$BATS_TEST_TMPDIR/ops"
     mkdir -p "$OPS"
-    cp "$BATS_TEST_DIRNAME/../lib.sh" "$BATS_TEST_DIRNAME/../nas-setup.sh" "$OPS/"
+    cp "$BATS_TEST_DIRNAME/../lib.sh" "$BATS_TEST_DIRNAME/../nas-lib.sh" "$BATS_TEST_DIRNAME/../nas-setup.sh" "$OPS/"
     export TMS_ENV_FILE="$BATS_TEST_TMPDIR/env"
     printf 'RESTIC_PASSWORD=secret-restic\n' >"$TMS_ENV_FILE"
     chmod 600 "$TMS_ENV_FILE"
