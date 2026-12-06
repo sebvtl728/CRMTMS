@@ -21,3 +21,4 @@ ops/nas-lib.sh
 ops/nas-restore.sh
 ops/nas-setup.sh
 docs/install.md
+ops/nas-apply.sh
