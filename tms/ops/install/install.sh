@@ -14,6 +14,14 @@
 # organisme nor administrator, then runs ops/import.sh on the file: data, files and APP_KEY of
 # the exported server, whose accounts stay the same.
 #
+# Rebuilding a lost server from the backups copied to the office NAS (ops/nas-setup.sh):
+#
+#   TMS_DOMAIN=tms.example.org TMS_ADMIN_EMAIL=admin@example.org \
+#     bash -c "$(curl -fsSL <release>/install.sh)" install.sh --depuis-nas
+#
+# same installation, then ops/nas-restore.sh asks the NAS settings and the backup password of the
+# old server and restores the chosen backup.
+#
 # Self-contained on purpose: it is fetched alone with curl, before the release
 # bundle (and its ops/lib.sh) exists on the machine. It embeds the few helpers it
 # needs before the bundle is verified, then sources the bundle's ops/lib.sh.
@@ -22,6 +30,7 @@
 #   TMS_DOMAIN, TMS_ADMIN_EMAIL, TMS_TENANT_NAME   required (TMS_TENANT_NAME: not with an import)
 #   TMS_IMPORT_FILE     export file to import (same as --import <file>)
 #   TMS_IMPORT_PASSWORD password of the export (environment only; asked otherwise)
+#   TMS_FROM_NAS=1      rebuild from the NAS backups (same as --depuis-nas; not with an import)
 #   TMS_ADMIN_NAME      default "Administrateur"
 #   TMS_TENANT_SLUG     default derived from TMS_TENANT_NAME (TMS_DEFAULT_TENANT)
 #   TMS_VERSION         default latest (resolved from the release SHA256SUMS)
@@ -111,7 +120,7 @@ load_settings_file() {
         case "$key" in
             TMS_DOMAIN | TMS_ADMIN_EMAIL | TMS_ADMIN_NAME | TMS_TENANT_NAME | TMS_TENANT_SLUG | TMS_VERSION | \
                 TMS_DIST_URL | TMS_IMAGE | TMS_IMAGE_OWNER | TMS_SEED_CAP | TMS_TLS | TMS_MODE | TMS_PRINT_SECRETS | \
-                TMS_IMPORT_FILE)
+                TMS_IMPORT_FILE | TMS_FROM_NAS)
                 [[ -n "${!key:-}" ]] || export "$key=$value"
                 ;;
         esac
@@ -137,6 +146,11 @@ slugify() {
 check_settings() {
     [[ -n "${TMS_DOMAIN:-}" ]] || die "Variable TMS_DOMAIN manquante (nom de domaine, ex. tms.example.org)."
     [[ -n "${TMS_ADMIN_EMAIL:-}" ]] || die "Variable TMS_ADMIN_EMAIL manquante (e-mail de l'administrateur)."
+    if [[ "${TMS_FROM_NAS:-}" == 1 ]]; then
+        [[ -z "${TMS_IMPORT_FILE:-}" ]] || die "--depuis-nas et --import ne se combinent pas."
+        # No organisme created: ops/nas-restore.sh takes the one of the backup.
+        TMS_TENANT_NAME="${TMS_TENANT_NAME:-import}"
+    fi
     if [[ -n "${TMS_IMPORT_FILE:-}" ]]; then
         [[ -f "$TMS_IMPORT_FILE" && -r "$TMS_IMPORT_FILE" ]] || die "Fichier d'export introuvable ou illisible : $TMS_IMPORT_FILE"
         TMS_IMPORT_FILE="$(cd "$(dirname "$TMS_IMPORT_FILE")" && pwd)/$(basename "$TMS_IMPORT_FILE")"
@@ -178,14 +192,22 @@ check_settings() {
 
 ensure_packages() {
     local missing=() cmd
+    local -a packages=(ca-certificates curl openssl tar)
     for cmd in curl openssl tar; do
         command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
     done
+    if [[ "${TMS_FROM_NAS:-}" == 1 ]]; then
+        # ops/nas-restore.sh connects to the NAS over SFTP.
+        packages+=(openssh-client)
+        for cmd in ssh sftp ssh-keygen ssh-keyscan; do
+            command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
+        done
+    fi
     [[ ${#missing[@]} -eq 0 ]] && return 0
     command -v apt-get >/dev/null 2>&1 || die "Commandes manquantes : ${missing[*]} (apt-get introuvable)."
     log_info "Installation des paquets de base…"
     DEBIAN_FRONTEND=noninteractive apt-get update -q >&2
-    DEBIAN_FRONTEND=noninteractive apt-get install -y -q ca-certificates curl openssl tar >&2
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -q "${packages[@]}" >&2
 }
 
 # Docker Engine + Compose plugin from Docker's official apt repository.
@@ -410,7 +432,7 @@ ask_import_password() {
 # the scripts it starts, so that the values of $TMS_DIR/.env win (load_env keeps a variable that
 # is already set; TMS_VERSION=latest, for instance, would name a missing image).
 INSTALL_SETTINGS="TMS_DOMAIN TMS_ADMIN_EMAIL TMS_ADMIN_NAME TMS_TENANT_NAME TMS_TENANT_SLUG TMS_VERSION TMS_DIST_URL
-TMS_IMAGE TMS_IMAGE_OWNER TMS_SEED_CAP TMS_TLS TMS_MODE TMS_PRINT_SECRETS TMS_IMPORT_FILE TMS_INSTALL_ENV"
+TMS_IMAGE TMS_IMAGE_OWNER TMS_SEED_CAP TMS_TLS TMS_MODE TMS_PRINT_SECRETS TMS_IMPORT_FILE TMS_FROM_NAS TMS_INSTALL_ENV"
 
 run_import() {
     log_info "Import de $TMS_IMPORT_FILE (sans création d'organisme ni d'administrateur)…"
@@ -427,6 +449,20 @@ run_import() {
     fi
     IMPORT_PASSWORD=""
     unset TMS_IMPORT_PASSWORD
+}
+
+# run_nas_restore: ops/nas-restore.sh (questions on the terminal), with the values of the new .env
+# only. A failure keeps the installation and says how to run it again.
+run_nas_restore() {
+    log_info "Reprise des sauvegardes du NAS (sans création d'organisme ni d'administrateur)…"
+    # shellcheck disable=SC2086  # word list
+    if ! (
+        unset $INSTALL_SETTINGS
+        exec "$TMS_DIR/ops/nas-restore.sh"
+    ); then
+        ENV_WRITTEN=0
+        die "La reprise depuis le NAS a échoué : corrigez la cause indiquée, puis relancez sudo $TMS_DIR/ops/nas-restore.sh (l'installation elle-même est terminée)."
+    fi
 }
 
 install_backup_timer() {
@@ -460,7 +496,7 @@ UNIT
     log_info "Sauvegarde quotidienne programmée (tms-backup.timer, 02:30)."
     # « Sauvegarder maintenant » (ops/lib.sh, sourced by start_stack): storage/ops and
     # tms-backup-request.path. Not fatal: the installation itself is complete.
-    enable_backup_requests || log_error "Le bouton « Sauvegarder maintenant » restera sans effet : relancez ops/update.sh --force pour l'activer."
+    enable_ops_requests || log_error "Les boutons de la page Sauvegardes resteront sans effet : relancez ops/update.sh --force pour les activer."
 }
 
 print_summary() {
@@ -471,7 +507,13 @@ print_summary() {
 ======================================================================
  Adresse        : https://$TMS_DOMAIN
 EOF
-    if [[ -n "${TMS_IMPORT_FILE:-}" ]]; then
+    if [[ "${TMS_FROM_NAS:-}" == 1 ]]; then
+        cat <<EOF
+ Données        : reprises des sauvegardes du NAS
+ Comptes        : les comptes administrateurs (et tous les autres) sont ceux de
+                  l'ancien serveur : mêmes mots de passe, même double authentification.
+EOF
+    elif [[ -n "${TMS_IMPORT_FILE:-}" ]]; then
         cat <<EOF
  Données        : importées de ${TMS_IMPORT_FILE##*/}
  Comptes        : les comptes administrateurs (et tous les autres) sont ceux du
@@ -506,7 +548,12 @@ EOF
  est nouveau : il protège les sauvegardes de ce serveur.
 EOF
     fi
-    if [[ "$TMS_PRINT_SECRETS" == "1" && -n "${TMS_IMPORT_FILE:-}" ]]; then
+    if [[ "${TMS_FROM_NAS:-}" == 1 ]]; then
+        cat <<EOF
+ Mot de passe des sauvegardes : celui de l'ancien serveur si ce serveur le remplace
+ (voir le message de la reprise) ; APP_KEY : celle de l'ancien serveur.
+EOF
+    elif [[ "$TMS_PRINT_SECRETS" == "1" && -n "${TMS_IMPORT_FILE:-}" ]]; then
         cat <<EOF
  Cette valeur n'est affichée qu'une fois et n'est écrite dans aucun journal :
 
@@ -547,7 +594,7 @@ on_exit() {
 }
 
 usage() {
-    echo "Usage : install.sh [--import <fichier d'export>]" >&2
+    echo "Usage : install.sh [--import <fichier d'export> | --depuis-nas]" >&2
     exit 2
 }
 
@@ -558,6 +605,10 @@ main() {
                 [[ $# -ge 2 && -n "$2" ]] || usage
                 export TMS_IMPORT_FILE="$2"
                 shift 2
+                ;;
+            --depuis-nas)
+                export TMS_FROM_NAS=1
+                shift
                 ;;
             *) usage ;;
         esac
@@ -576,11 +627,18 @@ main() {
 
     WORK_DIR="$(mktemp -d)"
     fetch_bundle "$WORK_DIR"
+    if [[ "${TMS_FROM_NAS:-}" == 1 && ! -f "$BUNDLE_ROOT/ops/nas-restore.sh" ]]; then
+        die "Cette version ne sait pas reprendre les sauvegardes du NAS : installez la dernière version."
+    fi
     [[ ! -e "$TMS_DIR/.env" ]] || die "Installation existante détectée : utilisez ops/update.sh"
     install_bundle
     write_env
     start_stack
-    if [[ -n "${TMS_IMPORT_FILE:-}" ]]; then
+    if [[ "${TMS_FROM_NAS:-}" == 1 ]]; then
+        # Backups first: a rebuild that fails can simply be run again.
+        install_backup_timer
+        run_nas_restore
+    elif [[ -n "${TMS_IMPORT_FILE:-}" ]]; then
         # Backups first: an import that fails can simply be run again.
         install_backup_timer
         run_import

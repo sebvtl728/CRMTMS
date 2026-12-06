@@ -18,6 +18,7 @@
 # of the dedicated private key, root-owned mode 600, and of the remote host keys from ssh-keyscan;
 # mounted read-only in the restic container, host key checked strictly; see restic_remote_copy),
 # TMS_ALERT_EMAIL, TMS_BACKUP_TMPDIR (staging directory, default /var/tmp).
+# TMS_BACKUP_NO_REMOTE=1 (environment): no copy to the remote repository for this run.
 # Takes the maintenance lock (shared with update.sh and restore.sh), waiting up to
 # TMS_BACKUP_LOCK_WAIT seconds (default 900) for a running operation to finish. --tag manuel: the
 # unit removed the request before starting; when the lock cannot be taken, the request is written
@@ -109,6 +110,9 @@ on_exit() {
 trap on_exit EXIT
 
 load_env
+# TMS_BACKUP_NO_REMOTE=1 (safety backup of nas-restore.sh): never write to the remote repository,
+# even when .env sets one (load_env would put back an empty value).
+[[ "${TMS_BACKUP_NO_REMOTE:-}" != 1 ]] || RESTIC_REMOTE_REPOSITORY=""
 require_var RESTIC_PASSWORD
 export RESTIC_PASSWORD
 export RESTIC_REPOSITORY="${RESTIC_REPOSITORY:-/var/backups/tms}"
@@ -125,6 +129,8 @@ ensure_repo() {
 STORAGE_VOLUME="$(storage_volume)" || die "Volume storage introuvable."
 # « Sauvegarde en cours… » for the application, before the request disappears.
 write_backup_running "$STORAGE_VOLUME" "$TAG" || log_info "Indicateur de sauvegarde en cours non écrit (ops/backup-running.json)."
+# Exports of the Backups page are kept 24 hours.
+ops_exports_cleanup "$STORAGE_VOLUME" || log_info "Ménage des exports de la page Sauvegardes impossible (ops/exports)."
 if [[ "$TAG" == "manuel" ]]; then
     # A click during this run creates a new request, run after this one.
     consume_backup_request "$STORAGE_VOLUME" || log_info "Demande de sauvegarde non supprimée (ops/backup-request.json)."

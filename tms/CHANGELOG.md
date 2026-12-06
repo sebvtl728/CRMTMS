@@ -7,6 +7,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Ajouté
 
+- Copie des sauvegardes sur un NAS en une commande : `sudo /opt/tms/ops/nas-setup.sh` pose les questions (adresse, utilisateur, dossier), dépose la clé de connexion sur le NAS (mot de passe demandé une fois, jamais enregistré), enregistre le réglage et fait un premier essai. Guide pas à pas dans `docs/install.md`, avec la deuxième copie du NAS vers un stockage en ligne.
+- **Administration › Sauvegardes** sans terminal : « Brancher le NAS » (adresse, utilisateur, dossier, mot de passe du NAS chiffré dans le navigateur et lisible par le serveur seul), « Arrêter la copie sur le NAS », et « Exporter pour déménager » (export chiffré préparé par le serveur, téléchargeable 24 heures par l'administrateur qui l'a demandé). Le serveur doit avoir été mis à jour (`sudo /opt/tms/ops/update.sh`) pour activer ces boutons.
+- Reconstruction guidée d'un serveur perdu à partir des sauvegardes du NAS : `install.sh --depuis-nas` sur une machine neuve, ou `sudo /opt/tms/ops/nas-restore.sh` sur un serveur installé. Questions une par une, liste des sauvegardes du NAS, sauvegarde de sécurité, récapitulatif de contrôle, et la copie de chaque nuit reprend dans le même dossier. Un mode exercice (réponse « n ») remet une sauvegarde sur une machine de test sans rien écrire sur le NAS ni envoyer d'e-mail. Guides « Reconstruire le serveur depuis le NAS » et « Exercice de reconstruction » dans `docs/install.md`.
+
+## [0.15.56] - 2026-12-06
+
+### Ajouté
+
 - **Administration › Corbeille** : l'administrateur retrouve tout ce qui a été mis à la corbeille (CRM, catalogue, sessions, dossiers, candidatures…), voit qui l'a supprimé et quand, et le restaure en un clic pendant 12 mois. Une restauration impossible dit quoi faire (« Restaurez d'abord l'entreprise… »). Nouveau droit « Gérer la corbeille », accordé à l'administrateur.
 - Après 12 mois, seuls les éléments sans rien de rattaché (notes, pièces jointes, tâches, séances vides, salles et tests en ligne jamais utilisés) sont effacés pour de bon, chaque nuit ; le reste sort simplement de la liste.
 

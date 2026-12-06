@@ -415,6 +415,86 @@ SH
     grep -q "enable --now tms-backup.timer" "$MOCK_LOG/systemctl.log"
 }
 
+# build_release_with_nas_restore_stub [--without]: release whose ops/nas-restore.sh logs its call,
+# the settings it receives and exits with MOCK_NAS_RC; --without: a release without it.
+build_release_with_nas_restore_stub() {
+    local stage="$BATS_TEST_TMPDIR/stage-nas"
+    stage_src "$stage"
+    if [[ "${1:-}" == --without ]]; then
+        rm "$stage/ops/nas-restore.sh"
+        sed -i.bak '/^ops\/nas-restore.sh$/d' "$stage/ops/release/files.txt"
+    else
+        cat >"$stage/ops/nas-restore.sh" <<'SH'
+#!/usr/bin/env bash
+{
+    echo "nas-restore.sh $*"
+    echo "settings: ${TMS_VERSION-unset} ${TMS_DOMAIN-unset} ${TMS_FROM_NAS-unset}"
+} >>"$MOCK_LOG/nas-restore.log"
+echo "Reconstruction terminée"
+exit "${MOCK_NAS_RC:-0}"
+SH
+    fi
+    rm -rf "$MOCK_DIST" && mkdir -p "$MOCK_DIST"
+    bundle_src "$stage" "$FIXTURE_VERSION" "$MOCK_DIST" "$FIXTURE_DIGEST"
+}
+
+@test "install --depuis-nas: no organisme nor administrator, backup timer, then nas-restore.sh" {
+    build_release_with_nas_restore_stub
+    unset TMS_TENANT_NAME
+    run bash "$INSTALL_SH" --depuis-nas
+    [ "$status" -eq 0 ]
+    grep -qx "nas-restore.sh " "$MOCK_LOG/nas-restore.log"
+    grep -qx "settings: unset unset unset" "$MOCK_LOG/nas-restore.log"
+    refute grep -q "tms:install" "$MOCK_LOG/docker.log"
+    grep -q "enable --now tms-backup.timer" "$MOCK_LOG/systemctl.log"
+    [[ "$output" == *"Reconstruction terminée"* ]] || false
+    [[ "$output" == *"Données        : reprises des sauvegardes du NAS"* ]] || false
+    [[ "$output" == *"celui de l'ancien serveur si ce serveur le remplace"* ]] || false
+    [[ "$output" != *"Activation"* ]] || false
+    [[ "$output" != *"RESTIC_PASSWORD="* ]] || false
+    [[ "$output" != *"$(env_value RESTIC_PASSWORD)"* ]] || false
+    [[ "$output" != *"$(env_value APP_KEY)"* ]] || false
+}
+
+@test "TMS_FROM_NAS=1 from the settings file works like --depuis-nas" {
+    build_release_with_nas_restore_stub
+    unset TMS_TENANT_NAME
+    printf 'TMS_FROM_NAS=1\nTMS_PRINT_SECRETS=1\n' >"$BATS_TEST_TMPDIR/settings.env"
+    TMS_INSTALL_ENV="$BATS_TEST_TMPDIR/settings.env" run bash "$INSTALL_SH"
+    [ "$status" -eq 0 ]
+    grep -qx "nas-restore.sh " "$MOCK_LOG/nas-restore.log"
+    refute grep -q "tms:install" "$MOCK_LOG/docker.log"
+    [[ "$output" != *"RESTIC_PASSWORD="* ]] || false
+}
+
+@test "--depuis-nas with --import is refused before anything" {
+    build_release_with_nas_restore_stub
+    echo "export" >"$BATS_TEST_TMPDIR/e.tar"
+    run bash "$INSTALL_SH" --depuis-nas --import "$BATS_TEST_TMPDIR/e.tar"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"--depuis-nas et --import ne se combinent pas."* ]] || false
+    [ ! -f "$MOCK_LOG/curl.log" ]
+    [ ! -e "$TMS_DIR/.env" ]
+}
+
+@test "install --depuis-nas: a failed NAS restore keeps the installation and says how to run it again" {
+    build_release_with_nas_restore_stub
+    MOCK_NAS_RC=1 run bash "$INSTALL_SH" --depuis-nas
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"relancez sudo $TMS_DIR/ops/nas-restore.sh"* ]] || false
+    [[ "$output" != *"down -v"* ]] || false
+    [ -f "$TMS_DIR/.env" ]
+    grep -q "enable --now tms-backup.timer" "$MOCK_LOG/systemctl.log"
+}
+
+@test "install --depuis-nas: a release without nas-restore.sh is refused before .env is written" {
+    build_release_with_nas_restore_stub --without
+    run bash "$INSTALL_SH" --depuis-nas
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"Cette version ne sait pas reprendre les sauvegardes du NAS : installez la dernière version."* ]] || false
+    [ ! -e "$TMS_DIR/.env" ]
+}
+
 # --- proxmox.sh ----------------------------------------------------------------
 
 @test "proxmox.sh refuses to run outside proxmox" {
