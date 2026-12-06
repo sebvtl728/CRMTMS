@@ -23,6 +23,7 @@ use App\Modules\Crm\Search\ListExtras;
 use App\Modules\Crm\Search\RecentViews;
 use App\Modules\Crm\Support\DasLinks;
 use App\Modules\Crm\Support\FormOptions;
+use App\Modules\Crm\Trash\CrmRestorer;
 use App\Modules\Crm\Visibility\CrmVisibility;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -40,8 +41,6 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
  */
 class OrganisationController extends Controller
 {
-    private const RESTORE_CONFLICT = 'Impossible de restaurer cette entreprise : elle entre en conflit avec une autre fiche active.';
-
     public function __construct(private readonly DuplicateGuard $duplicates, private readonly DasLinks $das, private readonly FicheTrainings $trainings) {}
 
     public function index(Request $request): Response
@@ -244,29 +243,25 @@ class OrganisationController extends Controller
         return to_route('crm.organisations.index')->with('status', 'Entreprise supprimée. Elle reste récupérable depuis la corbeille.');
     }
 
-    public function restore(Request $request, Organisation $organisation): RedirectResponse
+    public function restore(Request $request, Organisation $organisation, CrmRestorer $restorer): RedirectResponse
     {
         Gate::authorize('restore', $organisation);
         abort_unless($organisation->trashed(), 404);
 
-        try {
-            DB::transaction(fn () => $organisation->restore());
-        } catch (UniqueConstraintViolationException $e) {
-            // Only the SIRET has a message of its own; any other clash
-            // (e.g. the source identifier of an import) stays generic.
-            if (! str_contains($e->getMessage(), 'organisations_siret_unique')) {
-                throw ValidationException::withMessages(['restore' => self::RESTORE_CONFLICT])->redirectTo(route('crm.organisations.show', $organisation));
-            }
-
-            // Another active entreprise took the SIRET in the meantime.
-            $other = Organisation::query()->where('siret', $organisation->siret)->first();
+        // Another active entreprise took the SIRET in the meantime: the form's message, with a link to it.
+        $other = $organisation->siret === null ? null
+            : Organisation::query()->where('siret', $organisation->siret)->whereKeyNot($organisation->id)->first();
+        if ($other !== null) {
             $errors = ['siret' => OrganisationRequest::DUPLICATE_SIRET];
-            if ($other !== null && Gate::allows('view', $other)) {
+            if (Gate::allows('view', $other)) {
                 $errors['siret_existing_id'] = $other->id;
             }
 
             throw ValidationException::withMessages($errors)->redirectTo(route('crm.organisations.show', $organisation));
         }
+
+        // The single door of the trash: merged fiche, link clash… refused with a message.
+        $restorer->organisation($organisation->id);
 
         return to_route('crm.organisations.show', $organisation)->with('status', 'Entreprise restaurée.');
     }

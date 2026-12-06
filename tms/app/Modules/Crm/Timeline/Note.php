@@ -47,6 +47,9 @@ class Note extends Model
             $note->author_id ??= Auth::id();
         });
         static::created(fn (Note $note) => LastContact::record($note->notable_type, $note->notable_id, $note->created_at));
+        // A note is a contact: its fiche's last contact follows it to the trash and back.
+        static::deleted(fn (Note $note) => LastContact::recompute($note->notable_type, $note->notable_id));
+        static::restored(fn (Note $note) => LastContact::recompute($note->notable_type, $note->notable_id));
     }
 
     /**
