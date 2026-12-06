@@ -10,6 +10,20 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - Copie des sauvegardes sur un NAS en une commande : `sudo /opt/tms/ops/nas-setup.sh` pose les questions (adresse, utilisateur, dossier), dépose la clé de connexion sur le NAS (mot de passe demandé une fois, jamais enregistré), enregistre le réglage et fait un premier essai. Guide pas à pas dans `docs/install.md`, avec la deuxième copie du NAS vers un stockage en ligne.
 - Reconstruction guidée d'un serveur perdu à partir des sauvegardes du NAS : `install.sh --depuis-nas` sur une machine neuve, ou `sudo /opt/tms/ops/nas-restore.sh` sur un serveur installé. Questions une par une, liste des sauvegardes du NAS, sauvegarde de sécurité, récapitulatif de contrôle, et la copie de chaque nuit reprend dans le même dossier. Un mode exercice (réponse « n ») remet une sauvegarde sur une machine de test sans rien écrire sur le NAS ni envoyer d'e-mail. Guides « Reconstruire le serveur depuis le NAS » et « Exercice de reconstruction » dans `docs/install.md`.
 
+## [0.15.56] - 2026-12-06
+
+### Ajouté
+
+- **Administration › Corbeille** : l'administrateur retrouve tout ce qui a été mis à la corbeille (CRM, catalogue, sessions, dossiers, candidatures…), voit qui l'a supprimé et quand, et le restaure en un clic pendant 12 mois. Une restauration impossible dit quoi faire (« Restaurez d'abord l'entreprise… »). Nouveau droit « Gérer la corbeille », accordé à l'administrateur.
+- Après 12 mois, seuls les éléments sans rien de rattaché (notes, pièces jointes, tâches, séances vides, salles et tests en ligne jamais utilisés) sont effacés pour de bon, chaque nuit ; le reste sort simplement de la liste.
+
+### Corrigé
+
+- Restaurer une personne dont un rattachement identique a été recréé entre-temps affiche un message au lieu d'une erreur.
+- Un dossier mis à la corbeille ne bloque plus la création d'un nouveau dossier depuis le même devis.
+- Une formation mise à la corbeille garde ses plaquettes pour les retrouver à sa restauration.
+- Une note supprimée ou restaurée met à jour le « dernier contact » de sa fiche ; une action commerciale restaurée revient dans l'agenda Outlook.
+
 ## [0.15.55] - 2026-12-04
 
 ### Ajouté

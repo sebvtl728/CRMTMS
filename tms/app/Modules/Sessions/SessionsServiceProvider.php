@@ -85,6 +85,7 @@ use App\Modules\Sessions\Trainers\TrainerRows;
 use App\Modules\Sessions\Trainers\Trainers;
 use App\Modules\Sessions\Trainers\TrainerUnavailability;
 use App\Modules\Sessions\Trainers\TrainerVisibility;
+use App\Modules\Sessions\Trash\SessionsTrash;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -165,6 +166,7 @@ class SessionsServiceProvider extends ServiceProvider
         DayBeforeMailTemplates::register();
         FollowUpMail::registerTemplates();
         SessionsTodo::register();
+        SessionsTrash::register();
         DailyAutomations::register('day_before', fn (CarbonImmutable $today): int => app(DayBeforeReminders::class)->run($today));
         // The apprenticeship booklet (company part): monthly link of the past month and reminders (« Livret d'apprentissage »).
         DailyAutomations::register('booklet', fn (CarbonImmutable $today): int => app(CompanyAutomation::class)->run($today));

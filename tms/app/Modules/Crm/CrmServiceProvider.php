@@ -72,6 +72,7 @@ use App\Modules\Crm\Timeline\Note;
 use App\Modules\Crm\Timeline\NotesProvider;
 use App\Modules\Crm\Timeline\Timeline;
 use App\Modules\Crm\Todo\CrmTodo;
+use App\Modules\Crm\Trash\CrmTrash;
 use App\Modules\Crm\Visibility\CrmVisibility;
 use App\Modules\Crm\Visibility\FollowedDas;
 use Carbon\CarbonImmutable;
@@ -147,6 +148,7 @@ class CrmServiceProvider extends ServiceProvider
     public function boot(): void
     {
         CrmTodo::register();
+        CrmTrash::register();
         foreach (self::guideSections() as $section) {
             UserGuide::register($section);
         }
