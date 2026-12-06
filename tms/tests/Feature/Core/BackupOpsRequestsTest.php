@@ -267,3 +267,17 @@ it('shares the request key, the NAS state and a failed remote copy with the page
     // The menu badge is unchanged: a failed connection attempt does not light it.
     expect(BackupStatus::alert())->toBeNull();
 });
+
+it('confirms the password once, then comes back to the page with the forms', function () {
+    $admin = confirmedAdmin();
+
+    $this->actingAs($admin)->get('/admin/backups')->assertInertia(fn (Assert $p) => $p->where('password_confirmed', false));
+    $this->actingAs($admin)->get('/admin/backups/confirm')->assertRedirect(route('password.confirm'));
+    expect(session('url.intended'))->toEndWith('/admin/backups/confirm');
+
+    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/backups/confirm')->assertRedirect('/admin/backups');
+    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/backups')
+        ->assertInertia(fn (Assert $p) => $p->where('password_confirmed', true));
+    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time() - config('auth.password_timeout') - 1])->get('/admin/backups')
+        ->assertInertia(fn (Assert $p) => $p->where('password_confirmed', false));
+});

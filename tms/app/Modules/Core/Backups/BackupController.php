@@ -49,6 +49,7 @@ class BackupController extends Controller
             'request_stale' => BackupStatus::requestStale(),
             'status' => $request->session()->get('status'),
             'request_key' => OpsRequests::publicKey(),
+            'password_confirmed' => time() - (int) $request->session()->get('auth.password_confirmed_at', 0) < (int) config('auth.password_timeout', 10800),
             'remote_failed' => $status !== null && $status['remote']['configured'] && $status['remote']['success'] === false,
             'nas' => $this->nasProps(),
             'export' => $this->exportProps($request),
