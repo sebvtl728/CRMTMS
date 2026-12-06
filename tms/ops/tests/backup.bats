@@ -452,3 +452,18 @@ SH
     [ "$status" -eq 0 ]
     [ -e "$STACK_DIR/remote/config" ]
 }
+
+@test "restore with TMS_RESTORE_KEEP_STOPPED leaves worker and scheduler stopped" {
+    run "$TMS_ROOT/ops/backup.sh" --tag test
+    [ "$status" -eq 0 ]
+    snap="${lines[${#lines[@]}-1]}"
+
+    TMS_RESTORE_KEEP_STOPPED="worker scheduler" run "$TMS_ROOT/ops/restore.sh" "$snap"
+    [ "$status" -eq 0 ]
+    running="$(compose ps --status running --services)"
+    [[ "$running" == *app* ]] || false
+    [[ "$running" != *worker* ]] || false
+    [[ "$running" != *scheduler* ]] || false
+
+    compose up -d --wait >&2
+}
