@@ -20,7 +20,7 @@ interface Last {
     version: string | null;
     size: string | null;
     snapshot: string | null;
-    remote: { configured: boolean; success: boolean | null };
+    remote: { configured: boolean; success: boolean | null; host: string | null; folder: string | null; last_success_at: string | null };
 }
 
 interface Snapshot {
@@ -92,7 +92,7 @@ const NOT_READY = "Le serveur n'est pas prêt : mettez-le à jour (« sudo /opt/
 
 function encryptionError(e: unknown): string {
     return e instanceof EncryptionUnavailable
-        ? "Le mot de passe ne peut pas être protégé sur cette page : ouvrez Octopus-ERP par son adresse en « https:// »."
+        ? 'Le mot de passe ne peut pas être protégé sur cette page : ouvrez Octopus-ERP par son adresse en « https:// ».'
         : "Le mot de passe n'a pas pu être protégé : rechargez la page et recommencez.";
 }
 
@@ -111,12 +111,27 @@ function ConfirmFirst() {
     );
 }
 
-function NasSection({ nas, configured, remoteFailed, requestKey, confirmed }: { nas: Nas | null; configured: boolean; remoteFailed: boolean; requestKey: string | null; confirmed: boolean }) {
+function NasSection({
+    nas,
+    remote,
+    lastRunAt,
+    remoteFailed,
+    requestKey,
+    confirmed,
+}: {
+    nas: Nas | null;
+    remote: Last['remote'] | null;
+    lastRunAt: string | null;
+    remoteFailed: boolean;
+    requestKey: string | null;
+    confirmed: boolean;
+}) {
+    const configured = remote?.configured ?? false;
     const errors = usePage().props.errors as Record<string, string | undefined>;
-    const [host, setHost] = useState(nas?.host ?? '');
+    const [host, setHost] = useState(remote?.host ?? nas?.host ?? '');
     const [port, setPort] = useState('22');
     const [user, setUser] = useState('tms-backup');
-    const [folder, setFolder] = useState(nas?.folder ?? 'tms-backups');
+    const [folder, setFolder] = useState(remote?.folder ?? nas?.folder ?? 'tms-backups');
     const [password, setPassword] = useState('');
     const [accept, setAccept] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -148,12 +163,13 @@ function NasSection({ nas, configured, remoteFailed, requestKey, confirmed }: { 
         router.post(route('admin.backups.nas.disconnect'), {}, { preserveScroll: true });
     };
 
-    const where = nas?.host ? ` ${nas.host}${nas.folder ? `, dossier ${nas.folder}` : ''}` : '';
+    const shownHost = remote?.host ?? nas?.host ?? null;
+    const shownFolder = remote?.host ? remote.folder : (nas?.folder ?? null);
     const summary = !configured
-        ? "Non réglée : les sauvegardes restent seulement sur ce serveur."
+        ? 'Non réglée : les sauvegardes restent seulement sur ce serveur.'
         : remoteFailed
-          ? `Réglée${where} : la dernière copie a échoué. Vérifiez que le NAS est allumé et joignable, puis recommencez le branchement si besoin.`
-          : `Réglée${where}.`;
+          ? 'Réglée : la dernière copie a échoué. Vérifiez que le NAS est allumé et joignable, puis recommencez le branchement si besoin.'
+          : 'Réglée.';
 
     return (
         <Card>
@@ -162,6 +178,30 @@ function NasSection({ nas, configured, remoteFailed, requestKey, confirmed }: { 
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
                 <p className="text-sm">{summary}</p>
+                {configured && (
+                    <dl className="grid max-w-xl grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+                        {shownHost && (
+                            <>
+                                <dt className="text-muted-foreground">Adresse du NAS</dt>
+                                <dd className="font-mono">{shownHost}</dd>
+                            </>
+                        )}
+                        {shownFolder && (
+                            <>
+                                <dt className="text-muted-foreground">Dossier</dt>
+                                <dd className="font-mono">{shownFolder}</dd>
+                            </>
+                        )}
+                        <dt className="text-muted-foreground">Dernière copie réussie</dt>
+                        <dd>{remote?.last_success_at ? dateTime.format(new Date(remote.last_success_at)) : 'Aucune connue'}</dd>
+                        {remoteFailed && lastRunAt && (
+                            <>
+                                <dt className="text-muted-foreground">Dernier essai</dt>
+                                <dd>Échoué le {dateTime.format(new Date(lastRunAt))}</dd>
+                            </>
+                        )}
+                    </dl>
+                )}
 
                 {inProgress(nas?.state) && (
                     <p className="text-muted-foreground text-sm">{nas?.action === 'disconnect' ? 'Arrêt en cours…' : 'Branchement en cours…'}</p>
@@ -172,7 +212,11 @@ function NasSection({ nas, configured, remoteFailed, requestKey, confirmed }: { 
                     </Alert>
                 )}
                 {nas?.state === 'done' && nas.message && <p className="text-sm">{nas.message}</p>}
-                {nas?.fingerprint && <p className="text-muted-foreground text-xs">Code de sécurité du NAS : <span className="font-mono">{nas.fingerprint}</span></p>}
+                {nas?.fingerprint && (
+                    <p className="text-muted-foreground text-xs">
+                        Code de sécurité du NAS : <span className="font-mono">{nas.fingerprint}</span>
+                    </p>
+                )}
 
                 {requestKey === null ? (
                     <p className="text-muted-foreground text-sm">{NOT_READY}</p>
@@ -205,8 +249,17 @@ function NasSection({ nas, configured, remoteFailed, requestKey, confirmed }: { 
                             </div>
                             <div className="grid gap-1.5">
                                 <Label htmlFor="nas-password">Mot de passe de l&apos;utilisateur du NAS</Label>
-                                <Input id="nas-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-                                <p className="text-muted-foreground text-xs">Utilisé une seule fois pour installer la clé du serveur sur le NAS ; il n&apos;est gardé nulle part.</p>
+                                <Input
+                                    id="nas-password"
+                                    type="password"
+                                    autoComplete="new-password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    required
+                                />
+                                <p className="text-muted-foreground text-xs">
+                                    Utilisé une seule fois pour installer la clé du serveur sur le NAS ; il n&apos;est gardé nulle part.
+                                </p>
                                 <InputError message={errors.password_encrypted ?? error ?? undefined} />
                             </div>
                             {nas?.fingerprint_changed && (
@@ -287,7 +340,9 @@ function ExportSection({ state, requestKey, confirmed }: { state: ExportState | 
                     heures de travail, puis suivez la procédure d&apos;import du guide d&apos;installation.
                 </p>
 
-                {inProgress(state?.state) && <p className="text-muted-foreground text-sm">Préparation de l&apos;export… cela peut prendre plusieurs minutes.</p>}
+                {inProgress(state?.state) && (
+                    <p className="text-muted-foreground text-sm">Préparation de l&apos;export… cela peut prendre plusieurs minutes.</p>
+                )}
                 {state?.state === 'failed' && state.message && (
                     <Alert variant="destructive">
                         <AlertDescription>{state.message}</AlertDescription>
@@ -318,11 +373,25 @@ function ExportSection({ state, requestKey, confirmed }: { state: ExportState | 
                     <form onSubmit={submit} className="grid max-w-xl gap-3" autoComplete="off">
                         <div className="grid gap-1.5">
                             <Label htmlFor="export-password">Mot de passe de l&apos;export (12 caractères minimum)</Label>
-                            <Input id="export-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                            <Input
+                                id="export-password"
+                                type="password"
+                                autoComplete="new-password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                required
+                            />
                         </div>
                         <div className="grid gap-1.5">
                             <Label htmlFor="export-again">Mot de passe, encore une fois</Label>
-                            <Input id="export-again" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} required />
+                            <Input
+                                id="export-again"
+                                type="password"
+                                autoComplete="new-password"
+                                value={again}
+                                onChange={(e) => setAgain(e.target.value)}
+                                required
+                            />
                             <InputError message={error ?? errors.password_encrypted ?? errors.request} />
                         </div>
                         <div>
@@ -442,7 +511,8 @@ export default function Backups(props: BackupsProps) {
 
                 <NasSection
                     nas={props.nas}
-                    configured={last?.remote.configured ?? false}
+                    remote={last?.remote ?? null}
+                    lastRunAt={last?.finished_at ?? null}
                     remoteFailed={props.remote_failed}
                     requestKey={props.request_key}
                     confirmed={props.password_confirmed}

@@ -5,6 +5,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.58] - 2026-12-07
+
+### Modifié
+
+- **Administration › Sauvegardes** : la carte « Copie sur le NAS » affiche l'adresse du NAS, le dossier et la date de la dernière copie réussie (et du dernier essai s'il a échoué), que le NAS ait été branché depuis la page ou par `nas-setup.sh`. L'utilisateur du NAS n'est jamais affiché.
+- **Aide** : nouvelle section « Les sauvegardes » (chapitre Administration, pour les personnes qui gèrent les réglages) : lire l'écran, sauvegarder maintenant, préparer un Synology et brancher le NAS, deuxième copie avec Hyper Backup, export pour déménager, récupérer des données (corbeille, retour à une date, serveur perdu) et exercice annuel.
+
 ## [0.15.57] - 2026-12-07
 
 ### Ajouté

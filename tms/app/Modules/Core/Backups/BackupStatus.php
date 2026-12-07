@@ -37,7 +37,7 @@ final class BackupStatus
     /**
      * The last backup, null when the file is missing, unreadable or invalid.
      *
-     * @return array{finished_at: CarbonImmutable, success: bool, snapshot_id: ?string, error: ?string, version: ?string, size_bytes: ?int, remote: array{configured: bool, success: ?bool}, snapshots: list<array{id: string, time: CarbonImmutable, tags: list<string>}>}|null
+     * @return array{finished_at: CarbonImmutable, success: bool, snapshot_id: ?string, error: ?string, version: ?string, size_bytes: ?int, remote: array{configured: bool, success: ?bool, host: ?string, folder: ?string, last_success_at: ?CarbonImmutable}, snapshots: list<array{id: string, time: CarbonImmutable, tags: list<string>}>}|null
      */
     public static function read(): ?array
     {
@@ -74,9 +74,18 @@ final class BackupStatus
             'remote' => [
                 'configured' => ($remote['configured'] ?? false) === true,
                 'success' => is_bool($remote['success'] ?? null) ? $remote['success'] : null,
+                'host' => self::name($remote['host'] ?? null, '/^[A-Za-z0-9._-]{1,253}$/'),
+                'folder' => self::name($remote['folder'] ?? null, '#^[A-Za-z0-9._/-]{1,255}$#'),
+                'last_success_at' => is_string($remote['last_success_at'] ?? null) ? self::date($remote['last_success_at']) : null,
             ],
             'snapshots' => array_slice($snapshots, 0, 60),
         ];
+    }
+
+    /** NAS host or folder written by the host (ops/lib.sh remote_location), null when unexpected. */
+    private static function name(mixed $value, string $pattern): ?string
+    {
+        return is_string($value) && preg_match($pattern, $value) === 1 ? $value : null;
     }
 
     /**

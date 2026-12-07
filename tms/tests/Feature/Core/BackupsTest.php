@@ -61,6 +61,33 @@ it('shows the last backup, the snapshots and the remote state', function () {
             ->where('snapshots.0.tags', ['manuel', 'version:0.8.2']));
 });
 
+it('shows the NAS address, folder and last successful copy, whoever set it up', function () {
+    writeStatus(['remote' => [
+        'configured' => true, 'success' => false, 'host' => 'nas.local', 'folder' => 'Sauvegardes',
+        'last_success_at' => '2026-12-07T13:42:00Z',
+    ]]);
+
+    $this->actingAs(admin(twoFactor: true))->get('/admin/backups')
+        ->assertInertia(fn (Assert $p) => $p
+            ->where('last.remote.host', 'nas.local')
+            ->where('last.remote.folder', 'Sauvegardes')
+            ->where('last.remote.last_success_at', '2026-12-07T13:42:00+00:00')
+            ->where('last.remote.success', false));
+});
+
+it('ignores an unexpected NAS address or copy time', function () {
+    writeStatus(['remote' => [
+        'configured' => true, 'success' => true, 'host' => 'nas local<script>', 'folder' => ['x'],
+        'last_success_at' => 'pas une date',
+    ]]);
+
+    $this->actingAs(admin(twoFactor: true))->get('/admin/backups')
+        ->assertInertia(fn (Assert $p) => $p
+            ->where('last.remote.host', null)
+            ->where('last.remote.folder', null)
+            ->where('last.remote.last_success_at', null));
+});
+
 it('shows a failure with its message', function () {
     writeStatus(['success' => false, 'error' => 'Le dépôt est verrouillé.']);
 

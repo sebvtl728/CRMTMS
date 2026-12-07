@@ -187,7 +187,7 @@ refute_secrets() {
     [ "$(jq -r .version <<<"$json")" = "bats" ]
     [ "$(jq -r .size_bytes <<<"$json")" -gt 0 ]
     [[ "$(jq -r .finished_at <<<"$json")" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$ ]] || false
-    [ "$(jq -c .remote <<<"$json")" = '{"configured":false,"success":null}' ]
+    [ "$(jq -c .remote <<<"$json")" = '{"configured":false,"success":null,"host":null,"folder":null,"last_success_at":null}' ]
     # Newest first, every snapshot of the repository (at most 60), id, time and tags only.
     [ "$(jq -r '.snapshots[0].id' <<<"$json")" = "$snap" ]
     [ "$(jq -r '.snapshots[0].tags | index("test") != null' <<<"$json")" = "true" ]
@@ -235,7 +235,7 @@ SH
     printf '' | write_backup_status "$volume" false "" "$(printf 'Échec "de" la copie\nligne 2 \\ fin')" "" true false
     json=$(backup_status)
     [ "$(jq -r .error <<<"$json")" = "$(printf 'Échec "de" la copie\nligne 2 \\ fin')" ]
-    [ "$(jq -c .remote <<<"$json")" = '{"configured":true,"success":false}' ]
+    [ "$(jq -c .remote <<<"$json")" = '{"configured":true,"success":false,"host":null,"folder":null,"last_success_at":null}' ]
     [ "$(jq -c .snapshots <<<"$json")" = "[]" ]
     compose exec -T app sh -c 'ls -A storage/ops' | refute grep -q '^\.tmp'
 }
@@ -425,7 +425,7 @@ SH
     [[ "$output" == *"Échec de la copie vers le dépôt distant."* ]] || false
     [[ "$output" != *"cle-privee-bats"* ]] || false
     json=$(backup_status)
-    [ "$(jq -c .remote <<<"$json")" = '{"configured":true,"success":false}' ]
+    [ "$(jq -c .remote <<<"$json")" = '{"configured":true,"success":false,"host":"127.0.0.1","folder":"depot","last_success_at":null}' ]
     [ "$(jq -r .error <<<"$json")" = "Échec de la copie vers le dépôt distant." ]
     [[ "$json" != *"cle-privee-bats"* ]] || false
     refute_secrets "$json"

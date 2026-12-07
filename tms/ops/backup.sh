@@ -90,7 +90,7 @@ record_status() {
     [[ -n "$STORAGE_VOLUME" ]] || STORAGE_VOLUME="$(storage_volume)" || STORAGE_VOLUME=""
     if [[ -z "$STORAGE_VOLUME" ]] \
         || ! printf '%s' "$snapshots" | write_backup_status "$STORAGE_VOLUME" "$success" "$SNAPSHOT_ID" "$error" \
-            "$SIZE_BYTES" "$remote_configured" "$REMOTE_SUCCESS"; then
+            "$SIZE_BYTES" "$remote_configured" "$REMOTE_SUCCESS" "${RESTIC_REMOTE_REPOSITORY:-}"; then
         log_error "État de la sauvegarde non enregistré pour l'application."
     fi
 }

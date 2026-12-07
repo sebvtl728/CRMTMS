@@ -36,7 +36,10 @@ class BackupController extends Controller
                 'version' => $status['version'],
                 'size' => $status['size_bytes'] === null ? null : self::size($status['size_bytes']),
                 'snapshot' => $status['snapshot_id'] === null ? null : substr($status['snapshot_id'], 0, 8),
-                'remote' => $status['remote'],
+                'remote' => [
+                    ...$status['remote'],
+                    'last_success_at' => $status['remote']['last_success_at']?->toIso8601String(),
+                ],
             ],
             'stale' => BackupStatus::stale($status),
             'snapshots' => array_map(fn (array $s) => [
