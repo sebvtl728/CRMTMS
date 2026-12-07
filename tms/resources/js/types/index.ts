@@ -56,7 +56,7 @@ export interface SharedData {
     sandbox: boolean;
     /** The « Sauvegardes » page exists (self-hosted install). */
     backups_enabled: boolean;
-    /** French banner text about the backups (settings.manage, single mode), null when all is well. */
+    /** French banner text about the backups (backups.manage, single mode), null when all is well. */
     backup_alert: string | null;
     [key: string]: unknown;
 }
