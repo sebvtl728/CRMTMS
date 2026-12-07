@@ -10,11 +10,9 @@
 #    .env; otherwise « mettez d'abord à jour en <version> »).
 # 2. Safety backup of the current state (ops/backup.sh --tag pre-import).
 # 3. ops/restore.sh --with-app-key on the export repository (TMS_RESTORE_REPOSITORY), then
-#    ops/migrate.sh (the export may come from an older version; it also runs
-#    tms:permissions:sync), organisme by default of single mode taken from the export when the
-#    current one does not exist there, /health.
+#    ops/after-restore.sh: migrations, organisme by default, restart, /health.
 # 4. Control summary on stdout (organismes, utilisateurs, entreprises, personnes, sessions,
-#    fichiers), counted as the PostgreSQL superuser (row level security does not apply).
+#    fichiers), printed by ops/after-restore.sh.
 #
 # Export password: TMS_IMPORT_PASSWORD, or typed once; it reaches restic through the
 # environment only. Refused while another maintenance operation holds the lock.
@@ -59,11 +57,6 @@ trap on_exit EXIT
 # export file (variables given to that command only, never exported here).
 in_export() {
     RESTIC_REPOSITORY="$WORK/repo" RESTIC_PASSWORD="$IMPORT_PASSWORD" RESTIC_FROM_REPOSITORY="" RESTIC_FROM_PASSWORD="" "$@"
-}
-
-# psql_super <sql>: one query as the local superuser of the postgres container (socket).
-psql_super() {
-    compose exec -T postgres psql -U postgres -d tms -tA -v ON_ERROR_STOP=1 -c "$1"
 }
 
 # --- 1. Checks (nothing modified) -----------------------------------------------------
@@ -134,44 +127,15 @@ unset IMPORT_PASSWORD
 rm -rf "$WORK"
 WORK=""
 
-log_info "Migrations de la base (export d'une version antérieure) et droits par défaut."
-"$TMS_OPS_DIR/migrate.sh" >&2 || die "Échec des migrations après l'import."
-
-# Single mode: the application shows the organisme TMS_DEFAULT_TENANT. When it is not among the
-# imported ones, the only imported organisme becomes the default one.
-if [[ "$(env_get TMS_MODE)" != "multi" ]]; then
-    current="$(env_get TMS_DEFAULT_TENANT)"
-    current="${current:-default}"
-    slugs="$(psql_super "select slug from tenants order by slug")" || die "Lecture des organismes importés impossible."
-    if ! grep -qxF -- "$current" <<<"$slugs"; then
-        [[ "$(grep -c . <<<"$slugs")" -eq 1 ]] \
-            || die "Organisme par défaut « ${current} » absent de l'export : renseignez TMS_DEFAULT_TENANT dans ${TMS_ENV_FILE} (parmi : $(printf '%s' "$slugs" | tr '\n' ' ')), puis relancez « docker compose up -d »."
-        log_info "Organisme par défaut : ${slugs} (TMS_DEFAULT_TENANT, valeur précédente : ${current} ; à remettre en cas de retour à l'état d'avant l'import)."
-        env_set TMS_DEFAULT_TENANT "$slugs" || die "Écriture de TMS_DEFAULT_TENANT dans ${TMS_ENV_FILE} impossible."
-    fi
-fi
-
-compose up -d --wait >&2 || die "Redémarrage des services impossible."
-compose exec -T app php artisan cache:clear >/dev/null 2>&1 || log_info "Cache applicatif non vidé (non bloquant)."
-wait_health 120 || die "L'application ne répond pas après l'import."
+summary="$("$TMS_OPS_DIR/after-restore.sh")" || die "Échec de la fin de l'import (migrations, redémarrage ou contrôle)."
 PHASE="done"
 
 # --- 4. Control summary -----------------------------------------------------------------
 
-counts="$(psql_super "select (select count(*) from tenants), (select count(*) from users), (select count(*) from organisations), (select count(*) from people), (select count(*) from training_sessions)")" \
-    || die "Lecture du récapitulatif impossible."
-files="$(compose exec -T app sh -c 'find storage/app -type f | wc -l' | tr -d '[:space:]')" || files="?"
-IFS='|' read -r n_tenants n_users n_organisations n_people n_sessions <<<"$counts"
-
 log_info "Import terminé."
 cat <<EOF
 Import de ${FILE##*/} terminé (version ${EXPORT_VERSION}). Récapitulatif de contrôle :
-  Organismes   : ${n_tenants}
-  Utilisateurs : ${n_users}
-  Entreprises  : ${n_organisations}
-  Personnes    : ${n_people}
-  Sessions     : ${n_sessions}
-  Fichiers     : ${files}
+${summary}
 Comptes : ceux du serveur exporté (mêmes identifiants, même double authentification).
 État d'avant l'import : sauvegarde ${SAFETY} (ops/restore.sh --with-app-key ${SAFETY}).
 EOF

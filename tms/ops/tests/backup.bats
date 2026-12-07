@@ -438,3 +438,32 @@ SH
     [[ "$(jq -r .error <<<"$json")" == "Copie SFTP : RESTIC_REMOTE_SSH_KNOWN_HOSTS (empreintes du serveur distant, ssh-keyscan) manquant"* ]] || false
     [[ "$output$json" != *"cle-privee-bats"* ]] || false
 }
+
+@test "TMS_BACKUP_NO_REMOTE=1: no copy even when a remote repository is set" {
+    cp "$TMS_ENV_FILE" "$STACK_DIR/env.remote"
+    printf 'RESTIC_REMOTE_REPOSITORY=%s\n' "$STACK_DIR/remote" >>"$STACK_DIR/env.remote"
+
+    TMS_ENV_FILE="$STACK_DIR/env.remote" TMS_BACKUP_NO_REMOTE=1 run "$TMS_ROOT/ops/backup.sh" --tag pre-import
+    [ "$status" -eq 0 ]
+    [ ! -e "$STACK_DIR/remote/config" ]
+    [ "$(jq -c .remote.configured <<<"$(backup_status)")" = false ]
+
+    TMS_ENV_FILE="$STACK_DIR/env.remote" run "$TMS_ROOT/ops/backup.sh" --tag test
+    [ "$status" -eq 0 ]
+    [ -e "$STACK_DIR/remote/config" ]
+}
+
+@test "restore with TMS_RESTORE_KEEP_STOPPED leaves worker and scheduler stopped" {
+    run "$TMS_ROOT/ops/backup.sh" --tag test
+    [ "$status" -eq 0 ]
+    snap="${lines[${#lines[@]}-1]}"
+
+    TMS_RESTORE_KEEP_STOPPED="worker scheduler" run "$TMS_ROOT/ops/restore.sh" "$snap"
+    [ "$status" -eq 0 ]
+    running="$(compose ps --status running --services)"
+    [[ "$running" == *app* ]] || false
+    [[ "$running" != *worker* ]] || false
+    [[ "$running" != *scheduler* ]] || false
+
+    compose up -d --wait >&2
+}
