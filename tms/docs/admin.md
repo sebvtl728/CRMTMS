@@ -559,5 +559,5 @@ Le contenu lui-même est livré avec l'application (une section par fonction, sa
 - **12 mois** : un élément reste récupérable 12 mois après sa suppression (le délai court au plus tôt à partir du 15 décembre 2026 pour ce qui était déjà à la corbeille). Ensuite il sort de la liste ; la tâche `tms:trash:purge` (4 h 10, chaque organisme) n'efface pour de bon que les éléments sans rien de rattaché (notes, pièces jointes avec leur fichier, tâches de session, séances sans présence, salles et tests en ligne jamais utilisés) et journalise `trash.purged` ; une fiche, une session ou un dossier reste en base, hors de la liste.
 - **Au-delà** : la sauvegarde reste le recours. Restaurée sur une machine d'essai (voir « Sauvegardes » dans `install.md`), elle permet de relire l'ancienne valeur et de la ressaisir ; la sauvegarde ne remplace jamais le serveur en service pour une seule donnée.
 
-Technique : registre `Core\Trash\TrashSources` (chaque module déclare ses types dans son `boot()`), voir `CLAUDE.md`.
+Technique : registre `Core\Trash\TrashSources` (chaque module déclare ses types dans son `boot()`), voir `tms/app/Modules/Core/CLAUDE.md`.
 

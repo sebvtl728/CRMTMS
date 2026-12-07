@@ -20,3 +20,4 @@ ops
 compose*.yaml
 docker/caddy
 docker/postgres
+**/CLAUDE.md
