@@ -64,6 +64,9 @@ class RateLimitServiceProvider extends ServiceProvider
     /** AI requests (connector « Intelligence artificielle »): per user and organisme, per hour. */
     public const AI_PER_HOUR = 20;
 
+    /** NAS copy and export asked from « Sauvegardes »: per user and organisme, per hour. */
+    public const BACKUP_OPS_PER_HOUR = 5;
+
     public function boot(): void
     {
         foreach (self::LIMITS as $name => $perMinute) {
@@ -74,6 +77,8 @@ class RateLimitServiceProvider extends ServiceProvider
             Limit::perMinute(self::LIMITS['calendar-feed'])->by(self::key('calendar-feed', $request)),
             Limit::perMinute(self::FEED_PER_IP)->by(self::key('calendar-feed-ip', $request)),
         ]);
+
+        RateLimiter::for('backup-ops', fn (Request $request) => Limit::perHour(self::BACKUP_OPS_PER_HOUR)->by(self::key('backup-ops', $request)));
 
         // Applied by the routes that call the AI (each call costs and may be slow).
         RateLimiter::for('ai', fn (Request $request) => Limit::perHour(self::AI_PER_HOUR)->by(self::key('ai', $request))

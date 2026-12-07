@@ -356,7 +356,15 @@ chiffrement.
 Sur un autre NAS (QNAP…) : même principe : activer SFTP, créer un dossier partagé et un utilisateur qui n'a accès
 qu'à lui.
 
-**2. Lancer la commande sur le serveur Octopus-ERP**, en root :
+**2. Brancher le NAS depuis Octopus-ERP** (le plus simple) : Administration › Sauvegardes, section « Copie sur le
+NAS ». Confirmez votre mot de passe Octopus-ERP, saisissez l'adresse du NAS, l'utilisateur `tms-backup`, le dossier
+`tms-backups` et le mot de passe de `tms-backup`, puis « Brancher le NAS ». Le serveur dépose sa clé sur le NAS (le
+mot de passe du NAS, chiffré dans le navigateur, n'est lisible que par le serveur et n'est gardé nulle part), vérifie
+le dossier, puis lance la première copie. Le bouton « Arrêter la copie sur le NAS » retire le réglage (les copies déjà
+faites restent sur le NAS). La page doit être ouverte en `https://`. Si la page dit que le serveur n'est pas prêt,
+faites d'abord la mise à jour (`sudo /opt/tms/ops/update.sh`).
+
+**Ou en terminal**, la commande sur le serveur Octopus-ERP, en root :
 
 ```bash
 sudo /opt/tms/ops/nas-setup.sh
@@ -585,6 +593,12 @@ les utilisateurs, leur double authentification et les secrets des connecteurs so
 ne serait pas sur le nouveau, et ses tâches planifiées (relances, envois) tourneraient en double. Prévenez les
 utilisateurs et choisissez un moment sans activité : avec `--stop` (ci-dessous), l'export arrête l'application de
 l'ancien serveur **avant** sa sauvegarde et la laisse arrêtée.
+
+**Depuis Octopus-ERP** : Administration › Sauvegardes, « Exporter pour déménager » prépare le même fichier sans
+terminal (mot de passe de l'export choisi dans la page, 12 caractères minimum, chiffré dans le navigateur) ; seul
+l'administrateur qui l'a demandé peut le télécharger, pendant 24 heures, puis il est effacé. L'application reste en
+service pendant l'export (pas d'arrêt comme `--stop`) : pour un vrai déménagement, préférez la commande ci-dessous, qui
+garantit qu'aucune saisie ne se perd.
 
 **1. Sur l'ancien serveur**, en root :
 

@@ -129,6 +129,8 @@ ensure_repo() {
 STORAGE_VOLUME="$(storage_volume)" || die "Volume storage introuvable."
 # « Sauvegarde en cours… » for the application, before the request disappears.
 write_backup_running "$STORAGE_VOLUME" "$TAG" || log_info "Indicateur de sauvegarde en cours non écrit (ops/backup-running.json)."
+# Exports of the Backups page are kept 24 hours.
+ops_exports_cleanup "$STORAGE_VOLUME" || log_info "Ménage des exports de la page Sauvegardes impossible (ops/exports)."
 if [[ "$TAG" == "manuel" ]]; then
     # A click during this run creates a new request, run after this one.
     consume_backup_request "$STORAGE_VOLUME" || log_info "Demande de sauvegarde non supprimée (ops/backup-request.json)."

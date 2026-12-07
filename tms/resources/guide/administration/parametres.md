@@ -25,6 +25,13 @@
 
 Quand votre serveur les gère, l'écran **Sauvegardes** (rubrique **Admin · Technique et sécurité**) montre la **Dernière sauvegarde** (date, résultat, copie hors site) et la liste des **Sauvegardes disponibles**. Le bouton **Sauvegarder maintenant** demande une sauvegarde immédiate, par exemple avant une grosse opération.
 
+Deux sections servent sans terminal :
+
+- **Copie sur le NAS** : saisissez l'adresse du NAS, son utilisateur, son dossier et le mot de passe de cet utilisateur, puis **Brancher le NAS**. Le mot de passe sert une seule fois et n'est gardé nulle part. **Arrêter la copie sur le NAS** retire le réglage.
+- **Exporter pour déménager** : choisissez un mot de passe (12 caractères minimum), puis **Préparer l'export**. Quand il est prêt, **Télécharger** l'enregistre sur votre ordinateur ; il reste disponible 24 heures. Sans ce mot de passe, l'export est illisible : notez-le en lieu sûr.
+
+Avant ces deux actions, Octopus-ERP vous demande de confirmer votre mot de passe.
+
 > **Bon à savoir** : un point rouge sur l'entrée **Sauvegardes** du menu signale un problème : la dernière sauvegarde a échoué ou date de plus de 36 heures. Prévenez la personne qui gère votre serveur.
 
 D'autres écrans de réglage sont décrits avec le domaine qu'ils concernent (réglages du CRM, de la facturation, des documents…).

@@ -646,6 +646,216 @@ UNIT
     log_info "Sauvegarde à la demande activée (tms-backup-request.path)."
 }
 
+# --- Requests of the Backups page (NAS copy, export) -------------------------------------
+# The application writes ops/nas-request.json and ops/export-request.json; the passwords in
+# them are encrypted in the browser (RSA-OAEP SHA-256) with ops/request-key.pem, whose private
+# half (TMS_SSH_DIR/tms_ops_request.key, mode 600) never leaves the host. Units .path start
+# ops/nas-apply.sh and ops/export-apply.sh, which consume the request before anything else.
+# TMS_OPS_HOST_DIR (tests only): a plain directory standing for storage/ops, used directly
+# instead of the volume (no Docker).
+
+ops_request_key_file() {
+    printf '%s/tms_ops_request.key\n' "${TMS_SSH_DIR:-/root/.ssh}"
+}
+
+# ops_volume_mountpoint <volume>: host path of the storage volume.
+ops_volume_mountpoint() {
+    docker volume inspect -f '{{.Mountpoint}}' "$1"
+}
+
+# ops_json_read <volume> <name>: prints ops/<name> (a regular file, never through a symlink).
+# Status 1 when absent.
+ops_json_read() {
+    if [[ -n "${TMS_OPS_HOST_DIR:-}" ]]; then
+        [[ -f "$TMS_OPS_HOST_DIR/$2" && ! -L "$TMS_OPS_HOST_DIR/$2" ]] || return 1
+        cat "$TMS_OPS_HOST_DIR/$2"
+        return
+    fi
+    # shellcheck disable=SC2016  # expanded inside the container
+    S_NAME="$2" docker run --rm -v "$1:/s" -e S_NAME --entrypoint sh "$RESTIC_IMAGE" -c '
+if [ -L /s/ops ] || [ -L "/s/ops/$S_NAME" ] || [ ! -f "/s/ops/$S_NAME" ]; then exit 1; fi
+cat "/s/ops/$S_NAME"'
+}
+
+# ops_take_request <volume> <name>: prints the request (a JSON object) then removes it, before any work (a
+# failing run never re-triggers itself). Status 1 when there is no request.
+ops_take_request() {
+    local content
+    # Unreadable (symlink, not JSON…): removed all the same (rm takes a link, never its target),
+    # or the .path unit would trigger on it until systemd gives up and ignores later requests.
+    if ! content="$(ops_json_read "$1" "$2")"; then
+        if [[ -n "${TMS_OPS_HOST_DIR:-}" ]]; then rm -f "$TMS_OPS_HOST_DIR/$2"; else ops_remove "$1" "$2" || true; fi
+        return 1
+    fi
+    if [[ -n "${TMS_OPS_HOST_DIR:-}" ]]; then
+        rm -f "$TMS_OPS_HOST_DIR/$2"
+    else
+        ops_remove "$1" "$2" || return 1
+    fi
+    # Not a JSON object: consumed, but nothing to do.
+    jq -e 'type == "object"' <<<"$content" >/dev/null 2>&1 || return 1
+    printf '%s\n' "$content"
+}
+
+# ops_status_write <volume> <name> <jq program> [ENV NAME...]: like ops_json_write.
+ops_status_write() {
+    if [[ -n "${TMS_OPS_HOST_DIR:-}" ]]; then
+        local tmp
+        tmp="$(mktemp "$TMS_OPS_HOST_DIR/.tmp.XXXXXX")" || return 1
+        if ! jq -n "$3" >"$tmp"; then rm -f "$tmp"; return 1; fi
+        chmod 640 "$tmp" && mv -f "$tmp" "$TMS_OPS_HOST_DIR/$2"
+        return
+    fi
+    ops_json_write "$@"
+}
+
+# ops_file_put <volume> <source file> <name> <mode>: copies a host file into ops/<name>
+# (subfolders created), owned by the app user.
+ops_file_put() {
+    if [[ -n "${TMS_OPS_HOST_DIR:-}" ]]; then
+        mkdir -p "$(dirname "$TMS_OPS_HOST_DIR/$3")"
+        install -m "$4" "$2" "$TMS_OPS_HOST_DIR/$3"
+        return
+    fi
+    local dir
+    dir="$(dirname "$2")"
+    # shellcheck disable=SC2016  # expanded inside the container
+    S_NAME="$3" S_SRC="$(basename "$2")" S_MODE="$4" docker run --rm -v "$1:/s" -v "$dir:/in:ro" \
+        -e S_NAME -e S_SRC -e S_MODE --entrypoint sh "$RESTIC_IMAGE" -c "$TMS_OPS_DIR_SH"'
+target="/s/ops/$S_NAME"
+sub="$(dirname "$target")"
+if [ -L "$sub" ]; then echo "Dossier en lien symbolique : opération refusée." >&2; exit 1; fi
+mkdir -p "$sub"
+chown -h "$owner" "$sub"
+chmod 750 "$sub"
+tmp="$(mktemp "$sub/.tmp.XXXXXX")"
+trap '\''rm -f "$tmp"'\'' EXIT
+cp "/in/$S_SRC" "$tmp"
+chown "$owner" "$tmp"
+chmod "$S_MODE" "$tmp"
+mv -f "$tmp" "$target"' >&2
+}
+
+# ops_file_remove <volume> <name>: removes ops/<name> (a file or a folder of exports).
+ops_file_remove() {
+    if [[ -n "${TMS_OPS_HOST_DIR:-}" ]]; then
+        rm -rf "${TMS_OPS_HOST_DIR:?}/$2"
+        return
+    fi
+    # shellcheck disable=SC2016  # expanded inside the container
+    S_NAME="$2" docker run --rm -v "$1:/s" -e S_NAME --entrypoint sh "$RESTIC_IMAGE" -c '
+if [ -L /s/ops ]; then exit 1; fi
+rm -rf "/s/ops/$S_NAME"' >&2
+}
+
+# ops_request_key_ensure <volume>: the request key pair, created once; its public half
+# (re)published as ops/request-key.pem.
+ops_request_key_ensure() {
+    local key pub
+    key="$(ops_request_key_file)"
+    (umask 077 && mkdir -p "$(dirname "$key")") || return 1
+    if [[ ! -f "$key" ]]; then
+        (umask 077 && openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$key" 2>/dev/null) || return 1
+    fi
+    chmod 600 "$key" || return 1
+    pub="$(mktemp "${TMPDIR:-/tmp}/tms-request-key.XXXXXX")" || return 1
+    if ! openssl pkey -in "$key" -pubout -out "$pub" 2>/dev/null || ! ops_file_put "$1" "$pub" request-key.pem 640; then
+        rm -f "$pub"
+        return 1
+    fi
+    rm -f "$pub"
+}
+
+# ops_decrypt: reads a base64 cipher on stdin, prints the clear text (never on a command line).
+ops_decrypt() {
+    local raw status=0
+    raw="$(mktemp "${TMPDIR:-/tmp}/tms-cipher.XXXXXX")" || return 1
+    chmod 600 "$raw"
+    if base64 -d >"$raw" 2>/dev/null || base64 -D >"$raw" 2>/dev/null; then
+        openssl pkeyutl -decrypt -inkey "$(ops_request_key_file)" -in "$raw" \
+            -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -pkeyopt rsa_mgf1_md:sha256 2>/dev/null || status=1
+    else
+        status=1
+    fi
+    rm -f "$raw"
+    return "$status"
+}
+
+# epoch_iso <epoch seconds>: ISO 8601 local time with offset (GNU or BSD date).
+epoch_iso() {
+    { date -d "@$1" '+%Y-%m-%dT%H:%M:%S%z' 2>/dev/null || date -r "$1" '+%Y-%m-%dT%H:%M:%S%z'; } \
+        | sed -E 's/([0-9]{2})([0-9]{2})$/\1:\2/'
+}
+
+# ops_exports_cleanup <volume>: removes ops/exports once the export of export-status.json has
+# expired (expires_epoch passed) or when no export is ready.
+ops_exports_cleanup() {
+    local status expires
+    status="$(ops_json_read "$1" export-status.json)" || status="{}"
+    expires="$(jq -r '.expires_epoch // 0' <<<"$status" 2>/dev/null)" || expires=0
+    [[ "$expires" =~ ^[0-9]+$ ]] || expires=0
+    if ((expires <= $(date +%s))); then
+        ops_file_remove "$1" exports
+    fi
+}
+
+# env_unset <KEY>: removes KEY from the env file; atomic, mode 600.
+env_unset() {
+    local tmp
+    tmp="$(umask 077 && mktemp "${TMS_ENV_FILE}.XXXXXX")" || return 1
+    if ! { grep -v "^$1=" "$TMS_ENV_FILE" || true; } >"$tmp" || ! chmod 600 "$tmp" || ! mv -f "$tmp" "$TMS_ENV_FILE"; then
+        rm -f "$tmp"
+        return 1
+    fi
+}
+
+# ops_request_unit <name> <file> <script> <description>: tms-<name>.path and .service.
+ops_request_unit() {
+    cat >"$TMS_SYSTEMD_DIR/tms-$1.service" <<UNIT || return 1
+[Unit]
+Description=$4 (demande de l'application)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStartPre=-/usr/bin/find $(dirname "$2") -maxdepth 1 -name $(basename "$2") ! -type f -delete
+ExecStart=$TMS_DIR/ops/$3
+Nice=10
+IOSchedulingClass=idle
+UNIT
+    cat >"$TMS_SYSTEMD_DIR/tms-$1.path" <<UNIT || return 1
+[Unit]
+Description=$4 (demandes de la page Sauvegardes)
+
+[Path]
+PathExists=$2
+Unit=tms-$1.service
+
+[Install]
+WantedBy=paths.target
+UNIT
+    { systemctl daemon-reload && systemctl enable "tms-$1.path" && systemctl restart "tms-$1.path"; } >&2 \
+        || { log_error "Activation de tms-$1.path impossible."; return 1; }
+}
+
+# enable_ops_requests: everything the Backups page needs on the host (« Sauvegarder
+# maintenant », request key, NAS and export units). Idempotent: installer and every update.
+enable_ops_requests() {
+    enable_backup_requests || return 1
+    local volume mountpoint
+    volume="$(storage_volume)" || { log_error "Volume storage introuvable : page Sauvegardes non activée."; return 1; }
+    ops_request_key_ensure "$volume" || { log_error "Clé de chiffrement des demandes impossible à créer."; return 1; }
+    if [[ ! -f "$TMS_SYSTEMD_DIR/tms-backup.service" ]] || ! command -v systemctl >/dev/null 2>&1; then
+        return 0
+    fi
+    mountpoint="$(ops_volume_mountpoint "$volume")" && [[ "$mountpoint" == /* ]] \
+        || { log_error "Point de montage du volume ${volume} introuvable."; return 1; }
+    ops_request_unit nas-request "$mountpoint/ops/nas-request.json" nas-apply.sh "Copie sur le NAS Octopus-ERP" || return 1
+    ops_request_unit export-request "$mountpoint/ops/export-request.json" export-apply.sh "Export Octopus-ERP" || return 1
+    log_info "Copie sur le NAS et export activés depuis la page Sauvegardes."
+}
+
 # wait_health [seconds] [version]: waits until the application answers 200 on /health
 # (internal HTTP listener of the caddy container, not published on the host) and, when
 # given, reports that version.
