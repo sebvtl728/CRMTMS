@@ -116,7 +116,12 @@ it('shows « Mon planning » to whoever sees séances, whatever the scope', func
     expect(guideKeysFor(new UserGuideReader(userWithPermissions(['sessions.seances.view']))))->toContain('sessions.planning.mine');
 });
 
-it('shows the backups procedure to the settings managers only', function () {
+it('shows the backups procedure to the backups managers only', function () {
     expect(guideKeysFor(new UserGuideReader(admin(twoFactor: true))))->toContain('core.admin.backups')
         ->and(guideKeysFor(new UserGuideReader(chargeRelations())))->not->toContain('core.admin.backups');
+});
+
+it('shows the backups procedure with « Gérer les sauvegardes », not with « Gérer les paramètres » alone', function () {
+    expect(guideKeysFor(new UserGuideReader(userWithPermissions(['backups.manage']))))->toContain('core.admin.backups')
+        ->and(guideKeysFor(new UserGuideReader(userWithPermissions(['settings.manage']))))->not->toContain('core.admin.backups');
 });

@@ -5,6 +5,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.59] - 2026-12-07
+
+### Ajouté
+
+- **Droit « Gérer les sauvegardes »** (Rôles et droits › Administration) : la page Administration › Sauvegardes, sa pastille rouge et la section « Les sauvegardes » de l'aide en dépendent, au lieu de « Gérer les paramètres ». On peut donc confier les sauvegardes sans le reste de l'administration. À la mise à jour, tout rôle (ou utilisateur) qui avait « Gérer les paramètres » reçoit aussi ce droit : personne ne perd l'accès. Droit de niveau administrateur, signalé sur l'écran des rôles, double authentification conseillée.
+
 ## [0.15.58] - 2026-12-07
 
 ### Modifié

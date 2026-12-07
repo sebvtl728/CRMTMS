@@ -28,7 +28,7 @@ function writeStatus(array $overrides = []): void
     ], $overrides)));
 }
 
-it('is forbidden without settings.manage and requires authentication', function () {
+it('is forbidden without backups.manage and requires authentication', function () {
     $this->get('/admin/backups')->assertRedirect('/login');
     $this->actingAs(chargeRelations())->get('/admin/backups')->assertForbidden();
     $this->actingAs(chargeRelations())->post('/admin/backups/request')->assertForbidden();
@@ -117,7 +117,7 @@ it('warns when the last success is older than 36 hours', function () {
     expect(BackupStatus::stale())->toBeFalse()->and(BackupStatus::alert())->toBeNull();
 });
 
-it('shares the banner with settings managers only', function () {
+it('shares the banner with backups managers only', function () {
     writeStatus(['success' => false, 'error' => 'Échec.']);
 
     $this->actingAs(admin(twoFactor: true))->get('/dashboard')
@@ -226,4 +226,16 @@ it('caps the error at 500 characters and ignores a negative size', function () {
 
     writeStatus(['size_bytes' => 0]);
     expect(BackupStatus::read()['size_bytes'])->toBe(0);
+});
+
+it('opens with « Gérer les sauvegardes » alone, not with « Gérer les paramètres » alone', function () {
+    writeStatus(['success' => false, 'error' => 'Échec.']);
+    $backups = userWithPermissions(['backups.manage']);
+    $settings = userWithPermissions(['settings.manage']);
+
+    $this->actingAs($backups)->get('/admin/backups')->assertOk();
+    $this->actingAs($backups)->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('backup_alert', 'La dernière sauvegarde a échoué : Échec.'));
+    $this->actingAs($settings)->get('/admin/backups')->assertForbidden();
+    $this->actingAs($settings)->post('/admin/backups/request')->assertForbidden();
+    $this->actingAs($settings)->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('backup_alert', null));
 });

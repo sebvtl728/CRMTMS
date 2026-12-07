@@ -26,6 +26,9 @@ final class Permissions
     /** Administration › Corbeille: see everything trashed in the organisme and restore it (no scope). */
     public const TRASH_MANAGE = 'trash.manage';
 
+    /** Administration › Sauvegardes: backup now, NAS copy, full export (self-hosted install only). */
+    public const BACKUPS_MANAGE = 'backups.manage';
+
     /** « Rôles et droits » screen: the administrator only, never editable. */
     public const ROLES_MANAGE = 'roles.manage';
 
@@ -42,6 +45,7 @@ final class Permissions
     public const WARNINGS = [
         self::EXPORTS_RUN => "Droit de niveau administrateur : les exports système portent sur tout l'organisme, sans tenir compte des périmètres.",
         self::SETTINGS_MANAGE => "Droit de niveau administrateur : sécurité des sessions, textes des e-mails envoyés au nom de l'organisme et durée de conservation RGPD.",
+        self::BACKUPS_MANAGE => "Droit de niveau administrateur : l'export complet contient toutes les données de l'organisme.",
         // Module permission named by its string: Core never depends on a module.
         'crm.import' => 'Import : seules les fiches de votre périmètre de modification sont complétées ; une fiche existante hors périmètre est ignorée.',
     ];
@@ -50,7 +54,7 @@ final class Permissions
      * Rights worth a mandatory double authentification: the roles screen
      * warns when a role without it holds one of them.
      */
-    public const TWO_FACTOR_ADVISED = [self::SETTINGS_MANAGE, self::AUDIT_VIEW, self::EXPORTS_RUN, self::TRASH_MANAGE];
+    public const TWO_FACTOR_ADVISED = [self::SETTINGS_MANAGE, self::AUDIT_VIEW, self::EXPORTS_RUN, self::TRASH_MANAGE, self::BACKUPS_MANAGE];
 
     /** Theme of the Core permissions on the « Rôles et droits » screen. */
     public const CORE_GROUP = 'Administration';
@@ -66,6 +70,7 @@ final class Permissions
         self::SETTINGS_MANAGE => ['Gérer les paramètres', "Régler la sécurité de l'organisme (déconnexion après inactivité…), les modèles d'e-mails (dont le texte de l'invitation) et la durée de conservation RGPD."],
         self::EXPORTS_RUN => ['Lancer les exports système', "Exports techniques de l'organisme (hors exports Excel des listes)."],
         self::TRASH_MANAGE => ['Gérer la corbeille', "Voir tout ce qui a été supprimé dans l'organisme et le restaurer."],
+        self::BACKUPS_MANAGE => ['Gérer les sauvegardes', 'Suivre les sauvegardes, en lancer une, brancher la copie sur le NAS et préparer un export complet des données (Administration › Sauvegardes).'],
     ];
 
     /**
@@ -246,6 +251,7 @@ final class Permissions
             self::SETTINGS_MANAGE,
             self::EXPORTS_RUN,
             self::TRASH_MANAGE,
+            self::BACKUPS_MANAGE,
         ];
     }
 }

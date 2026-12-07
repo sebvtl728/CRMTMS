@@ -94,7 +94,7 @@ class HandleInertiaRequests extends Middleware
             // « Bac à sable » in the menu: a local sandbox only (never a server).
             'sandbox' => Sandbox::enabled(),
             // Banner of the dashboard: last backup failed, too old or unknown (administrators, self-hosted only).
-            'backup_alert' => fn () => $user !== null && config('tms.mode') !== 'multi' && $user->can(Permissions::SETTINGS_MANAGE) ? BackupStatus::alert() : null,
+            'backup_alert' => fn () => $user !== null && config('tms.mode') !== 'multi' && $user->can(Permissions::BACKUPS_MANAGE) ? BackupStatus::alert() : null,
         ]);
     }
 }
