@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.57] - 2026-12-07
+
 ### Ajouté
 
 - **Candidats › Infos collectives** : préparez une réunion d'information (DAS, formations présentées, responsable, origine), projetez un QR code le jour même et chaque participant remplit sa fiche complète sur son téléphone (identité, coordonnées, situation, niveau, formations qui l'intéressent, informations complémentaires). Pour une personne qui ne peut pas la remplir seule, le responsable l'ajoute lui-même.
