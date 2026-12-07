@@ -2,7 +2,7 @@ import { InfoMeetingEntryForm } from '@/components/admissions/info-meeting-entry
 import { Button } from '@/components/ui/button';
 import AuthLayout from '@/layouts/auth-layout';
 import { emptyEntry, type EntryData, type EntryFormFields, formatDay } from '@/types/info-meetings';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { type FormEventHandler } from 'react';
 
@@ -19,7 +19,7 @@ interface Props {
  * attendee fills in a record, which waits for the manager's check.
  */
 export default function PublicInfoMeeting({ state, organisme, title, day, form }: Props) {
-    const { data, setData, post, processing, errors, reset } = useForm<EntryData>(emptyEntry());
+    const { data, setData, post, processing, errors } = useForm<EntryData>(emptyEntry());
 
     if (state === 'invalid' || !form) {
         return (
@@ -35,19 +35,7 @@ export default function PublicInfoMeeting({ state, organisme, title, day, form }
         return (
             <AuthLayout title={heading} description={day ? formatDay(day) : ''}>
                 <Head title="Info collective" />
-                <div className="grid gap-4 text-center">
-                    <p className="text-base">Merci, votre fiche a bien été transmise.</p>
-                    <Button
-                        variant="outline"
-                        className="h-11"
-                        onClick={() => {
-                            reset();
-                            router.visit(window.location.pathname, { preserveState: false });
-                        }}
-                    >
-                        Remplir une autre fiche
-                    </Button>
-                </div>
+                <p className="text-center text-base">Merci, votre fiche a bien été transmise.</p>
             </AuthLayout>
         );
     }
