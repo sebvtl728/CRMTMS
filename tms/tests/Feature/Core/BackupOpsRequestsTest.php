@@ -95,7 +95,7 @@ it('asks to confirm the password before any request', function () {
     expect(glob($this->ops.'/*-request.json'))->toBe([]);
 });
 
-it('is forbidden without settings.manage and absent in multi mode', function () {
+it('is forbidden without backups.manage and absent in multi mode', function () {
     $this->actingAs(chargeRelations())->withSession(['auth.password_confirmed_at' => time()])
         ->post('/admin/backups/nas', nasForm())->assertForbidden();
     $this->actingAs(chargeRelations())->get('/admin/backups/export/download')->assertForbidden();

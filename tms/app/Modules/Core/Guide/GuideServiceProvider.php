@@ -69,7 +69,7 @@ class GuideServiceProvider extends ServiceProvider
             new GuideSection('core.admin.settings', $chapter, 'Sécurité, automatismes et sauvegardes', 8, 'administration/parametres.md', [Permissions::SETTINGS_MANAGE]),
             // The Backups screen exists only on a single-organisation server (BackupController).
             ...(config('tms.mode') === 'multi' ? [] : [
-                new GuideSection('core.admin.backups', $chapter, 'Les sauvegardes', 9, 'administration/sauvegardes.md', [Permissions::SETTINGS_MANAGE]),
+                new GuideSection('core.admin.backups', $chapter, 'Les sauvegardes', 9, 'administration/sauvegardes.md', [Permissions::BACKUPS_MANAGE]),
             ]),
             new GuideSection('core.admin.mail-templates', $chapter, "Les modèles d'e-mails", 10, 'administration/modeles-emails.md', [Permissions::SETTINGS_MANAGE]),
             new GuideSection('core.admin.exports', $chapter, 'Les exports système', 11, 'administration/exports-systeme.md', [Permissions::EXPORTS_RUN]),

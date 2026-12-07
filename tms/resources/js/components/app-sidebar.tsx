@@ -133,7 +133,7 @@ const adminNavItems: (NavItem & { permission: string; section: AdminSection })[]
     { title: 'Modèles de questionnaires', url: '/admin/questionnaires', icon: Smile, permission: 'questionnaires.manage', section: 'modeles' },
     { title: 'Connecteurs', url: '/admin/connectors', icon: Plug, permission: 'connectors.manage', section: 'technique' },
     { title: 'Sécurité', url: '/admin/security', icon: ShieldCheck, permission: 'settings.manage', section: 'technique' },
-    { title: 'Sauvegardes', url: '/admin/backups', icon: DatabaseBackup, permission: 'settings.manage', section: 'technique' },
+    { title: 'Sauvegardes', url: '/admin/backups', icon: DatabaseBackup, permission: 'backups.manage', section: 'technique' },
     { title: "Journal d'audit", url: '/admin/audit', icon: History, permission: 'audit.view', section: 'technique' },
     // Local sandbox only (shown when the shared prop « sandbox » is true; never on a server).
     { title: 'Bac à sable', url: '/admin/sandbox', icon: RotateCcw, permission: 'settings.manage', section: 'technique' },

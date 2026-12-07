@@ -16,7 +16,7 @@ use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * « Administration › Sauvegardes » (settings.manage, self-hosted install only): state written by the
+ * « Administration › Sauvegardes » (backups.manage, self-hosted install only): state written by the
  * host, on-demand backup request picked up by the host.
  */
 class BackupController extends Controller
