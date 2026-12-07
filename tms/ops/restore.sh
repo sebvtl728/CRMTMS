@@ -14,6 +14,11 @@
 # Another repository than the one of .env (RESTIC_REPOSITORY / RESTIC_PASSWORD) can be given by
 # the caller through the environment, never on the command line: TMS_RESTORE_REPOSITORY and
 # TMS_RESTORE_PASSWORD (ops/import.sh restores the repository of an export file this way).
+# An sftp: repository (ops/nas-restore.sh: the NAS) also needs TMS_RESTORE_SSH_KEY and
+# TMS_RESTORE_SSH_KNOWN_HOSTS (paths of the dedicated key and of the host keys), mounted read-only;
+# it is read without lock (lib.sh restic_nas_run).
+# TMS_RESTORE_KEEP_STOPPED (space separated services, e.g. "worker scheduler"): left stopped at the
+# end (drill of ops/nas-restore.sh: no e-mail nor Outlook synchronisation from the restored data).
 set -euo pipefail
 
 # shellcheck source=lib.sh
@@ -52,6 +57,21 @@ else
     export RESTIC_REPOSITORY="${RESTIC_REPOSITORY:-/var/backups/tms}"
 fi
 unset TMS_RESTORE_PASSWORD
+if [[ "$RESTIC_REPOSITORY" == sftp:* ]]; then
+    [[ -n "${TMS_RESTORE_SSH_KEY:-}" && -f "$TMS_RESTORE_SSH_KEY" && -r "$TMS_RESTORE_SSH_KEY" ]] \
+        || die "Dépôt SFTP : clé SSH (TMS_RESTORE_SSH_KEY) manquante ou illisible."
+    [[ -n "${TMS_RESTORE_SSH_KNOWN_HOSTS:-}" && -f "$TMS_RESTORE_SSH_KNOWN_HOSTS" && -r "$TMS_RESTORE_SSH_KNOWN_HOSTS" ]] \
+        || die "Dépôt SFTP : fichier d'empreintes (TMS_RESTORE_SSH_KNOWN_HOSTS) manquant ou illisible."
+fi
+
+# restore_restic <docker args...> -- <restic args...>: restic on the repository to restore.
+restore_restic() {
+    if [[ "$RESTIC_REPOSITORY" == sftp:* ]]; then
+        restic_nas_run "$TMS_RESTORE_SSH_KEY" "$TMS_RESTORE_SSH_KNOWN_HOSTS" "$@"
+    else
+        restic_run "$@"
+    fi
+}
 
 STAGE="$(mktemp -d "${TMS_BACKUP_TMPDIR:-/var/tmp}/tms-restore.XXXXXX")"
 
@@ -59,7 +79,7 @@ host_args=()
 [[ "$SNAPSHOT" != "latest" ]] || host_args=(--host tms)
 
 log_info "Extraction du snapshot ${SNAPSHOT}."
-restic_run -v "$STAGE:/restore" -- restore "$SNAPSHOT" ${host_args[@]+"${host_args[@]}"} --target /restore >/dev/null \
+restore_restic -v "$STAGE:/restore" -- restore "$SNAPSHOT" ${host_args[@]+"${host_args[@]}"} --target /restore >/dev/null \
     || die "Snapshot introuvable ou illisible : ${SNAPSHOT}."
 
 DUMP="$(find "$STAGE" -name db.dump -type f | head -n 1)"
@@ -125,7 +145,7 @@ compose run --rm --no-deps -T app sh -c '
     <"$STORAGE_TAR" >&2 || die "Échec de la restauration de storage/app."
 
 log_info "Redémarrage des services."
-compose up -d --wait >&2
+compose_up_except "${TMS_RESTORE_KEEP_STOPPED:-}" >&2
 STOPPED=0
 compose exec -T app php artisan cache:clear >/dev/null 2>&1 || log_info "Cache applicatif non vidé (non bloquant)."
 wait_health 120

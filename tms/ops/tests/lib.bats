@@ -196,3 +196,36 @@ every_call_is_strict_sftp() {
     refute grep -q "ssh_key\|sftp.args" "$BATS_TEST_TMPDIR/docker.log"
     [ "$(grep -c -- "--env-file $BATS_TEST_TMPDIR/remote.env" "$BATS_TEST_TMPDIR/docker.log")" -eq 3 ]
 }
+
+@test "restic_nas_run: key and known hosts read-only, strict sftp options, no lock" {
+    sftp_stub
+    local k="$RESTIC_REMOTE_SSH_KEY" kh="$RESTIC_REMOTE_SSH_KNOWN_HOSTS"
+    RESTIC_REPOSITORY="sftp:u@nas:/f/tms" RESTIC_PASSWORD="mot-de-passe-nas-bats" \
+        run restic_nas_run "$k" "$kh" -v /tmp/x:/restore -- snapshots --json
+    [ "$status" -eq 0 ]
+    local line
+    line="$(cat "$BATS_TEST_TMPDIR/docker.log")"
+    [[ "$line" == *"-v $k:/run/tms/ssh_key:ro "* ]] || false
+    [[ "$line" == *"-v $kh:/run/tms/known_hosts:ro "* ]] || false
+    [[ "$line" == *"-v /tmp/x:/restore restic/restic:0.18.0 "* ]] || false
+    [[ "$line" == *"--no-cache -o $SFTP_ARGS --no-lock snapshots --json" ]] || false
+    refute grep -qF "mot-de-passe-nas-bats" "$BATS_TEST_TMPDIR/docker.log"
+}
+
+@test "compose_up_except: starts every service but the listed ones" {
+    mkdir -p "$BATS_TEST_TMPDIR/bin"
+    cat >"$BATS_TEST_TMPDIR/bin/docker" <<SH
+#!/usr/bin/env bash
+if [[ "\$*" == *" config --services" ]]; then printf '%s\n' app worker scheduler caddy postgres redis gotenberg; exit 0; fi
+printf '%s\n' "\$*" >>"$BATS_TEST_TMPDIR/docker.log"
+SH
+    chmod +x "$BATS_TEST_TMPDIR/bin/docker"
+    PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+    run compose_up_except "worker scheduler"
+    [ "$status" -eq 0 ]
+    [[ "$(cat "$BATS_TEST_TMPDIR/docker.log")" == *" up -d --wait app caddy postgres redis gotenberg" ]] || false
+    : >"$BATS_TEST_TMPDIR/docker.log"
+    run compose_up_except ""
+    [ "$status" -eq 0 ]
+    [[ "$(cat "$BATS_TEST_TMPDIR/docker.log")" == *" up -d --wait" ]] || false
+}

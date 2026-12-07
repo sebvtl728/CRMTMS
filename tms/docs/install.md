@@ -336,9 +336,73 @@ sudo nano /opt/tms/.env      # ajouter une ligne : TMS_ALERT_EMAIL=admin@votre-o
 
 #### Copie hors du serveur
 
-Une sauvegarde qui reste sur le serveur disparaît avec lui (panne de disque, incendie, vol). Pour une copie
-automatique, ajoutez dans `/opt/tms/.env` les variables ci-dessous : à chaque sauvegarde, la nuit comme à la demande,
-le dernier état est copié dans le dépôt distant, avec la même rétention. Le dépôt distant est créé automatiquement
+Une sauvegarde qui reste sur le serveur disparaît avec lui (panne de disque, incendie, vol). À chaque sauvegarde, la
+nuit comme à la demande, le dernier état peut être copié automatiquement ailleurs, avec la même rétention et le même
+chiffrement.
+
+##### Copie sur un NAS en une commande (recommandé)
+
+**1. Préparer le NAS** (une seule fois). Sur un **Synology**, dans DSM :
+
+1. Panneau de configuration › Services de fichiers › FTP : cochez **Activer le service SFTP** (port 22 par défaut).
+2. Panneau de configuration › Utilisateur et groupe › Avancé : cochez **Activer le service Accueil de
+   l'utilisateur** (le NAS y garde la clé de connexion du serveur).
+3. Panneau de configuration › Dossier partagé : créez un dossier **`tms-backups`**.
+4. Panneau de configuration › Utilisateur et groupe : créez l'utilisateur **`tms-backup`** avec un mot de passe
+   solide, en **lecture/écriture** sur `tms-backups` seulement (aucun accès aux autres dossiers). Dans l'onglet
+   Applications, laissez-lui au moins **SFTP**.
+5. Notez l'**adresse IP du NAS** (Panneau de configuration › Réseau, ou l'étiquette du NAS dans votre box).
+
+Sur un autre NAS (QNAP…) : même principe : activer SFTP, créer un dossier partagé et un utilisateur qui n'a accès
+qu'à lui.
+
+**2. Lancer la commande sur le serveur Octopus-ERP**, en root :
+
+```bash
+sudo /opt/tms/ops/nas-setup.sh
+```
+
+Elle pose les questions une par une (appuyez sur Entrée pour garder la valeur proposée entre crochets) : adresse du
+NAS, port (22), utilisateur (`tms-backup`), dossier (`tms-backups`). Elle affiche ensuite le **code de sécurité du
+NAS** (`SHA256:…`) : il est retenu à cette première connexion, et ensuite tout autre appareil qui se ferait passer
+pour le NAS sera refusé. Répondez `o` pour continuer. Le **mot de passe de `tms-backup`** est alors demandé, une
+seule fois : il sert seulement à déposer sur le NAS la clé de connexion du serveur et n'est jamais enregistré.
+
+La commande vérifie que la clé suffit, enregistre le réglage (l'ancien fichier `.env` est gardé en
+`.env.bak-<date>`), puis lance une première sauvegarde avec copie. Elle se termine par
+**« ✓ Copie sur le NAS réussie »** : la copie se fera ensuite chaque nuit, sans rien faire.
+
+**3. Vérifier dans l'application** : Administration › Sauvegardes, ligne **Copie hors site** : « Configurée,
+dernière copie réussie ». Une pastille rouge et un e-mail (si `TMS_ALERT_EMAIL` est renseigné, voir plus haut)
+signalent un échec les nuits suivantes.
+
+**En cas de message d'erreur :**
+
+- « Le NAS … ne répond pas » : adresse ou port faux, NAS éteint, ou SFTP non activé (étape 1.1).
+- « Connexion au NAS impossible » : mot de passe de `tms-backup` faux, SFTP non autorisé pour cet utilisateur, ou
+  service « Accueil de l'utilisateur » non activé (étape 1.2). La commande affiche alors une ligne qui commence par
+  `ssh-ed25519` : vous pouvez aussi la déposer à la main avec File Station, dans `homes/tms-backup/.ssh/authorized_keys`
+  (créez le dossier `.ssh`), puis relancer la commande.
+- « Connexion au NAS impossible avec la clé » : le NAS refuse la clé quand le dossier personnel de `tms-backup`
+  est modifiable par d'autres. Sur un Synology, vérifiez le service « Accueil de l'utilisateur » (étape 1.2) et que
+  `homes/tms-backup` n'est partagé qu'avec `tms-backup` (File Station › Propriétés › Permissions).
+- « Le dossier tms-backups n'existe pas sur le NAS » : créez-le ou donnez à `tms-backup` la lecture/écriture
+  (étapes 1.3 et 1.4).
+- « La sauvegarde ou la copie a échoué » : le réglage est gardé ; lisez le message affiché juste au-dessus (NAS plein,
+  réseau…), corrigez, puis relancez `sudo /opt/tms/ops/backup.sh --tag manuel`.
+
+**Changer de NAS** (ou d'adresse) : relancez simplement `sudo /opt/tms/ops/nas-setup.sh`, le réglage est remplacé.
+
+**4. Une deuxième copie hors du bureau.** Si le NAS est dans les mêmes locaux que le serveur, un incendie ou un vol
+emporterait les deux. Demandez au NAS lui-même d'envoyer le dossier `tms-backups` vers un stockage en ligne :
+**Hyper Backup** sur un Synology (vers Synology C2 ou un autre service), **Hybrid Backup Sync** sur un QNAP. Les
+sauvegardes sont déjà chiffrées par Octopus-ERP : le fournisseur ne peut pas les lire, mais il faut toujours le mot
+de passe des sauvegardes (`RESTIC_PASSWORD`, voir « À conserver HORS du serveur ») pour s'en servir. Une fois par
+trimestre, vérifiez dans l'application du NAS que cette tâche réussit.
+
+##### Réglage manuel (avancé)
+
+Pour régler la copie à la main (NAS ou stockage compatible S3), ajoutez dans `/opt/tms/.env` les variables ci-dessous. Le dépôt distant est créé automatiquement
 au premier passage. Il est chiffré avec `RESTIC_PASSWORD` (ou `RESTIC_REMOTE_PASSWORD` si vous voulez un autre mot
 de passe pour le distant).
 
@@ -426,6 +490,91 @@ Notez dans un gestionnaire de mots de passe, sur un autre appareil : **`RESTIC_P
 sauvegarde n'est lisible), **`APP_KEY`** (sans elle, les secrets des connecteurs et les doubles authentifications sont
 perdus) et, quand vous en créez un, le **mot de passe d'un export**. Ils se lisent dans `/opt/tms/.env`
 (`sudo grep -E '^(RESTIC_PASSWORD|APP_KEY)=' /opt/tms/.env`). Ne les envoyez jamais par e-mail non chiffré.
+
+#### Reconstruire le serveur depuis le NAS
+
+**À lire en premier : sans le mot de passe des sauvegardes de l'ancien serveur (`RESTIC_PASSWORD`, voir « À conserver
+HORS du serveur »), rien n'est récupérable.** Les sauvegardes sont chiffrées : personne ne peut les ouvrir sans lui.
+
+Si le serveur est perdu (panne, vol, incendie) et que la copie sur le NAS était réglée, une commande remet tout en
+place sur une machine neuve : la dernière sauvegarde copiée sur le NAS (la nuit précédente en général), avec les
+comptes, leur double authentification et les fichiers.
+
+**Ce qu'il faut avoir sous la main :**
+
+- une machine **Debian 12 ou Ubuntu 24.04** (mêmes prérequis que l'installation habituelle, voir plus haut), dans le
+  même réseau que le NAS ;
+- l'**adresse du NAS** ;
+- le **mot de passe de l'utilisateur `tms-backup`** du NAS ;
+- le **mot de passe des sauvegardes** de l'ancien serveur ;
+- le **nom de domaine** de l'application et l'e-mail de l'administrateur.
+
+**1. Lancez l'installation avec `--depuis-nas`**, en root :
+
+```bash
+TMS_DOMAIN=tms.example.org TMS_ADMIN_EMAIL=admin@example.org \
+  bash -c "$(curl -fsSL <adresse de publication>/install.sh)" install.sh --depuis-nas
+```
+
+L'installation habituelle se fait d'abord (quelques minutes), sans créer d'organisme ni d'administrateur. Puis les
+questions arrivent une par une (Entrée garde la valeur proposée entre crochets) :
+
+1. adresse du NAS, port (22), utilisateur (`tms-backup`), dossier (`tms-backups`) ;
+2. « **Ce serveur remplace-t-il l'ancien ?** » : répondez **`o`** ;
+3. le code de sécurité du NAS, à confirmer par `o` ;
+4. le mot de passe de `tms-backup` (une seule fois : il sert à déposer la clé de connexion du nouveau serveur) ;
+5. le **mot de passe des sauvegardes** de l'ancien serveur (rien ne s'affiche pendant la saisie ; trois essais) ;
+6. la sauvegarde à remettre : la liste montre les plus récentes en premier, avec leur date (heure de Paris) et
+   leur version. Entrée choisit la plus récente.
+
+La commande fait ensuite une sauvegarde de sécurité de la machine, remet la sauvegarde choisie, met la base à jour
+si elle vient d'une version plus ancienne, redémarre l'application et vérifie qu'elle répond.
+
+**2. Lisez le récapitulatif** affiché à la fin : nombre d'organismes, d'utilisateurs, d'entreprises, de personnes,
+de sessions et de fichiers. Comparez-le à ce que vous connaissez (le nombre de collègues qui se connectent, par
+exemple). Le récapitulatif dit aussi que **la copie de chaque nuit reprend sur le même dossier du NAS**, et que le
+mot de passe des sauvegardes est **celui de l'ancien serveur** : celui que vous avez noté reste le bon.
+
+**3. Faites pointer le nom de domaine** vers la nouvelle machine (chez votre fournisseur de nom de domaine, ou dans
+le proxy), puis connectez-vous : les comptes et les mots de passe sont ceux de l'ancien serveur.
+
+**4. Une fois la reconstruction confirmée**, retirez la clé de l'ancien serveur du NAS. La fin de la commande
+affiche la ligne de **ce** serveur (elle commence par `ssh-ed25519` et contient `tms-sauvegardes`, le nom de la
+machine et la date). Avec File Station, ouvrez `homes/tms-backup/.ssh/authorized_keys` : **gardez cette ligne** et
+supprimez les autres lignes qui contiennent `tms-sauvegardes` (ancien serveur, machines d'exercice).
+
+**Si la commande s'arrête sur un message :**
+
+- « Mot de passe des sauvegardes incorrect » : vérifiez le mot de passe noté (majuscules, caractères proches).
+- « Aucune sauvegarde Octopus-ERP dans le dossier … du NAS » : mauvais dossier, ou la copie n'était pas réglée.
+- « Cette sauvegarde vient de la version X, plus récente que la version installée » : lancez la commande de mise à
+  jour affichée, puis la commande ci-dessous.
+- Dans tous les cas, l'installation elle-même est gardée : corrigez puis relancez
+  `sudo /opt/tms/ops/nas-restore.sh` (même déroulé, sans la réinstallation). Si la commande s'est arrêtée pendant la
+  restauration, elle affiche aussi la commande pour revenir à l'état d'avant
+  (`ops/restore.sh --with-app-key <identifiant>`).
+
+Sur un serveur **déjà installé**, la reprise seule se lance par `sudo /opt/tms/ops/nas-restore.sh`.
+
+#### Exercice de reconstruction (une fois par an)
+
+Une sauvegarde qu'on n'a jamais essayé de remettre n'est pas une sauvegarde sûre. Une fois par an, faites
+l'exercice sur une **machine de test** (une machine virtuelle suffit), jamais sur le serveur en service : la commande
+le refuse d'ailleurs sur un serveur qui copie déjà ses sauvegardes sur le NAS.
+
+1. Lancez la même commande que ci-dessus (`--depuis-nas`) sur la machine de test, avec un nom de domaine de test.
+2. À « Ce serveur remplace-t-il l'ancien ? », répondez **`n`**.
+3. La fin affiche « **Exercice réussi** » et le récapitulatif : comparez-le aux chiffres du serveur en service.
+
+En exercice, les sauvegardes du NAS sont seulement lues (seule la clé de connexion de la machine de test y est
+déposée) et la machine n'envoie rien : les tâches qui envoient les e-mails (convocations, relances, rappels) et
+synchronisent Outlook restent arrêtées. **Ne mettez pas cette machine à jour et ne lancez pas `docker compose up`
+dessus** : cela les relancerait, avec les vraies adresses des stagiaires. Si l'exercice s'arrête en route, effacez
+simplement la machine de test.
+
+Une fois l'exercice terminé, effacez la machine de test, puis retirez sa clé du NAS : la fin de l'exercice affiche
+**la ligne de cette machine** ; supprimez exactement cette ligne de `homes/tms-backup/.ssh/authorized_keys` (File
+Station), **et aucune autre** : les autres lignes sont celles du serveur en service, qui en a besoin chaque nuit.
 
 ### Déménager vers un autre serveur
 
