@@ -3,6 +3,7 @@
 namespace App\Modules\Admissions;
 
 use App\Modules\Admissions\Candidatures\Candidature;
+use App\Modules\Admissions\InfoMeetings\InfoMeeting;
 use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Users\User;
@@ -55,6 +56,35 @@ final class AdmissionsVisibility
             null, AccessScope::Trainer => false,
             AccessScope::All, AccessScope::Own => true,
             AccessScope::Das => in_array($dasId, UserDas::ids($user), true),
+        };
+    }
+
+    /**
+     * The information meetings $user reaches by $permission: same scopes as
+     * the candidatures (own: responsible for it or created it; das: its DAS).
+     *
+     * @param  Builder<InfoMeeting>  $query
+     * @return Builder<InfoMeeting>
+     */
+    public static function infoMeetings(Builder $query, User $user, string $permission = Permissions::CANDIDATURES_VIEW): Builder
+    {
+        return match (Scopes::of($user, $permission)) {
+            null, AccessScope::Trainer => $query->whereRaw('false'),
+            AccessScope::All => $query,
+            AccessScope::Own => $query->where(fn (Builder $q) => $q
+                ->where('info_meetings.responsible_user_id', $user->getKey())
+                ->orWhere('info_meetings.created_by', $user->getKey())),
+            AccessScope::Das => $query->whereIn('info_meetings.das_id', UserDas::ids($user)),
+        };
+    }
+
+    public static function allowsInfoMeeting(User $user, string $permission, InfoMeeting $meeting): bool
+    {
+        return match (Scopes::of($user, $permission)) {
+            null, AccessScope::Trainer => false,
+            AccessScope::All => true,
+            AccessScope::Own => in_array($user->getKey(), [$meeting->responsible_user_id, $meeting->created_by], true),
+            AccessScope::Das => in_array($meeting->das_id, UserDas::ids($user), true),
         };
     }
 

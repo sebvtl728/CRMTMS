@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Modules\Admissions\Gdpr\PurgeInfoMeetingEntries;
 use App\Modules\Admissions\Gdpr\PurgeStaleCandidatures as Purge;
 use App\Modules\Core\Tenancy\ForEachTenant;
 use Illuminate\Console\Command;
@@ -15,16 +16,19 @@ class PurgeStaleCandidatures extends Command
 {
     protected $signature = 'tms:admissions:purge';
 
-    protected $description = 'Anonymise les candidatures non retenues ou désistées sans modification depuis 2 ans, pour chaque organisme';
+    protected $description = 'Anonymise les candidatures non retenues ou désistées sans modification depuis 2 ans et efface les fiches d\'info collective non validées 3 mois après la réunion, pour chaque organisme';
 
     public function handle(): int
     {
         $total = 0;
-        $failed = ForEachTenant::run(function () use (&$total): void {
+        $entries = 0;
+        $failed = ForEachTenant::run(function () use (&$total, &$entries): void {
             $total += app(Purge::class)->run();
+            $entries += app(PurgeInfoMeetingEntries::class)->run();
         });
 
         $this->info("Candidatures anonymisées : {$total}.");
+        $this->info("Fiches d'info collective effacées : {$entries}.");
 
         return $failed === [] ? self::SUCCESS : self::FAILURE;
     }

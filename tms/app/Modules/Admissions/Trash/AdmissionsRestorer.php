@@ -4,6 +4,7 @@ namespace App\Modules\Admissions\Trash;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Admissions\Candidatures\Candidature;
+use App\Modules\Admissions\InfoMeetings\InfoMeeting;
 use App\Modules\Admissions\OnlineTests\OnlineTest;
 use App\Modules\Core\Audit\AuditLog;
 use App\Modules\Core\Trash\TrashRetention;
@@ -47,6 +48,20 @@ final class AdmissionsRestorer
 
             return route('admissions.candidatures.show', $candidature->id);
         });
+    }
+
+    public function infoMeeting(string $id): string
+    {
+        DB::transaction(function () use ($id): void {
+            $meeting = InfoMeeting::withTrashed()->lockForUpdate()->findOrFail($id);
+            if (! $meeting->trashed()) {
+                throw new UserFacingHttpException(409, self::ALREADY);
+            }
+            TrashRetention::assertRestorable($meeting->getAttribute('deleted_at'));
+            $meeting->restore();
+        });
+
+        return route('admissions.info-meetings.show', $id);
     }
 
     public function onlineTest(string $id): string

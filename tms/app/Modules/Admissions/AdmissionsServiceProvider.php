@@ -16,6 +16,7 @@ use App\Modules\Admissions\Demo\AdmissionsDemo;
 use App\Modules\Admissions\Gdpr\CandidatureAnonymisation;
 use App\Modules\Admissions\Gdpr\PersonCandidaturesExport;
 use App\Modules\Admissions\History\CandidatureHistory;
+use App\Modules\Admissions\InfoMeetings\InfoMeeting;
 use App\Modules\Admissions\OnlineTests\OnlineAttempt;
 use App\Modules\Admissions\OnlineTests\OnlineTest;
 use App\Modules\Admissions\Positioning\PositioningSending;
@@ -76,6 +77,7 @@ class AdmissionsServiceProvider extends ServiceProvider
             AlternanceContract::MORPH_ALIAS => AlternanceContract::class,
             PositioningSending::MORPH_ALIAS => PositioningSending::class,
             OnlineTest::MORPH_ALIAS => OnlineTest::class,
+            InfoMeeting::MORPH_ALIAS => InfoMeeting::class,
             OnlineAttempt::MORPH_ALIAS => OnlineAttempt::class,
             BookletMonth::MORPH_ALIAS => BookletMonth::class,
             BookletEvaluation::MORPH_ALIAS => BookletEvaluation::class,
@@ -140,6 +142,23 @@ class AdmissionsServiceProvider extends ServiceProvider
             return AdmissionsVisibility::candidatures($query, $user)->findOrFail($value);
         });
 
+        // 404 outside the view scope; the trash too for who may delete.
+        Route::bind('infoMeeting', function (string $value): InfoMeeting {
+            if (! Str::isUuid($value)) {
+                throw (new ModelNotFoundException)->setModel(InfoMeeting::class, [$value]);
+            }
+            $user = request()->user();
+            $query = InfoMeeting::query();
+            if (! $user instanceof User) {
+                return $query->findOrFail($value);
+            }
+            if (Scopes::of($user, Permissions::CANDIDATURES_DELETE) !== null) {
+                $query->withTrashed();
+            }
+
+            return AdmissionsVisibility::infoMeetings($query, $user)->findOrFail($value);
+        });
+
         // The former addresses of the apprenticeship booklet (redirected): 404 out of the scope of
         // sessions.booklets.manage on the dossier's booklet; without dossier, out of the candidature's view scope.
         Route::bind('bookletCandidature', function (string $value): Candidature {
@@ -199,6 +218,7 @@ class AdmissionsServiceProvider extends ServiceProvider
             new GuideSection('admissions.alternance.documents', $chapter, "Les documents d'un alternant", 6, 'candidats/documents-de-l-alternant.md', [$view]),
             new GuideSection('admissions.dossier', $chapter, 'Créer le dossier de formation', 7, 'candidats/creer-le-dossier.md', [$update, $view, 'sessions.dossiers.update']),
             new GuideSection('admissions.sensitive', $chapter, 'Les données sensibles des candidats', 8, 'candidats/donnees-sensibles.md', [Permissions::SENSITIVE_VIEW, $view]),
+            new GuideSection('admissions.info_meetings', $chapter, 'Animer une info collective', 2, 'candidats/infos-collectives.md', [Permissions::CANDIDATURES_UPDATE, $view]),
             new GuideSection('admissions.trash', $chapter, 'Mettre une candidature à la corbeille et la restaurer', 9, 'candidats/corbeille.md', [Permissions::CANDIDATURES_DELETE, $view]),
             new GuideSection('admissions.settings', $chapter, "Réglages : informations complémentaires et livret d'apprentissage", 10, 'candidats/reglages.md', [CorePermissions::SETTINGS_MANAGE]),
         ];
@@ -210,10 +230,13 @@ class AdmissionsServiceProvider extends ServiceProvider
         ReferenceUsage::register(ReferenceList::ContactOrigin, 'candidatures', 'origin_id');
         ReferenceUsage::register(ReferenceList::CandidatureRefusalReason, 'candidatures', 'decision_reason_id');
         ReferenceUsage::register(ReferenceList::Das, 'online_test_das', 'das_id');
+        ReferenceUsage::register(ReferenceList::Das, 'info_meetings', 'das_id');
+        ReferenceUsage::register(ReferenceList::ContactOrigin, 'info_meetings', 'origin_id');
     }
 
     public static function registerTrainingUsage(): void
     {
         TrainingUsage::register('candidatures', fn (string $trainingId): bool => Candidature::withTrashed()->where('training_id', $trainingId)->exists());
+        TrainingUsage::register('info_meetings', fn (string $trainingId): bool => DB::table(InfoMeeting::TRAININGS_TABLE)->where('training_id', $trainingId)->exists());
     }
 }

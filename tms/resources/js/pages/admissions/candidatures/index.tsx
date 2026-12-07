@@ -9,7 +9,7 @@ import { formatDate, type Paginated } from '@/lib/crm';
 import { type BreadcrumbItem } from '@/types';
 import { type AdmissionOptions, type CandidatureRow, stageVariant } from '@/types/admissions';
 import { Head, Link, router } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, Download, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Plus, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 type Tab = 'candidats' | 'stagiaires' | 'alternants' | 'tous';
@@ -83,6 +83,12 @@ export default function CandidaturesIndex({ rows, filters, counts, options, can 
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <Heading title="Candidats" description="Candidatures, stagiaires et alternants" />
                     <div className="flex flex-wrap gap-2">
+                        <Button asChild variant="outline">
+                            <Link href="/admissions/infos-collectives">
+                                <Users className="h-4 w-4" />
+                                Infos collectives
+                            </Link>
+                        </Button>
                         {can.export && (
                             <Button asChild variant="outline">
                                 <a href={exportUrl}>

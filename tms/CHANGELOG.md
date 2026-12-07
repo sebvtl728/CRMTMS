@@ -5,8 +5,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.57] - 2026-12-07
+
 ### Ajouté
 
+- **Candidats › Infos collectives** : préparez une réunion d'information (DAS, formations présentées, responsable, origine), projetez un QR code le jour même et chaque participant remplit sa fiche complète sur son téléphone (identité, coordonnées, situation, niveau, formations qui l'intéressent, informations complémentaires). Pour une personne qui ne peut pas la remplir seule, le responsable l'ajoute lui-même.
+- Les fiches reçues arrivent « à vérifier » : le responsable choisit une personne semblable du CRM (différences affichées, « Remplacer » à cocher) ou en crée une, puis une candidature « Identifié » s'ouvre pour chaque formation cochée. Elles apparaissent dans « À traiter » ; une fiche non validée est effacée trois mois après la réunion.
 - Copie des sauvegardes sur un NAS en une commande : `sudo /opt/tms/ops/nas-setup.sh` pose les questions (adresse, utilisateur, dossier), dépose la clé de connexion sur le NAS (mot de passe demandé une fois, jamais enregistré), enregistre le réglage et fait un premier essai. Guide pas à pas dans `docs/install.md`, avec la deuxième copie du NAS vers un stockage en ligne.
 - **Administration › Sauvegardes** sans terminal : « Brancher le NAS » (adresse, utilisateur, dossier, mot de passe du NAS chiffré dans le navigateur et lisible par le serveur seul), « Arrêter la copie sur le NAS », et « Exporter pour déménager » (export chiffré préparé par le serveur, téléchargeable 24 heures par l'administrateur qui l'a demandé). Le serveur doit avoir été mis à jour (`sudo /opt/tms/ops/update.sh`) pour activer ces boutons.
 - Reconstruction guidée d'un serveur perdu à partir des sauvegardes du NAS : `install.sh --depuis-nas` sur une machine neuve, ou `sudo /opt/tms/ops/nas-restore.sh` sur un serveur installé. Questions une par une, liste des sauvegardes du NAS, sauvegarde de sécurité, récapitulatif de contrôle, et la copie de chaque nuit reprend dans le même dossier. Un mode exercice (réponse « n ») remet une sauvegarde sur une machine de test sans rien écrire sur le NAS ni envoyer d'e-mail. Guides « Reconstruire le serveur depuis le NAS » et « Exercice de reconstruction » dans `docs/install.md`.

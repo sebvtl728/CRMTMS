@@ -4,6 +4,7 @@ use App\Modules\Admissions\Alternance\AlternanceContract;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureStatus;
 use App\Modules\Admissions\Candidatures\Pathway;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingEntry;
 use App\Modules\Admissions\OnlineTests\OnlineAttempt;
 use App\Modules\Admissions\OnlineTests\OnlineGrading;
 use App\Modules\Admissions\OnlineTests\OnlineTest;
@@ -187,6 +188,8 @@ it('fills admissions, sessions and documents through their services', function (
     expect($alternance->pathway)->toBe(Pathway::Alternance)
         ->and($alternance->status)->toBe(CandidatureStatus::Admitted)
         ->and(Candidature::query()->whereNull('training_id')->count())->toBe(0);
+    // An information meeting of today with one record to check.
+    expect(InfoMeetingEntry::query()->where('status', 'pending')->count())->toBe(1);
 
     // A published online test, answered by the candidate whose test was sent: its written answer waits for a mark.
     $attempt = OnlineAttempt::query()->sole();

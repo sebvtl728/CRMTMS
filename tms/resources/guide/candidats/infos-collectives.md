@@ -1,0 +1,37 @@
+# Animer une info collective
+
+**À quoi ça sert** : présenter plusieurs formations d'un DAS (grand domaine de formation) à un groupe, et transformer chaque participant en candidat sans ressaisie. Les participants remplissent leur fiche sur leur téléphone en scannant un QR code ; vous vérifiez ensuite chaque fiche avant qu'elle n'entre dans le CRM.
+
+## Préparer l'info collective
+
+1. Dans **Candidats**, cliquez sur **Infos collectives**, puis sur **Nouvelle info collective**.
+2. Indiquez l'**Intitulé**, le jour, l'heure de début et de fin, et le **Lieu**.
+3. Choisissez le **DAS**, puis cochez les **Formations présentées** (seules les formations de ce DAS sont proposées).
+4. Choisissez le **Responsable** des candidatures et, si besoin, leur **Origine** (salon, réseau…).
+5. Cliquez sur **Enregistrer**.
+
+Le DAS ne se change plus dès qu'une fiche a été validée.
+
+## Pendant la réunion : le QR code
+
+Le jour de l'info collective, ouvrez sa page et cliquez sur **Ouvrir le lien**. Un QR code s'affiche : projetez-le ou montrez-le. Chaque participant le scanne et remplit sa fiche sur son téléphone : identité, coordonnées, situation, niveau de diplôme, formations qui l'intéressent et vos informations complémentaires. Il donne son accord avant d'envoyer.
+
+Le lien ne fonctionne que le jour de la réunion. Vous pouvez le fermer à tout moment avec **Fermer le lien**.
+
+Pour une personne qui ne peut pas remplir seule sa fiche (langue, pas de téléphone), cliquez sur **Ajouter une personne** et remplissez la fiche avec elle, après avoir recueilli son accord à l'oral. Si personne de semblable n'existe dans le CRM, la fiche est validée tout de suite.
+
+## Vérifier les fiches reçues
+
+Les fiches arrivent dans **Fiches reçues**, avec l'état **À vérifier** ; la page se met à jour toute seule pendant la réunion. Le menu **À traiter** les compte aussi.
+
+1. Cliquez sur **Vérifier** devant une fiche.
+2. Si des personnes semblables existent déjà dans le CRM, choisissez la bonne plutôt que d'en créer une nouvelle. Octopus-ERP montre alors les différences entre la fiche du CRM et la fiche reçue : cochez **Remplacer** pour garder la nouvelle valeur (une adresse e-mail changée, par exemple). Les champs vides du CRM sont complétés sans rien cocher.
+3. Cliquez sur **Valider** : une candidature « Identifié » est ouverte pour chaque formation cochée par le participant, avec le responsable et l'origine de l'info collective.
+
+Une formation pour laquelle la personne a déjà une candidature en cours n'est pas rouverte. Une fiche envoyée deux fois ou sans intérêt se retire avec **Écarter** (motif facultatif).
+
+**Valider toutes sans personne semblable** valide d'un coup les fiches qui ne ressemblent à personne du CRM ; les autres restent à vérifier une par une.
+
+## Ce que deviennent les données
+
+Une fiche validée ne garde plus rien de ce qui a été saisi : tout est passé dans la fiche de contact et les candidatures. Une fiche à vérifier ou écartée est effacée trois mois après la réunion.

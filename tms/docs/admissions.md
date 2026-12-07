@@ -116,6 +116,15 @@ Le PDF est une archive de ce qui a été fait en ligne : il est généré à cha
 
 Ce qu'Octopus-ERP ne connaît pas (NIR, nationalité, effectif, salaire, durée hebdomadaire, UAI…) est marqué **« à compléter »**. La fiche est générée à chaque clic, jamais stockée.
 
+## 4 quater. Infos collectives
+
+**Candidats › Infos collectives** (droits des candidatures, même périmètre : « Ses DAS » = DAS de la réunion, « Ses fiches » = responsable ou créateur). Une info collective a un intitulé, un jour, une heure de début et de fin, un lieu, un **DAS**, les **formations présentées** (de ce DAS, 30 au plus), un **responsable** et une **origine** des candidatures. Le DAS se fige dès qu'une fiche est validée ; une formation cochée par une fiche ne se retire plus.
+
+- **Lien public** : **Ouvrir le lien** affiche un QR code (le jour même seulement ; nouveau lien à chaque ouverture, **Fermer le lien** l'arrête). La page `info-collective/<jeton>` demande l'identité, les coordonnées, la situation, le niveau, le dernier diplôme, l'identifiant France Travail, les formations qui intéressent et les informations complémentaires des candidatures (sauf fichiers et données sensibles), puis l'accord du participant. Tout lien invalide ou fermé : la même page « lien invalide ». 200 fiches au plus par réunion.
+- **Ajouter une personne** : le responsable saisit la fiche (accord recueilli à l'oral) ; validée tout de suite si personne de semblable n'existe.
+- **Vérifier** : choisir une personne semblable du CRM (différences affichées, « Remplacer » décoché par défaut ; les champs vides sont complétés ; sans droit de modifier la personne, seules les candidatures sont créées) ou en créer une (particulier, DAS de la réunion). Une candidature « Identifié » par formation cochée (origine et responsable de la réunion), sauf si une candidature en cours existe déjà pour cette formation ou si la formation a quitté le catalogue. **Écarter** retire une fiche (motif facultatif). **Valider toutes sans personne semblable** traite d'un coup les autres.
+- **Données** : la saisie est chiffrée tant que la fiche est à vérifier et effacée à la validation ; une fiche à vérifier ou écartée est effacée **3 mois** après la réunion (`tms:admissions:purge`). Ni adresse IP ni navigateur ne sont gardés. « À traiter » compte les fiches à vérifier. Une info collective à la corbeille se restaure dans Administration › Corbeille.
+
 ## 5. Liste « Candidats »
 
 Onglets **Candidats** (sans dossier en cours ; non retenus et désistés seulement avec le filtre d'étape), **Stagiaires** (dossier sans contrat), **Alternants** (dossier et contrat), **Tous** ; filtres étape, formation, DAS, responsable, **parcours** (dont *À définir*), type de contrat ; recherche par nom ou numéro. **Exporter (.csv)** (droit « Exporter ») : numéro, nom, prénom, étape, parcours, formation, code RNCP, DAS, responsable, contrat, employeur, dates, dossier - jamais de donnée sensible.
