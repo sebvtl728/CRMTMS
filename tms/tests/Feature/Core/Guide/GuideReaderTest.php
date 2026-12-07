@@ -115,3 +115,8 @@ it('keeps a trainer on his own menu: his follow-up calls, never the commercial s
 it('shows « Mon planning » to whoever sees séances, whatever the scope', function () {
     expect(guideKeysFor(new UserGuideReader(userWithPermissions(['sessions.seances.view']))))->toContain('sessions.planning.mine');
 });
+
+it('shows the backups procedure to the settings managers only', function () {
+    expect(guideKeysFor(new UserGuideReader(admin(twoFactor: true))))->toContain('core.admin.backups')
+        ->and(guideKeysFor(new UserGuideReader(chargeRelations())))->not->toContain('core.admin.backups');
+});

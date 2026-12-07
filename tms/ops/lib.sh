@@ -471,9 +471,12 @@ rm -f "/s/ops/$S_NAME"' >&2
 }
 
 # write_backup_status <volume> <success true|false> <snapshot id> <error> <size bytes>
-#   <remote configured true|false> <remote success true|false|"">
+#   <remote configured true|false> <remote success true|false|""> [<remote repository>]
 # ops/backup-status.json. stdin: output of « restic snapshots --json » (empty or unreadable: no
-# list); kept newest first, at most 60, id/time/tags only. Empty strings become null.
+# list); kept newest first, at most 60, id/time/tags only. Empty strings become null. remote.host
+# and remote.folder come from a NAS (sftp:) repository (remote_location: never the user);
+# remote.last_success_at is this run when its copy succeeded, else the previous one of the same
+# NAS (kept from the last status file).
 write_backup_status() {
     # shellcheck disable=SC2016  # jq program
     local program='(try (input | if type == "array" then . else [] end) catch []) as $snaps
@@ -487,14 +490,44 @@ write_backup_status() {
             size_bytes: ($ENV.S_SIZE | nullable | if . == null then null else tonumber end),
             remote: {
                 configured: ($ENV.S_REMOTE_CONFIGURED == "true"),
-                success: ($ENV.S_REMOTE_SUCCESS | nullable | if . == null then null else . == "true" end)
+                success: ($ENV.S_REMOTE_SUCCESS | nullable | if . == null then null else . == "true" end),
+                host: ($ENV.S_REMOTE_HOST | nullable),
+                folder: ($ENV.S_REMOTE_FOLDER | nullable),
+                last_success_at: ($ENV.S_REMOTE_LAST_SUCCESS | nullable)
             },
             snapshots: ($snaps | reverse | .[:60] | map({id, time, tags: (.tags // [])}))
         }'
-    S_FINISHED_AT="$(date -u '+%Y-%m-%dT%H:%M:%SZ')" S_SUCCESS="$2" S_SNAPSHOT_ID="$3" S_ERROR="$4" \
+    local finished_at host="" folder="" last_success="" location previous
+    finished_at="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+    if [[ "$6" == true ]] && location="$(remote_location "${8:-}")"; then
+        host="${location%%$'\t'*}"
+        folder="${location#*$'\t'}"
+        if [[ "$7" == true ]]; then
+            last_success="$finished_at"
+        elif previous="$(ops_json_read "$1" backup-status.json 2>/dev/null)"; then
+            last_success="$(S_HOST="$host" S_FOLDER="$folder" jq -r '.remote // {}
+                | if .host == $ENV.S_HOST and .folder == $ENV.S_FOLDER and (.last_success_at | type) == "string"
+                  then .last_success_at else "" end' <<<"$previous" 2>/dev/null)" || last_success=""
+        fi
+    fi
+    S_FINISHED_AT="$finished_at" S_SUCCESS="$2" S_SNAPSHOT_ID="$3" S_ERROR="$4" \
         S_VERSION="${TMS_VERSION:-}" S_SIZE="$5" S_REMOTE_CONFIGURED="$6" S_REMOTE_SUCCESS="$7" \
-        ops_json_write "$1" backup-status.json "$program" \
-        S_FINISHED_AT S_SUCCESS S_SNAPSHOT_ID S_ERROR S_VERSION S_SIZE S_REMOTE_CONFIGURED S_REMOTE_SUCCESS
+        S_REMOTE_HOST="$host" S_REMOTE_FOLDER="$folder" S_REMOTE_LAST_SUCCESS="$last_success" \
+        ops_status_write "$1" backup-status.json "$program" \
+        S_FINISHED_AT S_SUCCESS S_SNAPSHOT_ID S_ERROR S_VERSION S_SIZE S_REMOTE_CONFIGURED S_REMOTE_SUCCESS \
+        S_REMOTE_HOST S_REMOTE_FOLDER S_REMOTE_LAST_SUCCESS
+}
+
+# remote_location <repository>: « host<TAB>folder » of a NAS repository (sftp:user@host:/folder/tms
+# or sftp://user@host:port//folder/tms, as nas_repository writes it); never the user. Fails (1)
+# for another backend (its address may carry credentials) or an unexpected form.
+remote_location() {
+    local pattern='^sftp:(//)?([^@/]+@)?([A-Za-z0-9._-]+):([0-9]*)/+([A-Za-z0-9._/-]+)$' folder
+    [[ "$1" =~ $pattern ]] || return 1
+    folder="${BASH_REMATCH[5]%/}"
+    folder="${folder%/tms}"
+    [[ -n "$folder" && "$folder" != tms ]] || return 1
+    printf '%s\t%s' "${BASH_REMATCH[3]}" "$folder"
 }
 
 # write_backup_running <volume> <tag>: ops/backup-running.json {started_at, tag} while a backup

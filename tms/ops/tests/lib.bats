@@ -327,3 +327,41 @@ file_mode() {
     grep -q "enable tms-nas-request.path" "$BATS_TEST_TMPDIR/systemctl.log"
     grep -q "enable tms-export-request.path" "$BATS_TEST_TMPDIR/systemctl.log"
 }
+
+# --- NAS shown on the Backups page (host, folder, last successful copy) ----------------------
+
+@test "remote_location reads the host and folder of a NAS repository, never the user" {
+    [ "$(remote_location 'sftp:Capformation@nas.local:/Sauvegardes/tms')" = $'nas.local\tSauvegardes' ]
+    [ "$(remote_location 'sftp://u@192.168.1.20:2222//Backup/tms')" = $'192.168.1.20\tBackup' ]
+    [ "$(remote_location 'sftp:nas.local:/a/b/tms')" = $'nas.local\ta/b' ]
+    refute remote_location 's3:https://s3.example.test/bucket/tms'
+    refute remote_location 'rest:https://user:secret@host/tms'
+    refute remote_location ''
+}
+
+@test "the status shows the NAS and the time of the last successful copy" {
+    ops_page_setup
+    printf '' | write_backup_status vol true snap1 "" 10 true true 'sftp:Capformation@nas.local:/Sauvegardes/tms'
+    json="$(cat "$TMS_OPS_HOST_DIR/backup-status.json")"
+    [ "$(jq -r .remote.host <<<"$json")" = "nas.local" ]
+    [ "$(jq -r .remote.folder <<<"$json")" = "Sauvegardes" ]
+    [ "$(jq -r .remote.last_success_at <<<"$json")" = "$(jq -r .finished_at <<<"$json")" ]
+    [[ "$json" != *Capformation* ]] || false
+}
+
+@test "a failed copy keeps the last successful one of the same NAS only" {
+    ops_page_setup
+    printf '{"remote":{"host":"nas.local","folder":"Sauvegardes","last_success_at":"2026-12-01T02:00:00Z"}}' \
+        >"$TMS_OPS_HOST_DIR/backup-status.json"
+    printf '' | write_backup_status vol true snap2 "" 10 true false 'sftp:u@nas.local:/Sauvegardes/tms'
+    [ "$(jq -r .remote.last_success_at "$TMS_OPS_HOST_DIR/backup-status.json")" = "2026-12-01T02:00:00Z" ]
+    [ "$(jq -r .remote.success "$TMS_OPS_HOST_DIR/backup-status.json")" = "false" ]
+    printf '' | write_backup_status vol true snap3 "" 10 true false 'sftp:u@autre-nas:/Sauvegardes/tms'
+    [ "$(jq -r .remote.last_success_at "$TMS_OPS_HOST_DIR/backup-status.json")" = "null" ]
+}
+
+@test "without a NAS the status has no host, folder nor copy time" {
+    ops_page_setup
+    printf '' | write_backup_status vol true snap1 "" 10 false "" ""
+    [ "$(jq -c .remote "$TMS_OPS_HOST_DIR/backup-status.json")" = '{"configured":false,"success":null,"host":null,"folder":null,"last_success_at":null}' ]
+}
