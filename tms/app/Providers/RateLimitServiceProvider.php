@@ -52,6 +52,9 @@ class RateLimitServiceProvider extends ServiceProvider
         'follow-up-booklet-public' => 240,
         'follow-up-booklet-public-post' => 30,
         // Local sandbox reset (Administration › Bac à sable).
+        // Public form of an information meeting: a room shares one address (per link + address).
+        'info-meeting-public' => 240,
+        'info-meeting-public-post' => 60,
         'sandbox-reset' => 6,
     ];
 
@@ -112,6 +115,7 @@ class RateLimitServiceProvider extends ServiceProvider
             'attendance-signing', 'attendance-signing-post' => 'sign:'.hash('sha256', $token).'|'.$request->ip(),
             'booklet-public', 'booklet-public-post' => 'booklet:'.hash('sha256', $token).'|'.$request->ip(),
             'follow-up-booklet-public', 'follow-up-booklet-public-post' => 'follow-up-booklet:'.hash('sha256', $token).'|'.$request->ip(),
+            'info-meeting-public', 'info-meeting-public-post' => 'info-meeting:'.hash('sha256', $token).'|'.$request->ip(),
             default => null,
         };
     }

@@ -8,11 +8,18 @@ use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureStatus;
 use App\Modules\Admissions\Candidatures\CandidatureTransitions;
 use App\Modules\Admissions\Candidatures\CandidatureWriter;
+use App\Modules\Admissions\InfoMeetings\EntryForm;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingEntries;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingEntry;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingWriter;
 use App\Modules\Admissions\OnlineTests\OnlineAttempts;
 use App\Modules\Admissions\OnlineTests\OnlineTests;
 use App\Modules\Admissions\Positioning\PositioningSendings;
+use App\Modules\Catalogue\TrainingData;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Platform\Demo\DemoContext;
+use App\Modules\Core\References\ReferenceItem;
+use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Trainees;
 use Carbon\CarbonImmutable;
@@ -127,8 +134,39 @@ final class AdmissionsDemo
                 $context->note('Admissions : candidat en alternance non admis ('.$refused.').');
             }
 
+            self::infoMeeting($context, $trainings, $today);
+
             $context->set('admissions.candidature_ids', array_map(fn (Candidature $c) => $c->id, $candidatures));
             $context->set('admissions.alternance_candidature_id', $alternance->id);
         });
+    }
+
+    /**
+     * An information meeting of today on the DAS of the first training, with
+     * one record « à vérifier » typed on the public form.
+     *
+     * @param  array<string, TrainingData>  $trainings
+     */
+    private static function infoMeeting(DemoContext $context, array $trainings, CarbonImmutable $today): void
+    {
+        $first = array_values($trainings)[0];
+        $ids = array_values(array_map(fn (TrainingData $t) => $t->id, array_filter($trainings, fn (TrainingData $t) => $t->das_id === $first->das_id && $t->is_active)));
+        $meeting = app(InfoMeetingWriter::class)->create([
+            'title' => 'Info collective '.$first->das_label,
+            'starts_at' => $today->format('Y-m-d').' 14:00',
+            'ends_at' => $today->format('Y-m-d').' 16:00',
+            'location' => 'Salle 1',
+            'das_id' => $first->das_id,
+            'responsible_user_id' => $context->user('charge')->id,
+            'training_ids' => array_slice($ids, 0, 3),
+        ], $context->user('admin'));
+        $clean = EntryForm::validate($meeting, [
+            'first_name' => 'Inès', 'last_name' => 'Benali', 'birth_date' => '2002-05-14', 'mobile' => '0612345678',
+            'email' => 'ines.benali@exemple-candidat.test', 'postal_code' => '69003', 'city' => 'Lyon',
+            'professional_situation_id' => ReferenceItem::options(ReferenceList::ProfessionalSituation)->first()?->id,
+            'education_level_id' => ReferenceItem::options(ReferenceList::EducationLevel)->first()?->id,
+            'training_ids' => [$ids[0]], 'consent' => true,
+        ]);
+        app(InfoMeetingEntries::class)->submit($meeting, $clean, InfoMeetingEntry::PUBLIC, null);
     }
 }

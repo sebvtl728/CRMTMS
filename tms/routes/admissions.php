@@ -11,6 +11,10 @@ use App\Modules\Admissions\Candidatures\CandidatureStatusController;
 use App\Modules\Admissions\Candidatures\DossierCreationController;
 use App\Modules\Admissions\Candidatures\LookupController;
 use App\Modules\Admissions\Cerfa\CerfaSheetController;
+use App\Modules\Admissions\InfoMeetings\EntryReviewController;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingController;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingLinkController;
+use App\Modules\Admissions\InfoMeetings\PublicInfoMeetingController;
 use App\Modules\Admissions\OnlineTests\OnlinePassage;
 use App\Modules\Admissions\OnlineTests\OnlineReviewController;
 use App\Modules\Admissions\OnlineTests\OnlineTestController;
@@ -89,4 +93,30 @@ Route::middleware(['auth', 'can:catalogue.manage'])->prefix('admissions/online-t
     Route::put('{test}', [OnlineTestController::class, 'update'])->name('update');
     Route::post('{test}/publish', [OnlineTestController::class, 'publish'])->name('publish');
     Route::delete('{test}', [OnlineTestController::class, 'destroy'])->name('destroy');
+});
+
+// Information meetings (« infos collectives »): rights of the candidatures, 404 outside the view scope.
+Route::middleware(['auth'])->prefix('admissions/infos-collectives')->name('admissions.info-meetings.')->group(function () {
+    Route::get('/', [InfoMeetingController::class, 'index'])->middleware('can:admissions.candidatures.view')->name('index');
+    Route::get('create', [InfoMeetingController::class, 'create'])->middleware('can:admissions.candidatures.update')->name('create');
+    Route::post('/', [InfoMeetingController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('store');
+    Route::get('{infoMeeting}', [InfoMeetingController::class, 'show'])->middleware('can:admissions.candidatures.view')->name('show');
+    Route::get('{infoMeeting}/edit', [InfoMeetingController::class, 'edit'])->middleware('can:admissions.candidatures.update')->name('edit');
+    Route::put('{infoMeeting}', [InfoMeetingController::class, 'update'])->middleware('can:admissions.candidatures.update')->name('update');
+    Route::delete('{infoMeeting}', [InfoMeetingController::class, 'destroy'])->middleware('can:admissions.candidatures.delete')->name('destroy');
+    Route::post('{infoMeeting}/link', [InfoMeetingLinkController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('link.store');
+    Route::delete('{infoMeeting}/link', [InfoMeetingLinkController::class, 'destroy'])->middleware('can:admissions.candidatures.update')->name('link.destroy');
+    Route::post('{infoMeeting}/entries', [EntryReviewController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('entries.store');
+    Route::post('{infoMeeting}/entries/validate-all', [EntryReviewController::class, 'validateAll'])->middleware('can:admissions.candidatures.update')->name('entries.validate-all');
+    Route::get('{infoMeeting}/entries/{entry}/preview', [EntryReviewController::class, 'preview'])->middleware('can:admissions.candidatures.update')->name('entries.preview');
+    Route::post('{infoMeeting}/entries/{entry}/validate', [EntryReviewController::class, 'approve'])->middleware('can:admissions.candidatures.update')->name('entries.validate');
+    Route::put('{infoMeeting}/entries/{entry}', [EntryReviewController::class, 'update'])->middleware('can:admissions.candidatures.update')->name('entries.update');
+    Route::post('{infoMeeting}/entries/{entry}/discard', [EntryReviewController::class, 'discard'])->middleware('can:admissions.candidatures.update')->name('entries.discard');
+});
+
+// The public form of an information meeting (no account; the host gives the organisme):
+// limited per link and address (a room shares one address), the same page for any invalid link.
+Route::prefix('info-collective')->name('info-meeting.public.')->group(function () {
+    Route::get('{token}', [PublicInfoMeetingController::class, 'show'])->middleware('throttle:info-meeting-public')->where('token', '[A-Za-z0-9]{40}')->name('show');
+    Route::post('{token}', [PublicInfoMeetingController::class, 'store'])->middleware('throttle:info-meeting-public-post')->where('token', '[A-Za-z0-9]{40}')->name('store');
 });

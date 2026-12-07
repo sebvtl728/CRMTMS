@@ -3,6 +3,7 @@
 namespace App\Modules\Admissions\Trash;
 
 use App\Modules\Admissions\Candidatures\Candidature;
+use App\Modules\Admissions\InfoMeetings\InfoMeeting;
 use App\Modules\Admissions\OnlineTests\OnlineTest;
 use App\Modules\Core\Trash\TrashQuery;
 use App\Modules\Core\Trash\TrashRow;
@@ -27,6 +28,8 @@ final class AdmissionsTrash
             self::candidatures(...), fn (string $id) => $restorer()->candidature($id)));
         TrashSources::register(new TrashSource('admissions.online_test', 'Test en ligne', (new OnlineTest)->getMorphClass(),
             self::onlineTests(...), fn (string $id) => $restorer()->onlineTest($id), AdmissionsRestorer::purgeOnlineTests(...)));
+        TrashSources::register(new TrashSource('admissions.info_meeting', 'Info collective', (new InfoMeeting)->getMorphClass(),
+            self::infoMeetings(...), fn (string $id) => $restorer()->infoMeeting($id)));
         DossierRestoreGuards::register('admissions.candidature', AdmissionsRestorer::dossierRefusal(...));
     }
 
@@ -40,6 +43,14 @@ final class AdmissionsTrash
 
         return $rows->map(fn (Candidature $c) => new TrashRow($c->id, 'Candidature '.$c->number, CarbonImmutable::parse($c->deleted_at),
             $people[$c->person_id]['label'] ?? null, route('admissions.candidatures.show', $c->id)))->all();
+    }
+
+    /** @return list<TrashRow> */
+    private static function infoMeetings(TrashQuery $q): array
+    {
+        return $q->apply(InfoMeeting::query()->when($q->search, fn (Builder $b, string $s) => $b->where('title', 'ilike', '%'.addcslashes($s, '%_\\').'%')))->get()
+            ->map(fn (InfoMeeting $m) => new TrashRow($m->id, $m->title, CarbonImmutable::parse($m->deleted_at),
+                $m->starts_at->setTimezone('Europe/Paris')->format('d/m/Y'), route('admissions.info-meetings.show', $m->id)))->all();
     }
 
     /** @return list<TrashRow> */

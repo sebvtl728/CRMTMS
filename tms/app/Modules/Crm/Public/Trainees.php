@@ -3,14 +3,17 @@
 namespace App\Modules\Crm\Public;
 
 use App\Modules\Core\References\ReferenceList;
+use App\Modules\Core\Users\User;
 use App\Modules\Crm\Affiliations\Affiliation;
 use App\Modules\Crm\Duplicates\DuplicateFinder;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\Organisations\OrganisationStatus;
 use App\Modules\Crm\People\Person;
 use App\Modules\Crm\People\PersonRequest;
+use App\Modules\Crm\Permissions as CrmPermissions;
 use App\Modules\Crm\Support\DasLinks;
 use App\Modules\Crm\Support\ReferenceRules;
+use App\Modules\Crm\Visibility\CrmVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -37,9 +40,27 @@ final class Trainees
     /** Fields of the training profile updateProfile() accepts. */
     private const PROFILE_FIELDS = ['education_level_id', 'professional_situation_id', 'birth_date'];
 
-    private const FIELDS = ['civility', 'first_name', 'last_name', 'email', 'phone', 'mobile', 'postal_code', 'city', 'birth_date', 'is_individual'];
+    private const FIELDS = ['civility', 'first_name', 'last_name', 'email', 'phone', 'mobile', 'address_line1', 'address_line2', 'postal_code', 'city', 'birth_date', 'is_individual'];
+
+    /** Fields of a person compared and completed by complete() (information meetings). */
+    public const COMPARABLE = [
+        'civility', 'first_name', 'last_name', 'birth_date', 'email', 'mobile', 'phone',
+        'address_line1', 'address_line2', 'postal_code', 'city', 'education_level_id', 'professional_situation_id',
+    ];
 
     public function __construct(private readonly DuplicateFinder $duplicates) {}
+
+    /**
+     * Identity values cleaned as the person form does (trimmed, names and
+     * e-mail normalised), for a module that checks them before create().
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function normalise(array $data): array
+    {
+        return PersonRequest::normalise($data);
+    }
 
     /**
      * People whose name or e-mail contains every word of $q (accent- and
@@ -107,6 +128,12 @@ final class Trainees
         $rules['organisation_id'] = ['nullable', 'uuid', Rule::exists(Organisation::class, 'id')->whereNull('deleted_at')];
         $rules['das_ids'] = ['nullable', 'array', 'max:20'];
         $rules['das_ids.*'] = ['distinct', ...ReferenceRules::item(ReferenceList::Das)];
+        foreach (self::profileRules(null) as $key => $rule) {
+            if (array_key_exists($key, $data)) {
+                $input[$key] = $data[$key];
+                $rules[$key] = $rule;
+            }
+        }
 
         /** @var array<string, mixed> $validated */
         $validated = Validator::make($input, $rules, PersonRequest::validationMessages())->validate();
@@ -199,6 +226,123 @@ final class Trainees
         )->validate();
 
         DB::transaction(fn () => $person->update($validated));
+    }
+
+    /**
+     * The people similar to $data (same rules as the person form: name,
+     * e-mail, phone, town), whatever the CRM visibility of the user, as the
+     * minimal identity of rows(); nothing is created.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<array{id: string, last_name: string, first_name: ?string, birth_date: ?string, organisation_label: ?string}>
+     */
+    public function similar(array $data): array
+    {
+        $found = $this->duplicates->forPerson(PersonRequest::normalise(array_intersect_key($data, array_flip(self::FIELDS))));
+        if ($found->isEmpty()) {
+            return [];
+        }
+
+        return self::rows(Person::query()->whereNull('people.anonymised_at')->whereKey($found->pluck('id')->all())->orderBy('people.last_name')->orderBy('people.id'));
+    }
+
+    /**
+     * The COMPARABLE values of a person (birth date Y-m-d), null when missing
+     * or anonymised.
+     *
+     * @return array<string, string|null>|null
+     */
+    public function comparable(string $personId): ?array
+    {
+        $person = Str::isUuid($personId) ? Person::query()->whereNull('people.anonymised_at')->find($personId) : null;
+        if ($person === null) {
+            return null;
+        }
+        $values = [];
+        foreach (self::COMPARABLE as $key) {
+            $value = $key === 'birth_date' ? $person->birth_date?->toDateString() : $person->getAttribute($key);
+            $values[$key] = $value === null || $value === '' ? null : (string) $value;
+        }
+
+        return $values;
+    }
+
+    /** Whether $user may see that person's record (crm.fiches.view within its scope). */
+    public function mayView(string $personId, User $user): bool
+    {
+        $person = Str::isUuid($personId) ? Person::query()->whereNull('people.anonymised_at')->find($personId) : null;
+
+        return $person !== null && CrmVisibility::allows($user, CrmPermissions::FICHES_VIEW, $person);
+    }
+
+    /** Whether $user may change that person (crm.fiches.update within its scope). */
+    public function mayUpdate(string $personId, User $user): bool
+    {
+        $person = Str::isUuid($personId) ? Person::query()->whereNull('people.anonymised_at')->find($personId) : null;
+
+        return $person !== null && CrmVisibility::allows($user, CrmPermissions::FICHES_UPDATE, $person);
+    }
+
+    /**
+     * Completes a person from $data (COMPARABLE keys): an empty field takes
+     * the given value, a filled one is replaced only when its key is in
+     * $replace. Nothing is written (false) unless $by may update the person.
+     * Journaled like any change of the fiche (personal values masked).
+     * ValidationException (French messages) on invalid data.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  list<string>  $replace
+     */
+    public function complete(string $personId, array $data, array $replace, User $by): bool
+    {
+        $person = Str::isUuid($personId) ? Person::query()->whereNull('people.anonymised_at')->find($personId) : null;
+        if ($person === null || ! CrmVisibility::allows($by, CrmPermissions::FICHES_UPDATE, $person)) {
+            return false;
+        }
+        $current = $this->comparable($personId) ?? [];
+        $given = PersonRequest::normalise(array_intersect_key($data, array_flip(self::COMPARABLE)));
+        foreach (['education_level_id', 'professional_situation_id'] as $key) {
+            if (array_key_exists($key, $data)) {
+                $given[$key] = $data[$key];
+            }
+        }
+        $changes = [];
+        foreach ($given as $key => $value) {
+            if ($value === null || $value === '') {
+                continue;
+            }
+            if (($current[$key] ?? null) === null || in_array($key, $replace, true)) {
+                $changes[$key] = $value;
+            }
+        }
+        if ($changes === []) {
+            return true;
+        }
+        $rules = [...array_intersect_key(PersonRequest::fieldRules(), $changes), ...array_intersect_key(self::profileRules($person), $changes)];
+        /** @var array<string, mixed> $validated */
+        $validated = Validator::make($changes, $rules, PersonRequest::validationMessages())->validate();
+
+        DB::transaction(fn () => $person->update($validated));
+
+        return true;
+    }
+
+    /** Adds the DAS $dasId to a person (kept if already there). */
+    public function addDas(string $personId, string $dasId): void
+    {
+        $person = Person::query()->whereNull('people.anonymised_at')->findOrFail($personId);
+        app(DasLinks::class)->add($person, [$dasId]);
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    private static function profileRules(?Person $person): array
+    {
+        return [
+            'education_level_id' => ['nullable', ...ReferenceRules::item(ReferenceList::EducationLevel, $person?->education_level_id)],
+            'professional_situation_id' => ['nullable', ...ReferenceRules::item(ReferenceList::ProfessionalSituation, $person?->professional_situation_id)],
+        ];
     }
 
     /**

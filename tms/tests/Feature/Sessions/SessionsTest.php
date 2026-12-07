@@ -114,6 +114,7 @@ it('gives the number back when the creation fails inside its transaction', funct
 // ---------------------------------------------------------------- creation and validation
 
 it('creates an inter session from the form, hours and DAS taken from the training', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-20 10:00', 'Europe/Paris'));
     $training = sessTraining();
     $user = chargeRelations();
     $this->actingAs($user);
