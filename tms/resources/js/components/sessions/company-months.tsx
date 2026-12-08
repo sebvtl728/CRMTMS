@@ -27,6 +27,8 @@ export interface CompanyMonth {
     label: string;
     /** A finished month whose page is not visaed yet. */
     to_visa: boolean;
+    /** False: a typed page kept out of a shortened contract (read only, only its visa). */
+    in_contract: boolean;
     /** The apprentice is a minor on the last day of the month: his legal representative signs too. */
     legal_required: boolean;
     page: {
@@ -190,7 +192,10 @@ function MonthCard({ ids, m, header, editable }: { ids: [string, string]; m: Com
                     </div>
                 ))}
             </div>
-            {editable && !m.page.visa && !done(m.page.tutor) && <TutorObservations key={m.month} ids={ids} m={m} />}
+            {editable && !m.in_contract && (
+                <p className="text-muted-foreground text-xs">Mois hors du contrat : lecture seule, seul le visa reste possible.</p>
+            )}
+            {editable && m.in_contract && !m.page.visa && !done(m.page.tutor) && <TutorObservations key={m.month} ids={ids} m={m} />}
             <div className="flex flex-col gap-2 border-t pt-3">
                 {SIGNERS.filter((s) => s.key !== 'legal' || m.legal_required || m.page.legal.status !== 'none').map((s) => {
                     const state = m.page[s.key];
@@ -207,7 +212,7 @@ function MonthCard({ ids, m, header, editable }: { ids: [string, string]; m: Com
                                         : `(envoyé${link.sent_at ? ` le ${link.sent_at}` : ''} à ${link.email}, valable jusqu'au ${link.expires_on})`}
                                 </span>
                             )}
-                            {editable && !done(state) && (
+                            {editable && m.in_contract && !done(state) && (
                                 <span className="flex flex-wrap gap-2">
                                     {why ? (
                                         <span className="text-muted-foreground text-xs">{why}</span>

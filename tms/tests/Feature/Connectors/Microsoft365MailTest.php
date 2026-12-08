@@ -20,6 +20,7 @@ use App\Modules\Crm\CrmServiceProvider;
 use App\Modules\Crm\Quotes\Quote;
 use App\Modules\Crm\Quotes\QuoteMailFailed;
 use App\Modules\Crm\Quotes\SendQuote;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Mail\Message;
@@ -432,6 +433,8 @@ describe('TenantMailer', function () {
 
 describe('quote e-mails through Microsoft 365', function () {
     beforeEach(function () {
+        // The quote number carries the year of Paris: fixed so the tests do not depend on today.
+        $this->travelTo(CarbonImmutable::parse('2026-11-20 10:00', 'Europe/Paris'));
         CrmServiceProvider::registerReferenceUsage();
         CapFormationReferenceSeeder::run(tenant());
         fakeImportDisk();

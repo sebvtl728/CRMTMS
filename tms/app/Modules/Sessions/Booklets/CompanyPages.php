@@ -45,7 +45,7 @@ final class CompanyPages
      * Most recent first on screen, oldest first with $wholeContract (the
      * PDF: every month of the contract, future ones included).
      *
-     * @return list<array{month: string, label: string, page: array{entries: array<string, ?string>, observations: array<string, ?string>, trainee: array{status: string, at: ?string, name: ?string, drawing: ?string, on_site: bool}, tutor: array{status: string, at: ?string, name: ?string, drawing: ?string, on_site: bool}, legal: array{status: string, at: ?string, name: ?string, drawing: ?string, on_site: bool}, visa: ?array{by: ?string, at: string}}, legal_required: bool, centre: ?array{minutes: int, entries: array<string, ?string>, observations: array<string, ?string>, trainee: array{status: string, at: ?string, name: ?string, drawing: ?string, on_site: bool}, visa: ?array{by: ?string, at: string}}, links: array{trainee: ?array{email: ?string, sent_at: ?string, expires_on: string, email_status: string, open: bool}, tutor: ?array{email: ?string, sent_at: ?string, expires_on: string, email_status: string, open: bool}, legal: ?array{email: ?string, sent_at: ?string, expires_on: string, email_status: string, open: bool}}}>
+     * @return list<array{month: string, label: string, in_contract: bool, page: array{entries: array<string, ?string>, observations: array<string, ?string>, trainee: array{status: string, at: ?string, name: ?string, drawing: ?string, on_site: bool}, tutor: array{status: string, at: ?string, name: ?string, drawing: ?string, on_site: bool}, legal: array{status: string, at: ?string, name: ?string, drawing: ?string, on_site: bool}, visa: ?array{by: ?string, at: string}}, legal_required: bool, centre: ?array{minutes: int, entries: array<string, ?string>, observations: array<string, ?string>, trainee: array{status: string, at: ?string, name: ?string, drawing: ?string, on_site: bool}, visa: ?array{by: ?string, at: string}}, links: array{trainee: ?array{email: ?string, sent_at: ?string, expires_on: string, email_status: string, open: bool}, tutor: ?array{email: ?string, sent_at: ?string, expires_on: string, email_status: string, open: bool}, legal: ?array{email: ?string, sent_at: ?string, expires_on: string, email_status: string, open: bool}}}>
      */
     public static function months(string $dossierId, string $personId, bool $wholeContract = false): array
     {
@@ -53,6 +53,7 @@ final class CompanyPages
             return [];
         }
         $keys = self::contractMonths($dossierId, $personId);
+        $contract = array_flip($keys);
         if (! $wholeContract) {
             $current = CentrePages::today()->format('Y-m');
             $keys = array_filter($keys, fn (string $k) => $k <= $current);
@@ -76,7 +77,7 @@ final class CompanyPages
         $names = User::query()->whereIn('id', $pages->pluck('visa_by')->filter()->unique()->values()->all())->pluck('name', 'id');
         $legal = self::legal($dossierId, $personId);
 
-        $months = array_map(function (string $key) use ($pages, $links, $centre, $traineeParts, $names, $legal): array {
+        $months = array_map(function (string $key) use ($pages, $links, $centre, $traineeParts, $names, $legal, $contract): array {
             $page = $pages->get($key);
             $traineeLink = $page === null ? null : $links->get($page->id.'|'.FollowUpLink::TRAINEE);
             $tutorLink = $page === null ? null : $links->get($page->id.'|'.FollowUpLink::TUTOR);
@@ -87,6 +88,8 @@ final class CompanyPages
             return [
                 'month' => $key,
                 'label' => CentrePages::label($first),
+                // False: a typed page kept out of a shortened contract (read only, its visa only).
+                'in_contract' => isset($contract[$key]),
                 'page' => [
                     'entries' => self::weeks($page?->entries),
                     'observations' => self::weeks($page?->observations),

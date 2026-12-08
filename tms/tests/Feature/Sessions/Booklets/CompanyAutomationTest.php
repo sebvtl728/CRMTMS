@@ -13,6 +13,7 @@ use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Booklets\SendFollowUpLink;
 use App\Modules\Sessions\Dossiers\Dossier;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 
 require_once __DIR__.'/../Support/lot2a.php';
@@ -173,4 +174,25 @@ it('never reminds through the pages of an apprentice in the trash or anonymised,
     $tutor->delete();
     expect(caRun('2026-10-10'))->toBe(1)
         ->and(FollowUpLink::query()->where('signer', FollowUpLink::TUTOR)->whereNull('closed_at')->count())->toBe(1);
+});
+
+it('gives the claim back after an unexpected error while sending, so the next run sends the link and its reminder', function () {
+    caApprentice();
+    $fail = true;
+    FollowUpLink::creating(function () use (&$fail): void {
+        if ($fail) {
+            throw new RuntimeException('Panne imprévue');
+        }
+    });
+
+    expect(caRun('2026-10-01'))->toBe(0)
+        ->and(DB::table('automation_sends')->count())->toBe(0);
+    $fail = false;
+    expect(caRun('2026-10-02'))->toBe(1);
+
+    $fail = true;
+    expect(caRun('2026-10-09'))->toBe(0)
+        ->and(DB::table('automation_sends')->where('kind', AutomationSends::BOOKLET_REMINDER)->count())->toBe(0);
+    $fail = false;
+    expect(caRun('2026-10-10'))->toBe(1);
 });

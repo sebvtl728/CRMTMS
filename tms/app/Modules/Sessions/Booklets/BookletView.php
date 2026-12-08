@@ -121,6 +121,7 @@ final class BookletView
                 'month' => $m['month'],
                 'label' => $m['label'],
                 'to_visa' => $m['month'] < $current && $m['page']['visa'] === null,
+                'in_contract' => $m['in_contract'],
                 'legal_required' => $m['legal_required'],
                 'page' => [...$m['page'], 'trainee' => $state($m['page']['trainee']), 'tutor' => $state($m['page']['tutor']), 'legal' => $state($m['page']['legal'])],
                 'links' => $m['links'],

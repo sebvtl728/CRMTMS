@@ -17,6 +17,7 @@ use App\Modules\Sessions\Planning\PlacementPeriod;
 use App\Modules\Sessions\Planning\PlacementPeriods;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
@@ -194,4 +195,21 @@ it('leaves anonymised or trashed trainees out of « À traiter »', function () 
 
     $trainees['Léa'][1]->delete();
     expect(collect(TodoSources::for(admin(true)))->keyBy('key')['sessions.placement_no_tutor']['count'])->toBe(0);
+});
+
+it('gives the claim back after an unexpected error while sending, so the next pass sends the link', function () {
+    AutomationSettings::save(['placement_booklet' => true]);
+    [, $trainees] = paPlacement(['Hugo' => [null]]);
+    $fail = true;
+    FollowUpLink::creating(function () use (&$fail): void {
+        if ($fail) {
+            throw new RuntimeException('Panne imprévue');
+        }
+    });
+
+    expect(app(PlacementAutomation::class)->runLastDay(paAt('2026-09-25 13:30')))->toBe(0)
+        ->and(DB::table('automation_sends')->count())->toBe(0);
+    $fail = false;
+    expect(app(PlacementAutomation::class)->runLastDay(paAt('2026-09-26 13:30')))->toBe(1)
+        ->and(paLinks($trainees['Hugo'][1]))->toBe(1);
 });

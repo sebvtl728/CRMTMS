@@ -57,6 +57,7 @@ it('shows the company months of the apprentice in the « Entreprise » sub-tab, 
             ->where('company.months.1.page.observations.w1', 'Très investie')
             ->where('company.months.1.page.trainee', ['status' => 'signed', 'at' => '15/02/2027 à 10:00', 'name' => 'Léa DURAND'])
             ->where('company.months.1.to_visa', true)
+            ->where('company.months.1.in_contract', true)
             ->missing('company.months.1.centre'));
 
     // The « Livret » tab of the trainee's « Suivi » page, same data.
