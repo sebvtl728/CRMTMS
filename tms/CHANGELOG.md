@@ -5,6 +5,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.60] - 2026-12-08
+
+### Corrigé
+
+- **Livret d'apprentissage, mois hors du contrat** : un mois déjà saisi qui sort d'un contrat raccourci n'affiche plus « Saisir les observations du tuteur », « Envoyer » ni « Signé sur papier » (ils répondaient une erreur) ; la mention « Mois hors du contrat : lecture seule, seul le visa reste possible » les remplace.
+- **Livrets, envois automatiques** : une erreur imprévue pendant l'envoi automatique d'un lien de livret (apprentissage ou stage) ou d'un rappel ne bloque plus ce lien : il est retenté au passage suivant, et l'erreur est journalisée.
+
 ## [0.15.59] - 2026-12-07
 
 ### Ajouté

@@ -13,6 +13,8 @@ use App\Modules\Sessions\Planning\PlacementPeriod;
 use App\Modules\Sessions\Planning\PlacementPeriodHost;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * The automation of the placement booklet (spec 2026-11-30, § 7; off by
@@ -117,10 +119,12 @@ final class PlacementAutomation
             try {
                 $this->links->send($page, $link->signer, null);
                 $sent++;
-            } catch (UserFacingHttpException) {
+            } catch (Throwable $e) {
+                // No e-mail, signed meanwhile or an unexpected error: tried again the next passes.
                 foreach ($claimed as $n) {
                     AutomationSends::release(AutomationSends::PLACEMENT_BOOKLET_REMINDER, $first->id, $link->signer.':'.$n);
                 }
+                self::unexpected($e, $page);
             }
         }
 
@@ -136,11 +140,20 @@ final class PlacementAutomation
             $this->links->send($page, $signer, null);
 
             return 1;
-        } catch (UserFacingHttpException) {
-            // No e-mail, signed on paper meanwhile: tried again the next passes.
+        } catch (Throwable $e) {
+            // No e-mail, signed on paper meanwhile or an unexpected error: tried again the next passes.
             AutomationSends::release($kind, $page->id, $occurrence);
+            self::unexpected($e, $page);
 
             return 0;
+        }
+    }
+
+    /** An unexpected error is logged (without personal data); an expected refusal is not. */
+    private static function unexpected(Throwable $e, FollowUpPage $page): void
+    {
+        if (! $e instanceof UserFacingHttpException) {
+            Log::warning('Automatic booklet link skipped.', ['page' => $page->id, 'error' => $e::class]);
         }
     }
 }

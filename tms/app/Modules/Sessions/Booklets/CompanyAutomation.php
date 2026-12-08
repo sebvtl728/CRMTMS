@@ -9,7 +9,9 @@ use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * The automation of the apprenticeship booklet, now on the follow-up
@@ -135,10 +137,12 @@ final class CompanyAutomation
             try {
                 $this->links->send($page, $link->signer, null);
                 $sent++;
-            } catch (UserFacingHttpException) {
+            } catch (Throwable $e) {
+                // No e-mail, signed meanwhile or an unexpected error: tried again the next days.
                 foreach ($claimed as $n) {
                     AutomationSends::release(AutomationSends::BOOKLET_REMINDER, $page->id, $link->signer.':'.$n);
                 }
+                self::unexpected($e, $page);
             }
         }
 
@@ -154,11 +158,20 @@ final class CompanyAutomation
             $this->links->send($page, $signer, null);
 
             return 1;
-        } catch (UserFacingHttpException) {
-            // No e-mail, signed on paper meanwhile: tried again the next days.
+        } catch (Throwable $e) {
+            // No e-mail, signed on paper meanwhile or an unexpected error: tried again the next days.
             AutomationSends::release($kind, $page->id, $occurrence);
+            self::unexpected($e, $page);
 
             return 0;
+        }
+    }
+
+    /** An unexpected error is logged (without personal data); an expected refusal is not. */
+    private static function unexpected(Throwable $e, FollowUpPage $page): void
+    {
+        if (! $e instanceof UserFacingHttpException) {
+            Log::warning('Automatic booklet link skipped.', ['page' => $page->id, 'error' => $e::class]);
         }
     }
 }

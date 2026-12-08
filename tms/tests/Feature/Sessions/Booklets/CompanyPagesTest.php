@@ -110,6 +110,7 @@ it('keeps a typed month listed once the contract is shortened, read only', funct
     fbContract($dossier, $person->id, '2026-08-20', '2026-08-31');
 
     expect(array_column(CompanyPages::months($dossier->id, $person->id), 'month'))->toBe(['2026-10', '2026-08'])
+        ->and(array_column(CompanyPages::months($dossier->id, $person->id), 'in_contract'))->toBe([false, true])
         ->and(CompanyPages::months($dossier->id, $person->id)[0]['page']['observations']['w1'])->toBe('Bon début')
         ->and(fn () => CompanyPages::saveObservations($dossier->id, $person->id, '2026-10', ['w1' => 'Autre'], null))->toThrow(ValidationException::class)
         ->and(fn () => CompanyPages::visa($dossier->id, $person->id, '2026-09', $trainer))->toThrow(ValidationException::class);

@@ -11,6 +11,7 @@ use App\Modules\Core\Users\InvitationMail;
 use App\Modules\Crm\Activities\DailyDigestMail;
 use App\Modules\Crm\CrmServiceProvider;
 use App\Modules\Crm\Quotes\QuoteMail;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -42,6 +43,8 @@ it('lists the editable templates and the system ones, read only', function () {
 });
 
 it('saves a template, journaled, and the quote window is prefilled with it', function () {
+    // The quote number carries the year of Paris: fixed so the test does not depend on today.
+    $this->travelTo(CarbonImmutable::parse('2026-11-20 10:00', 'Europe/Paris'));
     $this->actingAs(admin(twoFactor: true));
 
     $this->put('/admin/mail-templates/quote.send', [
