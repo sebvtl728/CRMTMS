@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- Sessions : une session *Planifiée* ne passe plus d'elle-même « En cours » puis « Terminée » quand ses dates arrivent ; seule une session *Confirmée* suit ses dates (fiche, liste, colonnes, bloc Sessions de la formation).
+
 ## [0.15.60] - 2026-12-08
 
 ### Corrigé
