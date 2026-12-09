@@ -44,15 +44,30 @@ final class IdScans
      */
     public function store(string $token, array $fields): bool
     {
+        // Two posts at once: the first identity stays, a taken scan is not re-created.
+        return Cache::lock($this->key($token).':lock', 5)->block(3, function () use ($token, $fields): bool {
+            $scan = $this->get($token);
+            if ($scan === null || $scan['fields'] !== null) {
+                return false;
+            }
+            $left = $scan['expires'] - now()->getTimestamp();
+            if ($left <= 0) {
+                return false;
+            }
+            Cache::put($this->key($token), [...$scan, 'fields' => $fields], $left);
+
+            return true;
+        });
+    }
+
+    /** The screen gave up (cancel, dialog closed): forgotten now; false = not its scan. */
+    public function cancel(string $token, InfoMeeting $meeting, User $by): bool
+    {
         $scan = $this->get($token);
-        if ($scan === null || $scan['fields'] !== null) {
+        if ($scan === null || $scan['meeting_id'] !== $meeting->id || $scan['user_id'] !== $by->id) {
             return false;
         }
-        $left = $scan['expires'] - now()->getTimestamp();
-        if ($left <= 0) {
-            return false;
-        }
-        Cache::put($this->key($token), [...$scan, 'fields' => $fields], $left);
+        Cache::forget($this->key($token));
 
         return true;
     }

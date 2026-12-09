@@ -8,6 +8,7 @@ use App\Modules\Admissions\InfoMeetings\InfoMeetingQr;
 use App\Modules\Core\Users\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /** « Scanner une pièce d'identité » in « Ajouter une personne »: the QR code, then the screen asks every 2 s. */
 class IdScanController extends Controller
@@ -30,5 +31,14 @@ class IdScanController extends Controller
         abort_if($fields === false, 404);
 
         return response()->json($fields === null ? ['status' => 'waiting'] : ['status' => 'read', 'fields' => $fields]);
+    }
+
+    public function destroy(Request $request, InfoMeeting $infoMeeting, string $token, IdScans $scans): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($scans->cancel($token, $infoMeeting, $user), 404);
+
+        return response()->noContent();
     }
 }
