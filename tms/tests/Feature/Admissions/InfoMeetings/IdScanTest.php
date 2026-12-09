@@ -198,6 +198,23 @@ it('drops what the AI gives in a wrong shape', function () {
     expect(isPost($this)->assertOk()->json('fields'))->toBe(['first_name' => 'Jeanne', 'last_name' => 'Martin']);
 });
 
+it('keeps whatever the AI found, even without a name', function () {
+    assistantConnector();
+    isOcr(ID_SCAN_LETTER);
+    isAi(['postal_code' => '67000', 'city' => 'Strasbourg']);
+
+    expect(isPost($this)->assertOk()->json('fields'))->toBe(['postal_code' => '67000', 'city' => 'Strasbourg']);
+});
+
+it('describes a failed reading for the support without the identity: lines and characters read, what the AI found', function () {
+    assistantConnector();
+    isOcr(ID_SCAN_LETTER);
+    isAi([]);
+
+    $detail = isPost($this)->assertUnprocessable()->json('errors.detail.0');
+    expect($detail)->toContain('texte : 6 lignes')->toContain('IA : rien trouvé')->not->toContain('MARTIN')->not->toContain('Lilas');
+});
+
 it('keeps the identity zone when the AI fails, and says so when nothing else was read', function () {
     assistantConnector();
     Http::swap((new Factory)->preventStrayRequests());
