@@ -70,6 +70,12 @@ final class DocumentIdentity
             array_map(fn ($v) => is_string($v) ? trim((string) preg_replace('/\s+/u', ' ', $v)) : null, array_intersect_key($answer, self::FIELDS)),
             fn ($v) => $v !== null && $v !== '',
         );
+        foreach (['first_name', 'last_name'] as $name) {
+            // « JEANNE, MARIE » on a driving licence: names are typed without commas.
+            if (isset($values[$name])) {
+                $values[$name] = trim((string) preg_replace('/\s*,\s*|\s+/u', ' ', $values[$name]));
+            }
+        }
         foreach (['first_name', 'last_name', 'city'] as $name) {
             // « MARTIN » as printed on many documents: « Martin »; a mixed case is kept.
             if (isset($values[$name]) && mb_strtoupper($values[$name]) === $values[$name]) {
@@ -107,7 +113,7 @@ final class DocumentIdentity
     private static function system(): string
     {
         return <<<'TXT'
-            Tu reçois le texte lu par reconnaissance de caractères sur la photo d'un document (pièce d'identité, attestation, CV, courrier...). Le texte peut contenir des erreurs de lecture.
+            Tu reçois le texte lu par reconnaissance de caractères sur la photo d'un document (pièce d'identité, permis de conduire, attestation, CV, courrier...), souvent en deux lectures par deux logiciels différents (« Lecture 1 », « Lecture 2 ») : recoupe-les. Le texte contient des erreurs de lecture, des espaces peuvent manquer (« 12RUEDESLILAS » = « 12 rue des Lilas »). Permis de conduire : rubrique 1 = nom, 2 = prénoms, 3 = date et lieu de naissance (les rubriques 4a, 4b, 4c, 5 et 9 ne sont pas l'identité).
             Renvoie l'identité et les coordonnées de la personne concernée par le document (le titulaire, le candidat, le destinataire), jamais celles d'un organisme, d'un signataire ou d'un employeur.
             - civility : « M. » ou « Mme » seulement si le document l'indique (Monsieur, Madame, sexe M/F), sinon null ;
             - first_name, last_name : prénom(s) et nom de naissance tels qu'écrits ;

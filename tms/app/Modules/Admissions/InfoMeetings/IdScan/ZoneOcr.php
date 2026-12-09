@@ -17,9 +17,12 @@ use Throwable;
  * read first (a small image, read fast), upright, upside down, then a quarter
  * each way, the whole photo last. Each try's lines go to MrzReader.
  *
- * With $withText, the whole page is also read as French text (model « fra »
- * of tesseract-ocr-fra) for DocumentIdentity, and the slow whole-photo try of
- * the zone is skipped (the AI reads the zone in that text too).
+ * With $withText, the whole page is also read as text for DocumentIdentity,
+ * twice: by Tesseract in French (model « fra » of tesseract-ocr-fra; good on
+ * printed pages, keeps spaces and accents) and by RapidOCR (resources/ocr/
+ * read_text.py, Python venv /opt/ocr of the image; good on cards printed on a
+ * security background, like the driving licence). The AI gets both readings.
+ * The slow whole-photo try of the zone is then skipped.
  */
 final class ZoneOcr
 {
@@ -111,23 +114,34 @@ final class ZoneOcr
         return array_values(array_filter($lines, fn (string $l) => preg_match('/^[A-Z0-9<]{26,52}$/', $l) === 1));
     }
 
-    /** The page as French text, blank lines dropped ('' when unreadable). */
+    /** The page's two readings, each under its title ('' when neither read anything). */
     private function text(string $png): string
     {
+        $readings = array_filter([
+            'Lecture 1' => $this->run(['tesseract', 'stdin', 'stdout', '-l', 'fra', '--psm', '3'], $png),
+            'Lecture 2' => $this->run(['/opt/ocr/bin/python', '-I', resource_path('ocr/read_text.py')], $png),
+        ], fn (string $text) => $text !== '');
+
+        return implode("\n\n", array_map(fn (string $title, string $text) => "{$title} :\n{$text}", array_keys($readings), $readings));
+    }
+
+    /**
+     * The non-blank lines a reader printed for $png ('' on failure).
+     *
+     * @param  list<string>  $command
+     */
+    private function run(array $command, string $png): string
+    {
         try {
-            $result = Process::timeout(self::TIMEOUT_SECONDS)
-                ->env(['OMP_THREAD_LIMIT' => '1'])
-                ->input($png)
-                ->run(['tesseract', 'stdin', 'stdout', '-l', 'fra', '--psm', '3']);
+            $result = Process::timeout(self::TIMEOUT_SECONDS)->env(['OMP_THREAD_LIMIT' => '1'])->input($png)->run($command);
         } catch (Throwable) {
             return '';
         }
         if (! $result->successful()) {
             return '';
         }
-        $lines = array_filter(array_map('trim', explode("\n", $result->output())), fn (string $l) => $l !== '');
 
-        return implode("\n", $lines);
+        return implode("\n", array_filter(array_map('trim', explode("\n", $result->output())), fn (string $l) => $l !== ''));
     }
 
     /**

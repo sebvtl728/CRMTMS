@@ -7,7 +7,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Ajouté
 
-- Infos collectives : **Scanner un document** dans « Ajouter une personne ». Un QR code ouvre une page sur un téléphone qui photographie une pièce d'identité ou tout document portant l'identité (attestation, CV, courrier…). La photo est lue par le serveur Octopus (Tesseract) puis effacée aussitôt, jamais gardée. La bande de caractères d'une pièce d'identité donne civilité, prénom, nom et date de naissance sans IA ; avec un connecteur IA, le **texte** lu (jamais la photo) lui est envoyé pour trouver aussi portable, e-mail, adresse et n° France Travail. Les champs trouvés se remplissent dans la fenêtre de l'ordinateur, à vérifier avant d'enregistrer.
+- Infos collectives : **Scanner un document** dans « Ajouter une personne ». Un QR code ouvre une page sur un téléphone qui photographie une pièce d'identité ou tout document portant l'identité (attestation, CV, courrier…). La photo est lue par le serveur Octopus (Tesseract et RapidOCR, qui lit aussi le permis de conduire au format carte) puis effacée aussitôt, jamais gardée. La bande de caractères d'une pièce d'identité donne civilité, prénom, nom et date de naissance sans IA ; avec un connecteur IA, le **texte** lu (jamais la photo) lui est envoyé pour trouver aussi portable, e-mail, adresse et n° France Travail. Les champs trouvés se remplissent dans la fenêtre de l'ordinateur, à vérifier avant d'enregistrer.
 
 ## [0.15.60] - 2026-12-08
 
