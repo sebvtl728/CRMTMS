@@ -48,6 +48,14 @@ it('finds the zone among other lines, with OCR spaces, a missing filler and lett
     ], $today))->toMatchArray(['last_name' => 'Eriksson', 'birth_date' => '1974-08-12']);
 });
 
+it('repairs the fillers Tesseract reads as K or L, and a line made too long by them', function () use ($today) {
+    // As read in the browser from a printed passport zone.
+    expect(MrzReader::read([
+        'P<UTOERIKSSON<<ANNA<KMARIA<KLLLLLLLLLLLLLLLLLKL',
+        'L898902C36UTO7408122F1204159ZE184226B<<<<<10',
+    ], $today))->toBe(['civility' => 'Mme', 'first_name' => 'Anna Maria', 'last_name' => 'Eriksson', 'birth_date' => '1974-08-12']);
+});
+
 it('refuses a zone whose birth date fails its check digit, or nothing readable', function () use ($today) {
     expect(MrzReader::read([
         'P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<',

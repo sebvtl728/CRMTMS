@@ -101,7 +101,8 @@ final class MrzReader
         }
         $date = CarbonImmutable::create($y, $m, $d);
 
-        $names = preg_replace('/[<K]{3,}$/', '', rtrim(self::letters($names), '<')) ?? '';
+        // Fillers at the end, some read as « K » or « L » by the OCR.
+        $names = preg_replace('/<[<KL]*$/', '', self::letters($names)) ?? '';
         [$last, $first] = array_pad(explode('<<', $names, 2), 2, '');
         $last = self::title(str_replace('<', ' ', $last));
         $first = self::title(str_replace('<', ' ', trim($first, '<')));
@@ -140,9 +141,16 @@ final class MrzReader
         return preg_match('/^[A-Z0-9<]+$/', $line) === 1 ? $line : '';
     }
 
-    /** Pads with « < » (fillers an OCR drops) or cuts to the format's length. */
+    /**
+     * To the format's length: a « < » the OCR read as « <K » made the line too
+     * long (one K dropped per extra character), dropped fillers are padded.
+     */
     private static function fit(string $line, int $length): string
     {
+        while (strlen($line) > $length && ($at = strpos($line, '<K')) !== false) {
+            $line = substr_replace($line, '', $at + 1, 1);
+        }
+
         return substr(str_pad($line, $length, '<'), 0, $length);
     }
 

@@ -37,21 +37,25 @@ export default function PublicIdScan({ state, organisme, ocr_base }: Props) {
         if (!file) return;
         setError(null);
         let message = 'Lecture impossible : reprenez la photo, bande du bas bien nette et sans reflet.';
+        let got = false;
+        // true = stop trying (read, or a refusal other than « unreadable »).
         const tryLines = async (lines: string[]) => {
             setStep('Envoi à l’ordinateur…');
             const answer = await sendJson<{ fields: Fields }>('POST', window.location.pathname, { lines });
             if (answer.ok && answer.data) {
+                got = true;
                 setRead(answer.data.fields);
                 return true;
             }
-            message = answer.message ?? message;
-            return answer.status !== 422; // a dead link stops the tries
+            if (answer.status === 404) message = 'Ce lien ne fonctionne plus. Affichez un nouveau QR code sur l’ordinateur.';
+            else if (answer.status !== 422) message = answer.message ?? message;
+            return answer.status !== 422;
         };
         try {
-            const done = await readIdentityZone(file, ocr_base, tryLines, setStep);
-            if (!done) setError(message);
+            await readIdentityZone(file, ocr_base, tryLines, setStep);
+            if (!got) setError(message);
         } catch {
-            setError('La lecture n’a pas pu démarrer sur ce téléphone. Saisissez l’identité sur l’ordinateur.');
+            setError(got ? null : 'La lecture n’a pas pu se faire sur ce téléphone. Réessayez, ou saisissez l’identité sur l’ordinateur.');
         } finally {
             setStep(null);
             if (input.current) input.current.value = '';

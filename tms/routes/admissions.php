@@ -115,6 +115,7 @@ Route::middleware(['auth'])->prefix('admissions/infos-collectives')->name('admis
     Route::put('{infoMeeting}/entries/{entry}', [EntryReviewController::class, 'update'])->middleware('can:admissions.candidatures.update')->name('entries.update');
     Route::post('{infoMeeting}/id-scan', [IdScanController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('id-scan.store');
     Route::get('{infoMeeting}/id-scan/{token}', [IdScanController::class, 'show'])->middleware('can:admissions.candidatures.update')->name('id-scan.show');
+    Route::delete('{infoMeeting}/id-scan/{token}', [IdScanController::class, 'destroy'])->middleware('can:admissions.candidatures.update')->name('id-scan.destroy');
     Route::post('{infoMeeting}/entries/{entry}/discard', [EntryReviewController::class, 'discard'])->middleware('can:admissions.candidatures.update')->name('entries.discard');
 });
 

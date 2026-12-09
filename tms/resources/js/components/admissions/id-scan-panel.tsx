@@ -30,21 +30,35 @@ export function IdScanPanel({ meetingId, onRead }: { meetingId: string; onRead: 
 
     useEffect(() => {
         if (scan === null) return;
-        const timer = window.setInterval(async () => {
+        // One request at a time; nothing is applied once cancelled or closed.
+        let live = true;
+        let timer = 0;
+        const ask = async () => {
             const answer = await sendJson<{ status: 'waiting' } | { status: 'read'; fields: ScannedIdentity }>('GET', `${base}/${scan.token}`);
-            if (answer.status === 404) {
+            if (!live) return;
+            if (!answer.ok) {
+                live = false;
                 setScan(null);
-                setMessage('Le QR code a expiré : affichez-en un nouveau.');
+                setMessage(answer.status === 404 ? 'Le QR code a expiré : affichez-en un nouveau.' : answer.message);
                 return;
             }
-            if (answer.ok && answer.data?.status === 'read') {
+            if (answer.data?.status === 'read') {
+                live = false;
                 setScan(null);
                 setMessage('Identité remplie depuis la pièce : vérifiez les accents et complétez la fiche.');
                 onRead(answer.data.fields);
+                return;
             }
-        }, 2000);
+            timer = window.setTimeout(ask, 2000);
+        };
+        timer = window.setTimeout(ask, 2000);
 
-        return () => window.clearInterval(timer);
+        return () => {
+            window.clearTimeout(timer);
+            // Cancelled or dialog closed before the read: the server forgets it now.
+            if (live) void sendJson('DELETE', `${base}/${scan.token}`);
+            live = false;
+        };
     }, [scan, base, onRead]);
 
     if (scan === null) {

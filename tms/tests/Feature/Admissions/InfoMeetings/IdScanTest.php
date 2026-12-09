@@ -100,6 +100,17 @@ it('keeps the scan to its user and meeting, and needs the right to update candid
     $this->actingAs($viewer)->postJson("/admissions/infos-collectives/{$meeting->id}/id-scan")->assertForbidden();
 });
 
+it('forgets the scan when the screen cancels it: a late phone finds a dead link', function () {
+    $meeting = imMeeting();
+    $admin = admin(twoFactor: true);
+    [$token] = isStart($this, $meeting, $admin);
+
+    $this->actingAs(admin(twoFactor: true))->deleteJson("/admissions/infos-collectives/{$meeting->id}/id-scan/{$token}")->assertNotFound();
+    $this->actingAs($admin)->deleteJson("/admissions/infos-collectives/{$meeting->id}/id-scan/{$token}")->assertNoContent();
+    Auth::logout();
+    $this->postJson("/piece-identite/{$token}", ['lines' => ID_SCAN_PASSPORT])->assertNotFound();
+});
+
 it('stores nothing in the database nor the audit log', function () {
     $meeting = imMeeting();
     [$token] = isStart($this, $meeting, admin(twoFactor: true));
