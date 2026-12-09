@@ -72,6 +72,7 @@ class PublicIdScanController extends Controller
         $read = $ocr->read($bytes, $today, withText: $withAi);
         $zone = array_filter($read['fields'] ?? [], fn ($v) => $v !== null);
         $found = [];
+        $ai = 'IA : rien trouvé';
         if ($withAi && $read['text'] !== '') {
             try {
                 $found = $document->read($read['text'], $today);
@@ -80,13 +81,20 @@ class PublicIdScanController extends Controller
                     throw new UserFacingHttpException(422, $e->getMessage());
                 }
             } catch (AiInvalidResponse) {
-                // The zone alone, or unreadable below.
+                $ai = 'IA : réponse invalide';
             }
         }
         /** @var array<string, string> $fields */
         $fields = [...$found, ...$zone];
-        if (! isset($fields['first_name'], $fields['last_name']) && ! isset($fields['last_name'], $fields['birth_date'])) {
-            return response()->json(['message' => self::UNREADABLE, 'errors' => ['detail' => [implode(' / ', ZoneOcr::describe($read['seen']))]]], 422);
+        if ($fields === []) {
+            $detail = implode(' / ', ZoneOcr::describe($read['seen']));
+            if ($withAi) {
+                // For the support: sizes only, never the text read.
+                $lines = $read['text'] === '' ? 0 : count(explode("\n", $read['text']));
+                $detail = implode(' · ', array_filter([$detail === '' ? '' : 'bande : '.$detail, sprintf('texte : %d lignes, %d caractères', $lines, mb_strlen($read['text'])), $ai]));
+            }
+
+            return response()->json(['message' => self::UNREADABLE, 'errors' => ['detail' => [$detail]]], 422);
         }
         abort_unless($scans->store($token, $fields), 404);
 
