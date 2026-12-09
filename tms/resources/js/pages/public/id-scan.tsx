@@ -24,6 +24,7 @@ export default function PublicIdScan({ state, organisme, ocr_base }: Props) {
     const [step, setStep] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [read, setRead] = useState<Fields | null>(null);
+    const [detail, setDetail] = useState<string | null>(null);
 
     if (state === 'invalid' || !ocr_base) {
         return (
@@ -36,6 +37,8 @@ export default function PublicIdScan({ state, organisme, ocr_base }: Props) {
     const onPhoto = async (file: File | undefined) => {
         if (!file) return;
         setError(null);
+        setDetail(null);
+        const started = Date.now();
         let message = 'Lecture impossible : reprenez la photo, bande du bas bien nette et sans reflet.';
         let got = false;
         // true = stop trying (read, or a refusal other than « unreadable »).
@@ -52,8 +55,11 @@ export default function PublicIdScan({ state, organisme, ocr_base }: Props) {
             return answer.status !== 422;
         };
         try {
-            await readIdentityZone(file, ocr_base, tryLines, setStep);
-            if (!got) setError(message);
+            const { seen } = await readIdentityZone(file, ocr_base, tryLines, setStep);
+            if (!got) {
+                setError(message);
+                setDetail(describe(seen, Date.now() - started));
+            }
         } catch {
             setError(got ? null : 'La lecture n’a pas pu se faire sur ce téléphone. Réessayez, ou saisissez l’identité sur l’ordinateur.');
         } finally {
@@ -106,7 +112,19 @@ export default function PublicIdScan({ state, organisme, ocr_base }: Props) {
                     {step ?? 'Prendre la photo'}
                 </Button>
                 {error && <p className="text-destructive text-sm">{error}</p>}
+                {detail && <p className="text-muted-foreground font-mono text-xs break-all">{detail}</p>}
             </div>
         </AuthLayout>
     );
+}
+
+/**
+ * What the reading saw, for a failure reported to the support: each line's
+ * length and its shape (letters « A », digits « 9 », fillers kept; the
+ * document code kept, the identity hidden), and the time it took.
+ */
+function describe(seen: string[], ms: number): string {
+    const lines = seen.map((l) => `${l.slice(0, 5)}${l.slice(5).replace(/[A-Z]/g, 'A').replace(/[0-9]/g, '9')} (${l.length})`);
+
+    return `Détail : ${lines.length === 0 ? 'aucune ligne de bande lue' : lines.join(' / ')} · ${Math.round(ms / 1000)} s`;
 }
