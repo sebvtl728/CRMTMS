@@ -1,6 +1,5 @@
 import { Button } from '@/components/ui/button';
 import AuthLayout from '@/layouts/auth-layout';
-import { readIdentityZone } from '@/lib/id-scan-ocr';
 import { sendJson } from '@/lib/sessions';
 import { Head } from '@inertiajs/react';
 import { Camera, LoaderCircle } from 'lucide-react';
@@ -9,24 +8,23 @@ import { useRef, useState } from 'react';
 interface Props {
     state: 'open' | 'invalid';
     organisme?: string;
-    ocr_base?: string;
 }
 
 type Fields = { civility: string | null; first_name: string; last_name: string; birth_date: string };
 
 /**
  * The phone page of an identity scan (QR code of « Ajouter une personne »,
- * no account): a photo of the document, read here; only the lines of its
- * bottom band are sent, the screen of the PC fills itself in.
+ * no account): a photo of the document, made smaller here, read by Octopus
+ * (never kept); the screen of the PC fills itself in.
  */
-export default function PublicIdScan({ state, organisme, ocr_base }: Props) {
+export default function PublicIdScan({ state, organisme }: Props) {
     const input = useRef<HTMLInputElement>(null);
     const [step, setStep] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [read, setRead] = useState<Fields | null>(null);
     const [detail, setDetail] = useState<string | null>(null);
 
-    if (state === 'invalid' || !ocr_base) {
+    if (state === 'invalid') {
         return (
             <AuthLayout title="Lien invalide ou expiré" description="Ce lien ne fonctionne plus. Affichez un nouveau QR code sur l’ordinateur.">
                 <Head title="Pièce d’identité" />
@@ -39,29 +37,24 @@ export default function PublicIdScan({ state, organisme, ocr_base }: Props) {
         setError(null);
         setDetail(null);
         const started = Date.now();
-        let message = 'Lecture impossible : reprenez la photo, bande du bas bien nette et sans reflet.';
-        let got = false;
-        // true = stop trying (read, or a refusal other than « unreadable »).
-        const tryLines = async (lines: string[]) => {
-            setStep('Envoi à l’ordinateur…');
-            const answer = await sendJson<{ fields: Fields }>('POST', window.location.pathname, { lines });
-            if (answer.ok && answer.data) {
-                got = true;
-                setRead(answer.data.fields);
-                return true;
-            }
-            if (answer.status === 404) message = 'Ce lien ne fonctionne plus. Affichez un nouveau QR code sur l’ordinateur.';
-            else if (answer.status !== 422) message = answer.message ?? message;
-            return answer.status !== 422;
-        };
         try {
-            const { seen } = await readIdentityZone(file, ocr_base, tryLines, setStep);
-            if (!got) {
-                setError(message);
-                setDetail(describe(seen, Date.now() - started));
+            setStep('Envoi de la photo…');
+            const body = new FormData();
+            body.append('photo', await smaller(file), 'piece.jpg');
+            setStep('Lecture de la pièce…');
+            const answer = await sendJson<{ fields: Fields }>('POST', window.location.pathname, body);
+            if (answer.ok && answer.data) {
+                setRead(answer.data.fields);
+            } else if (answer.status === 404) {
+                setError('Ce lien ne fonctionne plus. Affichez un nouveau QR code sur l’ordinateur.');
+            } else {
+                setError(answer.message);
+                if (answer.status === 422 && answer.errors.detail !== undefined) {
+                    setDetail(`Détail : ${answer.errors.detail || 'aucune ligne de bande lue'} · ${Math.round((Date.now() - started) / 1000)} s`);
+                }
             }
         } catch {
-            setError(got ? null : 'La lecture n’a pas pu se faire sur ce téléphone. Réessayez, ou saisissez l’identité sur l’ordinateur.');
+            setError('La photo n’a pas pu être envoyée. Vérifiez la connexion et réessayez.');
         } finally {
             setStep(null);
             if (input.current) input.current.value = '';
@@ -97,7 +90,7 @@ export default function PublicIdScan({ state, organisme, ocr_base }: Props) {
             <div className="grid gap-4">
                 <p className="text-base">
                     Posez la pièce à plat, bien éclairée, et photographiez <strong>le côté avec la bande de caractères en bas</strong> (« &lt;&lt;&lt;
-                    »). La photo reste sur ce téléphone.
+                    »). La photo est lue par l’organisme puis effacée, jamais gardée.
                 </p>
                 <input
                     ref={input}
@@ -119,12 +112,21 @@ export default function PublicIdScan({ state, organisme, ocr_base }: Props) {
 }
 
 /**
- * What the reading saw, for a failure reported to the support: each line's
- * length and its shape (letters « A », digits « 9 », fillers kept; the
- * document code kept, the identity hidden), and the time it took.
+ * The photo at most 2000 px on its long side, turned upright, in JPEG (a few
+ * hundred kilobytes, not the phone's megabytes); as taken if it cannot be.
  */
-function describe(seen: string[], ms: number): string {
-    const lines = seen.map((l) => `${l.slice(0, 5)}${l.slice(5).replace(/[A-Z]/g, 'A').replace(/[0-9]/g, '9')} (${l.length})`);
+async function smaller(file: File): Promise<Blob> {
+    try {
+        const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+        const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
 
-    return `Détail : ${lines.length === 0 ? 'aucune ligne de bande lue' : lines.join(' / ')} · ${Math.round(ms / 1000)} s`;
+        return blob ?? file;
+    } catch {
+        return file;
+    }
 }

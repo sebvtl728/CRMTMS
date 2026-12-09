@@ -2,8 +2,11 @@
 
 use App\Modules\Admissions\Permissions;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Process;
 use Inertia\Testing\AssertableInertia as Assert;
 
 require_once __DIR__.'/../Support/admissions.php';
@@ -14,10 +17,18 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-15 13:30', 'Europe/Paris'));
 });
 
-const ID_SCAN_PASSPORT = [
-    'P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<',
-    'L898902C36UTO7408122F1204159ZE184226B<<<<<10',
-];
+const ID_SCAN_PASSPORT = "REPUBLIQUE\nP<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<\nL898902C36UTO7408122F1204159ZE184226B<<<<<10\n";
+
+/** Tesseract reads $text on every try. */
+function isOcr(string $text): void
+{
+    Process::fake(['*' => Process::result(output: $text)]);
+}
+
+function isPhoto(): UploadedFile
+{
+    return UploadedFile::fake()->image('piece.jpg', 800, 600);
+}
 
 /** Starts a scan as $user from the meeting; returns [token, url]. */
 function isStart(mixed $test, mixed $meeting, mixed $user): array
@@ -42,8 +53,12 @@ it('starts a scan with a one-time link and its QR code, then hands the read iden
     $this->get("/piece-identite/{$token}")->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('public/id-scan')->where('state', 'open'))
         ->assertHeader('Content-Security-Policy');
-    $this->postJson("/piece-identite/{$token}", ['lines' => ['BRUIT', ...ID_SCAN_PASSPORT]])->assertOk()
+    isOcr(ID_SCAN_PASSPORT);
+    $this->post("/piece-identite/{$token}", ['photo' => isPhoto()], ['Accept' => 'application/json'])->assertOk()
         ->assertExactJson(['fields' => ['civility' => 'Mme', 'first_name' => 'Anna Maria', 'last_name' => 'Eriksson', 'birth_date' => '1974-08-12']]);
+    // Read on the server by Tesseract with the OCR-B model, the photo on its input (never written).
+    Process::assertRan(fn (PendingProcess $p) => is_array($p->command) && $p->command[0] === 'tesseract'
+        && in_array('ocrb', $p->command, true) && in_array('stdin', $p->command, true) && is_string($p->input) && $p->input !== '');
 
     $this->actingAs($admin)->getJson("/admissions/infos-collectives/{$meeting->id}/id-scan/{$token}")->assertOk()
         ->assertExactJson(['status' => 'read', 'fields' => ['civility' => 'Mme', 'first_name' => 'Anna Maria', 'last_name' => 'Eriksson', 'birth_date' => '1974-08-12']]);
@@ -53,27 +68,23 @@ it('starts a scan with a one-time link and its QR code, then hands the read iden
     $this->get("/piece-identite/{$token}")->assertNotFound();
 });
 
-it('lets the phone page run WebAssembly, and no other page', function () {
-    [$token] = isStart($this, imMeeting(), admin(twoFactor: true));
-    $other = implode(' ', $this->get('/admissions/infos-collectives')->headers->all('Content-Security-Policy'));
-    Auth::logout();
-    $phone = implode(' ', $this->get("/piece-identite/{$token}")->headers->all('Content-Security-Policy'));
-
-    expect($phone)->toContain("'wasm-unsafe-eval'")
-        ->and($other)->not->toContain('wasm')
-        ->and($this->get("/piece-identite/{$token}")->headers->has('X-Csp-Wasm'))->toBeFalse();
-});
-
 it('answers an unreadable photo in French and keeps the link open for another try', function () {
     $meeting = imMeeting();
     $admin = admin(twoFactor: true);
     [$token] = isStart($this, $meeting, $admin);
     Auth::logout();
 
-    $this->postJson("/piece-identite/{$token}", ['lines' => ['BONJOUR']])->assertUnprocessable()
-        ->assertJson(['message' => 'Lecture impossible : reprenez la photo, bande du bas bien nette et sans reflet.']);
-    $this->postJson("/piece-identite/{$token}", ['lines' => array_fill(0, 30, 'X')])->assertUnprocessable();
-    $this->postJson("/piece-identite/{$token}", ['lines' => ID_SCAN_PASSPORT])->assertOk();
+    // What was read is described for the support, the identity masked.
+    isOcr("IDFRADOUEL<<<<<<<<<<<<<<<<<<<<932013\nBONJOUR\n");
+    $this->post("/piece-identite/{$token}", ['photo' => isPhoto()], ['Accept' => 'application/json'])->assertUnprocessable()
+        ->assertJson(['message' => 'Lecture impossible : reprenez la photo, bande du bas bien nette et sans reflet.'])
+        ->assertJsonPath('errors.detail.0', 'IDFRAAAAAA<<<<<<<<<<<<<<<<<<<<999999 (36)');
+    // Not a photo.
+    $this->post("/piece-identite/{$token}", ['photo' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')], ['Accept' => 'application/json'])
+        ->assertUnprocessable()->assertJson(['message' => 'La photo n’a pas pu être lue : reprenez-la.']);
+    $this->postJson("/piece-identite/{$token}", [])->assertUnprocessable();
+    isOcr(ID_SCAN_PASSPORT);
+    $this->post("/piece-identite/{$token}", ['photo' => isPhoto()], ['Accept' => 'application/json'])->assertOk();
 });
 
 it('kills the link after 10 minutes, and answers the same 404 to any unknown link', function () {
@@ -84,7 +95,7 @@ it('kills the link after 10 minutes, and answers the same 404 to any unknown lin
     Auth::logout();
 
     $this->get("/piece-identite/{$token}")->assertNotFound()->assertInertia(fn (Assert $page) => $page->component('public/id-scan')->where('state', 'invalid'));
-    $this->postJson("/piece-identite/{$token}", ['lines' => ID_SCAN_PASSPORT])->assertNotFound();
+    $this->post("/piece-identite/{$token}", ['photo' => isPhoto()], ['Accept' => 'application/json'])->assertNotFound();
     $this->get('/piece-identite/'.str_repeat('a', 40))->assertNotFound();
 });
 
@@ -108,7 +119,8 @@ it('forgets the scan when the screen cancels it: a late phone finds a dead link'
     $this->actingAs(admin(twoFactor: true))->deleteJson("/admissions/infos-collectives/{$meeting->id}/id-scan/{$token}")->assertNotFound();
     $this->actingAs($admin)->deleteJson("/admissions/infos-collectives/{$meeting->id}/id-scan/{$token}")->assertNoContent();
     Auth::logout();
-    $this->postJson("/piece-identite/{$token}", ['lines' => ID_SCAN_PASSPORT])->assertNotFound();
+    isOcr(ID_SCAN_PASSPORT);
+    $this->post("/piece-identite/{$token}", ['photo' => isPhoto()], ['Accept' => 'application/json'])->assertNotFound();
 });
 
 it('stores nothing in the database nor the audit log', function () {
@@ -116,7 +128,8 @@ it('stores nothing in the database nor the audit log', function () {
     [$token] = isStart($this, $meeting, admin(twoFactor: true));
     Auth::logout();
     $before = DB::table('audit_logs')->count();
-    $this->postJson("/piece-identite/{$token}", ['lines' => ID_SCAN_PASSPORT])->assertOk();
+    isOcr(ID_SCAN_PASSPORT);
+    $this->post("/piece-identite/{$token}", ['photo' => isPhoto()], ['Accept' => 'application/json'])->assertOk();
 
     expect(DB::table('audit_logs')->count())->toBe($before)
         ->and(json_encode(DB::table('audit_logs')->get()))->not->toContain('ERIKSSON')->not->toContain('Eriksson');

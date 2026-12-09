@@ -11,8 +11,10 @@ COPY --from=ghcr.io/mlocati/php-extension-installer:2 /usr/bin/install-php-exten
 
 # poppler-utils: pdftotext, text of a training programme (PDF) read by the AI assistant
 # (Catalogue\Assistant\PdfText), in the base stage so dev and prod both have it.
+# tesseract-ocr: reads the zone of an identity document photographed from a phone
+# (Admissions\InfoMeetings\IdScan\ZoneOcr), with the OCR-B model of resources/ocr.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends unzip poppler-utils \
+    && apt-get install -y --no-install-recommends unzip poppler-utils tesseract-ocr \
     && rm -rf /var/lib/apt/lists/* \
     && install-php-extensions pdo_pgsql redis intl zip gd bcmath pcntl opcache
 
