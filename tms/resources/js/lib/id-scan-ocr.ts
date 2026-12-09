@@ -33,7 +33,7 @@ export async function readIdentityZone(
             const lines = data.text
                 .split('\n')
                 .map((l) => l.replace(/\s+/g, ''))
-                .filter((l) => /^[A-Z0-9<]{26,46}$/.test(l) && l.includes('<'));
+                .filter((l) => /^[A-Z0-9<]{26,52}$/.test(l));
             if (lines.length >= 2 && (await tryLines(lines))) return true;
         }
 
