@@ -9,12 +9,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeaders
 {
-    /**
-     * A response carrying this header may run WebAssembly ('wasm-unsafe-eval'
-     * in script-src): the phone page of the identity scan only. Never sent.
-     */
-    public const ALLOW_WASM = 'X-Csp-Wasm';
-
     public function handle(Request $request, Closure $next): Response
     {
         // Must run before the view is rendered so @vite/@routes tags carry the nonce.
@@ -26,9 +20,7 @@ class SecurityHeaders
         // « sandbox » for an uploaded image) is sent as a second header: the
         // browser enforces both, so it can only tighten, never relax.
         $own = array_values(array_filter($response->headers->all('Content-Security-Policy'), fn ($v) => is_string($v) && $v !== ''));
-        $wasm = $response->headers->has(self::ALLOW_WASM);
-        $response->headers->remove(self::ALLOW_WASM);
-        $response->headers->set('Content-Security-Policy', $this->contentSecurityPolicy($nonce, $wasm));
+        $response->headers->set('Content-Security-Policy', $this->contentSecurityPolicy($nonce));
         foreach ($own as $policy) {
             $response->headers->set('Content-Security-Policy', $policy, false);
         }
@@ -44,13 +36,13 @@ class SecurityHeaders
         return $response;
     }
 
-    private function contentSecurityPolicy(string $nonce, bool $wasm = false): string
+    private function contentSecurityPolicy(string $nonce): string
     {
         $dev = $this->devServerOrigins();
 
         $directives = [
             "default-src 'self'",
-            "script-src 'self' 'nonce-{$nonce}'".($wasm ? " 'wasm-unsafe-eval'" : '').$dev['http'],
+            "script-src 'self' 'nonce-{$nonce}'".$dev['http'],
             "style-src 'self' 'nonce-{$nonce}'".$dev['http'],
             // React/Radix set style="" attributes at runtime; inline style attributes cannot carry a nonce.
             "style-src-attr 'unsafe-inline'",

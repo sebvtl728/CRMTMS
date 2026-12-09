@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Modules\Admissions\InfoMeetings\IdScan;
+
+use Carbon\CarbonImmutable;
+use GdImage;
+use Illuminate\Support\Facades\Process;
+use Throwable;
+
+/**
+ * Reads the identity of a photo of an identity document on the server, with
+ * Tesseract (tesseract-ocr, in the application image) and the OCR-B model of
+ * resources/ocr (Apache-2.0, see its README). The photo is handed to Tesseract
+ * on its input, in memory: never written, never kept.
+ *
+ * The zone is at the bottom of the document: the lower half of the photo is
+ * read first (a small image, read fast), upright, upside down, then a quarter
+ * each way, the whole photo last. Each try's lines go to MrzReader.
+ */
+final class ZoneOcr
+{
+    public const TIMEOUT_SECONDS = 20;
+
+    /** Longest side the photo is read at (the phone sends it at this size already). */
+    private const MAX_SIDE = 2000;
+
+    /** [angle, lower half only, Tesseract page segmentation]. */
+    private const ATTEMPTS = [[0, true, 6], [180, true, 6], [90, true, 6], [270, true, 6], [0, false, 3]];
+
+    /**
+     * @return array{fields: array{civility: ?string, first_name: string, last_name: string, birth_date: string}|null, seen: list<string>}
+     */
+    public function read(string $photo, CarbonImmutable $today): array
+    {
+        $image = @imagecreatefromstring($photo);
+        if ($image === false) {
+            return ['fields' => null, 'seen' => []];
+        }
+        $image = self::prepared($image);
+        $seen = [];
+        foreach (self::ATTEMPTS as [$angle, $lower, $mode]) {
+            $lines = $this->lines(self::png(self::part($image, $angle, $lower)), $mode);
+            if (count($lines) > count($seen)) {
+                $seen = $lines;
+            }
+            if (count($lines) >= 2 && ($fields = MrzReader::read($lines, $today)) !== null) {
+                return ['fields' => $fields, 'seen' => $lines];
+            }
+        }
+
+        return ['fields' => null, 'seen' => $seen];
+    }
+
+    /**
+     * What a failed reading saw, for the support: each line's length and its
+     * shape (letters « A », digits « 9 », fillers kept; the document code kept,
+     * the identity hidden).
+     *
+     * @param  list<string>  $seen
+     * @return list<string>
+     */
+    public static function describe(array $seen): array
+    {
+        return array_map(
+            fn (string $l) => substr($l, 0, 5).preg_replace(['/[A-Z]/', '/[0-9]/'], ['A', '9'], substr($l, 5)).' ('.strlen($l).')',
+            $seen,
+        );
+    }
+
+    /**
+     * The candidate lines of the zone Tesseract read on $png.
+     *
+     * @return list<string>
+     */
+    private function lines(string $png, int $mode): array
+    {
+        try {
+            $result = Process::timeout(self::TIMEOUT_SECONDS)
+                ->env(['OMP_THREAD_LIMIT' => '1'])
+                ->input($png)
+                ->run([
+                    'tesseract', '--tessdata-dir', resource_path('ocr'), 'stdin', 'stdout',
+                    '-l', 'ocrb', '--psm', (string) $mode,
+                    '-c', 'tessedit_char_whitelist=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<',
+                ]);
+        } catch (Throwable) {
+            return [];
+        }
+        if (! $result->successful()) {
+            return [];
+        }
+        $lines = array_map(fn (string $l) => (string) preg_replace('/\s+/', '', $l), explode("\n", $result->output()));
+
+        return array_values(array_filter($lines, fn (string $l) => preg_match('/^[A-Z0-9<]{26,52}$/', $l) === 1));
+    }
+
+    /** At most MAX_SIDE on the long side, in grey with more contrast. */
+    private static function prepared(GdImage $image): GdImage
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $scale = min(1, self::MAX_SIDE / max($width, $height));
+        if ($scale < 1) {
+            $image = imagescale($image, max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale))) ?: $image;
+        }
+        imagefilter($image, IMG_FILTER_GRAYSCALE);
+        imagefilter($image, IMG_FILTER_CONTRAST, -30);
+
+        return $image;
+    }
+
+    private static function part(GdImage $image, int $angle, bool $lower): GdImage
+    {
+        $turned = $angle === 0 ? $image : (imagerotate($image, $angle, 0) ?: $image);
+        if (! $lower) {
+            return $turned;
+        }
+        $top = (int) round(imagesy($turned) * 0.45);
+
+        return imagecrop($turned, ['x' => 0, 'y' => $top, 'width' => imagesx($turned), 'height' => imagesy($turned) - $top]) ?: $turned;
+    }
+
+    private static function png(GdImage $image): string
+    {
+        ob_start();
+        imagepng($image, null, 1);
+
+        return (string) ob_get_clean();
+    }
+}
