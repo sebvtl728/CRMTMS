@@ -226,3 +226,15 @@ it('gives a link at most 8 photos', function () {
     }
     isPost($this, $token)->assertStatus(429)->assertJson(['message' => 'Trop de photos pour ce QR code : affichez-en un nouveau sur l’ordinateur.']);
 });
+
+it('never puts « localhost » in the QR code: a phone could not reach it, the public address of the server is used', function () {
+    config(['app.url' => 'http://crm-test.local:8080']);
+    $meeting = imMeeting();
+    $admin = admin(twoFactor: true);
+
+    $url = $this->actingAs($admin)->postJson("http://localhost/admissions/infos-collectives/{$meeting->id}/id-scan")->assertOk()->json('url');
+    expect($url)->toStartWith('http://crm-test.local:8080/piece-identite/');
+
+    $url = $this->actingAs($admin)->postJson("http://127.0.0.1/admissions/infos-collectives/{$meeting->id}/id-scan")->assertOk()->json('url');
+    expect($url)->toStartWith('http://crm-test.local:8080/piece-identite/');
+});
