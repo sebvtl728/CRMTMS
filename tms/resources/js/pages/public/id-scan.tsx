@@ -10,7 +10,22 @@ interface Props {
     organisme?: string;
 }
 
-type Fields = { civility: string | null; first_name: string; last_name: string; birth_date: string };
+type Fields = Partial<Record<keyof typeof labels, string>>;
+
+/** The fields found, in the order of the form. */
+const labels = {
+    civility: 'Civilité',
+    last_name: 'Nom',
+    first_name: 'Prénom',
+    birth_date: 'Né(e) le',
+    mobile: 'Portable',
+    email: 'E-mail',
+    address_line1: 'Adresse',
+    address_line2: 'Complément',
+    postal_code: 'Code postal',
+    city: 'Ville',
+    france_travail_id: 'N° France Travail',
+};
 
 /**
  * The phone page of an identity scan (QR code of « Ajouter une personne »,
@@ -27,7 +42,7 @@ export default function PublicIdScan({ state, organisme }: Props) {
     if (state === 'invalid') {
         return (
             <AuthLayout title="Lien invalide ou expiré" description="Ce lien ne fonctionne plus. Affichez un nouveau QR code sur l’ordinateur.">
-                <Head title="Pièce d’identité" />
+                <Head title="Scan d’un document" />
             </AuthLayout>
         );
     }
@@ -41,7 +56,7 @@ export default function PublicIdScan({ state, organisme }: Props) {
             setStep('Envoi de la photo…');
             const body = new FormData();
             body.append('photo', await smaller(file), 'piece.jpg');
-            setStep('Lecture de la pièce…');
+            setStep('Lecture du document…');
             const answer = await sendJson<{ fields: Fields }>('POST', window.location.pathname, body);
             if (answer.ok && answer.data) {
                 setRead(answer.data.fields);
@@ -63,21 +78,19 @@ export default function PublicIdScan({ state, organisme }: Props) {
 
     if (read) {
         return (
-            <AuthLayout title="Pièce lue" description="L’identité s’affiche sur l’ordinateur : vérifiez-la là-bas avant d’enregistrer.">
-                <Head title="Pièce d’identité" />
+            <AuthLayout title="Document lu" description="Les champs trouvés s’affichent sur l’ordinateur : vérifiez-les là-bas avant d’enregistrer.">
+                <Head title="Scan d’un document" />
                 <dl className="grid gap-1 text-base">
-                    <div>
-                        <dt className="text-muted-foreground inline">Nom : </dt>
-                        <dd className="inline">{read.last_name}</dd>
-                    </div>
-                    <div>
-                        <dt className="text-muted-foreground inline">Prénom : </dt>
-                        <dd className="inline">{read.first_name}</dd>
-                    </div>
-                    <div>
-                        <dt className="text-muted-foreground inline">Né(e) le : </dt>
-                        <dd className="inline">{read.birth_date.split('-').reverse().join('/')}</dd>
-                    </div>
+                    {Object.entries(labels)
+                        .filter(([key]) => read[key as keyof Fields])
+                        .map(([key, label]) => (
+                            <div key={key}>
+                                <dt className="text-muted-foreground inline">{label} : </dt>
+                                <dd className="inline">
+                                    {key === 'birth_date' ? read.birth_date?.split('-').reverse().join('/') : read[key as keyof Fields]}
+                                </dd>
+                            </div>
+                        ))}
                 </dl>
                 <p className="text-muted-foreground text-center text-sm">Vous pouvez fermer cette page.</p>
             </AuthLayout>
@@ -85,12 +98,13 @@ export default function PublicIdScan({ state, organisme }: Props) {
     }
 
     return (
-        <AuthLayout title={`Pièce d’identité${organisme ? ` - ${organisme}` : ''}`} description="Carte d’identité, passeport ou titre de séjour">
-            <Head title="Pièce d’identité" />
+        <AuthLayout title={`Scan d’un document${organisme ? ` - ${organisme}` : ''}`} description="Pièce d’identité, attestation, CV, courrier…">
+            <Head title="Scan d’un document" />
             <div className="grid gap-4">
                 <p className="text-base">
-                    Posez la pièce à plat, bien éclairée, et photographiez <strong>le côté avec la bande de caractères en bas</strong> (« &lt;&lt;&lt;
-                    »). La photo est lue par l’organisme puis effacée, jamais gardée.
+                    Posez le document à plat, bien éclairé. Pour une pièce d’identité, photographiez{' '}
+                    <strong>le côté avec la bande de caractères</strong> (« &lt;&lt;&lt; », au dos de la nouvelle carte). La photo est lue par
+                    l’organisme puis effacée, jamais gardée ; seul le texte lu peut être transmis à son assistant IA.
                 </p>
                 <input
                     ref={input}

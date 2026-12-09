@@ -1,16 +1,20 @@
 <?php
 
 use App\Modules\Admissions\Permissions;
+use App\Modules\Connectors\Core\ConnectorRun;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Inertia\Testing\AssertableInertia as Assert;
 
 require_once __DIR__.'/../Support/admissions.php';
 require_once __DIR__.'/../Support/info-meetings.php';
+require_once __DIR__.'/../../Catalogue/Support/assistant.php';
 
 beforeEach(function () {
     adSetUp();
@@ -77,7 +81,7 @@ it('answers an unreadable photo in French and keeps the link open for another tr
     // What was read is described for the support, the identity masked.
     isOcr("IDFRADOUEL<<<<<<<<<<<<<<<<<<<<932013\nBONJOUR\n");
     $this->post("/piece-identite/{$token}", ['photo' => isPhoto()], ['Accept' => 'application/json'])->assertUnprocessable()
-        ->assertJson(['message' => 'Lecture impossible : reprenez la photo, bande du bas bien nette et sans reflet.'])
+        ->assertJson(['message' => 'Lecture impossible : reprenez la photo, document à plat, net et sans reflet.'])
         ->assertJsonPath('errors.detail.0', 'IDFRAAAAAA<<<<<<<<<<<<<<<<<<<<999999 (36)');
     // Not a photo.
     $this->post("/piece-identite/{$token}", ['photo' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')], ['Accept' => 'application/json'])
@@ -133,4 +137,92 @@ it('stores nothing in the database nor the audit log', function () {
 
     expect(DB::table('audit_logs')->count())->toBe($before)
         ->and(json_encode(DB::table('audit_logs')->get()))->not->toContain('ERIKSSON')->not->toContain('Eriksson');
+});
+
+const ID_SCAN_LETTER = "ATTESTATION D'INSCRIPTION\nMadame Jeanne MARTIN, née le 03/05/1990\n12 rue des Lilas\n67000 Strasbourg\njeanne.martin@example.fr - 06 12 34 56 78\nIdentifiant France Travail : 1234567A\n";
+
+/** The AI answers $fields (every key of the schema, null when not given). */
+function isAi(array $fields): void
+{
+    fakeAssistantAi(json_encode([...array_fill_keys(['civility', 'first_name', 'last_name', 'birth_date', 'mobile', 'email', 'address_line1', 'address_line2', 'postal_code', 'city', 'france_travail_id'], null), ...$fields]));
+}
+
+/** Posts a photo for a fresh scan of $meeting; returns the response. */
+function isPost(mixed $test, ?string $token = null): mixed
+{
+    if ($token === null) {
+        [$token] = isStart($test, imMeeting(), admin(twoFactor: true));
+        Auth::logout();
+    }
+
+    return $test->post("/piece-identite/{$token}", ['photo' => isPhoto()], ['Accept' => 'application/json']);
+}
+
+it('fills the identity and contact details of any document from its text, read by the AI; the photo never leaves the server', function () {
+    assistantConnector();
+    isOcr(ID_SCAN_LETTER);
+    isAi(['civility' => 'Mme', 'first_name' => 'Jeanne', 'last_name' => 'MARTIN', 'birth_date' => '1990-05-03', 'mobile' => '06 12 34 56 78',
+        'email' => 'Jeanne.Martin@example.fr', 'address_line1' => '12 rue des Lilas', 'postal_code' => '67000', 'city' => 'Strasbourg', 'france_travail_id' => '1234567a']);
+
+    $fields = isPost($this)->assertOk()->json('fields');
+
+    expect($fields)->toMatchArray(['civility' => 'Mme', 'first_name' => 'Jeanne', 'last_name' => 'Martin', 'birth_date' => '1990-05-03',
+        'email' => 'jeanne.martin@example.fr', 'address_line1' => '12 rue des Lilas', 'postal_code' => '67000', 'city' => 'Strasbourg', 'france_travail_id' => '1234567A'])
+        ->and($fields['mobile'])->toContain('12')
+        ->and($fields)->not->toHaveKey('address_line2');
+    // The page is read in French by Tesseract; only its text goes to the AI.
+    Process::assertRan(fn (PendingProcess $p) => is_array($p->command) && $p->command[0] === 'tesseract' && in_array('fra', $p->command, true));
+    expect(sentToAssistant())->toContain('12 rue des Lilas');
+    $body = json_encode(Http::recorded()->first()[0]->data());
+    expect($body)->not->toContain('base64')->not->toContain('"image"');
+    // Journaled without the identity.
+    $run = ConnectorRun::query()->latest('started_at')->first();
+    expect($run->status)->toBe('success')->and($run->summary)->toContain('admissions.id_scan')->not->toContain('Martin');
+});
+
+it('trusts the identity zone over the AI for the name and birth date, and takes the rest from the AI', function () {
+    assistantConnector();
+    isOcr(ID_SCAN_PASSPORT."12 RUE DES LILAS 67000 STRASBOURG\n");
+    isAi(['first_name' => 'Anna', 'last_name' => 'Erikson', 'birth_date' => '1974-08-21', 'address_line1' => '12 rue des Lilas', 'postal_code' => '67000', 'city' => 'Strasbourg']);
+
+    expect(isPost($this)->assertOk()->json('fields'))->toMatchArray(['civility' => 'Mme', 'first_name' => 'Anna Maria', 'last_name' => 'Eriksson',
+        'birth_date' => '1974-08-12', 'address_line1' => '12 rue des Lilas', 'postal_code' => '67000', 'city' => 'Strasbourg']);
+});
+
+it('drops what the AI gives in a wrong shape', function () {
+    assistantConnector();
+    isOcr(ID_SCAN_LETTER);
+    isAi(['civility' => 'Docteur', 'first_name' => 'Jeanne', 'last_name' => 'Martin', 'birth_date' => '2090-01-01', 'email' => 'pas une adresse',
+        'postal_code' => 'trop long pour un code', 'mobile' => '12', 'france_travail_id' => '<script>']);
+
+    expect(isPost($this)->assertOk()->json('fields'))->toBe(['first_name' => 'Jeanne', 'last_name' => 'Martin']);
+});
+
+it('keeps the identity zone when the AI fails, and says so when nothing else was read', function () {
+    assistantConnector();
+    Http::swap((new Factory)->preventStrayRequests());
+    Http::fake(['https://api.anthropic.com/*' => Http::response(['error' => ['type' => 'overloaded_error']], 529)]);
+    isOcr(ID_SCAN_PASSPORT);
+    expect(isPost($this)->assertOk()->json('fields'))->toMatchArray(['last_name' => 'Eriksson', 'birth_date' => '1974-08-12']);
+
+    isOcr(ID_SCAN_LETTER);
+    $answer = isPost($this)->assertUnprocessable();
+    expect($answer->json('message'))->toBeString()->not->toBe('');
+});
+
+it('reads only the identity zone without an AI connector', function () {
+    isOcr(ID_SCAN_LETTER);
+    isPost($this)->assertUnprocessable()->assertJson(['message' => 'Lecture impossible : reprenez la photo, document à plat, net et sans reflet.']);
+    isOcr(ID_SCAN_PASSPORT);
+    expect(isPost($this)->assertOk()->json('fields'))->toBe(['civility' => 'Mme', 'first_name' => 'Anna Maria', 'last_name' => 'Eriksson', 'birth_date' => '1974-08-12']);
+});
+
+it('gives a link at most 8 photos', function () {
+    [$token] = isStart($this, imMeeting(), admin(twoFactor: true));
+    Auth::logout();
+    isOcr('RIEN');
+    foreach (range(1, 8) as $i) {
+        isPost($this, $token)->assertUnprocessable();
+    }
+    isPost($this, $token)->assertStatus(429)->assertJson(['message' => 'Trop de photos pour ce QR code : affichez-en un nouveau sur l’ordinateur.']);
 });

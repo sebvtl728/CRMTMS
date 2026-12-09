@@ -27,3 +27,13 @@ Lecture **sur le serveur Octopus** (Tesseract, dans l'image de l'application, mo
 ## Laissé au réalisateur
 
 Nommage des composants, prétraitement d'image exact, textes d'aide.
+
+## Extension : tout document, par l'IA du CRM (9 décembre 2026, validée en conversation)
+
+Demande : scanner **n'importe quel document** portant l'identité (attestation, CV, courrier…) et remplir toute la partie identité et coordonnées de la fiche. **Seul le texte compte : l'image n'est jamais envoyée à l'IA**, ni gardée, ni montrée.
+
+- Le serveur lit toujours la bande (`ZoneOcr`, sans IA) ; si l'organisme a un connecteur IA, il lit aussi la page entière en texte français (`tesseract-ocr-fra`, PSM 3 ; l'essai lent « photo entière » de la bande est alors sauté) et `DocumentIdentity` envoie **ce texte seul** (8 000 caractères au plus) à `Connectors\Ai\Ai::structured` (purpose `admissions.id_scan`, 45 s au plus, schéma de types seulement).
+- Champs : civilité, prénom, nom, date de naissance, portable, e-mail, adresse 1 et 2, code postal, ville, n° France Travail. Chaque valeur est normalisée comme une saisie (`Trainees::normalise`, noms en majuscules remis en casse « Martin ») puis contrôlée ; une valeur de forme invalide est écartée, jamais devinée.
+- La bande prime sur l'IA pour civilité, nom, prénom, date de naissance (contrôlés par ses chiffres). IA en panne : la bande seule, sinon le message du connecteur. Sans connecteur IA : la bande seule (comme avant).
+- 8 photos au plus par lien (chaque photo peut coûter une requête IA) ; la fenêtre du PC interroge chaque seconde et remplit tous les champs trouvés.
+- Données : le texte part chez le fournisseur IA de l'organisme (mention sur la page du téléphone) ; le journal du connecteur ne garde ni le texte ni la réponse ; rien en base.

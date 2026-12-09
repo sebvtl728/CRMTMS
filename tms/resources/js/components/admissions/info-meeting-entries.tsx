@@ -354,10 +354,7 @@ function AddDialog({ meetingId, base, fields, onClose }: { meetingId: string; ba
         (identity: ScannedIdentity) =>
             setData((data) => ({
                 ...data,
-                civility: identity.civility ?? data.civility,
-                first_name: identity.first_name,
-                last_name: identity.last_name,
-                birth_date: identity.birth_date,
+                ...Object.fromEntries(Object.entries(identity).filter(([, value]) => typeof value === 'string' && value !== '')),
             })),
         [setData],
     );
