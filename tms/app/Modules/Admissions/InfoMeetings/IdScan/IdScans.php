@@ -12,12 +12,15 @@ use Illuminate\Support\Str;
  * The scan of an identity document for « Ajouter une personne »: a 40-char
  * one-time link for a phone, alive 10 minutes, kept in the cache only (key
  * prefixed by the organisme, sha256 of the token): the meeting, the user
- * and, once the phone read the zone, the four fields. Nothing in the
+ * and, once the phone's photo was read, the fields found. Nothing in the
  * database; the identity is forgotten as soon as the screen took it.
  */
 final class IdScans
 {
     public const TTL_SECONDS = 600;
+
+    /** Photos a link may send (each may cost an AI request). */
+    public const MAX_PHOTOS = 8;
 
     public function __construct(private readonly TenantContext $tenants) {}
 
@@ -37,10 +40,19 @@ final class IdScans
         return $scan !== null && $scan['fields'] === null;
     }
 
+    /** Counts one more photo of the link: false past MAX_PHOTOS. */
+    public function attempt(string $token): bool
+    {
+        $key = $this->key($token).':photos';
+        Cache::add($key, 0, self::TTL_SECONDS);
+
+        return (int) Cache::increment($key) <= self::MAX_PHOTOS;
+    }
+
     /**
-     * Stores the identity the phone read, for the rest of the link's life.
+     * Stores the fields found on the document, for the rest of the link's life.
      *
-     * @param  array{civility: ?string, first_name: string, last_name: string, birth_date: string}  $fields
+     * @param  array<string, string>  $fields
      */
     public function store(string $token, array $fields): bool
     {
@@ -76,7 +88,7 @@ final class IdScans
      * For the screen that started it: false = unknown (other user, other
      * meeting, dead), null = waiting, the fields once (then forgotten).
      *
-     * @return array{civility: ?string, first_name: string, last_name: string, birth_date: string}|false|null
+     * @return array<string, string>|false|null
      */
     public function take(string $token, InfoMeeting $meeting, User $by): array|false|null
     {
@@ -91,7 +103,7 @@ final class IdScans
         return $scan['fields'];
     }
 
-    /** @return array{meeting_id: string, user_id: string, fields: ?array{civility: ?string, first_name: string, last_name: string, birth_date: string}, expires: int}|null */
+    /** @return array{meeting_id: string, user_id: string, fields: ?array<string, string>, expires: int}|null */
     private function get(string $token): ?array
     {
         if (preg_match('/^[A-Za-z0-9]{40}$/', $token) !== 1) {

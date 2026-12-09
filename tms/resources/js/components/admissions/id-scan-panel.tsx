@@ -3,12 +3,28 @@ import { sendJson } from '@/lib/sessions';
 import { ScanLine } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-export type ScannedIdentity = { civility: string | null; first_name: string; last_name: string; birth_date: string };
+/** The fields found on the document (only those found). */
+export type ScannedIdentity = Partial<
+    Record<
+        | 'civility'
+        | 'first_name'
+        | 'last_name'
+        | 'birth_date'
+        | 'mobile'
+        | 'email'
+        | 'address_line1'
+        | 'address_line2'
+        | 'postal_code'
+        | 'city'
+        | 'france_travail_id',
+        string
+    >
+>;
 
 /**
- * « Scanner une pièce d'identité » in « Ajouter une personne »: a QR code
- * for a phone (link of 10 minutes), then the screen asks every 2 s and hands
- * the identity read on the phone to `onRead`.
+ * « Scanner un document » in « Ajouter une personne »: a QR code for a
+ * phone (link of 10 minutes), then the screen asks every second and hands
+ * the fields found on the document to `onRead`.
  */
 export function IdScanPanel({ meetingId, onRead }: { meetingId: string; onRead: (identity: ScannedIdentity) => void }) {
     const [scan, setScan] = useState<{ token: string; url: string; svg: string } | null>(null);
@@ -45,13 +61,13 @@ export function IdScanPanel({ meetingId, onRead }: { meetingId: string; onRead: 
             if (answer.data?.status === 'read') {
                 live = false;
                 setScan(null);
-                setMessage('Identité remplie depuis la pièce : vérifiez les accents et complétez la fiche.');
+                setMessage('Fiche remplie depuis le document : vérifiez chaque champ et complétez le reste.');
                 onRead(answer.data.fields);
                 return;
             }
-            timer = window.setTimeout(ask, 2000);
+            timer = window.setTimeout(ask, 1000);
         };
-        timer = window.setTimeout(ask, 2000);
+        timer = window.setTimeout(ask, 1000);
 
         return () => {
             window.clearTimeout(timer);
@@ -66,7 +82,7 @@ export function IdScanPanel({ meetingId, onRead }: { meetingId: string; onRead: 
             <div className="grid gap-1">
                 <Button type="button" variant="outline" onClick={start} disabled={busy} className="justify-self-start">
                     <ScanLine className="h-4 w-4" />
-                    Scanner une pièce d’identité
+                    Scanner un document
                 </Button>
                 {message && <p className="text-muted-foreground text-sm">{message}</p>}
             </div>
@@ -75,7 +91,10 @@ export function IdScanPanel({ meetingId, onRead }: { meetingId: string; onRead: 
 
     return (
         <div className="grid justify-items-center gap-2 rounded-lg border p-4">
-            <p className="text-center text-sm">Scannez avec un téléphone, puis photographiez la pièce d’identité. Les champs se rempliront ici.</p>
+            <p className="text-center text-sm">
+                Scannez avec un téléphone, puis photographiez une pièce d’identité (côté bande MRZ) ou tout document portant l’identité. Les champs se
+                rempliront ici.
+            </p>
             <div className="w-48 [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: scan.svg }} />
             <p className="text-muted-foreground text-center text-xs break-all">{scan.url}</p>
             <Button type="button" variant="ghost" size="sm" onClick={() => setScan(null)}>

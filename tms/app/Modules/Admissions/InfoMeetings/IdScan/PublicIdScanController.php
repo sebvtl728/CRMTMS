@@ -4,6 +4,8 @@ namespace App\Modules\Admissions\InfoMeetings\IdScan;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Http\Controllers\Controller;
+use App\Modules\Connectors\Ai\AiInvalidResponse;
+use App\Modules\Connectors\Ai\AiUnavailable;
 use App\Modules\Core\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -15,12 +17,17 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 /**
  * The phone page of a scan (no account; the host gives the organisme): the
  * photo comes here, is read in memory by ZoneOcr and never kept (its upload
- * is deleted at once); only the identity read waits for the screen. The same
- * 404 for any unusable link.
+ * is deleted at once). With an AI connector, the TEXT read (never the photo)
+ * goes to DocumentIdentity for the contact details of any document; the
+ * identity zone, checked by its digits, wins on the name and birth date.
+ * Only the fields found wait for the screen. The same 404 for any unusable
+ * link; at most IdScans::MAX_PHOTOS photos a link.
  */
 class PublicIdScanController extends Controller
 {
-    public const UNREADABLE = 'Lecture impossible : reprenez la photo, bande du bas bien nette et sans reflet.';
+    public const UNREADABLE = 'Lecture impossible : reprenez la photo, document à plat, net et sans reflet.';
+
+    public const TOO_MANY = 'Trop de photos pour ce QR code : affichez-en un nouveau sur l’ordinateur.';
 
     public const NOT_A_PHOTO = 'La photo n’a pas pu être lue : reprenez-la.';
 
@@ -38,9 +45,12 @@ class PublicIdScanController extends Controller
         ])->toResponse($request);
     }
 
-    public function store(Request $request, string $token, IdScans $scans, ZoneOcr $ocr): JsonResponse
+    public function store(Request $request, string $token, IdScans $scans, ZoneOcr $ocr, DocumentIdentity $document): JsonResponse
     {
         abort_unless($scans->usable($token), 404);
+        if (! $scans->attempt($token)) {
+            throw new UserFacingHttpException(429, self::TOO_MANY);
+        }
         $photo = $request->file('photo');
         if (! $photo instanceof UploadedFile || ! $photo->isValid() || $photo->getSize() > self::MAX_KILOBYTES * 1024) {
             throw new UserFacingHttpException(422, self::NOT_A_PHOTO);
@@ -57,12 +67,29 @@ class PublicIdScanController extends Controller
         if ($bytes === '') {
             throw new UserFacingHttpException(422, self::NOT_A_PHOTO);
         }
-        $read = $ocr->read($bytes, CarbonImmutable::now('Europe/Paris'));
-        if ($read['fields'] === null) {
+        $today = CarbonImmutable::now('Europe/Paris');
+        $withAi = $document->configured();
+        $read = $ocr->read($bytes, $today, withText: $withAi);
+        $zone = array_filter($read['fields'] ?? [], fn ($v) => $v !== null);
+        $found = [];
+        if ($withAi && $read['text'] !== '') {
+            try {
+                $found = $document->read($read['text'], $today);
+            } catch (AiUnavailable $e) {
+                if ($zone === []) {
+                    throw new UserFacingHttpException(422, $e->getMessage());
+                }
+            } catch (AiInvalidResponse) {
+                // The zone alone, or unreadable below.
+            }
+        }
+        /** @var array<string, string> $fields */
+        $fields = [...$found, ...$zone];
+        if (! isset($fields['first_name'], $fields['last_name']) && ! isset($fields['last_name'], $fields['birth_date'])) {
             return response()->json(['message' => self::UNREADABLE, 'errors' => ['detail' => [implode(' / ', ZoneOcr::describe($read['seen']))]]], 422);
         }
-        abort_unless($scans->store($token, $read['fields']), 404);
+        abort_unless($scans->store($token, $fields), 404);
 
-        return response()->json(['fields' => $read['fields']]);
+        return response()->json(['fields' => $fields]);
     }
 }

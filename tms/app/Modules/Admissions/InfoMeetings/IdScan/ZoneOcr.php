@@ -16,6 +16,10 @@ use Throwable;
  * The zone is at the bottom of the document: the lower half of the photo is
  * read first (a small image, read fast), upright, upside down, then a quarter
  * each way, the whole photo last. Each try's lines go to MrzReader.
+ *
+ * With $withText, the whole page is also read as French text (model « fra »
+ * of tesseract-ocr-fra) for DocumentIdentity, and the slow whole-photo try of
+ * the zone is skipped (the AI reads the zone in that text too).
  */
 final class ZoneOcr
 {
@@ -28,27 +32,31 @@ final class ZoneOcr
     private const ATTEMPTS = [[0, true, 6], [180, true, 6], [90, true, 6], [270, true, 6], [0, false, 3]];
 
     /**
-     * @return array{fields: array{civility: ?string, first_name: string, last_name: string, birth_date: string}|null, seen: list<string>}
+     * @return array{fields: array{civility: ?string, first_name: string, last_name: string, birth_date: string}|null, seen: list<string>, text: string}
      */
-    public function read(string $photo, CarbonImmutable $today): array
+    public function read(string $photo, CarbonImmutable $today, bool $withText = false): array
     {
         $image = @imagecreatefromstring($photo);
         if ($image === false) {
-            return ['fields' => null, 'seen' => []];
+            return ['fields' => null, 'seen' => [], 'text' => ''];
         }
         $image = self::prepared($image);
-        $seen = [];
+        $read = ['fields' => null, 'seen' => []];
         foreach (self::ATTEMPTS as [$angle, $lower, $mode]) {
+            if ($withText && ! $lower) {
+                break;
+            }
             $lines = $this->lines(self::png(self::part($image, $angle, $lower)), $mode);
-            if (count($lines) > count($seen)) {
-                $seen = $lines;
+            if (count($lines) > count($read['seen'])) {
+                $read['seen'] = $lines;
             }
             if (count($lines) >= 2 && ($fields = MrzReader::read($lines, $today)) !== null) {
-                return ['fields' => $fields, 'seen' => $lines];
+                $read = ['fields' => $fields, 'seen' => $lines];
+                break;
             }
         }
 
-        return ['fields' => null, 'seen' => $seen];
+        return [...$read, 'text' => $withText ? $this->text(self::png($image)) : ''];
     }
 
     /**
@@ -92,6 +100,25 @@ final class ZoneOcr
         $lines = array_map(fn (string $l) => (string) preg_replace('/\s+/', '', $l), explode("\n", $result->output()));
 
         return array_values(array_filter($lines, fn (string $l) => preg_match('/^[A-Z0-9<]{26,52}$/', $l) === 1));
+    }
+
+    /** The page as French text, blank lines dropped ('' when unreadable). */
+    private function text(string $png): string
+    {
+        try {
+            $result = Process::timeout(self::TIMEOUT_SECONDS)
+                ->env(['OMP_THREAD_LIMIT' => '1'])
+                ->input($png)
+                ->run(['tesseract', 'stdin', 'stdout', '-l', 'fra', '--psm', '3']);
+        } catch (Throwable) {
+            return '';
+        }
+        if (! $result->successful()) {
+            return '';
+        }
+        $lines = array_filter(array_map('trim', explode("\n", $result->output())), fn (string $l) => $l !== '');
+
+        return implode("\n", $lines);
     }
 
     /** At most MAX_SIDE on the long side, in grey with more contrast. */
