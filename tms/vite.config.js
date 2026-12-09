@@ -4,6 +4,33 @@ import {
     defineConfig
 } from 'vite';
 import tailwindcss from "@tailwindcss/vite";
+import { copyFileSync, mkdirSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+/**
+ * The OCR of the identity scan (« Ajouter une personne ») runs on the phone:
+ * its worker, WebAssembly core and English model are served by Octopus from
+ * build/ocr, never from the Internet.
+ */
+function ocrAssets() {
+    let outDir = '';
+    return {
+        name: 'tms-ocr-assets',
+        apply: 'build',
+        configResolved(config) {
+            outDir = resolve(config.root, config.build.outDir);
+        },
+        writeBundle() {
+            if (outDir === '' || outDir.includes('ssr')) return;
+            const target = join(outDir, 'ocr');
+            mkdirSync(target, { recursive: true });
+            const core = 'node_modules/tesseract.js-core';
+            copyFileSync('node_modules/tesseract.js/dist/worker.min.js', join(target, 'worker.min.js'));
+            readdirSync(core).filter((f) => /lstm\.wasm\.js$/.test(f)).forEach((f) => copyFileSync(join(core, f), join(target, f)));
+            copyFileSync('node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz', join(target, 'eng.traineddata.gz'));
+        },
+    };
+}
 
 export default defineConfig({
     plugins: [
@@ -14,6 +41,7 @@ export default defineConfig({
         }),
         react(),
         tailwindcss(),
+        ocrAssets(),
     ],
     esbuild: {
         jsx: 'automatic',

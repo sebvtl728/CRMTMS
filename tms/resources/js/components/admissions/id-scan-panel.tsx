@@ -1,0 +1,72 @@
+import { Button } from '@/components/ui/button';
+import { sendJson } from '@/lib/sessions';
+import { ScanLine } from 'lucide-react';
+import { useEffect, useState } from 'react';
+
+export type ScannedIdentity = { civility: string | null; first_name: string; last_name: string; birth_date: string };
+
+/**
+ * « Scanner une pièce d'identité » in « Ajouter une personne »: a QR code
+ * for a phone (link of 10 minutes), then the screen asks every 2 s and hands
+ * the identity read on the phone to `onRead`.
+ */
+export function IdScanPanel({ meetingId, onRead }: { meetingId: string; onRead: (identity: ScannedIdentity) => void }) {
+    const [scan, setScan] = useState<{ token: string; url: string; svg: string } | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [message, setMessage] = useState<string | null>(null);
+    const base = `/admissions/infos-collectives/${meetingId}/id-scan`;
+
+    const start = async () => {
+        setBusy(true);
+        setMessage(null);
+        const answer = await sendJson<{ token: string; url: string; svg: string }>('POST', base);
+        setBusy(false);
+        if (!answer.ok || !answer.data) {
+            setMessage(answer.message);
+            return;
+        }
+        setScan(answer.data);
+    };
+
+    useEffect(() => {
+        if (scan === null) return;
+        const timer = window.setInterval(async () => {
+            const answer = await sendJson<{ status: 'waiting' } | { status: 'read'; fields: ScannedIdentity }>('GET', `${base}/${scan.token}`);
+            if (answer.status === 404) {
+                setScan(null);
+                setMessage('Le QR code a expiré : affichez-en un nouveau.');
+                return;
+            }
+            if (answer.ok && answer.data?.status === 'read') {
+                setScan(null);
+                setMessage('Identité remplie depuis la pièce : vérifiez les accents et complétez la fiche.');
+                onRead(answer.data.fields);
+            }
+        }, 2000);
+
+        return () => window.clearInterval(timer);
+    }, [scan, base, onRead]);
+
+    if (scan === null) {
+        return (
+            <div className="grid gap-1">
+                <Button type="button" variant="outline" onClick={start} disabled={busy} className="justify-self-start">
+                    <ScanLine className="h-4 w-4" />
+                    Scanner une pièce d’identité
+                </Button>
+                {message && <p className="text-muted-foreground text-sm">{message}</p>}
+            </div>
+        );
+    }
+
+    return (
+        <div className="grid justify-items-center gap-2 rounded-lg border p-4">
+            <p className="text-center text-sm">Scannez avec un téléphone, puis photographiez la pièce d’identité. Les champs se rempliront ici.</p>
+            <div className="w-48 [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: scan.svg }} />
+            <p className="text-muted-foreground text-center text-xs break-all">{scan.url}</p>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setScan(null)}>
+                Annuler le scan
+            </Button>
+        </div>
+    );
+}

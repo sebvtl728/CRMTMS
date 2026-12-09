@@ -55,6 +55,9 @@ class RateLimitServiceProvider extends ServiceProvider
         // Public form of an information meeting: a room shares one address (per link + address).
         'info-meeting-public' => 240,
         'info-meeting-public-post' => 60,
+        // Phone page of an identity scan (a 10-minute link): per link and address.
+        'id-scan-public' => 60,
+        'id-scan-public-post' => 20,
         'sandbox-reset' => 6,
     ];
 
@@ -116,6 +119,7 @@ class RateLimitServiceProvider extends ServiceProvider
             'booklet-public', 'booklet-public-post' => 'booklet:'.hash('sha256', $token).'|'.$request->ip(),
             'follow-up-booklet-public', 'follow-up-booklet-public-post' => 'follow-up-booklet:'.hash('sha256', $token).'|'.$request->ip(),
             'info-meeting-public', 'info-meeting-public-post' => 'info-meeting:'.hash('sha256', $token).'|'.$request->ip(),
+            'id-scan-public', 'id-scan-public-post' => 'id-scan:'.hash('sha256', $token).'|'.$request->ip(),
             default => null,
         };
     }
