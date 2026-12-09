@@ -1,15 +1,24 @@
-import { InfoMeetingEntryForm } from '@/components/admissions/info-meeting-entry-form';
 import { textareaClass } from '@/components/admissions/fields';
+import { IdScanPanel, type ScannedIdentity } from '@/components/admissions/id-scan-panel';
+import { InfoMeetingEntryForm } from '@/components/admissions/info-meeting-entry-form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { sendJson } from '@/lib/sessions';
-import { emptyEntry, type EntryData, type EntryFormFields, type EntryPreview, type InfoMeetingEntryRow, type TrainingSummaryRow, type TypedEntry } from '@/types/info-meetings';
+import {
+    emptyEntry,
+    type EntryData,
+    type EntryFormFields,
+    type EntryPreview,
+    type InfoMeetingEntryRow,
+    type TrainingSummaryRow,
+    type TypedEntry,
+} from '@/types/info-meetings';
 import { Link, router, useForm } from '@inertiajs/react';
 import { CheckCheck, UserPlus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 const statusLabel: Record<InfoMeetingEntryRow['status'], string> = { pending: 'À vérifier', validated: 'Validée', discarded: 'Écartée' };
 
@@ -55,7 +64,8 @@ export function InfoMeetingEntries({
                             <Button
                                 variant="outline"
                                 onClick={() => {
-                                    if (window.confirm('Valider toutes les fiches sans personne semblable dans le CRM ?')) router.post(`${base}/entries/validate-all`, {}, { preserveScroll: true });
+                                    if (window.confirm('Valider toutes les fiches sans personne semblable dans le CRM ?'))
+                                        router.post(`${base}/entries/validate-all`, {}, { preserveScroll: true });
                                 }}
                             >
                                 <CheckCheck className="h-4 w-4" />
@@ -70,12 +80,12 @@ export function InfoMeetingEntries({
                 )}
             </div>
             {trainingSummary.some((t) => t.candidatures > 0) && (
-                <p className="text-sm text-muted-foreground">
+                <p className="text-muted-foreground text-sm">
                     Candidatures créées : {trainingSummary.map((t) => `${t.title} (${t.candidatures})`).join(', ')}
                 </p>
             )}
             {entries.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Aucune fiche pour l'instant.</p>
+                <p className="text-muted-foreground text-sm">Aucune fiche pour l'instant.</p>
             ) : (
                 <ul className="divide-y rounded-lg border">
                     {entries.map((e) => (
@@ -101,7 +111,9 @@ export function InfoMeetingEntries({
                                 )}
                             </div>
                             <div className="flex items-center gap-2">
-                                <Badge variant={e.status === 'pending' ? 'destructive' : e.status === 'validated' ? 'secondary' : 'outline'}>{statusLabel[e.status]}</Badge>
+                                <Badge variant={e.status === 'pending' ? 'destructive' : e.status === 'validated' ? 'secondary' : 'outline'}>
+                                    {statusLabel[e.status]}
+                                </Badge>
                                 {e.status === 'pending' && entryForm && (
                                     <Button size="sm" onClick={() => setReviewing(e)}>
                                         Vérifier
@@ -113,7 +125,7 @@ export function InfoMeetingEntries({
                 </ul>
             )}
             {reviewing && entryForm && <ReviewDialog base={base} entry={reviewing} fields={entryForm} onClose={() => setReviewing(null)} />}
-            {adding && entryForm && <AddDialog base={base} fields={entryForm} onClose={() => setAdding(false)} />}
+            {adding && entryForm && <AddDialog meetingId={meetingId} base={base} fields={entryForm} onClose={() => setAdding(false)} />}
         </section>
     );
 }
@@ -139,7 +151,12 @@ function ReviewDialog({ base, entry, fields, onClose }: { base: string; entry: I
         setReplace([]);
     }, [base, entry.id, personId, correcting]);
 
-    const done = { preserveScroll: true, onSuccess: onClose, onError: (e: Record<string, string>) => setError(Object.values(e)[0] ?? null), onFinish: () => setBusy(false) };
+    const done = {
+        preserveScroll: true,
+        onSuccess: onClose,
+        onError: (e: Record<string, string>) => setError(Object.values(e)[0] ?? null),
+        onFinish: () => setBusy(false),
+    };
     const validate = () => {
         setBusy(true);
         router.post(`${base}/entries/${entry.id}/validate`, { person_id: personId, replace }, done);
@@ -157,7 +174,7 @@ function ReviewDialog({ base, entry, fields, onClose }: { base: string; entry: I
                     <DialogDescription>Une candidature « Identifié » sera créée pour chaque formation cochée.</DialogDescription>
                 </DialogHeader>
                 {preview === null ? (
-                    <p className="text-sm text-muted-foreground">{error ?? 'Chargement…'}</p>
+                    <p className="text-muted-foreground text-sm">{error ?? 'Chargement…'}</p>
                 ) : correcting ? (
                     <CorrectForm base={base} entryId={entry.id} fields={fields} typed={preview.entry} onDone={() => setCorrecting(false)} />
                 ) : (
@@ -174,7 +191,8 @@ function ReviewDialog({ base, entry, fields, onClose }: { base: string; entry: I
                                 <label key={p.id} className="flex items-center gap-2">
                                     <input type="radio" name="person" checked={personId === p.id} onChange={() => setPersonId(p.id)} />
                                     {[p.first_name, p.last_name].filter(Boolean).join(' ')}
-                                    {p.birth_date && ` · né(e) le ${new Date(`${p.birth_date}T00:00:00Z`).toLocaleDateString('fr-FR', { timeZone: 'UTC' })}`}
+                                    {p.birth_date &&
+                                        ` · né(e) le ${new Date(`${p.birth_date}T00:00:00Z`).toLocaleDateString('fr-FR', { timeZone: 'UTC' })}`}
                                     {p.organisation_label && ` · ${p.organisation_label}`}
                                 </label>
                             ))}
@@ -183,7 +201,9 @@ function ReviewDialog({ base, entry, fields, onClose }: { base: string; entry: I
                             <div className="flex flex-col gap-2">
                                 <p className="font-semibold">Différences avec la fiche du CRM</p>
                                 {!preview.can_update_person && (
-                                    <p className="text-muted-foreground">Vous ne pouvez pas modifier cette personne : seules les candidatures seront créées.</p>
+                                    <p className="text-muted-foreground">
+                                        Vous ne pouvez pas modifier cette personne : seules les candidatures seront créées.
+                                    </p>
                                 )}
                                 {preview.differences.length === 0 ? (
                                     <p className="text-muted-foreground">Aucune différence. Les champs vides du CRM seront complétés.</p>
@@ -208,7 +228,9 @@ function ReviewDialog({ base, entry, fields, onClose }: { base: string; entry: I
                                                             aria-label={`Remplacer ${d.label}`}
                                                             disabled={!preview.can_update_person}
                                                             checked={replace.includes(d.field)}
-                                                            onCheckedChange={(v) => setReplace((r) => (v ? [...r, d.field] : r.filter((f) => f !== d.field)))}
+                                                            onCheckedChange={(v) =>
+                                                                setReplace((r) => (v ? [...r, d.field] : r.filter((f) => f !== d.field)))
+                                                            }
                                                         />
                                                     </td>
                                                 </tr>
@@ -220,9 +242,15 @@ function ReviewDialog({ base, entry, fields, onClose }: { base: string; entry: I
                         )}
                         <div className="grid gap-1">
                             <Label htmlFor="discard-reason">Motif pour écarter (facultatif)</Label>
-                            <textarea id="discard-reason" className={textareaClass} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+                            <textarea
+                                id="discard-reason"
+                                className={textareaClass}
+                                maxLength={300}
+                                value={reason}
+                                onChange={(e) => setReason(e.target.value)}
+                            />
                         </div>
-                        {error && <p className="text-sm text-destructive">{error}</p>}
+                        {error && <p className="text-destructive text-sm">{error}</p>}
                     </div>
                 )}
                 <DialogFooter className="gap-2">
@@ -274,7 +302,19 @@ function TypedRecord({ typed, onCorrect }: { typed: TypedEntry; onCorrect: () =>
     );
 }
 
-function CorrectForm({ base, entryId, fields, typed, onDone }: { base: string; entryId: string; fields: EntryFormFields; typed: TypedEntry; onDone: () => void }) {
+function CorrectForm({
+    base,
+    entryId,
+    fields,
+    typed,
+    onDone,
+}: {
+    base: string;
+    entryId: string;
+    fields: EntryFormFields;
+    typed: TypedEntry;
+    onDone: () => void;
+}) {
     const start = emptyEntry();
     (Object.keys(start) as (keyof EntryData)[]).forEach((key) => {
         const value = typed[key as keyof TypedEntry];
@@ -284,12 +324,21 @@ function CorrectForm({ base, entryId, fields, typed, onDone }: { base: string; e
 
     return (
         <div className="flex flex-col gap-3">
-            <InfoMeetingEntryForm fields={fields} data={form.data} setField={(key, value) => form.setData(key, value)} errors={form.errors as Record<string, string | undefined>} withConsent={false} />
+            <InfoMeetingEntryForm
+                fields={fields}
+                data={form.data}
+                setField={(key, value) => form.setData(key, value)}
+                errors={form.errors as Record<string, string | undefined>}
+                withConsent={false}
+            />
             <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={onDone}>
                     Annuler
                 </Button>
-                <Button disabled={form.processing} onClick={() => form.put(`${base}/entries/${entryId}`, { preserveScroll: true, preserveState: true, onSuccess: onDone })}>
+                <Button
+                    disabled={form.processing}
+                    onClick={() => form.put(`${base}/entries/${entryId}`, { preserveScroll: true, preserveState: true, onSuccess: onDone })}
+                >
                     Enregistrer la correction
                 </Button>
             </div>
@@ -297,9 +346,21 @@ function CorrectForm({ base, entryId, fields, typed, onDone }: { base: string; e
     );
 }
 
-function AddDialog({ base, fields, onClose }: { base: string; fields: EntryFormFields; onClose: () => void }) {
+function AddDialog({ meetingId, base, fields, onClose }: { meetingId: string; base: string; fields: EntryFormFields; onClose: () => void }) {
     const form = useForm<EntryData>(emptyEntry());
     const submit = () => form.post(`${base}/entries`, { preserveScroll: true, onSuccess: onClose });
+    const { setData } = form;
+    const fill = useCallback(
+        (identity: ScannedIdentity) =>
+            setData((data) => ({
+                ...data,
+                civility: identity.civility ?? data.civility,
+                first_name: identity.first_name,
+                last_name: identity.last_name,
+                birth_date: identity.birth_date,
+            })),
+        [setData],
+    );
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -308,7 +369,14 @@ function AddDialog({ base, fields, onClose }: { base: string; fields: EntryFormF
                     <DialogTitle>Ajouter une personne</DialogTitle>
                     <DialogDescription>Recueillez son accord à l'oral avant de transmettre sa fiche.</DialogDescription>
                 </DialogHeader>
-                <InfoMeetingEntryForm fields={fields} data={form.data} setField={(key, value) => form.setData(key, value)} errors={form.errors as Record<string, string | undefined>} withConsent={false} />
+                <IdScanPanel meetingId={meetingId} onRead={fill} />
+                <InfoMeetingEntryForm
+                    fields={fields}
+                    data={form.data}
+                    setField={(key, value) => form.setData(key, value)}
+                    errors={form.errors as Record<string, string | undefined>}
+                    withConsent={false}
+                />
                 <DialogFooter>
                     <Button disabled={form.processing} onClick={submit}>
                         Enregistrer

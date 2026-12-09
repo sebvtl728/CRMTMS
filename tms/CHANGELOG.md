@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- Infos collectives : **Scanner une pièce d'identité** dans « Ajouter une personne ». Un QR code ouvre une page sur un téléphone qui photographie la carte d'identité, le passeport ou le titre de séjour ; la bande de caractères est lue sur le téléphone (la photo n'en sort pas) et la civilité, le prénom, le nom et la date de naissance se remplissent dans la fenêtre de l'ordinateur.
+
 ## [0.15.60] - 2026-12-08
 
 ### Corrigé
