@@ -90,8 +90,8 @@ class PublicIdScanController extends Controller
             $detail = implode(' / ', ZoneOcr::describe($read['seen']));
             if ($withAi) {
                 // For the support: sizes only, never the text read.
-                $lines = $read['text'] === '' ? 0 : count(explode("\n", $read['text']));
-                $detail = implode(' · ', array_filter([$detail === '' ? '' : 'bande : '.$detail, sprintf('texte : %d lignes, %d caractères', $lines, mb_strlen($read['text'])), $ai]));
+                $lines = array_filter(explode("\n", $read['text']), fn (string $l) => $l !== '' && preg_match('/^Lecture \d :$/', $l) !== 1);
+                $detail = implode(' · ', array_filter([$detail === '' ? '' : 'bande : '.$detail, sprintf('texte : %d lignes, %d caractères', count($lines), mb_strlen(implode('', $lines))), $ai]));
             }
 
             return response()->json(['message' => self::UNREADABLE, 'errors' => ['detail' => [$detail]]], 422);

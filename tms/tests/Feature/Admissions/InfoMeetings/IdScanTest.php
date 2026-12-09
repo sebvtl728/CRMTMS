@@ -172,7 +172,10 @@ it('fills the identity and contact details of any document from its text, read b
         ->and($fields)->not->toHaveKey('address_line2');
     // The page is read in French by Tesseract; only its text goes to the AI.
     Process::assertRan(fn (PendingProcess $p) => is_array($p->command) && $p->command[0] === 'tesseract' && in_array('fra', $p->command, true));
-    expect(sentToAssistant())->toContain('12 rue des Lilas');
+    // And by RapidOCR (cards on a security background), the photo on its input; the AI gets both readings.
+    Process::assertRan(fn (PendingProcess $p) => is_array($p->command) && $p->command[0] === '/opt/ocr/bin/python'
+        && in_array(resource_path('ocr/read_text.py'), $p->command, true) && is_string($p->input) && $p->input !== '');
+    expect(sentToAssistant())->toContain('12 rue des Lilas')->toContain('Lecture 1')->toContain('Lecture 2');
     $body = json_encode(Http::recorded()->first()[0]->data());
     expect($body)->not->toContain('base64')->not->toContain('"image"');
     // Journaled without the identity.
@@ -198,6 +201,14 @@ it('drops what the AI gives in a wrong shape', function () {
     expect(isPost($this)->assertOk()->json('fields'))->toBe(['first_name' => 'Jeanne', 'last_name' => 'Martin']);
 });
 
+it('writes given names as typed: « JEANNE, MARIE » of a driving licence becomes « Jeanne Marie »', function () {
+    assistantConnector();
+    isOcr("PERMIS DE CONDUIRE\n1. MARTIN\n2. JEANNE, MARIE\n3. 03.05.1990 COLMAR\n");
+    isAi(['first_name' => 'JEANNE, MARIE', 'last_name' => 'MARTIN', 'birth_date' => '1990-05-03']);
+
+    expect(isPost($this)->assertOk()->json('fields'))->toBe(['first_name' => 'Jeanne Marie', 'last_name' => 'Martin', 'birth_date' => '1990-05-03']);
+});
+
 it('keeps whatever the AI found, even without a name', function () {
     assistantConnector();
     isOcr(ID_SCAN_LETTER);
@@ -212,7 +223,7 @@ it('describes a failed reading for the support without the identity: lines and c
     isAi([]);
 
     $detail = isPost($this)->assertUnprocessable()->json('errors.detail.0');
-    expect($detail)->toContain('texte : 6 lignes')->toContain('IA : rien trouvé')->not->toContain('MARTIN')->not->toContain('Lilas');
+    expect($detail)->toContain('texte : 12 lignes')->toContain('IA : rien trouvé')->not->toContain('MARTIN')->not->toContain('Lilas');
 });
 
 it('keeps the identity zone when the AI fails, and says so when nothing else was read', function () {
