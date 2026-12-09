@@ -11,10 +11,26 @@ COPY --from=ghcr.io/mlocati/php-extension-installer:2 /usr/bin/install-php-exten
 
 # poppler-utils: pdftotext, text of a training programme (PDF) read by the AI assistant
 # (Catalogue\Assistant\PdfText), in the base stage so dev and prod both have it.
+# tesseract-ocr: reads the zone of an identity document photographed from a phone;
+# tesseract-ocr-fra: the text of any document scanned (its text only goes to the AI connector)
+# (Admissions\InfoMeetings\IdScan\ZoneOcr), with the OCR-B model of resources/ocr.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends unzip poppler-utils \
+    && apt-get install -y --no-install-recommends unzip poppler-utils tesseract-ocr tesseract-ocr-fra \
     && rm -rf /var/lib/apt/lists/* \
     && install-php-extensions pdo_pgsql redis intl zip gd bcmath pcntl opcache
+
+# RapidOCR (Apache-2.0): a second reading of the scanned document, for cards printed on a
+# security background (driving licence) that Tesseract misses (ZoneOcr::text, resources/ocr/
+# read_text.py). Pinned wheels, no dependency resolution, models bundled in the package:
+# nothing is downloaded at run time. Only the text read goes to the AI connector, never the photo.
+COPY resources/ocr/requirements.txt /opt/ocr-requirements.txt
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3 python3-venv \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3 -m venv /opt/ocr \
+    && /opt/ocr/bin/pip install --no-cache-dir --no-deps --only-binary=:all: -r /opt/ocr-requirements.txt \
+    && /opt/ocr/bin/python -c "import rapidocr, cv2, onnxruntime" \
+    && rm -rf /root/.cache /opt/ocr-requirements.txt
 
 RUN { echo 'expose_php=Off'; echo 'date.timezone=Europe/Paris'; echo 'upload_max_filesize=25M'; echo 'post_max_size=30M'; } > /usr/local/etc/php/conf.d/zz-tms.ini
 

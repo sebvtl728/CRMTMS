@@ -12,6 +12,8 @@ use App\Modules\Admissions\Candidatures\DossierCreationController;
 use App\Modules\Admissions\Candidatures\LookupController;
 use App\Modules\Admissions\Cerfa\CerfaSheetController;
 use App\Modules\Admissions\InfoMeetings\EntryReviewController;
+use App\Modules\Admissions\InfoMeetings\IdScan\IdScanController;
+use App\Modules\Admissions\InfoMeetings\IdScan\PublicIdScanController;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingController;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingLinkController;
 use App\Modules\Admissions\InfoMeetings\PublicInfoMeetingController;
@@ -111,6 +113,9 @@ Route::middleware(['auth'])->prefix('admissions/infos-collectives')->name('admis
     Route::get('{infoMeeting}/entries/{entry}/preview', [EntryReviewController::class, 'preview'])->middleware('can:admissions.candidatures.update')->name('entries.preview');
     Route::post('{infoMeeting}/entries/{entry}/validate', [EntryReviewController::class, 'approve'])->middleware('can:admissions.candidatures.update')->name('entries.validate');
     Route::put('{infoMeeting}/entries/{entry}', [EntryReviewController::class, 'update'])->middleware('can:admissions.candidatures.update')->name('entries.update');
+    Route::post('{infoMeeting}/id-scan', [IdScanController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('id-scan.store');
+    Route::get('{infoMeeting}/id-scan/{token}', [IdScanController::class, 'show'])->middleware('can:admissions.candidatures.update')->name('id-scan.show');
+    Route::delete('{infoMeeting}/id-scan/{token}', [IdScanController::class, 'destroy'])->middleware('can:admissions.candidatures.update')->name('id-scan.destroy');
     Route::post('{infoMeeting}/entries/{entry}/discard', [EntryReviewController::class, 'discard'])->middleware('can:admissions.candidatures.update')->name('entries.discard');
 });
 
@@ -119,4 +124,11 @@ Route::middleware(['auth'])->prefix('admissions/infos-collectives')->name('admis
 Route::prefix('info-collective')->name('info-meeting.public.')->group(function () {
     Route::get('{token}', [PublicInfoMeetingController::class, 'show'])->middleware('throttle:info-meeting-public')->where('token', '[A-Za-z0-9]{40}')->name('show');
     Route::post('{token}', [PublicInfoMeetingController::class, 'store'])->middleware('throttle:info-meeting-public-post')->where('token', '[A-Za-z0-9]{40}')->name('store');
+});
+
+// The phone page of an identity scan (« Ajouter une personne »; no account, the host gives the
+// organisme): limited per link and address, the same page for any invalid link.
+Route::prefix('piece-identite')->name('id-scan.public.')->group(function () {
+    Route::get('{token}', [PublicIdScanController::class, 'show'])->middleware('throttle:id-scan-public')->where('token', '[A-Za-z0-9]{40}')->name('show');
+    Route::post('{token}', [PublicIdScanController::class, 'store'])->middleware('throttle:id-scan-public-post')->where('token', '[A-Za-z0-9]{40}')->name('store');
 });
