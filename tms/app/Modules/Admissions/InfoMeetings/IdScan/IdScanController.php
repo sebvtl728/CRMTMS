@@ -19,6 +19,10 @@ class IdScanController extends Controller
         $user = $request->user();
         $token = $scans->start($infoMeeting, $user);
         $url = route('id-scan.public.show', $token);
+        // A screen opened on « localhost » would give the phone an address it cannot reach.
+        if (in_array($request->getHost(), ['localhost', '127.0.0.1', '[::1]', '::1'], true)) {
+            $url = rtrim((string) config('app.url'), '/').route('id-scan.public.show', $token, false);
+        }
 
         return response()->json(['token' => $token, 'url' => $url, 'svg' => InfoMeetingQr::svg($url)]);
     }
