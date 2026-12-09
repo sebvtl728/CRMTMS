@@ -33,17 +33,36 @@ final class MrzReader
             $one = $lines[$i];
             $two = $lines[$i + 1] ?? null;
             $three = $lines[$i + 2] ?? null;
-            $found = match (true) {
-                $two !== null && str_starts_with($one, 'P') => self::td3(self::fit($one, 44), self::fit($two, 44), $today),
-                $two !== null && $three !== null && strlen($one) <= 33 => self::td1(self::fit($one, 30), self::fit($two, 30), self::fit($three, 30), $today),
-                default => null,
-            };
-            if ($found === null && $two !== null && strlen($one) >= 33 && strlen($one) <= 39) {
-                $found = (str_starts_with($one, 'IDFRA') ? self::french(self::fit($one, 36), self::fit($two, 36), $today) : null)
-                    ?? self::td2(self::fit($one, 36), self::fit($two, 36), $today);
+            if ($two === null) {
+                break;
             }
-            if ($found !== null) {
-                return $found;
+            // The OCR sometimes loses the first character of the zone.
+            if (str_starts_with($one, 'DFRA')) {
+                $one = 'I'.$one;
+            }
+            if ($three !== null && strlen($one) <= 33) {
+                foreach (self::aligned($two, 30) as $middle) {
+                    if (($found = self::td1(self::fit($one, 30), $middle, self::fit($three, 30), $today)) !== null) {
+                        return $found;
+                    }
+                }
+            }
+            if (str_starts_with($one, 'P') || strlen($one) >= 40) {
+                $one = str_starts_with($one, 'P') ? $one : 'P'.$one;
+                foreach (self::aligned($two, 44) as $second) {
+                    if (($found = self::td3(self::fit($one, 44), $second, $today)) !== null) {
+                        return $found;
+                    }
+                }
+            }
+            if (strlen($one) >= 33 && strlen($one) <= 39) {
+                foreach (self::aligned($two, 36) as $second) {
+                    $found = (str_starts_with($one, 'IDFRA') ? self::french(self::fit($one, 36), $second, $today) : null)
+                        ?? self::td2(self::fit($one, 36), $second, $today);
+                    if ($found !== null) {
+                        return $found;
+                    }
+                }
             }
         }
 
@@ -104,6 +123,8 @@ final class MrzReader
         // Fillers at the end, some read as « K » or « L » by the OCR.
         $names = preg_replace('/<[<KL]*$/', '', self::letters($names)) ?? '';
         [$last, $first] = array_pad(explode('<<', $names, 2), 2, '');
+        // Given names end at the fillers: what the OCR read after them is noise.
+        $first = explode('<<', trim($first, '<'))[0];
         $last = self::title(str_replace('<', ' ', $last));
         $first = self::title(str_replace('<', ' ', trim($first, '<')));
         if ($last === '' || $first === '') {
@@ -152,6 +173,19 @@ final class MrzReader
         }
 
         return substr(str_pad($line, $length, '<'), 0, $length);
+    }
+
+    /**
+     * A line of fixed fields as read, fitted to its length, then, when the OCR
+     * lost characters, aligned on its end (the first characters went missing).
+     *
+     * @return list<string>
+     */
+    private static function aligned(string $line, int $length): array
+    {
+        $fitted = self::fit($line, $length);
+
+        return strlen($line) < $length ? [$fitted, str_pad($line, $length, '<', STR_PAD_LEFT)] : [$fitted];
     }
 
     private static function letters(string $value): string

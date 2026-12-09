@@ -14,7 +14,8 @@ export async function readIdentityZone(
     onStep: (step: string) => void,
 ): Promise<boolean> {
     onStep('Préparation de la lecture…');
-    const worker = await createWorker('eng', OEM.LSTM_ONLY, {
+    // Trained on OCR-B, the font of the zone (resources/ocr/README.md).
+    const worker = await createWorker('ocrb', OEM.LSTM_ONLY, {
         workerPath: `${ocrBase}/worker.min.js`,
         corePath: ocrBase,
         langPath: ocrBase,
@@ -24,17 +25,21 @@ export async function readIdentityZone(
     try {
         await worker.setParameters({
             tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<',
-            tessedit_pageseg_mode: PSM.AUTO,
         });
         const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
         for (const angle of [0, 90, 270]) {
             onStep(angle === 0 ? 'Lecture de la pièce…' : 'Nouvel essai, pièce tournée…');
-            const { data } = await worker.recognize(prepare(bitmap, angle));
-            const lines = data.text
-                .split('\n')
-                .map((l) => l.replace(/\s+/g, ''))
-                .filter((l) => /^[A-Z0-9<]{26,52}$/.test(l));
-            if (lines.length >= 2 && (await tryLines(lines))) return true;
+            const image = prepare(bitmap, angle);
+            // One block first (reads the zone whole), then the automatic layout.
+            for (const mode of [PSM.SINGLE_BLOCK, PSM.AUTO]) {
+                await worker.setParameters({ tessedit_pageseg_mode: mode });
+                const { data } = await worker.recognize(image);
+                const lines = data.text
+                    .split('\n')
+                    .map((l) => l.replace(/\s+/g, ''))
+                    .filter((l) => /^[A-Z0-9<]{26,52}$/.test(l));
+                if (lines.length >= 2 && (await tryLines(lines))) return true;
+            }
         }
 
         return false;
