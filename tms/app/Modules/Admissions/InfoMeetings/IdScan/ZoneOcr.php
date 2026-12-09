@@ -36,6 +36,11 @@ final class ZoneOcr
      */
     public function read(string $photo, CarbonImmutable $today, bool $withText = false): array
     {
+        $size = @getimagesizefromstring($photo);
+        if ($size !== false && $size[0] * $size[1] > 12_000_000) {
+            // A full-size phone photo (the phone failed to reduce it): about 4 bytes a pixel in GD.
+            ini_set('memory_limit', '512M');
+        }
         $image = @imagecreatefromstring($photo);
         if ($image === false) {
             return ['fields' => null, 'seen' => [], 'text' => ''];
@@ -61,17 +66,21 @@ final class ZoneOcr
 
     /**
      * What a failed reading saw, for the support: each line's length and its
-     * shape (letters « A », digits « 9 », fillers kept; the document code kept,
-     * the identity hidden).
+     * shape (letters « A », digits « 9 », fillers kept; only the first five
+     * characters of the first line in clear - document code and country -,
+     * the identity hidden: other lines start with the birth date or the name).
      *
      * @param  list<string>  $seen
      * @return list<string>
      */
     public static function describe(array $seen): array
     {
+        $mask = fn (string $l) => (string) preg_replace(['/[A-Z]/', '/[0-9]/'], ['A', '9'], $l);
+
         return array_map(
-            fn (string $l) => substr($l, 0, 5).preg_replace(['/[A-Z]/', '/[0-9]/'], ['A', '9'], substr($l, 5)).' ('.strlen($l).')',
+            fn (string $l, int $i) => ($i === 0 ? substr($l, 0, 5).$mask(substr($l, 5)) : $mask($l)).' ('.strlen($l).')',
             $seen,
+            array_keys($seen),
         );
     }
 
@@ -121,14 +130,20 @@ final class ZoneOcr
         return implode("\n", $lines);
     }
 
-    /** At most MAX_SIDE on the long side, in grey with more contrast. */
+    /**
+     * At most MAX_SIDE on the long side, in grey with more contrast. The
+     * reduction is resampled (every source pixel counts): a crude one breaks
+     * fine print into jagged pixels the OCR cannot read.
+     */
     private static function prepared(GdImage $image): GdImage
     {
         $width = imagesx($image);
         $height = imagesy($image);
         $scale = min(1, self::MAX_SIDE / max($width, $height));
         if ($scale < 1) {
-            $image = imagescale($image, max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale))) ?: $image;
+            $small = imagecreatetruecolor(max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale)));
+            imagecopyresampled($small, $image, 0, 0, 0, 0, imagesx($small), imagesy($small), $width, $height);
+            $image = $small;
         }
         imagefilter($image, IMG_FILTER_GRAYSCALE);
         imagefilter($image, IMG_FILTER_CONTRAST, -30);
