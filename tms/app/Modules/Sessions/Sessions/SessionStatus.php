@@ -7,7 +7,8 @@ use Carbon\CarbonImmutable;
 /**
  * Life of a training session: fixed in the code (it drives rules), not a
  * référentiel. « En cours » and « Terminée » are read from the dates while
- * the stored state is « Planifiée » or « Confirmée » (effective()); a
+ * the stored state is « Confirmée » (effective()): a « Planifiée » session
+ * stays planned whatever its dates until someone confirms it; a
  * cancellation goes through SessionWriter::cancel() with a reason.
  */
 enum SessionStatus: string
@@ -33,13 +34,12 @@ enum SessionStatus: string
     }
 
     /**
-     * The state shown on $today (a Paris day): a planned or confirmed session
-     * is running between its dates (both included) and done after its end,
+     * The state shown on $today (a Paris day): a confirmed session is running between its dates (both included) and done after its end,
      * or from its last day once its last month is closed ($lastMonthClosed).
      */
     public function effective(CarbonImmutable $startsOn, CarbonImmutable $endsOn, CarbonImmutable $today, bool $lastMonthClosed = false): self
     {
-        if (! in_array($this, self::SETTABLE, true)) {
+        if ($this !== self::Confirmed) {
             return $this;
         }
         $day = $today->toDateString();

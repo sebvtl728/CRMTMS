@@ -30,9 +30,9 @@ function tsbData(User $user, ?string $trainingId = null): ?array
 
 it('counts the sessions of the training and lists them, running and upcoming first', function () {
     $upcoming = plSession('2026-12-07', '2026-12-09');
-    $running = plSession('2026-11-16', '2026-11-18');
-    $recent = plSession('2026-10-01', '2026-10-03');
-    plSession('2025-06-01', '2025-06-03'); // older than 12 months
+    $running = plSession('2026-11-16', '2026-11-18', ['status' => 'confirmed']);
+    $recent = plSession('2026-10-01', '2026-10-03', ['status' => 'confirmed']);
+    plSession('2025-06-01', '2025-06-03', ['status' => 'confirmed']); // older than 12 months
     $cancelled = plSession('2026-12-14', '2026-12-15');
     app(SessionWriter::class)->cancel($cancelled, crmItem(ReferenceList::CancelReason, 'Effectif insuffisant')->id);
     plSession('2026-12-07', '2026-12-09', ['training_id' => l2Training('Autre formation')->id]);
