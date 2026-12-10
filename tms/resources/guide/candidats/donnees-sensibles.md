@@ -4,7 +4,7 @@
 
 1. Ouvrez la candidature, carte **Entretien**.
 2. Lisez ou complétez le **Compte rendu**, la case **Reconnaissance de travailleur handicapé (RQTH)** et les **Besoins d'adaptation**.
-3. Cliquez sur **Enregistrer**.
+3. Cliquez sur **Enregistrer** : le **compte rendu d'entretien en PDF** est produit et archivé sur la candidature ; ouvrez-le par le lien **Compte rendu d'entretien (PDF du …)** de la carte. Seul le dernier est gardé.
 
 ![Les données sensibles de l'entretien](capture:candidats-donnees-sensibles)
 

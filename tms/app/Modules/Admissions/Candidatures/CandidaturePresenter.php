@@ -79,7 +79,9 @@ final class CandidaturePresenter
             'dossier' => self::dossier($c),
             'alternance' => AlternanceWriter::forPage($c),
             'booklet' => ['modules' => DispensesController::modules($c)],
-            'files' => CandidatureFile::query()->where('candidature_id', $c->id)->orderBy('created_at')->get()
+            'files' => CandidatureFile::query()->where('candidature_id', $c->id)
+                ->when(! AdmissionsVisibility::sensitive($viewer), fn ($q) => $q->where('kind', '!=', CandidatureFile::INTERVIEW))
+                ->orderBy('created_at')->get()
                 ->map(fn (CandidatureFile $f) => [
                     'id' => $f->id, 'kind' => $f->kind, 'name' => $f->name, 'size' => $f->size,
                     'created_at' => $f->created_at?->toIso8601String(), 'href' => "/admissions/candidatures/{$c->id}/files/{$f->id}",

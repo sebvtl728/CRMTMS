@@ -111,7 +111,7 @@ test('dossier from an accepted quote: summary, new intra session, trainees found
     // Enter in a field adds the person (never submits the assistant).
     await trainees.getByLabel('Nom *').press('Enter');
     await expect(trainees.getByText('Noé E2E Garnier (à créer)')).toBeVisible();
-    await page.getByRole('button', { name: 'Créer le dossier' }).click();
+    await page.getByRole('button', { name: 'Créer le dossier', exact: true }).click();
 
     // The dossier: its two trainees on the new session, the entreprise funding the whole price.
     await expect(page.getByText(/Dossier D-\d{4}-\d{4} créé\./)).toBeVisible();
