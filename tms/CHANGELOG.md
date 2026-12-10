@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.67] - 2026-12-10
+
 ### Ajouté
 
 - **Marchés publics (M1)** : nouveau menu pour décrire les marchés, accords-cadres, conventions et aides individuelles d'un acheteur public (acheteur pris dans l'annuaire des financeurs, n°, période, DAS, montant maximum, mode de facturation) et leurs **lots** (formations couvertes, places achetées, prix unitaire). Une session se range sous un lot ; sur la page du dossier, le champ **Marché / lot** de la carte Informations rattache au lot les financements de l'acheteur (le lot est proposé quand les sessions des stagiaires y sont rangées). Les places se comptent sur les stagiaires financés par le marché (abandons compris, liste d'attente à part, dépassement signalé) et s'affichent sur la liste, la fiche de l'engagement, la page de la session et la fiche du financeur. Deux droits avec périmètre (« Consulter » et « Gérer les marchés publics ») et trois référentiels.
