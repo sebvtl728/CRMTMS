@@ -4,6 +4,8 @@ namespace App\Modules\Sessions\Public;
 
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Users\User;
+use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Enrolments\EnrolmentStatus;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use App\Modules\Sessions\SessionsVisibility;
@@ -67,6 +69,31 @@ final class SessionLookup
         $session = TrainingSession::query()->find($sessionId);
 
         return $session !== null && SessionsVisibility::allows($viewer, Permissions::SESSIONS_VIEW, $session);
+    }
+
+    /**
+     * The enrolments holding a place (enrolled, confirmed) of these
+     * sessions, keyed by session (sessions in the trash left out). One query.
+     *
+     * @param  list<string>  $sessionIds
+     * @return array<string, list<string>> enrolment ids
+     */
+    public static function heldEnrolments(array $sessionIds): array
+    {
+        $ids = array_values(array_unique(array_filter($sessionIds, fn (string $id) => Str::isUuid($id))));
+        if ($ids === []) {
+            return [];
+        }
+
+        return Enrolment::query()->join('training_sessions', 'training_sessions.id', '=', 'enrolments.training_session_id')
+            ->whereNull('training_sessions.deleted_at')
+            ->whereIn('enrolments.training_session_id', $ids)
+            ->whereIn('enrolments.status', EnrolmentStatus::values(EnrolmentStatus::HOLDING_A_PLACE))
+            ->orderBy('enrolments.id')
+            ->get(['enrolments.id', 'enrolments.training_session_id'])
+            ->groupBy('training_session_id')
+            ->map(fn ($rows) => $rows->pluck('id')->map(fn ($id) => (string) $id)->values()->all())
+            ->all();
     }
 
     /** $viewer may see the dossier $dossierId (sessions.dossiers.view and its scope; not in the trash). */
