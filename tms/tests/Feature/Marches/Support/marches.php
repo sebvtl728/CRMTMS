@@ -7,6 +7,7 @@
 
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\People\Person;
 use App\Modules\Crm\Public\Funders;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentWriter;
@@ -14,7 +15,6 @@ use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Links\FundingLinks;
 use App\Modules\Marches\MarchesServiceProvider;
 use App\Modules\Marches\Orders\OrderWriter;
-use App\Modules\Crm\People\Person;
 use App\Modules\Sessions\Attendance\Attendances;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Sessions\TrainingSession;

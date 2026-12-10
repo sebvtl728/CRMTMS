@@ -32,7 +32,7 @@ final class OrderWriter
     {
         return DB::transaction(function () use ($commitment, $data, $by): CommitmentOrder {
             $commitment = PublicCommitment::query()->lockForUpdate()->findOrFail($commitment->id);
-            $existing = isset($data['id']) && $data['id'] !== null
+            $existing = isset($data['id'])
                 ? CommitmentOrder::query()->where('commitment_id', $commitment->id)->whereKey($data['id'])->firstOrFail()
                 : null;
             $lot = CommitmentLot::query()->where('commitment_id', $commitment->id)->whereKey((string) ($data['lot_id'] ?? ''))->first()

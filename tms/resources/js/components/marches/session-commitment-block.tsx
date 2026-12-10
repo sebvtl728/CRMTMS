@@ -1,3 +1,4 @@
+import { type QuantityLabels } from '@/components/marches/orders';
 import { PlacesBadge, type PlaceCounts } from '@/components/marches/places-badge';
 import { Button } from '@/components/ui/button';
 import { Link, router } from '@inertiajs/react';
@@ -13,6 +14,7 @@ interface Linked {
     unfunded: number;
     can_open: boolean;
     can_detach: boolean;
+    order: { number: string; ordered: QuantityLabels; consumed: QuantityLabels } | null;
 }
 
 interface Choice {
@@ -59,6 +61,13 @@ export function SessionCommitmentBlock({
                         </Button>
                     )}
                 </div>
+                {linked.order && (
+                    <p>
+                        Bon de commande {linked.order.number} : {linked.order.consumed.places ?? '—'} / {linked.order.ordered.places ?? '—'} places ·{' '}
+                        {linked.order.consumed.hours ?? '—'} / {linked.order.ordered.hours ?? '—'} · {linked.order.consumed.amount ?? '—'} /{' '}
+                        {linked.order.ordered.amount ?? '—'}
+                    </p>
+                )}
                 {linked.unfunded > 0 && (
                     <p className="text-destructive inline-flex items-center gap-1">
                         <AlertTriangle className="h-4 w-4" />

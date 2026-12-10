@@ -40,7 +40,7 @@ final class Consumption
         $lots = CommitmentLot::query()->whereIn('commitment_id', $commitmentIds)->get(['id', 'commitment_id', 'unit_price', 'pricing_unit_id']);
         $orders = CommitmentOrder::query()->whereIn('commitment_id', $commitmentIds)->get(['id', 'commitment_id', 'lot_id', 'training_session_id', 'places', 'hours', 'amount']);
         $units = ReferenceItem::query()->whereKey($lots->pluck('pricing_unit_id')->filter()->unique()->values()->all())->get(['id', 'meta'])
-            ->mapWithKeys(fn (ReferenceItem $i) => [$i->id => $i->meta['unit'] ?? null])->all();
+            ->mapWithKeys(fn (ReferenceItem $i) => [$i->id => data_get($i->meta, 'unit')])->all();
 
         $funded = FundedEnrolments::forLots($lots->pluck('id')->all());
         $entered = [];
@@ -50,7 +50,8 @@ final class Consumption
         $ids = array_values(array_unique(array_merge([], ...array_map('array_keys', array_values($entered)))));
         $minutes = array_map(fn (array $h) => $h['realised_minutes'], RealisedHours::forEnrolments($ids));
 
-        $result = array_fill_keys($commitmentIds, null);
+        /** @var array<string, CommitmentConsumption> $result */
+        $result = [];
         foreach ($commitmentIds as $commitmentId) {
             $result[$commitmentId] = ['orders' => [], 'lots' => [], 'commitment' => ['places' => 0, 'minutes' => 0, 'amount_cents' => null]];
         }
@@ -83,13 +84,12 @@ final class Consumption
                 'ordered' => self::ordered($lotOrders->all()),
                 'without_order' => $without,
             ];
-            $sum = &$result[$lot->commitment_id]['commitment'];
-            $sum['places'] += $total['places'];
-            $sum['minutes'] += $total['minutes'];
-            if ($total['amount_cents'] !== null) {
-                $sum['amount_cents'] = ($sum['amount_cents'] ?? 0) + $total['amount_cents'];
-            }
-            unset($sum);
+            $sum = $result[$lot->commitment_id]['commitment'];
+            $result[$lot->commitment_id]['commitment'] = [
+                'places' => $sum['places'] + $total['places'],
+                'minutes' => $sum['minutes'] + $total['minutes'],
+                'amount_cents' => $total['amount_cents'] === null ? $sum['amount_cents'] : ($sum['amount_cents'] ?? 0) + $total['amount_cents'],
+            ];
         }
 
         return $result;

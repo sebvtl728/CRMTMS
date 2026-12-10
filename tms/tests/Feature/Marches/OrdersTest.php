@@ -9,6 +9,7 @@ use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Marches\Orders\OrderWriter;
 use App\Modules\Marches\Permissions;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 require_once __DIR__.'/Support/marches.php';
 
@@ -98,7 +99,7 @@ it('refuses a lot of another commitment', function () {
     $c = mkCommitment();
     $foreign = mkLot(mkCommitment(['reference' => 'AUTRE']));
 
-    expect(fn () => app(OrderWriter::class)->save($c, mkOrderData($foreign->id), admin()))->toThrow(\Symfony\Component\HttpKernel\Exception\NotFoundHttpException::class);
+    expect(fn () => app(OrderWriter::class)->save($c, mkOrderData($foreign->id), admin()))->toThrow(NotFoundHttpException::class);
 });
 
 it('warns when the period of the order goes beyond the commitment', function () {

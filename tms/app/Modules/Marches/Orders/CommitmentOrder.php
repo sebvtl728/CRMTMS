@@ -5,6 +5,7 @@ namespace App\Modules\Marches\Orders;
 use App\Modules\Core\Audit\Auditable;
 use App\Modules\Core\Tenancy\BelongsToTenant;
 use App\Modules\Marches\Commitments\CommitmentLot;
+use App\Modules\Marches\Money;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -60,6 +61,6 @@ class CommitmentOrder extends Model
     /** Ordered minutes, null when no hours are ordered. */
     public function orderedMinutes(): ?int
     {
-        return $this->hours === null ? null : intdiv(\App\Modules\Marches\Money::cents($this->hours) * 60, 100);
+        return $this->hours === null ? null : intdiv(Money::cents($this->hours) * 60, 100);
     }
 }
