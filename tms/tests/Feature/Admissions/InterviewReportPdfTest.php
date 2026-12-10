@@ -124,3 +124,16 @@ function CandidatureFiles_isOwn(Candidature $c, string $path): bool
 {
     return CandidatureFiles::isOwnPath($c, $path);
 }
+
+it('tells the page once the interview report is archived, the dossier card waits for it', function () {
+    $admin = admin(twoFactor: true);
+    $c = adCandidature();
+
+    $this->actingAs($admin)->get("/admissions/candidatures/{$c->id}")
+        ->assertInertia(fn (Assert $page) => $page->where('candidature.interview_report_archived', false));
+
+    $this->actingAs($admin)->put("/admissions/candidatures/{$c->id}", irInterview(['interviewer_user_id' => $admin->id]))->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)->get("/admissions/candidatures/{$c->id}")
+        ->assertInertia(fn (Assert $page) => $page->where('candidature.interview_report_archived', true));
+});

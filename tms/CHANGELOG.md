@@ -12,6 +12,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Modifié
 
+- **Carte Dossier de formation** : elle n'apparaît qu'une fois l'entretien enregistré et son compte rendu PDF produit (ou quand un dossier existe déjà) ; le bouton « Créer le dossier » de l'en-tête reste disponible pour un candidat admis.
 - **Cartes Entretien et Dossier de formation** : la carte Entretien ne propose plus de passer à l'étape « Admis » ; dans la carte Dossier de formation, le bouton s'appelle simplement « Admis ».
 - **Carte Test de positionnement, mise à jour automatique** : tant qu'un test est envoyé (ou son lien généré) et pas encore reçu, la fiche candidature relit le test toutes les 30 secondes (onglet affiché seulement) : score, « Reçu le », correction et étape apparaissent sans recharger la page ; la relecture s'arrête une fois le test reçu, et ce qui est en cours de saisie dans les autres cartes est gardé.
 - **Test de positionnement, « Enregistrer »** : le bouton de la carte ne s'active qu'une fois le test reçu (date de réception indiquée) et les réponses rédigées du test en ligne toutes corrigées ; l'enregistrer fait passer la candidature à l'étape « Entretien » (jamais en arrière : une candidature déjà à l'entretien, admise, non retenue ou désistée garde son étape).
