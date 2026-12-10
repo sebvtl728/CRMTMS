@@ -3,10 +3,13 @@
 namespace App\Modules\Admissions\Candidatures;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Permissions;
 use App\Modules\Core\Tenancy\TenantStorage;
+use App\Modules\Core\Users\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -32,9 +35,18 @@ class CandidatureFileController extends Controller
         return back()->with('status', 'Fichier ajouté.');
     }
 
-    public function show(Candidature $candidature, string $file): StreamedResponse
+    public function show(Request $request, Candidature $candidature, string $file): StreamedResponse|Response
     {
-        $stored = self::find($candidature, $file);
+        $stored = self::find($candidature, $file, CandidatureController::user($request));
+        // A produced file (the interview report): served only from its archive, checked by sha256.
+        if ($stored->sha256 !== null) {
+            return response(InterviewReportPdf::read($stored), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="'.$stored->name.'"',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
         $disk = Storage::disk(TenantStorage::DISK);
         $extension = pathinfo($stored->path, PATHINFO_EXTENSION);
         $mime = CandidatureFiles::SERVED[$extension] ?? null;
@@ -60,15 +72,16 @@ class CandidatureFileController extends Controller
     public function destroy(Request $request, Candidature $candidature, string $file, CandidatureFiles $files): RedirectResponse
     {
         CandidatureController::authorizeOn(CandidatureController::user($request), Permissions::CANDIDATURES_UPDATE, $candidature);
-        $files->delete(self::find($candidature, $file));
+        $files->delete(self::find($candidature, $file, CandidatureController::user($request)));
 
         return back()->with('status', 'Fichier supprimé.');
     }
 
-    private static function find(Candidature $candidature, string $id): CandidatureFile
+    /** A file of the candidature; the interview report only for who sees the sensitive data. */
+    private static function find(Candidature $candidature, string $id, User $user): CandidatureFile
     {
         $file = Str::isUuid($id) ? CandidatureFile::query()->where('candidature_id', $candidature->id)->find($id) : null;
-        abort_if($file === null, 404);
+        abort_if($file === null || ($file->kind === CandidatureFile::INTERVIEW && ! AdmissionsVisibility::sensitive($user)), 404);
 
         return $file;
     }

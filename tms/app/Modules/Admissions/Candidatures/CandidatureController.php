@@ -15,6 +15,7 @@ use App\Modules\Admissions\Trash\AdmissionsRestorer;
 use App\Modules\Catalogue\TrainingData;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Audit\AuditRecorder;
+use App\Modules\Core\Documents\PdfRenderingFailed;
 use App\Modules\Core\Exports\CsvExporter;
 use App\Modules\Core\Exports\XlsxExporter;
 use App\Modules\Core\References\ReferenceItem;
@@ -172,7 +173,26 @@ class CandidatureController extends Controller
     {
         $user = self::user($request);
         self::authorizeOn($user, Permissions::CANDIDATURES_UPDATE, $candidature);
+        // « Test de positionnement » saved once the test is back: on to « Entretien ».
+        if ($request->boolean('to_interview')) {
+            return back()->with('status', app(PositioningToInterview::class)->save($candidature, $request->except('to_interview'), $user)
+                ? 'Test enregistré : la candidature passe à l\'étape « Entretien ».'
+                : 'Candidature enregistrée.');
+        }
         $writer->update($candidature, $request->all(), $user);
+
+        // « Entretien » saved: its report archived as a PDF, for who may read it (sensitive data inside).
+        if ($request->boolean('interview_pdf') && AdmissionsVisibility::sensitive($user) && InterviewReportPdf::hasContent($candidature)) {
+            try {
+                app(InterviewReportPdf::class)->archive($candidature, $user);
+            } catch (PdfRenderingFailed $e) {
+                report($e);
+
+                return back()->with('status', 'Entretien enregistré, mais son PDF n\'a pas pu être produit : enregistrez à nouveau dans un instant.');
+            }
+
+            return back()->with('status', 'Entretien enregistré : compte rendu PDF archivé.');
+        }
 
         return back()->with('status', 'Candidature enregistrée.');
     }

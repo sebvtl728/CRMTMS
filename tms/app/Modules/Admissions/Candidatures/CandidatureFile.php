@@ -10,16 +10,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A file of a candidature (table candidature_files): positioning test,
- * signed contract or the value of a « file » custom field (kind
- * custom:<field id>). Stored under TenantStorage zone « admissions ».
+ * signed contract, the value of a « file » custom field (kind
+ * custom:<field id>) or the interview report PDF Octopus-ERP produced
+ * (kind interview, sha256 of its content). Stored under TenantStorage zone
+ * « admissions ».
  *
  * @property string $id
  * @property string $tenant_id
  * @property string $candidature_id
- * @property string $kind positioning|contract|custom:<uuid>
+ * @property string $kind positioning|contract|interview|custom:<uuid>
  * @property string $name
  * @property int $size
  * @property string $path
+ * @property string|null $sha256 content of a produced file (interview), checked when served
  * @property string|null $uploaded_by
  */
 class CandidatureFile extends Model
@@ -28,14 +31,17 @@ class CandidatureFile extends Model
 
     public const MORPH_ALIAS = 'candidature_file';
 
+    /** The interview report PDF (InterviewReportPdf): sensitive, never uploaded. */
+    public const INTERVIEW = 'interview';
+
     /** @var list<string> */
     protected array $auditPersonal = ['name'];
 
     /** @var list<string> */
-    protected array $auditIgnore = ['path', 'uploaded_by'];
+    protected array $auditIgnore = ['path', 'sha256', 'uploaded_by'];
 
     /** @var list<string> */
-    protected $fillable = ['candidature_id', 'kind', 'name', 'size', 'path', 'uploaded_by'];
+    protected $fillable = ['candidature_id', 'kind', 'name', 'size', 'path', 'sha256', 'uploaded_by'];
 
     protected function casts(): array
     {

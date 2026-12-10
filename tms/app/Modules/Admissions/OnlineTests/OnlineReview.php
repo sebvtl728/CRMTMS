@@ -29,6 +29,18 @@ final class OnlineReview
         return $attempt === null ? null : self::view($attempt, $canGrade);
     }
 
+    /** Written answers of the latest submitted attempt still to grade (0: none, or no online test). */
+    public static function pendingFor(Candidature $c): int
+    {
+        $attempt = OnlineAttempt::query()->where('candidature_id', $c->id)->latest('started_at')->first();
+        if ($attempt === null || $attempt->submitted_at === null) {
+            return 0;
+        }
+        $version = OnlineTestVersion::query()->findOrFail($attempt->online_test_version_id);
+
+        return count(OnlineGrading::grade($version->content, $attempt->answers, $attempt->manual_scores)['pending']);
+    }
+
     /** Question types the candidate answers in his own words. */
     private const WRITTEN = ['short_text', 'long_text'];
 

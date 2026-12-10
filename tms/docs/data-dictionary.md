@@ -775,7 +775,7 @@ Toutes les tables ont `tenant_id`, RLS et le trait `BelongsToTenant`. Le module 
 Clé (`tenant_id`, `year`) : `last_number` (année de Paris, incrémenté dans la transaction de création).
 
 ### `candidature_files` - fichiers
-`candidature_id` (FK, cascade) · `kind` (`positioning`, `contract`, `custom:<id>`) · `name` (`$auditPersonal`) · `size` · `path` (zone `admissions`) · `uploaded_by`. PDF, JPG ou PNG vérifiés par leur contenu, 20 Mo au plus.
+`candidature_id` (FK, cascade) · `kind` (`positioning`, `contract`, `interview`, `custom:<id>`) · `name` (`$auditPersonal`) · `size` · `path` (zone `admissions`) · `sha256` (fichier produit par Octopus-ERP : le PDF `interview` du compte rendu d'entretien, un seul par candidature, servi seulement si son contenu correspond ; null pour un fichier déposé) · `uploaded_by`. `interview` : listé et servi seulement avec `admissions.sensitive.view`, jamais déposé à la main. PDF, JPG ou PNG vérifiés par leur contenu, 20 Mo au plus.
 
 ### `alternance_contracts` - contrat d'alternance
 `candidature_id` (FK unique, cascade) · `contract_type` (`apprenticeship`, `professionalisation`, CHECK) · `employer_organisation_id` (FK `organisations`) · `tutor_person_id` (FK `people`, null) · `starts_on` ≤ `ends_on` (CHECK) · `opco_organisation_id` (FK `organisations`, null).
