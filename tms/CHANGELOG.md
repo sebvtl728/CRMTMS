@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- **Parcours obligatoire avant le test** : tant que le parcours (Alternance ou Stagiaire, carte Orientation) n'est pas choisi, le test de positionnement ne s'envoie pas, son lien ne se génère pas et la candidature ne passe pas aux étapes « Test envoyé » ou « Test reçu ».
+
 ## [0.15.63] - 2026-12-10
 
 ### Ajouté

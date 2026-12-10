@@ -39,7 +39,7 @@ function pwContract(): array
 }
 
 it('records the pathway of a candidature, undecided by default', function () {
-    $c = adCandidature();
+    $c = adCandidature(['pathway' => null]);
     expect($c->pathway)->toBeNull();
 
     $c = app(CandidatureWriter::class)->update($c, ['pathway' => 'trainee'], admin());

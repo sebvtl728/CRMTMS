@@ -21,6 +21,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class CandidatureTransitions
 {
+    public const PATHWAY_REQUIRED = 'Choisissez d\'abord le parcours (carte Orientation) : sans lui, le candidat ne peut pas passer à l\'étape test.';
+
     public const TEST_REQUIRED = 'Le test de positionnement est obligatoire : indiquez sa date de réception avant l\'entretien.';
 
     public function move(Candidature $candidature, CandidatureStatus $to, User $by, ?string $reasonId = null): void
@@ -49,6 +51,10 @@ final class CandidatureTransitions
             }
             if ($to === CandidatureStatus::Admitted && ($missing = CustomFieldValues::missingForAdmission($locked)) !== []) {
                 throw ValidationException::withMessages(['custom_values' => 'À remplir avant l\'admission : '.implode(', ', $missing).'.']);
+            }
+            // The pathway is chosen before the test stages (it drives the rest of the page).
+            if (in_array($to, [CandidatureStatus::PositioningSent, CandidatureStatus::PositioningReceived], true) && $locked->pathway === null) {
+                throw ValidationException::withMessages(['pathway' => self::PATHWAY_REQUIRED]);
             }
             // A positioning test asked for (training or candidature) is back before the interview and the admission.
             if (in_array($to, [CandidatureStatus::Interview, CandidatureStatus::Admitted], true) && $locked->positioning_received_on === null
