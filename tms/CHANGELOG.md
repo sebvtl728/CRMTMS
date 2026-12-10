@@ -12,6 +12,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 ### Modifié
 
 - **Test de positionnement, « Enregistrer »** : le bouton de la carte ne s'active qu'une fois le test reçu (date de réception indiquée) et les réponses rédigées du test en ligne toutes corrigées ; l'enregistrer fait passer la candidature à l'étape « Entretien » (jamais en arrière : une candidature déjà à l'entretien, admise, non retenue ou désistée garde son étape).
+- **Carte Dossier de formation** : le bouton « Créer le dossier de formation » s'y affiche aussi dès que le candidat est admis, en bas de la fiche.
 - **Carte Entretien** : une fois la date de l'entretien saisie, la carte propose « Passer à l'étape « Admis » » (et non plus « Entretien »).
 
 ## [0.15.62] - 2026-12-10

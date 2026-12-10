@@ -126,7 +126,10 @@ test('an interlocuteur becomes a candidate, signs an apprenticeship and becomes 
     // Admitted (the next step is offered on the page), then the dossier with the employer as contractant.
     await page.getByRole('button', { name: "Passer à l'étape « Admis »" }).click();
     await expect(page.getByText('Étape : Admis.')).toBeVisible();
-    await page.getByRole('button', { name: 'Créer le dossier' }).click();
+    await expect(
+        page.getByRole('region', { name: 'Dossier de formation' }).getByRole('button', { name: 'Créer le dossier de formation' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Créer le dossier', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText(EMPLOYER)).toBeVisible();
     await dialog.getByRole('button', { name: 'Créer le dossier' }).click();
