@@ -103,7 +103,7 @@ Un formateur **désactivé** mais toujours lié à son compte garde « Mon plann
 La **page d'une session** (onglet **Session**) montre ses informations, les **places restantes** d'une session inter, les inscrits regroupés par dossier et la liste d'attente dans son ordre. Les noms des inscrits de tous les dossiers sont visibles ; le prix, les financements et le contractant d'un dossier ne le sont qu'avec le droit de consulter ce dossier.
 
 
-**Date de fin estimée** : à la saisie du début, la fin est proposée d'après les heures (heures prévues, sinon somme des modules, sinon durée de la formation) à 7 h par jour ouvré, week-ends et jours fériés exclus. Elle suit le début tant qu'elle n'a pas été modifiée à la main. C'est une estimation : pour une alternance ou un planning irrégulier, ajustez-la.
+**Date de fin estimée** : dès que le début est saisi, la fin est proposée d'après les heures (heures prévues, sinon somme des modules, sinon durée de la formation du catalogue) à 7 h par jour ouvré, week-ends, jours fériés et fermetures de l'organisme (Salles et fermetures) exclus. Elle suit le début, la formation choisie et les heures prévues, dans n'importe quel ordre, tant qu'elle n'a pas été modifiée à la main ; une fin changée à la main n'est plus jamais recalculée. Sans heures connues, la fin reprend la date de début. C'est une estimation : pour une alternance ou un planning irrégulier, ajustez-la.
 
 ## 2. Les dossiers
 

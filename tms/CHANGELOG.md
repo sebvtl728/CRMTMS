@@ -9,6 +9,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 - **Salle d'une session** : dans la carte « Dates et lieu » d'une session « Dans nos locaux », le champ **Salle** propose les salles de l'organisme (Salles et fermetures) ; **Autre lieu (à saisir)** garde la saisie libre (par exemple « Locaux de l'entreprise Dupont »). La salle est imprimée sur les documents, proposée d'office pour les nouvelles séances (et l'assistant « Générer les séances »), donc prise en compte par les alertes de salle occupée ou trop petite ; une salle utilisée par une session ne se supprime plus (la désactiver).
 
+### Modifié
+
+- **Date de fin estimée d'une session** : elle se met aussi à jour quand on choisit la formation du catalogue ou qu'on change les heures prévues après avoir saisi le début (plus seulement à la saisie du début), et saute désormais les fermetures de l'organisme en plus des week-ends et jours fériés. Une fin modifiée à la main n'est jamais écrasée.
+
 ## [0.15.64] - 2026-12-10
 
 ### Ajouté
