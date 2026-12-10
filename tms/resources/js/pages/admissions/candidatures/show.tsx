@@ -188,6 +188,24 @@ export default function CandidatureShow({
     const gradingLeft = positioningTests.attempt?.submitted_at ? positioningTests.attempt.pending.length : 0;
     const testDone = positioning.str('positioning_received_on') !== '' && gradingLeft === 0;
     useEffect(() => setPositioning('positioning_result', c.positioning_result), [c.positioning_result]); // eslint-disable-line react-hooks/exhaustive-deps
+    // The candidate's copy or online answers set these on the server: follow them too.
+    useEffect(() => setPositioning('positioning_sent_on', c.positioning_sent_on), [c.positioning_sent_on]); // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => setPositioning('positioning_received_on', c.positioning_received_on), [c.positioning_received_on]); // eslint-disable-line react-hooks/exhaustive-deps
+    // While the test is out, the page rereads the candidature and its test every 30 s (visible tab only)
+    // and stops once the test is back: no refresh needed to see it arrive. Other cards keep what is typed.
+    const awaitingTest =
+        !exited &&
+        !c.deleted_at &&
+        c.positioning_received_on === null &&
+        (c.positioning_sent_on !== null || positioningTests.link !== null || rank === 1);
+    useEffect(() => {
+        if (!awaitingTest) return;
+        const timer = setInterval(() => {
+            if (document.visibilityState === 'visible') router.reload({ only: ['candidature', 'positioning', 'history'] });
+        }, 30_000);
+
+        return () => clearInterval(timer);
+    }, [awaitingTest]);
     const interview = useCard(c.id, {
         interview_at: c.interview_at,
         interviewer_user_id: c.interviewer_user_id,

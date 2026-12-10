@@ -21,7 +21,7 @@ Le candidat ouvre son lien sans créer de compte :
 - pour un test PDF, il télécharge le test et dépose sa copie une seule fois (PDF, JPG ou PNG) ;
 - pour un test en ligne, il clique sur **Commencer** et répond à l'écran, puis sur **Envoyer mes réponses** ; ses réponses sont enregistrées au fur et à mesure, et partent d'elles-mêmes à la fin du temps.
 
-Dès que la copie arrive, elle s'affiche dans la carte, **Reçu le** se remplit et la candidature passe à **Test reçu**. Pour un test fait sur papier sur place, saisissez vous-même **Reçu le** et le **Score ou niveau**, puis **Enregistrer**.
+Dès que la copie arrive, elle s'affiche dans la carte, **Reçu le** se remplit et la candidature passe à **Test reçu**. La fiche se met à jour toute seule (toutes les 30 secondes tant que le test est attendu) : inutile de recharger la page. Pour un test fait sur papier sur place, saisissez vous-même **Reçu le** et le **Score ou niveau**, puis **Enregistrer**.
 
 **Enregistrer** ne s'active qu'une fois le test reçu et, pour un test en ligne, ses réponses rédigées toutes corrigées. L'enregistrement fait passer la candidature à l'étape **Entretien**.
 
