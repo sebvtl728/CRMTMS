@@ -107,7 +107,7 @@ function PositioningSwitch({ c, canUpdate }: { c: Candidature; canUpdate: boolea
 }
 
 /** Proposes the stage that a date just entered calls for (never automatic). */
-function Suggest({ c, to, label, canUpdate }: { c: Candidature; to: string; label: string; canUpdate: boolean }) {
+function Suggest({ c, to, label, canUpdate, text }: { c: Candidature; to: string; label: string; canUpdate: boolean; text?: string }) {
     if (!canUpdate || STAGE_RANK[c.status] < 0 || STAGE_RANK[c.status] >= STAGE_RANK[to]) return null;
 
     return (
@@ -118,7 +118,7 @@ function Suggest({ c, to, label, canUpdate }: { c: Candidature; to: string; labe
             className="justify-self-start"
             onClick={() => router.post(`/admissions/candidatures/${c.id}/status`, { status: to }, { preserveScroll: true })}
         >
-            Passer à l'étape « {label} »
+            {text ?? `Passer à l'étape « ${label} »`}
         </Button>
     );
 }
@@ -188,6 +188,24 @@ export default function CandidatureShow({
     const gradingLeft = positioningTests.attempt?.submitted_at ? positioningTests.attempt.pending.length : 0;
     const testDone = positioning.str('positioning_received_on') !== '' && gradingLeft === 0;
     useEffect(() => setPositioning('positioning_result', c.positioning_result), [c.positioning_result]); // eslint-disable-line react-hooks/exhaustive-deps
+    // The candidate's copy or online answers set these on the server: follow them too.
+    useEffect(() => setPositioning('positioning_sent_on', c.positioning_sent_on), [c.positioning_sent_on]); // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => setPositioning('positioning_received_on', c.positioning_received_on), [c.positioning_received_on]); // eslint-disable-line react-hooks/exhaustive-deps
+    // While the test is out, the page rereads the candidature and its test every 30 s (visible tab only)
+    // and stops once the test is back: no refresh needed to see it arrive. Other cards keep what is typed.
+    const awaitingTest =
+        !exited &&
+        !c.deleted_at &&
+        c.positioning_received_on === null &&
+        (c.positioning_sent_on !== null || positioningTests.link !== null || rank === 1);
+    useEffect(() => {
+        if (!awaitingTest) return;
+        const timer = setInterval(() => {
+            if (document.visibilityState === 'visible') router.reload({ only: ['candidature', 'positioning', 'history'] });
+        }, 30_000);
+
+        return () => clearInterval(timer);
+    }, [awaitingTest]);
     const interview = useCard(c.id, {
         interview_at: c.interview_at,
         interviewer_user_id: c.interviewer_user_id,
@@ -271,11 +289,16 @@ export default function CandidatureShow({
                     </div>
                 </div>
 
-                {(errors.training_id || errors.custom_values || errors.decision_reason_id || errors.positioning_received_on) && stage === null && (
-                    <div role="alert" className="text-destructive text-sm">
-                        {errors.training_id ?? errors.custom_values ?? errors.decision_reason_id ?? errors.positioning_received_on}
-                    </div>
-                )}
+                {(errors.training_id || errors.custom_values || errors.decision_reason_id || errors.positioning_received_on || errors.pathway) &&
+                    stage === null && (
+                        <div role="alert" className="text-destructive text-sm">
+                            {errors.training_id ??
+                                errors.custom_values ??
+                                errors.decision_reason_id ??
+                                errors.positioning_received_on ??
+                                errors.pathway}
+                        </div>
+                    )}
 
                 <CandidatureSteps c={c} onCreateDossier={can.create_dossier ? () => setDossierOpen(true) : undefined} />
 
@@ -414,7 +437,7 @@ export default function CandidatureShow({
                                 <PositioningSwitch c={c} canUpdate={can.update} />
                                 {(c.positioning_required || testStarted) && (
                                     <>
-                                        <PositioningPanel candidatureId={c.id} positioning={positioningTests} />
+                                        <PositioningPanel candidatureId={c.id} positioning={positioningTests} pathwayChosen={c.pathway !== null} />
                                         <div className="grid gap-3 sm:grid-cols-3">
                                             <TextField
                                                 id="positioning_sent_on"
@@ -547,7 +570,10 @@ export default function CandidatureShow({
                                 )}
                                 {/* With the sensitive data, saving also archives the interview report as a PDF. */}
                                 {can.update && (
-                                    <SaveButton onClick={() => interview.save({ interview_pdf: can.sensitive })} processing={interview.processing} />
+                                    <SaveButton
+                                        onClick={() => interview.save({ interview_card: true, interview_pdf: can.sensitive })}
+                                        processing={interview.processing}
+                                    />
                                 )}
                                 {interviewPdf && (
                                     <a
@@ -560,7 +586,6 @@ export default function CandidatureShow({
                                         Compte rendu d'entretien (PDF du {formatDate(interviewPdf.created_at)})
                                     </a>
                                 )}
-                                {c.interview_at && <Suggest c={c} to="admitted" label="Admis" canUpdate={can.update} />}
                             </Card>
                         )}
 
@@ -716,39 +741,41 @@ export default function CandidatureShow({
                             </Card>
                         )}
 
-                        {/* After the contract and the apprenticeship booklet: the next step of the path. */}
-                        <Card title="Dossier de formation" id="carte-dossier">
-                            {c.dossier ? (
-                                <p className="text-sm">
-                                    <Link href={c.dossier.href} className="font-medium hover:underline">
-                                        {c.dossier.number}
-                                    </Link>
-                                    {c.dossier.trashed && <span className="text-muted-foreground"> (à la corbeille)</span>}
-                                </p>
-                            ) : (
-                                <p className="text-muted-foreground text-sm">
-                                    {c.status !== 'admitted'
-                                        ? 'Le dossier se crée une fois le candidat admis.'
-                                        : c.pathway === 'alternance' && c.alternance === null
-                                          ? 'Candidat admis en alternance sans contrat : saisissez le contrat avant de créer son dossier.'
-                                          : `Candidat admis : créez son dossier pour qu'il devienne ${c.alternance ? 'alternant' : 'stagiaire'}.`}
-                                </p>
-                            )}
-                            {!c.dossier && can.create_dossier && (
-                                <Button type="button" size="sm" className="justify-self-start" onClick={() => setDossierOpen(true)}>
-                                    Créer le dossier de formation
-                                </Button>
-                            )}
-                            {!c.dossier && c.status === 'interview' && can.update && (
-                                <div className="flex flex-wrap gap-2">
-                                    <Suggest c={c} to="admitted" label="Admis" canUpdate={can.update} />
-                                    {/* Refusing needs a reason: the stage dialog opens on « Non retenu ». */}
-                                    <Button type="button" variant="outline" size="sm" onClick={() => setStage('rejected')}>
-                                        Non retenu
+                        {/* After the contract and the apprenticeship booklet: the next step of the path, once the interview report PDF is archived. */}
+                        {(c.dossier || c.interview_report_archived) && (
+                            <Card title="Dossier de formation" id="carte-dossier">
+                                {c.dossier ? (
+                                    <p className="text-sm">
+                                        <Link href={c.dossier.href} className="font-medium hover:underline">
+                                            {c.dossier.number}
+                                        </Link>
+                                        {c.dossier.trashed && <span className="text-muted-foreground"> (à la corbeille)</span>}
+                                    </p>
+                                ) : (
+                                    <p className="text-muted-foreground text-sm">
+                                        {c.status !== 'admitted'
+                                            ? 'Le dossier se crée une fois le candidat admis.'
+                                            : c.pathway === 'alternance' && c.alternance === null
+                                              ? 'Candidat admis en alternance sans contrat : saisissez le contrat avant de créer son dossier.'
+                                              : `Candidat admis : créez son dossier pour qu'il devienne ${c.alternance ? 'alternant' : 'stagiaire'}.`}
+                                    </p>
+                                )}
+                                {!c.dossier && can.create_dossier && (
+                                    <Button type="button" size="sm" className="justify-self-start" onClick={() => setDossierOpen(true)}>
+                                        Créer le dossier de formation
                                     </Button>
-                                </div>
-                            )}
-                        </Card>
+                                )}
+                                {!c.dossier && c.status === 'interview' && can.update && (
+                                    <div className="flex flex-wrap gap-2">
+                                        <Suggest c={c} to="admitted" label="Admis" text="Admis" canUpdate={can.update} />
+                                        {/* Refusing needs a reason: the stage dialog opens on « Non retenu ». */}
+                                        <Button type="button" variant="outline" size="sm" onClick={() => setStage('rejected')}>
+                                            Non retenu
+                                        </Button>
+                                    </div>
+                                )}
+                            </Card>
+                        )}
 
                         {followUp && (
                             <div id="carte-suivi">
@@ -961,8 +988,8 @@ export default function CandidatureShow({
                                 error={errors.decision_reason_id}
                             />
                         )}
-                        {(errors.training_id || errors.custom_values || errors.positioning_received_on) && (
-                            <InputError message={errors.training_id ?? errors.custom_values ?? errors.positioning_received_on} />
+                        {(errors.training_id || errors.custom_values || errors.positioning_received_on || errors.pathway) && (
+                            <InputError message={errors.training_id ?? errors.custom_values ?? errors.positioning_received_on ?? errors.pathway} />
                         )}
                     </div>
                     <DialogFooter>

@@ -84,6 +84,8 @@ export interface Candidature {
     booklet: { modules: { id: string; title: string; duration_hours: string | null; dispensed: boolean }[] };
     files: CandidatureFileRow[];
     is_minor: boolean;
+    /** The interview report PDF is archived: the « Dossier de formation » card shows from then on. */
+    interview_report_archived: boolean;
     deleted_at: string | null;
     /** Only with the right « Voir les données sensibles des candidats ». */
     rqth?: boolean;

@@ -10,6 +10,7 @@ use App\Modules\Crm\Affiliations\Affiliation;
 use App\Modules\Crm\Opportunities\Opportunity;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
+use App\Modules\Crm\Public\FicheLinks;
 use App\Modules\Crm\Quotes\Quote;
 use App\Modules\Crm\Timeline\Attachment;
 use App\Modules\Crm\Timeline\Note;
@@ -63,7 +64,11 @@ final class CrmRestorer
             if ($person->anonymised_at !== null) {
                 throw new UserFacingHttpException(409, self::ANONYMISED);
             }
-            $this->restoreLinks(fn () => $person->restore());
+            $deletedAt = CarbonImmutable::parse($person->deleted_at);
+            $this->restoreLinks(function () use ($person, $deletedAt): void {
+                $person->restore();
+                FicheLinks::personTrash($person->id, $deletedAt, false);
+            });
 
             return route('crm.people.show', $person->id);
         });

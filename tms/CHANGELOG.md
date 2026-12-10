@@ -5,6 +5,21 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.64] - 2026-12-10
+
+### Ajouté
+
+- **Tests en ligne : versions** : l'éditeur d'un test liste ses versions publiées (date, auteur, questions, points, candidats qui l'ont passée). Une ancienne version se consulte en lecture seule et se **rétablit** : son contenu est republié sous un nouveau numéro et remplace le brouillon. Les versions passées et les tentatives des candidats ne changent jamais (preuve Qualiopi) ; le rétablissement est inscrit au journal d'audit.
+
+### Modifié
+
+- **Personne mise à la corbeille** : ses candidatures partent avec elle (elles disparaissent de la liste Candidats pour tous les profils) et reviennent quand la personne est restaurée ; une candidature mise à la corbeille avant elle y reste.
+- **Parcours obligatoire avant le test** : tant que le parcours (Alternance ou Stagiaire, carte Orientation) n'est pas choisi, le test de positionnement ne s'envoie pas, son lien ne se génère pas et la candidature ne passe pas aux étapes « Test envoyé » ou « Test reçu ».
+- **Carte Entretien, « Enregistrer »** : un entretien enregistré avec une date, un compte rendu, la RQTH ou des besoins d'adaptation fait passer la candidature à l'étape « Entretien » si elle était avant (jamais en arrière) ; la carte Dossier de formation propose alors « Admis » et « Non retenu ».
+- **Carte Dossier de formation** : elle n'apparaît qu'une fois l'entretien enregistré et son compte rendu PDF produit (ou quand un dossier existe déjà) ; le bouton « Créer le dossier » de l'en-tête reste disponible pour un candidat admis.
+- **Cartes Entretien et Dossier de formation** : la carte Entretien ne propose plus de passer à l'étape « Admis » ; dans la carte Dossier de formation, le bouton s'appelle simplement « Admis ».
+- **Carte Test de positionnement, mise à jour automatique** : tant qu'un test est envoyé (ou son lien généré) et pas encore reçu, la fiche candidature relit le test toutes les 30 secondes (onglet affiché seulement) : score, « Reçu le », correction et étape apparaissent sans recharger la page ; la relecture s'arrête une fois le test reçu, et ce qui est en cours de saisie dans les autres cartes est gardé.
+
 ## [0.15.63] - 2026-12-10
 
 ### Ajouté
