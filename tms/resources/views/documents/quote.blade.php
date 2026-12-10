@@ -47,6 +47,8 @@
         table.lines th.num, table.vat th.num { text-align: right; }
         table.lines tr { page-break-inside: avoid; }
         .num { text-align: right; white-space: nowrap; }
+        .session { font-size: 8.5pt; font-weight: 700; }
+        .issued-by { margin-top: 6pt; text-align: right; font-size: 8.5pt; }
         .description { color: #52606d; font-size: 8.5pt; white-space: pre-line; }
         .summary { display: flex; justify-content: space-between; align-items: flex-start; gap: 24pt; margin-top: 14pt; page-break-inside: avoid; }
         table.vat { border-collapse: collapse; font-size: 8.5pt; }
@@ -59,8 +61,9 @@
         section.block { margin-top: 16pt; page-break-inside: avoid; }
         section.block h2 { font-size: 9.5pt; margin: 0 0 3pt; }
         .pre { white-space: pre-line; }
-        .agreement { margin-top: 20pt; display: flex; justify-content: flex-end; page-break-inside: avoid; }
-        .agreement div { width: 46%; border: 0.75pt dashed #9aa5b1; padding: 8pt 10pt; min-height: 70pt; }
+        .agreement { margin-top: 20pt; display: flex; justify-content: flex-end; gap: 16pt; page-break-inside: avoid; }
+        .agreement > div { width: 46%; border: 0.75pt dashed #9aa5b1; padding: 8pt 10pt; min-height: 70pt; }
+        .agreement img { max-height: 70pt; max-width: 200pt; display: block; margin-top: 6pt; }
         footer.legal { margin-top: 20pt; padding-top: 6pt; border-top: 0.5pt solid #cbd2d9; text-align: center; }
     </style>
 </head>
@@ -89,6 +92,13 @@
             <tr><td class="muted">Valable jusqu'au</td><td>{{ $quote['valid_until'] }}</td></tr>
             @if ($quote['funding'])<tr><td class="muted">Financement envisagé</td><td>{{ $quote['funding'] }}</td></tr>@endif
         </table>
+        @if ($issuer)
+            <div class="issued-by">
+                <div class="muted">Devis établi par</div>
+                <div><strong>{{ $issuer['name'] }}</strong></div>
+                <div>{{ $issuer['email'] }}</div>
+            </div>
+        @endif
     </div>
 </header>
 
@@ -122,6 +132,7 @@
             <tr>
                 <td>
                     <div>{{ $line['label'] }}</div>
+                    @if ($line['session'])<div class="session">{{ $line['session'] }}</div>@endif
                     @if ($line['description'])<div class="description">{{ $line['description'] }}</div>@endif
                 </td>
                 <td class="num">{{ $line['quantity'] }}</td>
@@ -175,8 +186,16 @@
 @endif
 
 <div class="agreement">
-    <div class="small">Bon pour accord - date, nom, signature et cachet :</div>
-    <div class="signature-slot"></div>
+    @if ($company['signature'])
+        <div>
+            <div class="small">Pour {{ $company['name'] }} :</div>
+            <img src="{{ $company['signature'] }}" alt="Signature et cachet">
+        </div>
+    @endif
+    <div>
+        <div class="small">Bon pour accord - date, nom, signature et cachet :</div>
+        <div class="signature-slot"></div>
+    </div>
 </div>
 
 <footer class="legal small muted">

@@ -23,7 +23,7 @@ use LogicException;
  * two decimals at most, a unit of QuoteLine::UNITS, a rate of
  * QuoteTotals::VAT_RATES.
  *
- * @phpstan-type LineData array{training_id: ?string, das_id?: ?string, label: string, description: ?string, quantity: string, unit: string, unit_price: string, discount_percent: string, vat_rate: string}
+ * @phpstan-type LineData array{training_id: ?string, das_id?: ?string, label: string, description: ?string, session_start_on?: ?string, session_end_on?: ?string, quantity: string, unit: string, unit_price: string, discount_percent: string, vat_rate: string}
  * @phpstan-type QuoteData array{contact_person_id: ?string, funding_mode_id?: ?string, issued_on: string, valid_until: string, notes: ?string, lines: list<LineData>}
  */
 final class QuoteWriter
@@ -102,6 +102,8 @@ final class QuoteWriter
                     'das_id' => $l->das_id,
                     'label' => $l->label,
                     'description' => $l->description,
+                    'session_start_on' => $l->session_start_on?->toDateString(),
+                    'session_end_on' => $l->session_end_on?->toDateString(),
                     'quantity' => $l->quantity,
                     'unit' => $l->unit,
                     'unit_price' => $l->unit_price,
@@ -158,6 +160,8 @@ final class QuoteWriter
                 'das_id' => $data['training_id'] === null ? ($data['das_id'] ?? null) : $this->trainings->find($data['training_id'])?->das_id,
                 'label' => $data['label'],
                 'description' => $data['description'],
+                'session_start_on' => $data['session_start_on'] ?? null,
+                'session_end_on' => $data['session_end_on'] ?? null,
                 'quantity' => $data['quantity'],
                 'unit' => $data['unit'],
                 'unit_price' => $data['unit_price'],

@@ -99,6 +99,7 @@ class QuotePdf
             'company' => [
                 'name' => $company->name,
                 'logo' => $this->branding->logoDataUri($company),
+                'signature' => $this->branding->signatureDataUri($company),
                 'address' => array_values(array_filter([
                     $company->address_line1,
                     $company->address_line2,
@@ -123,10 +124,12 @@ class QuotePdf
                 'vat_notice' => $quote->vat_exempt ? LegalMentions::vatExemptionNotice($quote->issued_on) : null,
             ],
             'recipient' => QuoteRecipient::of($quote),
+            'issuer' => QuoteIssuer::of($quote),
             'hasDiscount' => $quote->lines->contains(fn (QuoteLine $l) => (float) $l->discount_percent > 0),
             'lines' => $quote->lines->map(fn (QuoteLine $l) => [
                 'label' => $l->label,
                 'description' => $l->description,
+                'session' => self::sessionDates($l),
                 'quantity' => self::number($l->quantity),
                 'unit' => QuoteLine::UNITS[$l->unit] ?? $l->unit,
                 'unit_price' => self::money($l->unit_price),
@@ -164,6 +167,20 @@ class QuotePdf
     private static function moneyCents(int $cents): string
     {
         return str_replace(' ', self::NBSP, QuoteTotals::display($cents));
+    }
+
+    /** « Session du 12/01/2027 au 14/01/2027 », « Session le 03/02/2027 », or null. */
+    private static function sessionDates(QuoteLine $line): ?string
+    {
+        $start = $line->session_start_on;
+        $end = $line->session_end_on;
+        if ($start === null) {
+            return null;
+        }
+
+        return $end === null || $end->isSameDay($start)
+            ? 'Session le '.$start->format('d/m/Y')
+            : 'Session du '.$start->format('d/m/Y').' au '.$end->format('d/m/Y');
     }
 
     /** « 3.00 » → « 3 », « 2.50 » → « 2,5 ». */

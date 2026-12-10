@@ -8,6 +8,7 @@ use App\Modules\Core\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * A line of a quote (written by QuoteWriter). The training is read through
@@ -22,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $das_id
  * @property string $label
  * @property string|null $description
+ * @property Carbon|null $session_start_on planned session dates, printed on the quote
+ * @property Carbon|null $session_end_on on or after the start, never without it
  * @property string $quantity numeric(8,2) as a string
  * @property string $unit one of UNITS
  * @property string $unit_price numeric(12,2) HT
@@ -51,7 +54,7 @@ class QuoteLine extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'quote_id', 'position', 'training_id', 'das_id', 'label', 'description',
+        'quote_id', 'position', 'training_id', 'das_id', 'label', 'description', 'session_start_on', 'session_end_on',
         'quantity', 'unit', 'unit_price', 'discount_percent', 'vat_rate', 'total_ht',
     ];
 
@@ -59,6 +62,8 @@ class QuoteLine extends Model
     {
         return [
             'position' => 'integer',
+            'session_start_on' => 'date',
+            'session_end_on' => 'date',
             'quantity' => 'decimal:2',
             'unit_price' => 'decimal:2',
             'discount_percent' => 'decimal:2',
