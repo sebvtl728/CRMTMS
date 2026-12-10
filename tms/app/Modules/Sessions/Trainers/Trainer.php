@@ -23,6 +23,11 @@ use Illuminate\Support\Facades\Auth;
  * @property string $status employee|freelance (TrainerStatus)
  * @property bool $active
  * @property string|null $user_id
+ * @property string $approval approved|pending|refused (TrainerApproval)
+ * @property string|null $approval_reason
+ * @property string|null $approved_by
+ * @property Carbon|null $approved_at
+ * @property string|null $created_by
  * @property Carbon|null $deleted_at
  */
 class Trainer extends Model
@@ -37,10 +42,10 @@ class Trainer extends Model
     protected array $auditIgnore = ['created_by', 'updated_by'];
 
     /** @var list<string> */
-    protected $fillable = ['person_id', 'status', 'active', 'user_id'];
+    protected $fillable = ['person_id', 'status', 'active', 'user_id', 'approval', 'approval_reason', 'approved_by', 'approved_at'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['active' => true];
+    protected $attributes = ['active' => true, 'approval' => 'approved'];
 
     protected static function booted(): void
     {
@@ -57,7 +62,17 @@ class Trainer extends Model
 
     protected function casts(): array
     {
-        return ['active' => 'boolean'];
+        return ['active' => 'boolean', 'approved_at' => 'datetime'];
+    }
+
+    public function approvalLabel(): string
+    {
+        return TrainerApproval::tryFrom($this->approval)?->label() ?? $this->approval;
+    }
+
+    public function approved(): bool
+    {
+        return $this->approval === TrainerApproval::Approved->value;
     }
 
     public function statusLabel(): string
