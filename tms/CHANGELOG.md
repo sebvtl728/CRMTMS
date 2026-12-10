@@ -8,6 +8,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 ### Ajouté
 
 - **Compte rendu d'entretien en PDF** : avec le droit « Voir les données sensibles des candidats », « Enregistrer » sur la carte Entretien produit aussi le PDF du compte rendu (candidat, formation visée, résultat du test, date, personne qui l'a mené, compte rendu, RQTH, besoins d'adaptation), archivé sur la candidature et téléchargeable depuis la carte (« Compte rendu d'entretien (PDF du …) »). Seul le dernier est gardé ; il n'est servi que s'il n'a pas été altéré et reste réservé aux données sensibles.
+- **Tests en ligne : versions** : l'éditeur d'un test liste ses versions publiées (date, auteur, questions, points, candidats qui l'ont passée). Une ancienne version se consulte en lecture seule et se **rétablit** : son contenu est republié sous un nouveau numéro et remplace le brouillon. Les versions passées et les tentatives des candidats ne changent jamais (preuve Qualiopi) ; le rétablissement est inscrit au journal d'audit.
 
 ### Modifié
 

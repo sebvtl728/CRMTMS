@@ -77,6 +77,8 @@ class OnlineTestController extends Controller
                 'import_error' => $model->import_error,
                 'published_at' => $version?->created_at?->toIso8601String(),
             ],
+            'versions' => $this->tests->versions($model),
+            'can' => ['restore' => self::user($request)->can('catalogue.manage')],
             'options' => [
                 'das' => ReferenceItem::options(ReferenceList::Das)->map(fn (ReferenceItem $i) => ['value' => $i->id, 'label' => $i->label])->values()->all(),
                 'training_options' => array_map(fn ($t) => ['value' => $t->id, 'label' => $t->title], app(Trainings::class)->options()),
@@ -99,6 +101,36 @@ class OnlineTestController extends Controller
         return back()->with('status', "Test publié (version {$version->number}).");
     }
 
+    /** An older version, read only (with its right answers: staff only). */
+    public function version(string $test, string $version): Response
+    {
+        $model = self::find($test);
+        $v = self::findVersion($model, $version);
+
+        return Inertia::render('admissions/online-tests/version', [
+            'test' => ['id' => $model->id, 'title' => $model->title],
+            'version' => [
+                'id' => $v->id,
+                'number' => $v->number,
+                'published_at' => $v->created_at?->toIso8601String(),
+                'time_limit_minutes' => $v->time_limit_minutes,
+                'total_points' => $v->total_points,
+                'content' => $v->content,
+                'current' => $v->id === $model->current_version_id,
+            ],
+        ]);
+    }
+
+    public function restore(Request $request, string $test, string $version): RedirectResponse
+    {
+        $model = self::find($test);
+        $from = self::findVersion($model, $version);
+        $new = $this->tests->restore($model, $from, self::user($request));
+
+        return redirect("/admissions/online-tests/{$model->id}/edit")
+            ->with('status', "Version {$from->number} rétablie : elle est publiée en version {$new->number}.");
+    }
+
     public function destroy(string $test): RedirectResponse
     {
         $this->tests->trash(self::find($test));
@@ -111,6 +143,13 @@ class OnlineTestController extends Controller
         abort_unless(Str::isUuid($id), 404);
 
         return OnlineTest::query()->findOrFail($id);
+    }
+
+    private static function findVersion(OnlineTest $test, string $id): OnlineTestVersion
+    {
+        abort_unless(Str::isUuid($id), 404);
+
+        return OnlineTestVersion::query()->where('online_test_id', $test->id)->findOrFail($id);
     }
 
     private static function user(Request $request): User

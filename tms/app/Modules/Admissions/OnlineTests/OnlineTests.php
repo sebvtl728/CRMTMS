@@ -2,7 +2,9 @@
 
 namespace App\Modules\Admissions\OnlineTests;
 
+use App\Exceptions\UserFacingHttpException;
 use App\Modules\Catalogue\Trainings;
+use App\Modules\Core\Audit\AuditRecorder;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
@@ -13,7 +15,9 @@ use Illuminate\Validation\ValidationException;
 /**
  * Writes online tests: the draft (title, content, DAS, trainings, time
  * limit) and its publication, which freezes a new version (number n+1,
- * total of the points); the tests offered for a candidature.
+ * total of the points); the restoration of an older version (published
+ * again as version n+1, history never rewritten); the tests offered for a
+ * candidature.
  */
 final class OnlineTests
 {
@@ -67,6 +71,57 @@ final class OnlineTests
 
             return $version;
         });
+    }
+
+    /**
+     * Publishes again the content and time limit of an older version, as a
+     * new version; the draft becomes that content. Older versions and the
+     * attempts linked to them are never touched (Qualiopi evidence).
+     */
+    public function restore(OnlineTest $test, OnlineTestVersion $from, User $by): OnlineTestVersion
+    {
+        return DB::transaction(function () use ($test, $from, $by): OnlineTestVersion {
+            /** @var OnlineTest $locked */
+            $locked = OnlineTest::query()->lockForUpdate()->findOrFail($test->getKey());
+            if ($from->online_test_id !== $locked->id) {
+                abort(404);
+            }
+            if ($locked->current_version_id === $from->id) {
+                throw new UserFacingHttpException(409, 'Cette version est déjà celle proposée aux candidats.');
+            }
+            $previous = $locked->current_version_id !== null ? OnlineTestVersion::query()->find($locked->current_version_id)?->number : null;
+            $locked->forceFill(['draft_content' => $from->content, 'time_limit_minutes' => $from->time_limit_minutes])->save();
+            $version = $this->publish($locked, $by);
+            app(AuditRecorder::class)->record('online_test.version_restored', $locked, ['version' => $previous], ['version' => $version->number, 'restored_from' => $from->number], $by);
+
+            return $version;
+        });
+    }
+
+    /**
+     * The versions of a test, newest first: author, questions, candidates
+     * who opened it.
+     *
+     * @return list<array{id: string, number: int, published_at: string|null, published_by: string|null, questions: int, total_points: int, time_limit_minutes: int|null, attempts: int, current: bool}>
+     */
+    public function versions(OnlineTest $test): array
+    {
+        $versions = OnlineTestVersion::query()->where('online_test_id', $test->id)->orderByDesc('number')->get();
+        $authors = User::query()->whereIn('id', $versions->pluck('published_by')->filter()->unique())->pluck('name', 'id');
+        $attempts = OnlineAttempt::query()->whereIn('online_test_version_id', $versions->pluck('id'))
+            ->selectRaw('online_test_version_id, count(distinct candidature_id) as n')->groupBy('online_test_version_id')->pluck('n', 'online_test_version_id');
+
+        return $versions->map(fn (OnlineTestVersion $v) => [
+            'id' => $v->id,
+            'number' => $v->number,
+            'published_at' => $v->created_at?->toIso8601String(),
+            'published_by' => $v->published_by !== null ? $authors->get($v->published_by) : null,
+            'questions' => count($v->questions()),
+            'total_points' => $v->total_points,
+            'time_limit_minutes' => $v->time_limit_minutes,
+            'attempts' => (int) $attempts->get($v->id, 0),
+            'current' => $v->id === $test->current_version_id,
+        ])->values()->all();
     }
 
     public function trash(OnlineTest $test): void

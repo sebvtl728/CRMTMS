@@ -94,6 +94,8 @@ Route::middleware(['auth', 'can:catalogue.manage'])->prefix('admissions/online-t
     Route::get('{test}/edit', [OnlineTestController::class, 'edit'])->name('edit');
     Route::put('{test}', [OnlineTestController::class, 'update'])->name('update');
     Route::post('{test}/publish', [OnlineTestController::class, 'publish'])->name('publish');
+    Route::get('{test}/versions/{version}', [OnlineTestController::class, 'version'])->name('versions.show');
+    Route::post('{test}/versions/{version}/restore', [OnlineTestController::class, 'restore'])->name('versions.restore');
     Route::delete('{test}', [OnlineTestController::class, 'destroy'])->name('destroy');
 });
 
