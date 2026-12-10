@@ -560,7 +560,7 @@ export default function CandidatureShow({
                                         Compte rendu d'entretien (PDF du {formatDate(interviewPdf.created_at)})
                                     </a>
                                 )}
-                                {c.interview_at && <Suggest c={c} to="interview" label="Entretien" canUpdate={can.update} />}
+                                {c.interview_at && <Suggest c={c} to="admitted" label="Admis" canUpdate={can.update} />}
                             </Card>
                         )}
 
