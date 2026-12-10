@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- **Personne mise à la corbeille** : ses candidatures partent avec elle (elles disparaissent de la liste Candidats pour tous les profils) et reviennent quand la personne est restaurée ; une candidature mise à la corbeille avant elle y reste.
+
 ## [0.15.63] - 2026-12-10
 
 ### Ajouté
