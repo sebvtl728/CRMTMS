@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.63] - 2026-12-10
+
 ### Ajouté
 
 - **Compte rendu d'entretien en PDF** : avec le droit « Voir les données sensibles des candidats », « Enregistrer » sur la carte Entretien produit aussi le PDF du compte rendu (candidat, formation visée, résultat du test, date, personne qui l'a mené, compte rendu, RQTH, besoins d'adaptation), archivé sur la candidature et téléchargeable depuis la carte (« Compte rendu d'entretien (PDF du …) »). Seul le dernier est gardé ; il n'est servi que s'il n'a pas été altéré et reste réservé aux données sensibles.
