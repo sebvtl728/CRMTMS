@@ -19,6 +19,8 @@ export type QuoteLineInput = {
     training_id: string;
     label: string;
     description: string;
+    session_start_on: string;
+    session_end_on: string;
     quantity: string;
     unit: string;
     unit_price: string;
@@ -40,6 +42,8 @@ export function lineInput(line: {
     training_id: string | null;
     label: string;
     description: string | null;
+    session_start_on?: string | null;
+    session_end_on?: string | null;
     quantity: string;
     unit: string;
     unit_price: string | null;
@@ -50,6 +54,8 @@ export function lineInput(line: {
         training_id: line.training_id ?? '',
         label: line.label,
         description: line.description ?? '',
+        session_start_on: line.session_start_on ?? '',
+        session_end_on: line.session_end_on ?? '',
         quantity: decimalInput(line.quantity),
         unit: line.unit,
         unit_price: amountInput(line.unit_price),
@@ -128,6 +134,8 @@ export function emptyLine(vatRate: string): QuoteLineInput {
         training_id: '',
         label: '',
         description: '',
+        session_start_on: '',
+        session_end_on: '',
         quantity: '1',
         unit: 'stagiaire',
         unit_price: '',
@@ -221,6 +229,28 @@ export function QuoteLinesField({
                             />
                             <InputError message={error(index, 'description')} />
                         </div>
+                        <div className="grid gap-2 md:col-span-2">
+                            <Label htmlFor={id('session_start_on')}>Début de session</Label>
+                            <Input
+                                id={id('session_start_on')}
+                                type="date"
+                                value={line.session_start_on}
+                                onChange={(e) => set(index, { session_start_on: e.target.value })}
+                            />
+                            <InputError message={error(index, 'session_start_on')} />
+                        </div>
+                        <div className="grid gap-2 md:col-span-2">
+                            <Label htmlFor={id('session_end_on')}>Fin de session</Label>
+                            <Input
+                                id={id('session_end_on')}
+                                type="date"
+                                value={line.session_end_on}
+                                min={line.session_start_on || undefined}
+                                onChange={(e) => set(index, { session_end_on: e.target.value })}
+                            />
+                            <InputError message={error(index, 'session_end_on')} />
+                        </div>
+                        <p className="text-muted-foreground self-end text-xs md:col-span-2">Dates prévues, imprimées sur le devis (facultatives).</p>
                         <div className="grid gap-2">
                             <Label htmlFor={id('quantity')}>Quantité *</Label>
                             <Input
