@@ -11,6 +11,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - **Validation des formateurs externes** : un formateur indépendant ajouté par quelqu'un qui n'a pas le nouveau droit **Valider les formateurs externes** (par exemple un responsable de DAS) est créé **En attente de validation**. Il reste visible dans Formation › Formateurs avec cet état, mais ne peut être affecté à aucune séance (création, assistant, modification groupée : message clair) et n'est plus proposé dans les choix. Les détenteurs du droit, dans leur périmètre (Tout l'organisme, Ses DAS, Ses fiches), le voient dans **À traiter** et le valident ou le refusent (motif) sur le nouvel écran **Administration › Formateurs à valider** ; décisions inscrites au journal d'audit. Le droit se coche sur n'importe quel rôle dans Rôles et droits ; l'administrateur l'a par défaut (`tms:permissions:sync`). Les formateurs existants sont validés.
 - **Logos partenaires sur les contrats et conventions** : dans Administration › Sociétés › fiche, la nouvelle rubrique **Logos partenaires** garde jusqu'à 12 logos par société (Région, FSE, OPCO… : un nom, une image PNG ou JPEG de 1 Mo au plus, case « Par défaut »), que l'on renomme ou retire. Sur la page du dossier, **Émettre** une convention, un contrat ou un contrat individuel de formation ouvre le choix des logos de la société émettrice (ceux « Par défaut » déjà cochés) ; les logos retenus s'impriment dans une bande « Partenaires » sous l'en-tête du PDF. Les conventions d'alternance émises automatiquement prennent les logos « Par défaut ». Un document émis garde ses logos, jamais régénéré.
 
+## [0.15.66] - 2026-12-10
+
+### Ajouté
+
+- **Devis : dates de session et émetteur** : chaque ligne d'un devis reçoit une **date de début** et une **date de fin de session** facultatives, imprimées sur le PDF (« Session du 12/01/2027 au 14/01/2027 », « Session le … » pour une journée) et reprises par une nouvelle version. Le PDF et la page du devis indiquent **Devis établi par** : le nom et l'adresse e-mail de l'utilisateur qui l'a créé. Un devis déjà envoyé garde son PDF archivé.
+
+### Modifié
+
+- **Signature et cachet sur les devis et les factures** : la signature et le cachet réglés dans la société s'impriment désormais aussi sur le PDF des devis (à côté du « Bon pour accord ») et des factures, comme sur les documents de formation. Les PDF déjà figés ne changent pas.
+
 ## [0.15.65] - 2026-12-10
 
 ### Ajouté

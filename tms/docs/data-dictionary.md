@@ -383,6 +383,7 @@ Index : `opportunity_id`, `organisation_id`, `person_id`, `contact_person_id`, (
 | `das_id` | uuid, null (FK `reference_items`) | DAS de la formation (`ReferenceUsage`) |
 | `label` | string(300) | Libellé |
 | `description` | text, null | Description (donnée personnelle possible : masquée au journal) |
+| `session_start_on`, `session_end_on` | date, null | Dates de session prévues, imprimées sur le devis (CHECK : une fin suit le début et n'existe pas sans lui) |
 | `quantity` | numeric(8,2) | CHECK > 0 (saisie ≤ 9 999,99) |
 | `unit` | string(20) | `stagiaire`, `jour`, `heure`, `forfait`, `session` (CHECK) |
 | `unit_price` | numeric(12,2) | Prix unitaire HT (CHECK ≥ 0) |

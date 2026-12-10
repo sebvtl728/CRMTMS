@@ -108,6 +108,7 @@ class InvoicePdf
             'company' => [
                 'name' => $company->name,
                 'logo' => $this->branding->logoDataUri($company),
+                'signature' => $this->branding->signatureDataUri($company),
                 'address' => array_values(array_filter([
                     $company->address_line1,
                     $company->address_line2,

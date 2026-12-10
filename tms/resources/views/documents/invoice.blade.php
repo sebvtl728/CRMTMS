@@ -59,6 +59,8 @@
         .notice { margin-top: 8pt; font-style: italic; }
         section.block { margin-top: 16pt; page-break-inside: avoid; }
         section.block h2 { font-size: 9.5pt; margin: 0 0 3pt; }
+        .stamp { margin-top: 16pt; display: flex; justify-content: flex-end; page-break-inside: avoid; }
+        .stamp img { max-height: 70pt; max-width: 200pt; display: block; margin-top: 4pt; }
         .pre { white-space: pre-line; }
         .references { margin: 18pt 0 8pt; }
         .references div { margin: 1pt 0; }
@@ -187,6 +189,15 @@
             <div class="small">Règlement par virement{{ $payment['bank']['name'] ? ' - '.$payment['bank']['name'] : '' }} : IBAN : {{ $payment['bank']['iban'] }}{{ $payment['bank']['bic'] ? ' - BIC : '.$payment['bank']['bic'] : '' }}</div>
         @endif
     </section>
+@endif
+
+@if ($company['signature'])
+    <div class="stamp">
+        <div>
+            <div class="small">Pour {{ $company['name'] }} :</div>
+            <img src="{{ $company['signature'] }}" alt="Signature et cachet">
+        </div>
+    </div>
 @endif
 
 <footer class="legal small muted">

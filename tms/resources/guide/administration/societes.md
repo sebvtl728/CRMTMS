@@ -11,6 +11,8 @@
 
 ![La fiche d'une société](capture:administration-societe)
 
+> **Bon à savoir** : la **Signature et cachet** s'imprime sur les devis, les factures et les documents de formation émis par la société. Un devis ou une facture déjà validé garde son PDF d'origine.
+
 > **Bon à savoir** : les logos partenaires se choisissent au moment d'émettre une convention ou un contrat de formation (page du dossier). Le logo, la signature et les logos partenaires s'ajoutent une fois la société enregistrée. Le logo de la société par défaut s'affiche aussi en haut du menu de l'application et dans l'onglet du navigateur, à la place du logo d'Octopus-ERP.
 
 > **Bon à savoir** : il y a toujours exactement une **Société par défaut** ; pour en changer, cochez la case sur une autre société. Changer un préfixe ne renumérote pas les pièces déjà émises, et chaque société a son propre préfixe. Le régime de TVA se décide avec votre expert-comptable : il s'applique à tous les nouveaux devis et factures de la société.
