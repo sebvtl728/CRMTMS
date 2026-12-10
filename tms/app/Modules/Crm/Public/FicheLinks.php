@@ -24,6 +24,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  *  - export: the sections the module adds to the RGPD export of a person
  *    (complete, whatever the viewer's scopes), with the view rights that must
  *    reach « Tout l'organisme » for a user to download that export;
+ *  - trash: the module follows a person sent to the trash (its data on her
+ *    goes too, stamped with her deletion time) and restored (what went with
+ *    her comes back), inside the same transaction;
  *  - retention hold: the people the module still has a contractual reason
  *    to keep (an enrolment, a dossier, a funding within the retention
  *    period): the RGPD retention never lists them (RetentionPolicy).
@@ -47,6 +50,9 @@ final class FicheLinks
 
     /** @var array<string, Closure(CarbonImmutable): QueryBuilder> */
     private array $retentionHolds = [];
+
+    /** @var array<string, Closure(string, CarbonImmutable, bool): void> */
+    private array $trashes = [];
 
     /**
      * @param  string  $key  unique name (module.data); a second registration replaces the first
@@ -92,6 +98,24 @@ final class FicheLinks
     public static function registerRetentionHold(string $key, Closure $hold): void
     {
         self::registry()->retentionHolds[$key] = $hold;
+    }
+
+    /**
+     * @param  Closure(string, CarbonImmutable, bool): void  $follow  (id of the person, her deletion time, true: trashed / false: restored)
+     */
+    public static function registerTrash(string $key, Closure $follow): void
+    {
+        self::registry()->trashes[$key] = $follow;
+    }
+
+    /**
+     * Called when a person goes to the trash ($trashed) or comes back, in that transaction.
+     */
+    public static function personTrash(string $personId, CarbonImmutable $deletedAt, bool $trashed): void
+    {
+        foreach (self::registry()->trashes as $follow) {
+            $follow($personId, $deletedAt, $trashed);
+        }
     }
 
     /**

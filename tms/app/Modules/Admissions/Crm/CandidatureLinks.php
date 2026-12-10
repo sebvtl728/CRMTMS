@@ -52,4 +52,22 @@ final class CandidatureLinks
     {
         return Candidature::withTrashed()->where('updated_at', '>=', $threshold)->select('person_id')->toBase();
     }
+
+    /**
+     * The person went to the trash: her candidatures still out follow, stamped with
+     * her deletion time; she came back: those stamped with that time come back.
+     * A candidature trashed on its own before stays in the trash.
+     */
+    public static function followPersonTrash(string $personId, CarbonImmutable $at, bool $trashed): void
+    {
+        if ($trashed) {
+            $ids = Candidature::query()->where('person_id', $personId)->pluck('id')->all();
+            Candidature::query()->whereKey($ids)->get()->each(fn (Candidature $c) => $c->delete());
+            Candidature::withTrashed()->whereKey($ids)->update(['deleted_at' => $at]);
+
+            return;
+        }
+        Candidature::onlyTrashed()->where('person_id', $personId)->where('deleted_at', $at)->get()
+            ->each(fn (Candidature $c) => $c->restore());
+    }
 }
