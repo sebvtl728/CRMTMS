@@ -12,6 +12,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Modifié
 
+- **Carte Test de positionnement, mise à jour automatique** : tant qu'un test est envoyé (ou son lien généré) et pas encore reçu, la fiche candidature relit le test toutes les 30 secondes (onglet affiché seulement) : score, « Reçu le », correction et étape apparaissent sans recharger la page ; la relecture s'arrête une fois le test reçu, et ce qui est en cours de saisie dans les autres cartes est gardé.
 - **Test de positionnement, « Enregistrer »** : le bouton de la carte ne s'active qu'une fois le test reçu (date de réception indiquée) et les réponses rédigées du test en ligne toutes corrigées ; l'enregistrer fait passer la candidature à l'étape « Entretien » (jamais en arrière : une candidature déjà à l'entretien, admise, non retenue ou désistée garde son étape).
 - **Carte Dossier de formation** : le bouton « Créer le dossier de formation » s'y affiche aussi dès que le candidat est admis, en bas de la fiche.
 - **Carte Entretien** : une fois la date de l'entretien saisie, la carte propose « Passer à l'étape « Admis » » (et non plus « Entretien »).
