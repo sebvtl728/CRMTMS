@@ -33,6 +33,9 @@ enum ReferenceList: string
     case OrganisationType = 'organisation_type';
     case ComplaintChannel = 'complaint_channel';
     case ImprovementSource = 'improvement_source';
+    case CommitmentType = 'commitment_type';
+    case CommitmentBillingMode = 'commitment_billing_mode';
+    case PricingUnit = 'pricing_unit';
 
     public function label(): string
     {
@@ -62,6 +65,9 @@ enum ReferenceList: string
             self::OrganisationType => 'Types d\'organisation (entreprises, financeurs…)',
             self::ComplaintChannel => 'Canaux de réception des réclamations (Qualité)',
             self::ImprovementSource => 'Origines des actions d\'amélioration (Qualité)',
+            self::CommitmentType => 'Types d\'engagement public (marchés)',
+            self::CommitmentBillingMode => 'Modes de facturation des marchés',
+            self::PricingUnit => 'Unités de prix des lots (marchés)',
         };
     }
 

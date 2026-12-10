@@ -36,7 +36,7 @@ it('lists the core permission catalogue, then the modules\' permissions', functi
         'users.manage', 'roles.manage', 'companies.manage', 'references.manage', 'connectors.manage',
         'audit.view', 'settings.manage', 'exports.run', 'trash.manage', 'backups.manage',
     ])
-        // The CRM themes, the Catalogue, Sessions, Finance, Admissions, then « Imports, exports et RGPD » (CrmServiceProvider).
+        // The CRM themes, the Catalogue, Sessions, Finance, Admissions, Qualité, Documents, Questionnaires, Marchés, then « Imports, exports et RGPD » (CrmServiceProvider).
         ->and(array_slice(Permissions::all(), 10))->toBe([
             ...array_values(array_diff(App\Modules\Crm\Permissions::all(), App\Modules\Crm\Permissions::GROUPS[App\Modules\Crm\Permissions::DATA_GROUP])),
             ...App\Modules\Catalogue\Permissions::all(),
@@ -46,6 +46,7 @@ it('lists the core permission catalogue, then the modules\' permissions', functi
             ...App\Modules\Qualite\Permissions::all(),
             ...App\Modules\Documents\Permissions::all(),
             ...App\Modules\Questionnaires\Permissions::all(),
+            ...App\Modules\Marches\Permissions::all(),
             ...App\Modules\Crm\Permissions::GROUPS[App\Modules\Crm\Permissions::DATA_GROUP],
         ]);
 });
@@ -61,9 +62,9 @@ it('seeds the roles and the default matrix for a tenant', function () {
 
         // Core permissions only (the modules' defaults are tested with PermissionSync).
         $matrix = RoleModel::query()->with('permissions')->get()
-            ->mapWithKeys(fn (RoleModel $r) => [$r->name => $r->permissions->pluck('name')->reject(fn ($p) => str_starts_with($p, 'crm.') || str_starts_with($p, 'catalogue.') || str_starts_with($p, 'sessions.') || str_starts_with($p, 'finance.') || str_starts_with($p, 'admissions.') || str_starts_with($p, 'qualite.') || str_starts_with($p, 'documents.') || str_starts_with($p, 'questionnaires.'))->sort()->values()->all()]);
+            ->mapWithKeys(fn (RoleModel $r) => [$r->name => $r->permissions->pluck('name')->reject(fn ($p) => str_starts_with($p, 'crm.') || str_starts_with($p, 'catalogue.') || str_starts_with($p, 'sessions.') || str_starts_with($p, 'finance.') || str_starts_with($p, 'admissions.') || str_starts_with($p, 'qualite.') || str_starts_with($p, 'documents.') || str_starts_with($p, 'questionnaires.') || str_starts_with($p, 'marches.'))->sort()->values()->all()]);
 
-        expect($matrix['admin_organisme'])->toBe(collect(Permissions::all())->reject(fn ($p) => str_starts_with($p, 'crm.') || str_starts_with($p, 'catalogue.') || str_starts_with($p, 'sessions.') || str_starts_with($p, 'finance.') || str_starts_with($p, 'admissions.') || str_starts_with($p, 'qualite.') || str_starts_with($p, 'documents.') || str_starts_with($p, 'questionnaires.'))->sort()->values()->all())
+        expect($matrix['admin_organisme'])->toBe(collect(Permissions::all())->reject(fn ($p) => str_starts_with($p, 'crm.') || str_starts_with($p, 'catalogue.') || str_starts_with($p, 'sessions.') || str_starts_with($p, 'finance.') || str_starts_with($p, 'admissions.') || str_starts_with($p, 'qualite.') || str_starts_with($p, 'documents.') || str_starts_with($p, 'questionnaires.') || str_starts_with($p, 'marches.'))->sort()->values()->all())
             ->and($matrix['direction'])->toBe(['audit.view', 'exports.run'])
             ->and($matrix['commercial'])->toBe(['audit.view', 'exports.run'])
             ->and($matrix['charge_relations'])->toBe([])
@@ -84,7 +85,7 @@ it('does not overwrite the matrix of an existing role when seeding again', funct
             'sessions.dossiers.view', 'sessions.sessions.view', 'sessions.seances.view', 'sessions.seances.manage', 'sessions.attendance.manage',
             'sessions.attendance.close', 'sessions.attendance.advance_entry', 'sessions.trainers.manage', 'sessions.trainers.validate_unavailabilities', 'sessions.rooms.manage',
             'finance.invoices.view', 'finance.invoices.manage', 'finance.invoices.validate', 'finance.payments.manage', 'finance.funders.view', 'finance.funders.manage',
-            'admissions.candidatures.view', 'admissions.sensitive.view', 'qualite.view', 'qualite.manage', 'documents.view', 'documents.manage', 'questionnaires.view', 'questionnaires.manage']);
+            'admissions.candidatures.view', 'admissions.sensitive.view', 'marches.view', 'marches.manage', 'qualite.view', 'qualite.manage', 'documents.view', 'documents.manage', 'questionnaires.view', 'questionnaires.manage']);
 });
 
 // ---------------------------------------------------------------- authorization

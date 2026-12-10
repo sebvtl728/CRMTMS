@@ -17,7 +17,7 @@ import { dossierStatusVariant, ficheRoute, type DossierRow } from '@/lib/dossier
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { LoaderCircle, Pencil, UserPlus } from 'lucide-react';
-import { FormEventHandler, useState, type ReactNode } from 'react';
+import { FormEventHandler, Fragment, useState, type ReactNode } from 'react';
 
 type Step = 'convention-sent' | 'convention-signed' | 'convocations-sent' | 'running' | 'done';
 
@@ -330,6 +330,11 @@ export default function DossierShow({
                             'Contact',
                             dossier.contact ? fiche('person', dossier.contact.id, dossier.contact.label, dossier.contact.can_open) : '-',
                         )}
+                        {blocks
+                            .filter((b) => b.placement === 'info')
+                            .map((b) => (
+                                <Fragment key={b.key}>{field(b.title, <DossierBlockPanel block={b} />)}</Fragment>
+                            ))}
                         {field('Société émettrice', dossier.company ?? '-')}
                         {field('DAS', dossier.das ?? '-')}
                         {field('Responsable', dossier.responsible ?? '-')}
@@ -427,17 +432,19 @@ export default function DossierShow({
                     )}
                 </section>
 
-                {blocks.map((b) => (
-                    <section
-                        key={b.key}
-                        id={b.key === 'documents.dossier' ? 'documents' : undefined}
-                        aria-label={b.title}
-                        className="grid scroll-mt-4 gap-3"
-                    >
-                        <h2 className="text-xl font-semibold">{b.title}</h2>
-                        <DossierBlockPanel block={b} />
-                    </section>
-                ))}
+                {blocks
+                    .filter((b) => b.placement !== 'info')
+                    .map((b) => (
+                        <section
+                            key={b.key}
+                            id={b.key === 'documents.dossier' ? 'documents' : undefined}
+                            aria-label={b.title}
+                            className="grid scroll-mt-4 gap-3"
+                        >
+                            <h2 className="text-xl font-semibold">{b.title}</h2>
+                            <DossierBlockPanel block={b} />
+                        </section>
+                    ))}
 
                 <HistoryList entries={history} />
             </div>

@@ -1,0 +1,275 @@
+import Heading from '@/components/heading';
+import { AttachSession, LotDialog, type LotFields } from '@/components/marches/lots-editor';
+import { PlacesBadge, PlacesDetail, type PlaceCounts } from '@/components/marches/places-badge';
+import { type Option } from '@/components/qualite/register-fields';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import AppLayout from '@/layouts/app-layout';
+import { formatDate } from '@/lib/crm';
+import { type BreadcrumbItem } from '@/types';
+import { Head, Link, router } from '@inertiajs/react';
+import { AlertTriangle, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+
+interface Commitment {
+    id: string;
+    title: string;
+    reference: string | null;
+    type: string | null;
+    buyer: string | null;
+    das: string | null;
+    billing_mode: string | null;
+    responsible: string | null;
+    starts_on: string;
+    ends_on: string;
+    max_amount: string | null;
+    notes: string | null;
+    state: 'upcoming' | 'current' | 'ended';
+    state_label: string;
+    places: PlaceCounts;
+}
+
+interface Lot extends LotFields {
+    unit_price_label: string | null;
+    pricing_unit: string | null;
+    covered_trainings: { id: string; title: string }[];
+    counts: PlaceCounts;
+    sessions: { id: string; label: string; starts_on: string; ends_on: string; unfunded: number }[];
+    fundings: { id: string; dossier_id: string; dossier_number: string | null; status: string; trainees: number; funder_changed: boolean }[];
+}
+
+/** Marchés publics › a commitment: its lots, their places, sessions and fundings. */
+export default function CommitmentShow({
+    commitment,
+    lots,
+    options,
+    can,
+}: {
+    commitment: Commitment;
+    lots: Lot[];
+    options: { pricing_units: Option[]; training_choices: Option[] };
+    can: { manage: boolean };
+}) {
+    const [editing, setEditing] = useState<Lot | 'new' | null>(null);
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: 'Marchés publics', href: '/marches' },
+        { title: commitment.title, href: `/marches/${commitment.id}` },
+    ];
+    const remove = (url: string, question: string) => {
+        if (window.confirm(question)) router.delete(url, { preserveScroll: true, onSuccess: () => router.flushAll() });
+    };
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title={commitment.title} />
+            <div className="grid gap-6 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="grid gap-1">
+                        <Heading
+                            title={commitment.title}
+                            description={[commitment.type, commitment.reference && `N° ${commitment.reference}`].filter(Boolean).join(' · ')}
+                        />
+                        <div>
+                            <Badge variant={commitment.state === 'current' ? 'default' : commitment.state === 'upcoming' ? 'outline' : 'secondary'}>
+                                {commitment.state_label}
+                            </Badge>
+                        </div>
+                    </div>
+                    {can.manage && (
+                        <div className="flex gap-2">
+                            <Button variant="outline" asChild>
+                                <Link href={`/marches/${commitment.id}/edit`}>
+                                    <Pencil className="h-4 w-4" />
+                                    Modifier
+                                </Link>
+                            </Button>
+                            <Button variant="ghost" onClick={() => remove(`/marches/${commitment.id}`, 'Supprimer cet engagement ?')}>
+                                <Trash2 className="h-4 w-4" />
+                                Supprimer
+                            </Button>
+                        </div>
+                    )}
+                </div>
+
+                <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+                    <div>
+                        <dt className="text-muted-foreground">Acheteur</dt>
+                        <dd>{commitment.buyer ?? '-'}</dd>
+                    </div>
+                    <div>
+                        <dt className="text-muted-foreground">Période</dt>
+                        <dd>
+                            {formatDate(commitment.starts_on)} au {formatDate(commitment.ends_on)}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt className="text-muted-foreground">Montant maximum HT</dt>
+                        <dd>{commitment.max_amount ?? '-'}</dd>
+                    </div>
+                    <div>
+                        <dt className="text-muted-foreground">DAS</dt>
+                        <dd>{commitment.das ?? '-'}</dd>
+                    </div>
+                    <div>
+                        <dt className="text-muted-foreground">Mode de facturation</dt>
+                        <dd>{commitment.billing_mode ?? '-'}</dd>
+                    </div>
+                    <div>
+                        <dt className="text-muted-foreground">Responsable</dt>
+                        <dd>{commitment.responsible ?? '-'}</dd>
+                    </div>
+                </dl>
+                {commitment.notes && <p className="text-sm whitespace-pre-line">{commitment.notes}</p>}
+
+                <section className="grid gap-2">
+                    <h2 className="text-base font-semibold">Places de l’engagement</h2>
+                    <PlacesDetail counts={commitment.places} />
+                </section>
+
+                <section className="grid gap-4">
+                    <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-base font-semibold">Lots</h2>
+                        {can.manage && (
+                            <Button variant="outline" onClick={() => setEditing('new')}>
+                                <Plus className="h-4 w-4" />
+                                Ajouter un lot
+                            </Button>
+                        )}
+                    </div>
+                    {lots.map((lot) => (
+                        <article key={lot.id} className="grid gap-3 rounded-md border p-4">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                    <h3 className="font-semibold">
+                                        Lot {lot.number} : {lot.title}
+                                    </h3>
+                                    <p className="text-muted-foreground text-sm">
+                                        {[
+                                            lot.unit_price_label && `${lot.unit_price_label}${lot.pricing_unit ? ` / ${lot.pricing_unit}` : ''}`,
+                                            lot.hours && `${lot.hours} h achetées`,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ') || 'Prix non renseigné'}
+                                    </p>
+                                    <p className="text-muted-foreground text-sm">
+                                        {lot.covered_trainings.length === 0
+                                            ? 'Toute formation'
+                                            : lot.covered_trainings.map((t) => t.title).join(', ')}
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <PlacesBadge counts={lot.counts} />
+                                    {can.manage && (
+                                        <>
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                onClick={() => setEditing(lot)}
+                                                aria-label={`Modifier le lot ${lot.number}`}
+                                            >
+                                                <Pencil className="h-4 w-4" />
+                                            </Button>
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                onClick={() => remove(`/marches/${commitment.id}/lots/${lot.id}`, `Supprimer le lot ${lot.number} ?`)}
+                                                aria-label={`Supprimer le lot ${lot.number}`}
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                            <PlacesDetail counts={lot.counts} />
+
+                            <div className="grid gap-2">
+                                <h4 className="text-sm font-semibold">Sessions rattachées</h4>
+                                {lot.sessions.length === 0 ? (
+                                    <p className="text-muted-foreground text-sm">Aucune session rattachée.</p>
+                                ) : (
+                                    <ul className="grid gap-1 text-sm">
+                                        {lot.sessions.map((s) => (
+                                            <li key={s.id} className="flex flex-wrap items-center justify-between gap-2">
+                                                <span>
+                                                    <Link href={`/sessions/${s.id}`} className="text-primary underline">
+                                                        {s.label}
+                                                    </Link>{' '}
+                                                    <span className="text-muted-foreground">
+                                                        {formatDate(s.starts_on)} au {formatDate(s.ends_on)}
+                                                    </span>
+                                                    {s.unfunded > 0 && (
+                                                        <span className="text-destructive ml-2 inline-flex items-center gap-1">
+                                                            <AlertTriangle className="h-4 w-4" />
+                                                            {s.unfunded} stagiaire{s.unfunded > 1 ? 's' : ''} sans financement du marché
+                                                        </span>
+                                                    )}
+                                                </span>
+                                                {can.manage && (
+                                                    <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        onClick={() =>
+                                                            remove(`/marches/${commitment.id}/sessions/${s.id}`, 'Détacher cette session du lot ?')
+                                                        }
+                                                    >
+                                                        Détacher
+                                                    </Button>
+                                                )}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                                {can.manage && <AttachSession commitmentId={commitment.id} lotId={lot.id} />}
+                            </div>
+
+                            <div className="grid gap-2">
+                                <h4 className="text-sm font-semibold">Financements rattachés</h4>
+                                {lot.fundings.length === 0 ? (
+                                    <p className="text-muted-foreground text-sm">
+                                        Aucun financement rattaché. Rattachez-les depuis la page du dossier.
+                                    </p>
+                                ) : (
+                                    <ul className="grid gap-1 text-sm">
+                                        {lot.fundings.map((f) => (
+                                            <li key={f.id} className="flex flex-wrap items-center justify-between gap-2">
+                                                <span>
+                                                    <Link href={`/dossiers/${f.dossier_id}`} className="text-primary underline">
+                                                        Dossier {f.dossier_number ?? ''}
+                                                    </Link>{' '}
+                                                    <span className="text-muted-foreground">
+                                                        {f.trainees} stagiaire{f.trainees > 1 ? 's' : ''}
+                                                        {f.status === 'refused' && ' · refusé, non compté'}
+                                                        {f.funder_changed && ' · financeur changé, non compté'}
+                                                    </span>
+                                                </span>
+                                                {can.manage && (
+                                                    <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        onClick={() =>
+                                                            remove(`/marches/${commitment.id}/fundings/${f.id}`, 'Détacher ce financement du lot ?')
+                                                        }
+                                                    >
+                                                        Détacher
+                                                    </Button>
+                                                )}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
+                        </article>
+                    ))}
+                </section>
+            </div>
+            <LotDialog
+                commitmentId={commitment.id}
+                lot={editing === 'new' ? null : editing}
+                open={editing !== null}
+                onClose={() => setEditing(null)}
+                options={options}
+            />
+        </AppLayout>
+    );
+}

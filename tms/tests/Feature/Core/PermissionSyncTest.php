@@ -68,9 +68,9 @@ it('gives a new tenant the full matrix, CRM included', function () {
     $matrix = matrixOf($tenant, withSessions: true);
 
     expect($matrix['admin_organisme'])->toBe(collect(Permissions::all())->sort()->values()->all())
-        ->and($matrix['direction'])->toBe(['admissions.candidatures.view', 'admissions.sensitive.view', 'audit.view', 'catalogue.delete', 'catalogue.manage', 'catalogue.view', 'crm.activities.team', 'crm.activities.view', 'crm.dashboards.view', 'crm.export', 'crm.fiches.view', 'crm.gdpr', 'crm.opportunities.view', 'crm.quotes.view', 'crm.revenue.manage', 'crm.revenue.view', 'documents.manage', 'documents.view', 'exports.run', 'finance.funders.manage', 'finance.funders.view', 'finance.invoices.manage', 'finance.invoices.validate', 'finance.invoices.view', 'finance.payments.manage', 'qualite.manage', 'qualite.view', 'questionnaires.manage', 'questionnaires.view', 'sessions.attendance.advance_entry', 'sessions.attendance.close', 'sessions.attendance.manage', 'sessions.dossiers.view', 'sessions.rooms.manage', 'sessions.seances.manage', 'sessions.seances.view', 'sessions.sessions.view', 'sessions.trainers.manage', 'sessions.trainers.validate_unavailabilities'])
-        ->and($matrix['assistant'])->toBe(['admissions.candidatures.update', 'admissions.candidatures.view', 'catalogue.view', 'crm.activities.delete', 'crm.activities.update', 'crm.activities.view', 'crm.dashboards.view', 'crm.fiches.update', 'crm.fiches.view', 'crm.opportunities.update', 'crm.opportunities.view', 'crm.quotes.update', 'crm.quotes.view', 'documents.manage', 'documents.view', 'finance.invoices.manage', 'finance.invoices.view', 'questionnaires.view', 'sessions.attendance.manage', 'sessions.booklets.manage', 'sessions.dossiers.update', 'sessions.dossiers.view', 'sessions.rooms.manage', 'sessions.seances.manage', 'sessions.seances.view', 'sessions.sessions.update', 'sessions.sessions.view', 'sessions.trainers.manage'])
-        ->and($matrix['responsable_das'])->toBe(['admissions.candidatures.update', 'admissions.candidatures.view', 'catalogue.view', 'crm.activities.view', 'crm.dashboards.view', 'crm.export', 'crm.fiches.view', 'crm.opportunities.view', 'crm.quotes.view', 'crm.revenue.view', 'documents.manage', 'documents.view', 'questionnaires.view', 'sessions.attendance.advance_entry', 'sessions.attendance.manage', 'sessions.booklets.manage', 'sessions.dossiers.view', 'sessions.seances.view', 'sessions.sessions.view', 'sessions.trainers.manage', 'sessions.trainers.validate_unavailabilities'])
+        ->and($matrix['direction'])->toBe(['admissions.candidatures.view', 'admissions.sensitive.view', 'audit.view', 'catalogue.delete', 'catalogue.manage', 'catalogue.view', 'crm.activities.team', 'crm.activities.view', 'crm.dashboards.view', 'crm.export', 'crm.fiches.view', 'crm.gdpr', 'crm.opportunities.view', 'crm.quotes.view', 'crm.revenue.manage', 'crm.revenue.view', 'documents.manage', 'documents.view', 'exports.run', 'finance.funders.manage', 'finance.funders.view', 'finance.invoices.manage', 'finance.invoices.validate', 'finance.invoices.view', 'finance.payments.manage', 'marches.manage', 'marches.view', 'qualite.manage', 'qualite.view', 'questionnaires.manage', 'questionnaires.view', 'sessions.attendance.advance_entry', 'sessions.attendance.close', 'sessions.attendance.manage', 'sessions.dossiers.view', 'sessions.rooms.manage', 'sessions.seances.manage', 'sessions.seances.view', 'sessions.sessions.view', 'sessions.trainers.manage', 'sessions.trainers.validate_unavailabilities'])
+        ->and($matrix['assistant'])->toBe(['admissions.candidatures.update', 'admissions.candidatures.view', 'catalogue.view', 'crm.activities.delete', 'crm.activities.update', 'crm.activities.view', 'crm.dashboards.view', 'crm.fiches.update', 'crm.fiches.view', 'crm.opportunities.update', 'crm.opportunities.view', 'crm.quotes.update', 'crm.quotes.view', 'documents.manage', 'documents.view', 'finance.invoices.manage', 'finance.invoices.view', 'marches.view', 'questionnaires.view', 'sessions.attendance.manage', 'sessions.booklets.manage', 'sessions.dossiers.update', 'sessions.dossiers.view', 'sessions.rooms.manage', 'sessions.seances.manage', 'sessions.seances.view', 'sessions.sessions.update', 'sessions.sessions.view', 'sessions.trainers.manage'])
+        ->and($matrix['responsable_das'])->toBe(['admissions.candidatures.update', 'admissions.candidatures.view', 'catalogue.view', 'crm.activities.view', 'crm.dashboards.view', 'crm.export', 'crm.fiches.view', 'crm.opportunities.view', 'crm.quotes.view', 'crm.revenue.view', 'documents.manage', 'documents.view', 'marches.manage', 'marches.view', 'questionnaires.view', 'sessions.attendance.advance_entry', 'sessions.attendance.manage', 'sessions.booklets.manage', 'sessions.dossiers.view', 'sessions.seances.view', 'sessions.sessions.view', 'sessions.trainers.manage', 'sessions.trainers.validate_unavailabilities'])
         ->and($matrix['formateur'])->toBe(['crm.activities.update', 'crm.activities.view', 'sessions.attendance.manage', 'sessions.booklets.manage', 'sessions.seances.view']);
 });
 
@@ -85,7 +85,7 @@ it('sync adds new default permissions to existing tenants once', function () {
 
     expect(PermissionModel::query()->where('name', 'like', 'crm.%')->count())->toBe(20)
         ->and(matrixOf($tenant)['charge_relations'])->toBe(['catalogue.view', 'crm.activities.delete', 'crm.activities.update', 'crm.activities.view', 'crm.dashboards.view', 'crm.export', 'crm.fiches.delete', 'crm.fiches.update', 'crm.fiches.view', 'crm.import', 'crm.merge', 'crm.opportunities.delete', 'crm.opportunities.update', 'crm.opportunities.view', 'crm.quotes.delete', 'crm.quotes.update', 'crm.quotes.view', 'crm.revenue.view'])
-        ->and(matrixOf($tenant)['direction'])->toBe(['audit.view', 'catalogue.delete', 'catalogue.manage', 'catalogue.view', 'crm.activities.team', 'crm.activities.view', 'crm.dashboards.view', 'crm.export', 'crm.fiches.view', 'crm.gdpr', 'crm.opportunities.view', 'crm.quotes.view', 'crm.revenue.manage', 'crm.revenue.view', 'exports.run', 'qualite.manage', 'qualite.view']);
+        ->and(matrixOf($tenant)['direction'])->toBe(['audit.view', 'catalogue.delete', 'catalogue.manage', 'catalogue.view', 'crm.activities.team', 'crm.activities.view', 'crm.dashboards.view', 'crm.export', 'crm.fiches.view', 'crm.gdpr', 'crm.opportunities.view', 'crm.quotes.view', 'crm.revenue.manage', 'crm.revenue.view', 'exports.run', 'marches.manage', 'marches.view', 'qualite.manage', 'qualite.view']);
 
     // Idempotent.
     $before = matrixOf($tenant);
@@ -112,7 +112,7 @@ it('sync offers the catalogue permissions once to existing tenants', function ()
         ->and(matrixOf($tenant)['direction'])->toContain('catalogue.view', 'catalogue.manage')
         ->and(matrixOf($tenant)['admin_organisme'])->toContain('catalogue.view', 'catalogue.manage')
         // Offered once: what an administrator removed earlier stays removed.
-        ->and(matrixOf($tenant)['assistant'])->toBe(['catalogue.view', 'crm.activities.delete', 'crm.activities.update', 'crm.activities.view', 'crm.dashboards.view', 'crm.fiches.view', 'crm.opportunities.update', 'crm.opportunities.view', 'crm.quotes.update', 'crm.quotes.view']);
+        ->and(matrixOf($tenant)['assistant'])->toBe(['catalogue.view', 'crm.activities.delete', 'crm.activities.update', 'crm.activities.view', 'crm.dashboards.view', 'crm.fiches.view', 'crm.opportunities.update', 'crm.opportunities.view', 'crm.quotes.update', 'crm.quotes.view', 'marches.view']);
 
     app(TenantContext::class)->run($tenant, fn () => RoleModel::findByName('charge_relations')->revokePermissionTo('catalogue.view'));
     PermissionSync::run();
@@ -139,7 +139,7 @@ it('sync reaches suspended tenants and leaves no context behind', function () {
 
     PermissionSync::run();
 
-    expect(matrixOf($tenant)['assistant'])->toBe(['catalogue.view', 'crm.activities.delete', 'crm.activities.update', 'crm.activities.view', 'crm.dashboards.view', 'crm.fiches.update', 'crm.fiches.view', 'crm.opportunities.update', 'crm.opportunities.view', 'crm.quotes.update', 'crm.quotes.view'])
+    expect(matrixOf($tenant)['assistant'])->toBe(['catalogue.view', 'crm.activities.delete', 'crm.activities.update', 'crm.activities.view', 'crm.dashboards.view', 'crm.fiches.update', 'crm.fiches.view', 'crm.opportunities.update', 'crm.opportunities.view', 'crm.quotes.update', 'crm.quotes.view', 'marches.view'])
         ->and(app(TenantContext::class)->current())->toBeNull();
 });
 
@@ -178,7 +178,7 @@ it('reports the failing tenant and exits with an error', function () {
         ->assertExitCode(1);
 
     // The other organisme is still brought up to date.
-    expect(matrixOf($fine)['assistant'])->toBe(['catalogue.view', 'crm.activities.delete', 'crm.activities.update', 'crm.activities.view', 'crm.dashboards.view', 'crm.fiches.update', 'crm.fiches.view', 'crm.opportunities.update', 'crm.opportunities.view', 'crm.quotes.update', 'crm.quotes.view']);
+    expect(matrixOf($fine)['assistant'])->toBe(['catalogue.view', 'crm.activities.delete', 'crm.activities.update', 'crm.activities.view', 'crm.dashboards.view', 'crm.fiches.update', 'crm.fiches.view', 'crm.opportunities.update', 'crm.opportunities.view', 'crm.quotes.update', 'crm.quotes.view', 'marches.view']);
 });
 
 it('exposes the tenants that failed in ForEachTenant', function () {

@@ -887,6 +887,30 @@ Permissions : `qualite.view`, `qualite.manage` (sans périmètre ; défauts : ad
 
 Permissions : `questionnaires.view`, `questionnaires.manage` (sans périmètre). Lancer et lire le bloc d'une session suivent les droits de la session.
 
+## Module Marchés publics (M1, RLS)
+
+Module `Marches` (spec `docs/superpowers/specs/2026-12-10-marches-m1-socle-design.md`). Écrit par `Marches\Commitments\CommitmentWriter`, `Links\SessionLinks`, `Links\FundingLinks`. Lit Sessions par `Sessions\Public\SessionLookup` et `Sessions\Public\Billing` (`fundingCoverage`, `fundingsOfDossier`), le CRM par `Crm\Public\Funders`, le Catalogue par `Catalogue\Trainings` ; aucun autre module ne lit ces tables. Droits `marches.view` et `marches.manage`, avec périmètre (`own` = responsable ou créateur, `das`, `all` ; `MarchesVisibility`).
+
+### `public_commitments` - engagements publics
+
+`PublicCommitment`, suppression logique, journalisée (`public_commitment`, `notes` dans `$auditPersonal`). `id`, `tenant_id` · `type_id` (FK `reference_items`, « Types d'engagement public ») · `buyer_organisation_id` (FK `organisations` : une fiche financeur de l'annuaire, `Funders::find` non nul) · `reference` string(100), null (n° de marché ou de convention ; unique par organisme et acheteur hors corbeille, index partiel) · `title` string(200) · `das_id` (FK `reference_items`, DAS, null) · `starts_on`, `ends_on` date (jours de Paris, CHECK `ends_on >= starts_on`) · `max_amount` numeric(12,2), null (≥ 0, HT) · `billing_mode_id` (FK `reference_items`, « Modes de facturation des marchés », null ; `meta.billing` = `dossier` | `lot_hours` | `per_place` | `schedule`, lu en M4) · `responsible_user_id` (FK `users`, null) · `notes` text, null · `created_by`, `updated_by`, horodatages, `deleted_at`. État affiché, jamais stocké : À venir, En cours, Terminé (jours de Paris). L'acheteur ne change pas tant que des financements sont rattachés.
+
+### `commitment_lots` - lots
+
+`CommitmentLot`, suppression logique, journalisée (`commitment_lot`). `id`, `tenant_id` · `commitment_id` (FK, cascade) · `number` string(20) (unique par engagement hors corbeille) · `title` string(200) · `places` int, null (places achetées ; vide = sans plafond) · `unit_price` numeric(12,2), null · `pricing_unit_id` (FK `reference_items`, « Unités de prix des lots », null ; `meta.unit` = `hour` | `place` | `flat`) · `hours` numeric(8,2), null (heures stagiaire achetées, M2) · `position` smallint · horodatages, `deleted_at`. CHECK valeurs ≥ 0. Un engagement a toujours un lot (« Lot unique » à la création) ; un lot rattaché à une session ou à un financement ne se supprime pas (409).
+
+### `commitment_lot_trainings` - formations d'un lot
+
+`CommitmentLotTraining`, journalisée. `id`, `tenant_id`, `lot_id` (FK, cascade), `training_id` (FK `trainings`), horodatages ; unique (`lot_id`, `training_id`). Aucune ligne = le lot couvre toute formation. Une formation d'un lot ne se supprime pas du catalogue (`TrainingUsage` « marches.lots ») ; une formation retirée d'un lot ne doit pas être celle d'une session rattachée (422).
+
+### `commitment_session_links` - session rattachée à un lot
+
+`CommitmentSessionLink`, journalisée. `id`, `tenant_id`, `lot_id` (FK), `training_session_id` (FK `training_sessions`, cascade, **unique** : un lot par session), `created_by`, horodatages. La formation de la session est couverte par le lot. Ce rattachement ne compte aucune place : il range la session et propose le lot aux financements de ses stagiaires.
+
+### `commitment_funding_links` - financement rattaché à un lot
+
+`CommitmentFundingLink`, journalisée. `id`, `tenant_id`, `lot_id` (FK), `funding_id` (FK `fundings`, cascade, **unique**), `created_by`, horodatages. Le financeur du financement est l'acheteur de l'engagement ; un financement refusé ne se rattache pas. **Places** : une place du lot = une inscription couverte par un financement rattaché (inscription visée, sinon inscriptions non annulées de la ligne visée, sinon du dossier), comptée une fois par lot ; entrées = `enrolled`, `confirmed`, `abandoned` ; `waitlisted` à part ; financement refusé et inscription annulée non comptés.
+
 ## Permissions CRM (catalogue global `permissions`)
 
 CRM : `crm.fiches.view|update|delete`, `crm.opportunities.view|update|delete`, `crm.quotes.view|update|delete`, `crm.activities.view|update|delete`, `crm.activities.team`, `crm.revenue.view`, `crm.revenue.manage`, `crm.merge`, `crm.import`, `crm.export`, `crm.gdpr` ; catalogue : `catalogue.view`, `catalogue.manage`, `catalogue.delete`. Les anciens `crm.view|create|update|delete` sont supprimés par la migration 0.5.0 (convertis organisme par organisme). La matrice par rôle est dans `admin.md`. `role_permission_defaults_applied` (`tenant_id`, `role`, `permission`) mémorise les droits par défaut déjà accordés à chaque organisme, pour qu'une mise à jour n'ajoute que les nouveaux droits sans rétablir ceux qu'un administrateur a retirés. `role_permission_scopes` (`tenant_id`, `role_id`, `permission`, `scope` = `own`/`das`/`all`/`trainer`) : périmètre d'un rôle pour un droit à périmètre ; sans ligne, le périmètre vaut `all` ; `trainer` (« Ses séances », 0.8.0) n'est accepté que pour `sessions.seances.view` et `sessions.attendance.manage`.
