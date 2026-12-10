@@ -1,4 +1,4 @@
-# Marchés publics (M1)
+# Marchés publics (M1, M2)
 
 Guide de l'utilisateur. Réglages et droits : `admin.md` (§ 28) ; tables : `data-dictionary.md` (« Module Marchés publics »).
 
@@ -47,3 +47,28 @@ Règle : **une place = un stagiaire financé par le lot**, compté une fois par 
 - Dans une session mixte (stagiaires de la Région et d'un OPCO), seuls les stagiaires de la Région occupent une place. Une session rattachée signale les stagiaires **sans financement du marché**.
 
 Les places apparaissent dans la liste des engagements, sur la fiche de l'engagement (par lot et au total), sur la page de la session et sur la fiche du financeur (bloc **Marchés publics**).
+
+## 6. Bons de commande (M2)
+
+Sur un marché à bons de commande, l'acheteur lance chaque action par un **bon de commande** : une session, avec des places, des heures et un montant commandés.
+
+- Sur la fiche de l'engagement, dans le lot : **Ajouter un bon de commande**. Indiquez son **N°** (unique dans le marché), sa **Date**, la **Session** visée (à préciser plus tard si elle n'est pas encore créée), les **places**, **heures** et le **montant HT** commandés, et si besoin sa période.
+- Choisir la session la range sous le lot. Une session rangée sous un autre lot, ou qui a déjà un bon de commande, est refusée.
+- Une période qui dépasse celle du marché est acceptée avec un avertissement.
+- Une session visée par un bon de commande ne se détache pas du lot ; un lot ou un engagement qui a des bons de commande ne se supprime pas.
+
+## 7. Lire la consommation
+
+Pour chaque bon de commande, le tableau montre le **consommé / commandé** : places, heures réalisées (émargement et heures saisies) et montant. Seuls comptent les stagiaires **financés par le lot** (même règle que les places) ; leurs heures ne comptent que s'ils sont inscrits, confirmés ou ont abandonné.
+
+- **Montant consommé** : selon l'unité du lot, heures réalisées × prix unitaire (« Heure stagiaire ») ou places × prix (« Place ») ; un lot au forfait ou sans unité n'a pas de montant calculé.
+- Sous le tableau, deux totaux : **consommé sous bons de commande / commandé**, puis **consommé sur tout le lot / places et heures du lot**. Une session avec des stagiaires financés mais **sans bon de commande** est signalée.
+
+## 8. Alertes
+
+En tête de la fiche, un encadré **Alertes** liste :
+
+- les **dépassements** : places ou heures du lot, places, heures ou montant d'un bon de commande, montant maximum du marché ; ils restent signalés jusqu'à 90 jours après la fin du marché ;
+- les **fins proches** : fin du marché ou d'un bon de commande dans le préavis réglé par l'administrateur (30 jours par défaut).
+
+La liste des engagements montre le nombre d'alertes et se filtre sur **Avec alerte** et **Mes engagements**. Le **responsable** de l'engagement voit ses marchés en alerte dans **À traiter** (groupe **Marchés**).
