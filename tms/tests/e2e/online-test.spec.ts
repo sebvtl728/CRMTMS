@@ -8,6 +8,8 @@ const TRAINING = 'E2E Secrétariat comptable';
 const TEST = 'E2E Test tertiaire';
 const CANDIDATE = { first_name: 'Nora', last_name: 'E2E Petit' };
 const OPEN_QUESTION = 'Décrivez votre parcours';
+// A written question without points: read in the grading window, never graded.
+const FREE_QUESTION = "Qu'attendez-vous de la formation ?";
 // A long written answer: the grading window must scroll to reach its score.
 const LONG_ANSWER = Array.from({ length: 80 }, (_, i) => `Ligne ${i + 1} de mon parcours.`).join('\n');
 
@@ -54,7 +56,7 @@ test('an online positioning test: written, published, passed on a computer, grad
     await expect(page.getByText('Candidature créée.')).toBeVisible();
     const candidatureUrl = page.url();
 
-    // The online test: one true/false question worth 2 points and a written one worth 3, for that training; published.
+    // The online test: one true/false question worth 2 points and a written one worth 3, then a written one without points; published.
     await page.goto('/admissions/online-tests');
     await page.getByLabel('Titre du nouveau test').fill(TEST);
     await page.getByRole('button', { name: 'Nouveau test' }).click();
@@ -71,6 +73,11 @@ test('an online positioning test: written, published, passed on a computer, grad
     await section.getByLabel('Type').nth(1).selectOption('long_text');
     await section.getByLabel('Question *').nth(1).fill(OPEN_QUESTION);
     await section.getByLabel('Points').nth(1).fill('3');
+    await page.getByRole('button', { name: 'Ajouter une section' }).click();
+    const project = page.getByRole('region', { name: 'Section 2' });
+    await project.getByPlaceholder('Ex. Mathématiques commerciales').fill('Mon projet');
+    await project.getByLabel('Type').selectOption('long_text');
+    await project.getByLabel('Question *').fill(FREE_QUESTION);
     await page.getByRole('button', { name: 'Publier' }).click();
     await expect(page.getByText('Test publié (version 1).')).toBeVisible();
 
@@ -96,6 +103,8 @@ test('an online positioning test: written, published, passed on a computer, grad
     await candidate.getByRole('button', { name: 'Commencer' }).click();
     await candidate.getByLabel('Vrai').check();
     await candidate.getByLabel(OPEN_QUESTION).fill(LONG_ANSWER);
+    await candidate.getByRole('button', { name: 'Partie suivante' }).click();
+    await candidate.getByLabel(FREE_QUESTION).fill('Un métier stable.');
     candidate.once('dialog', (dialog) => void dialog.accept());
     await candidate.getByRole('button', { name: 'Envoyer mes réponses' }).click();
     await expect(candidate.getByText('Merci, vos réponses ont bien été envoyées.')).toBeVisible();
@@ -104,16 +113,21 @@ test('an online positioning test: written, published, passed on a computer, grad
     // Back on the candidature: the score, the written answer still to grade.
     await page.reload();
     await expect(positioning.getByText('2 / 5 (1 à noter)').first()).toBeVisible();
-    // The grading window scrolls with the wheel to the last score; its buttons stay in view.
+    // The grading window shows every written answer by section, scrolls with the wheel; its buttons stay in view.
     await positioning.getByRole('button', { name: 'Corriger (1 à noter)' }).click();
     const grading = page.getByRole('dialog', { name: 'Corriger les réponses rédigées' });
-    const answers = grading.getByRole('list', { name: 'Réponses rédigées' });
+    const answers = grading.getByRole('region', { name: 'Réponses rédigées' });
     const score = grading.getByLabel(`Note de « ${OPEN_QUESTION} »`);
     await expect(grading.getByRole('button', { name: 'Enregistrer la correction' })).toBeInViewport();
     await expect(score).not.toBeInViewport();
     await answers.hover();
     await page.mouse.wheel(0, 4000);
     await expect(score).toBeInViewport();
+    // The unscored answer, in its section, read only.
+    const free = answers.getByRole('region', { name: 'Mon projet' });
+    await expect(free.getByText('Un métier stable.')).toBeInViewport();
+    await expect(free.getByText('non notée')).toBeVisible();
+    await expect(grading.getByLabel(`Note de « ${FREE_QUESTION} »`)).toHaveCount(0);
     await score.fill('3');
     await grading.getByRole('button', { name: 'Enregistrer la correction' }).click();
     await expect(positioning.getByText('5 / 5').first()).toBeVisible();

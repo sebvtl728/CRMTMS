@@ -34,6 +34,8 @@ export interface OnlineAttemptView {
             right: string | null;
             earned: number | null;
             manual: boolean;
+            /** Answered in the candidate's own words (short or long text): shown in the grading window. */
+            written: boolean;
         }[];
     }[];
 }
@@ -47,7 +49,10 @@ export function OnlineAttemptPanel({ candidatureId, attempt }: { candidatureId: 
     const [previewed, setPreviewed] = useState(false);
     const [grading, setGrading] = useState(false);
     const pdf = `/admissions/candidatures/${candidatureId}/online-attempts/${attempt.id}/pdf`;
-    const manual = attempt.sections.flatMap((s) => s.questions.filter((q) => q.manual));
+    // Every written answer, by section: graded when it has points, read only otherwise.
+    const written = attempt.sections
+        .map((s) => ({ title: s.title, questions: s.questions.filter((q) => q.written) }))
+        .filter((s) => s.questions.length > 0);
 
     if (attempt.submitted_at === null) {
         return (
@@ -94,30 +99,34 @@ export function OnlineAttemptPanel({ candidatureId, attempt }: { candidatureId: 
                         </a>
                     </Button>
                 )}
-                {attempt.can_grade && manual.length > 0 && (
+                {attempt.can_grade && written.length > 0 && (
                     <Button type="button" size="sm" onClick={() => setGrading(true)}>
                         <PenLine className="h-4 w-4" />
                         {attempt.pending.length > 0 ? `Corriger (${attempt.pending.length} à noter)` : 'Revoir la correction'}
                     </Button>
                 )}
             </div>
-            {grading && <GradeDialog candidatureId={candidatureId} attempt={attempt} questions={manual} onClose={() => setGrading(false)} />}
+            {grading && <GradeDialog candidatureId={candidatureId} attempt={attempt} sections={written} onClose={() => setGrading(false)} />}
         </div>
     );
 }
 
-/** The open questions only: the candidate's answer and the score (0 to the question's points). */
+/**
+ * The written answers by section: the candidate's answer, and the score (0 to
+ * the question's points) for a question with points; « non notée » otherwise.
+ */
 function GradeDialog({
     candidatureId,
     attempt,
-    questions,
+    sections,
     onClose,
 }: {
     candidatureId: string;
     attempt: OnlineAttemptView;
-    questions: OnlineAttemptView['sections'][number]['questions'];
+    sections: OnlineAttemptView['sections'];
     onClose: () => void;
 }) {
+    const questions = sections.flatMap((s) => s.questions.filter((q) => q.manual));
     const errors = usePage().props.errors as Record<string, string | undefined>;
     const [scores, setScores] = useState<Record<string, string>>(() =>
         Object.fromEntries(questions.filter((q) => q.earned !== null).map((q) => [q.id, String(q.earned)])),
@@ -146,40 +155,59 @@ function GradeDialog({
                 <DialogHeader>
                     <DialogTitle>Corriger les réponses rédigées</DialogTitle>
                     <DialogDescription>
-                        Notez chaque réponse de 0 au barème de la question ; la note finale se calcule quand tout est noté.
+                        {questions.length > 0
+                            ? 'Notez chaque réponse de 0 au barème de la question ; la note finale se calcule quand tout est noté. Les questions sans barème se lisent seulement.'
+                            : "Aucune de ces questions n'a de barème : les réponses se lisent seulement."}
                     </DialogDescription>
                 </DialogHeader>
-                <ul className="-mx-2 grid min-h-0 flex-1 gap-3 overflow-y-auto overscroll-contain px-2 text-sm" aria-label="Réponses rédigées">
-                    {questions.map((q) => (
-                        <li key={q.id} className="grid gap-1 rounded border p-2">
-                            <span className="font-medium">{q.label}</span>
-                            <span className="bg-muted/40 rounded p-2 break-words whitespace-pre-line">
-                                {q.given ?? <em className="text-muted-foreground">sans réponse</em>}
-                            </span>
-                            <span className="flex items-center gap-2 text-xs">
-                                Note
-                                <Input
-                                    type="number"
-                                    min={0}
-                                    max={q.points}
-                                    className="h-7 w-20"
-                                    aria-label={`Note de « ${q.label} »`}
-                                    value={scores[q.id] ?? ''}
-                                    onChange={(e) => setScores({ ...scores, [q.id]: e.target.value })}
-                                />
-                                / {q.points}
-                            </span>
-                            <InputError message={errors[`scores.${q.id}`]} />
-                        </li>
+                <div
+                    className="-mx-2 grid min-h-0 flex-1 gap-4 overflow-y-auto overscroll-contain px-2 text-sm"
+                    aria-label="Réponses rédigées"
+                    role="region"
+                >
+                    {sections.map((section, i) => (
+                        <section key={i} className="grid gap-2" aria-label={section.title}>
+                            <h3 className="font-semibold">{section.title}</h3>
+                            <ul className="grid gap-3">
+                                {section.questions.map((q) => (
+                                    <li key={q.id} className="grid gap-1 rounded border p-2">
+                                        <span className="font-medium">{q.label}</span>
+                                        <span className="bg-muted/40 rounded p-2 break-words whitespace-pre-line">
+                                            {q.given ?? <em className="text-muted-foreground">sans réponse</em>}
+                                        </span>
+                                        {q.manual ? (
+                                            <span className="flex items-center gap-2 text-xs">
+                                                Note
+                                                <Input
+                                                    type="number"
+                                                    min={0}
+                                                    max={q.points}
+                                                    className="h-7 w-20"
+                                                    aria-label={`Note de « ${q.label} »`}
+                                                    value={scores[q.id] ?? ''}
+                                                    onChange={(e) => setScores({ ...scores, [q.id]: e.target.value })}
+                                                />
+                                                / {q.points}
+                                            </span>
+                                        ) : (
+                                            <span className="text-muted-foreground text-xs">non notée</span>
+                                        )}
+                                        <InputError message={errors[`scores.${q.id}`]} />
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
                     ))}
-                </ul>
+                </div>
                 <DialogFooter>
                     <Button type="button" variant="outline" onClick={onClose}>
-                        Annuler
+                        {questions.length > 0 ? 'Annuler' : 'Fermer'}
                     </Button>
-                    <Button type="button" onClick={save} disabled={saving}>
-                        Enregistrer la correction
-                    </Button>
+                    {questions.length > 0 && (
+                        <Button type="button" onClick={save} disabled={saving}>
+                            Enregistrer la correction
+                        </Button>
+                    )}
                 </DialogFooter>
             </DialogContent>
         </Dialog>
