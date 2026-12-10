@@ -87,16 +87,18 @@ class TrainerController extends Controller
             if ($user === null || ! $user->isActive()) {
                 throw ValidationException::withMessages(['user_id' => "Ce compte n'existe pas."]);
             }
-            $trainer = Trainers::declareUser($user, $status);
+            $trainer = Trainers::declareUser($user, $status, $request->user());
         } else {
             $person = $data['person'] ?? [];
             if (! is_string($person['last_name'] ?? null) || trim($person['last_name']) === '') {
                 throw ValidationException::withMessages(['person.last_name' => 'Indiquez le nom du formateur.']);
             }
-            $trainer = Trainers::declarePerson($person['last_name'], $person['first_name'] ?? null, $person['email'] ?? null, $status);
+            $trainer = Trainers::declarePerson($person['last_name'], $person['first_name'] ?? null, $person['email'] ?? null, $status, $request->user());
         }
 
-        return to_route('trainers.show', $trainer->id)->with('status', 'Formateur ajouté.');
+        return to_route('trainers.show', $trainer->id)->with('status', $trainer->approved()
+            ? 'Formateur ajouté.'
+            : 'Formateur ajouté, en attente de validation : il pourra être affecté à des séances une fois validé.');
     }
 
     public function show(Request $request, Trainer $trainer, Fiches $fiches): Response
@@ -116,6 +118,9 @@ class TrainerController extends Controller
                 'status' => $trainer->status,
                 'status_label' => $trainer->statusLabel(),
                 'active' => $trainer->active,
+                'approval' => $trainer->approval,
+                'approval_label' => $trainer->approvalLabel(),
+                'approval_reason' => $trainer->approval_reason,
                 'das_ids' => $trainer->das()->pluck('das_id')->map(fn ($id) => (string) $id)->values()->all(),
                 'user' => $account === null ? null : ['id' => $account->id, 'name' => $account->name, 'email' => $account->email, 'active' => $account->isActive()],
                 'fiche_url' => isset($fiches->openable($viewer, 'person', [$trainer->person_id])[$trainer->person_id]) ? "/crm/people/{$trainer->person_id}" : null,
@@ -147,7 +152,7 @@ class TrainerController extends Controller
             'active.required' => 'Indiquez si le formateur est actif.',
             'active.boolean' => 'Indiquez si le formateur est actif.',
         ]);
-        Trainers::update($trainer, TrainerStatus::from((string) $data['status']), $request->boolean('active'));
+        Trainers::update($trainer, TrainerStatus::from((string) $data['status']), $request->boolean('active'), $request->user());
 
         return back()->with('status', 'Formateur enregistré.');
     }

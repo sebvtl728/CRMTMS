@@ -5,6 +5,7 @@ namespace App\Modules\Sessions\Planning;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Sessions\Modules\SessionModule;
 use App\Modules\Sessions\Sessions\TrainingSession;
+use App\Modules\Sessions\Trainers\Trainers;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -138,6 +139,9 @@ final readonly class GenerationRequest
         ]);
         $validator->after(function ($v) use ($data, $sessionStart, $sessionEnd, $untilPlanned): void {
             $errors = $v->errors();
+            if (! $errors->has('trainer_id') && ($why = Trainers::assignmentError(is_string($data['trainer_id']) ? $data['trainer_id'] : null)) !== null) {
+                $errors->add('trainer_id', $why);
+            }
             if (is_array($data['slots'])) {
                 $previous = [];
                 $ticked = is_array($data['weekdays']) ? array_map('intval', $data['weekdays']) : [];

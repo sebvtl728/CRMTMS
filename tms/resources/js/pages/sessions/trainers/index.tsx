@@ -20,6 +20,8 @@ interface TrainerRow {
     status: string;
     status_label: string;
     active: boolean;
+    approval: 'approved' | 'pending' | 'refused';
+    approval_label: string;
     das: string[];
     user: { name: string; email: string } | null;
 }
@@ -261,7 +263,12 @@ export default function Trainers({ trainers, das, dasOptions, statusOptions, use
                                             {t.user ? t.user.email : <span className="text-muted-foreground">Sans compte</span>}
                                         </td>
                                         <td className="px-3 py-2">
-                                            {t.active ? <Badge variant="secondary">Actif</Badge> : <Badge variant="outline">Inactif</Badge>}
+                                            <div className="flex flex-wrap gap-1">
+                                                {t.active ? <Badge variant="secondary">Actif</Badge> : <Badge variant="outline">Inactif</Badge>}
+                                                {t.approval !== 'approved' && (
+                                                    <Badge variant={t.approval === 'refused' ? 'destructive' : 'outline'}>{t.approval_label}</Badge>
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}

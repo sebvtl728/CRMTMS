@@ -10,7 +10,8 @@ use App\Modules\Sessions\Permissions;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Who reaches which trainer: the scope of sessions.trainers.manage.
+ * Who reaches which trainer: the scope of sessions.trainers.manage (or of
+ * sessions.trainers.approve for the trainers to validate).
  *
  *  - not granted: nothing;
  *  - « Tout l'organisme » (all, or no row): every trainer;
@@ -24,9 +25,9 @@ final class TrainerVisibility
      * @param  Builder<Trainer>  $query
      * @return Builder<Trainer>
      */
-    public static function scoped(Builder $query, User $user): Builder
+    public static function scoped(Builder $query, User $user, string $permission = Permissions::TRAINERS_MANAGE): Builder
     {
-        return match (Scopes::of($user, Permissions::TRAINERS_MANAGE)) {
+        return match (Scopes::of($user, $permission)) {
             null, AccessScope::Trainer => $query->whereRaw('false'),
             AccessScope::All => $query,
             AccessScope::Own => $query->where(fn (Builder $q) => $q
@@ -37,6 +38,18 @@ final class TrainerVisibility
                 ->orWhereExists(fn ($d) => $d->selectRaw('1')->from('trainer_das')->whereColumn('trainer_das.trainer_id', 'trainers.id')
                     ->whereIn('trainer_das.das_id', UserDas::ids($user)))),
         };
+    }
+
+    /**
+     * The trainers on hold the user may approve or refuse (scope of
+     * sessions.trainers.approve).
+     *
+     * @return Builder<Trainer>
+     */
+    public static function toApprove(User $user): Builder
+    {
+        return self::scoped(Trainer::query(), $user, Permissions::TRAINERS_APPROVE)
+            ->where('trainers.approval', TrainerApproval::Pending->value);
     }
 
     public static function allows(User $user, Trainer $trainer): bool
