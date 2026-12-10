@@ -20,7 +20,7 @@ final class TrainerRows
      * The trainers out of the trash the user reaches (scope of
      * sessions.trainers.manage), those of the DAS $dasId when given, by name.
      *
-     * @return list<array{id: string, label: string, email: string|null, status: string, status_label: string, active: bool, das: list<string>, user: array{name: string, email: string}|null}>
+     * @return list<array{id: string, label: string, email: string|null, status: string, status_label: string, active: bool, approval: string, approval_label: string, das: list<string>, user: array{name: string, email: string}|null}>
      */
     public static function list(User $viewer, ?string $dasId = null): array
     {
@@ -40,6 +40,8 @@ final class TrainerRows
             'status' => $t->status,
             'status_label' => $t->statusLabel(),
             'active' => $t->active,
+            'approval' => $t->approval,
+            'approval_label' => $t->approvalLabel(),
             'das' => ($das[$t->id] ?? collect())->map(fn (TrainerDas $d) => (string) ($dasLabels[$d->das_id] ?? ''))->filter()->sort()->values()->all(),
             'user' => $t->user_id !== null && $users->has($t->user_id) ? ['name' => $users[$t->user_id]->name, 'email' => $users[$t->user_id]->email] : null,
         ])->sortBy(fn (array $row) => Str::lower(Str::ascii($row['label'])).' '.$row['id'])->values()->all();
@@ -103,7 +105,7 @@ final class TrainerRows
                     'title' => 'Indisponible',
                     'subtitle' => $u->label(),
                     'meta' => $u->reason,
-                    'badge' => null,
+                    'badge' => $u->status === TrainerUnavailability::APPROVED ? null : $u->statusLabel(),
                     'href' => null,
                 ])->all(),
             ],

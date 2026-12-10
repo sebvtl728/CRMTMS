@@ -86,6 +86,14 @@ engagements du centre et de l'employeur, suivi, financement par l'OPCO, rupture,
 La **signature et le cachet** de la société se déposent dans Administration › Sociétés (image PNG ou JPEG) : ils
 s'impriment sur les documents émis ensuite.
 
+Les **logos partenaires** (Région, FSE, OPCO…) se déposent aussi dans Administration › Sociétés › fiche de la société
+(nom, image PNG ou JPEG de 1 Mo au plus, 12 par société, case « Par défaut »). À l'émission d'une convention, d'un
+contrat, d'une convention d'alternance ou d'un contrat individuel, une fenêtre propose les logos de la société émettrice
+(ceux « Par défaut » cochés) ; les logos retenus s'impriment dans une bande « Partenaires » sous l'en-tête. Les
+conventions d'alternance émises automatiquement prennent les logos « Par défaut ». Un document émis garde ses logos ;
+retirer un logo ne change que les émissions suivantes. Convocations, attestations, certificats, règlement intérieur et
+droit à l'image n'en portent pas.
+
 ## 6. Documents des stagiaires (page de la session)
 
 Sur la page de la session, étape **Stagiaires**, bloc **Documents** : un tableau des stagiaires (inscrits, confirmés,

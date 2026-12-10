@@ -29,7 +29,9 @@ use App\Modules\Sessions\Sessions\SessionStatusController;
 use App\Modules\Sessions\Settings\AbandonRuleController;
 use App\Modules\Sessions\Trainers\MyLearnersController;
 use App\Modules\Sessions\Trainers\MyPlanningController;
+use App\Modules\Sessions\Trainers\TrainerApprovalController;
 use App\Modules\Sessions\Trainers\TrainerController;
+use App\Modules\Sessions\Trainers\UnavailabilityApprovalController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'can:settings.manage'])->prefix('admin/abandon-rule')->name('admin.abandon-rule.')->group(function () {
@@ -227,6 +229,13 @@ Route::middleware(['auth', 'can:sessions.rooms.manage'])->prefix('admin/sessions
     Route::delete('closures/{closurePeriod}', [ResourceSettingsController::class, 'destroyClosure'])->name('closures.destroy');
 });
 
+// « Formateurs à valider » (sessions.trainers.approve): freelance trainers on hold, approved or refused.
+Route::middleware(['auth', 'can:sessions.trainers.approve'])->prefix('admin/trainer-approvals')->name('admin.trainer-approvals.')->group(function () {
+    Route::get('/', [TrainerApprovalController::class, 'index'])->name('index');
+    Route::post('{trainerId}/approve', [TrainerApprovalController::class, 'approve'])->name('approve');
+    Route::post('{trainerId}/refuse', [TrainerApprovalController::class, 'refuse'])->name('refuse');
+});
+
 // « Formateurs » (sessions.trainers.manage): TMS users or trainers without account.
 Route::middleware(['auth', 'can:sessions.trainers.manage'])->prefix('trainers')->name('trainers.')->group(function () {
     Route::get('/', [TrainerController::class, 'index'])->name('index');
@@ -238,6 +247,13 @@ Route::middleware(['auth', 'can:sessions.trainers.manage'])->prefix('trainers')-
     Route::put('{trainer}/user', [TrainerController::class, 'link'])->name('user');
     Route::post('{trainer}/unavailabilities', [TrainerController::class, 'storeUnavailability'])->name('unavailabilities.store');
     Route::delete('{trainer}/unavailabilities/{unavailability}', [TrainerController::class, 'destroyUnavailability'])->name('unavailabilities.destroy');
+});
+
+// « Indisponibilités à valider »: the unavailabilities trainers enter in « Mon planning » (UnavailabilityApprovals: 404 out of scope).
+Route::middleware(['auth', 'can:sessions.trainers.validate_unavailabilities'])->prefix('indisponibilites')->name('unavailabilities.')->group(function () {
+    Route::get('/', [UnavailabilityApprovalController::class, 'index'])->name('index');
+    Route::post('{unavailabilityId}/approve', [UnavailabilityApprovalController::class, 'approve'])->name('approve');
+    Route::post('{unavailabilityId}/refuse', [UnavailabilityApprovalController::class, 'refuse'])->name('refuse');
 });
 
 // « Mon planning »: the trainer linked to the account (his séances, his own unavailabilities).

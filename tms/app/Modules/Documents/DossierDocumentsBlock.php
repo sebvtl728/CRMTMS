@@ -3,6 +3,7 @@
 namespace App\Modules\Documents;
 
 use App\Modules\Core\Companies\Company;
+use App\Modules\Core\Companies\PartnerLogos;
 use App\Modules\Core\Signatures\Signatures;
 use App\Modules\Core\Users\User;
 use App\Modules\Documents\Texts\DocumentType;
@@ -48,8 +49,10 @@ final class DossierDocumentsBlock
                 'dossier_id' => $dossierId,
                 'can_manage' => $canManage,
                 // The document of the dossier, then the trainee's forms (one per trainee).
-                'issuable' => $canManage ? array_map(fn (DocumentType $t) => ['value' => $t->value, 'label' => $t->label(), 'per_trainee' => $t->perEnrolment()],
-                    [$issuable, ...DocumentType::fromDossier()]) : [],
+                'issuable' => $canManage ? array_map(fn (DocumentType $t) => ['value' => $t->value, 'label' => $t->label(), 'per_trainee' => $t->perEnrolment(),
+                    'partner_logos' => $t->showsPartnerLogos()], [$issuable, ...DocumentType::fromDossier()]) : [],
+                // The partner logos of the issuing company, offered at the issue (defaults checked).
+                'partner_logos' => $canManage && $dossier['company_id'] !== null ? app(PartnerLogos::class)->list((string) $dossier['company_id']) : [],
                 'documents' => $documents->map(fn (Document $d) => [
                     'id' => $d->id,
                     'type' => $d->type,

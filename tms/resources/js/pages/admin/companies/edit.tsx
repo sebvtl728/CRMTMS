@@ -1,3 +1,4 @@
+import { PartnerLogosField, type PartnerLogo } from '@/components/companies/partner-logos-field';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -77,6 +78,8 @@ interface CompanyData
     logo: string | null;
     /** data URI of the signature and stamp printed on the training documents, null without one */
     signature: string | null;
+    /** partner logos offered on the contracts and conventions */
+    partner_logos: PartnerLogo[];
 }
 
 const MAX_LOGO_BYTES = 1024 * 1024;
@@ -461,6 +464,12 @@ export default function EditCompany({ company, mentions, legalForms, underlyingF
                             </p>
                             <InputError message={signatureError} />
                         </div>
+
+                        {company ? (
+                            <PartnerLogosField companyId={company.id} logos={company.partner_logos} />
+                        ) : (
+                            <p className="text-muted-foreground text-sm">Enregistrez d’abord la société pour ajouter des logos partenaires.</p>
+                        )}
 
                         <div className="grid gap-6 sm:grid-cols-2">
                             <Field id="quote_prefix" label="Préfixe de numérotation" error={errors.quote_prefix}>
