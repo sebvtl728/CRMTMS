@@ -103,7 +103,7 @@ final class TrainerRows
                     'title' => 'Indisponible',
                     'subtitle' => $u->label(),
                     'meta' => $u->reason,
-                    'badge' => null,
+                    'badge' => $u->status === TrainerUnavailability::APPROVED ? null : $u->statusLabel(),
                     'href' => null,
                 ])->all(),
             ],

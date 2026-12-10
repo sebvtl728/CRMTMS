@@ -1,4 +1,5 @@
 import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,6 +14,10 @@ export interface UnavailabilityRow {
     starts_at: string;
     ends_at: string;
     reason: string | null;
+    /** pending: entered by the trainer, waiting for a validator; only an approved one counts in the planning alerts. */
+    status: 'pending' | 'approved' | 'refused';
+    status_label: string;
+    refusal_reason: string | null;
 }
 
 /**
@@ -50,9 +55,17 @@ export function Unavailabilities({
                 <ul className="divide-y rounded-md border text-sm">
                     {rows.map((row) => (
                         <li key={row.id} className="flex items-center justify-between gap-2 px-3 py-2">
-                            <span>
-                                {row.label}
-                                {row.reason && <span className="text-muted-foreground"> · {row.reason}</span>}
+                            <span className="flex flex-wrap items-center gap-2">
+                                <span>
+                                    {row.label}
+                                    {row.reason && <span className="text-muted-foreground"> · {row.reason}</span>}
+                                </span>
+                                {row.status !== 'approved' && (
+                                    <Badge variant={row.status === 'refused' ? 'destructive' : 'secondary'}>{row.status_label}</Badge>
+                                )}
+                                {row.status === 'refused' && row.refusal_reason && (
+                                    <span className="text-muted-foreground">Motif du refus : {row.refusal_reason}</span>
+                                )}
                             </span>
                             <Button variant="ghost" size="icon" aria-label={`Supprimer l'indisponibilité ${row.label}`} onClick={() => remove(row)}>
                                 <Trash2 className="h-4 w-4" />

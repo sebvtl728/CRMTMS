@@ -47,6 +47,9 @@ final class Permissions
     /** Trainers (CRM people declared trainers) and their unavailabilities. */
     public const TRAINERS_MANAGE = 'sessions.trainers.manage';
 
+    /** Approve or refuse the unavailabilities a trainer enters in « Mon planning » (2026-12-10). */
+    public const UNAVAILABILITIES_VALIDATE = 'sessions.trainers.validate_unavailabilities';
+
     /** Rooms and closure periods of the organisme (« Réglages » of the sessions). */
     public const ROOMS_MANAGE = 'sessions.rooms.manage';
 
@@ -62,7 +65,7 @@ final class Permissions
         'Dossiers' => [self::DOSSIERS_VIEW, self::DOSSIERS_UPDATE, self::DOSSIERS_DELETE],
         'Sessions et inscriptions' => [self::SESSIONS_VIEW, self::SESSIONS_UPDATE, self::SESSIONS_DELETE],
         'Planning et présences' => [self::SEANCES_VIEW, self::SEANCES_MANAGE, self::ATTENDANCE_MANAGE, self::ATTENDANCE_CLOSE, self::ATTENDANCE_ADVANCE_ENTRY],
-        'Formateurs et salles' => [self::TRAINERS_MANAGE, self::ROOMS_MANAGE],
+        'Formateurs et salles' => [self::TRAINERS_MANAGE, self::UNAVAILABILITIES_VALIDATE, self::ROOMS_MANAGE],
         'Livrets' => [self::BOOKLETS_MANAGE],
     ];
 
@@ -87,6 +90,7 @@ final class Permissions
             self::ATTENDANCE_CLOSE => ['Clôturer les présences', 'Clôturer un mois de présences d\'une session et le rouvrir (avec un motif).'],
             self::ATTENDANCE_ADVANCE_ENTRY => ['Faire entrer un stagiaire en formation', 'Depuis l\'émargement en ligne, avancer la date d\'entrée d\'un stagiaire inscrit au jour de la demi-journée, pour qu\'il puisse signer.'],
             self::TRAINERS_MANAGE => ['Gérer les formateurs', 'Déclarer des formateurs, leur statut, leurs DAS, leurs indisponibilités et leur compte. Un formateur sans DAS reste visible de tous.'],
+            self::UNAVAILABILITIES_VALIDATE => ['Valider les indisponibilités des formateurs', 'Valider ou refuser les indisponibilités qu\'un formateur saisit dans « Mon planning » ; seules les validées comptent dans les alertes du planning. « Ses DAS » : les formateurs rattachés à un de ses DAS. Jamais les siennes.'],
             self::BOOKLETS_MANAGE => ['Suivre les livrets', 'Saisir les observations du centre, la grille de compétences et les visites, viser les pages du mois des livrets de suivi (centre, entreprise, stage) et envoyer les liens de suivi à l\'apprenti, au stagiaire et au tuteur. « Ses fiches » : les dossiers dont il est responsable ou qu\'il a créés ; « Ses DAS » : le DAS de la session ; « Ses séances » : les stagiaires des sessions où le formateur a des séances.'],
             self::ROOMS_MANAGE => ['Gérer les salles et fermetures', 'Paramétrer les salles de formation et les périodes de fermeture de l\'organisme.'],
         ];
@@ -130,10 +134,10 @@ final class Permissions
 
         return match ($role) {
             Role::AdminOrganisme => self::all(),
-            Role::Direction => [...$views, ...$planning, self::ATTENDANCE_ADVANCE_ENTRY],
+            Role::Direction => [...$views, ...$planning, self::ATTENDANCE_ADVANCE_ENTRY, self::UNAVAILABILITIES_VALIDATE],
             // He sees the sessions of his DAS: their séances too, and manages the trainers of his DAS. He manages their
             // attendance (validating a half-day, confirming a catch-up: his « À traiter » alerts, 2026-12-01), never closes a month.
-            Role::ResponsableDas => [...$views, self::SEANCES_VIEW, self::TRAINERS_MANAGE, self::ATTENDANCE_MANAGE, self::ATTENDANCE_ADVANCE_ENTRY, self::BOOKLETS_MANAGE],
+            Role::ResponsableDas => [...$views, self::SEANCES_VIEW, self::TRAINERS_MANAGE, self::UNAVAILABILITIES_VALIDATE, self::ATTENDANCE_MANAGE, self::ATTENDANCE_ADVANCE_ENTRY, self::BOOKLETS_MANAGE],
             // Who manages the sessions plans them (closing a month: direction and administrator).
             // The follow-up booklets (charge de relations, assistant, Responsable DAS, trainer), as the former apprenticeship booklet right.
             Role::ChargeRelations, Role::Assistant => [...$views, self::DOSSIERS_UPDATE, self::SESSIONS_UPDATE, ...array_values(array_diff($planning, [self::ATTENDANCE_CLOSE])), self::BOOKLETS_MANAGE],

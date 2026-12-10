@@ -86,11 +86,11 @@ final class Trainers
     }
 
     /**
-     * No unavailability of the trainer overlaps [$from, $to[.
+     * No approved unavailability of the trainer overlaps [$from, $to[.
      */
     public static function available(string $trainerId, CarbonImmutable $from, CarbonImmutable $to): bool
     {
-        return ! TrainerUnavailability::query()->where('trainer_id', $trainerId)
+        return ! TrainerUnavailability::query()->where('trainer_id', $trainerId)->where('status', TrainerUnavailability::APPROVED)
             ->where('starts_at', '<', $to)->where('ends_at', '>', $from)
             ->exists();
     }
@@ -347,10 +347,27 @@ final class Trainers
         self::link($trainers->firstOrFail(), $user);
     }
 
+    /**
+     * An unavailability entered by a manager: approved at once.
+     */
     public static function addUnavailability(Trainer $trainer, CarbonImmutable $from, CarbonImmutable $to, ?string $reason): TrainerUnavailability
     {
+        return self::createUnavailability($trainer, $from, $to, $reason, TrainerUnavailability::APPROVED);
+    }
+
+    /**
+     * An unavailability entered by the trainer himself (« Mon planning »):
+     * pending until a validator decides (UnavailabilityApprovals).
+     */
+    public static function requestUnavailability(Trainer $trainer, CarbonImmutable $from, CarbonImmutable $to, ?string $reason): TrainerUnavailability
+    {
+        return self::createUnavailability($trainer, $from, $to, $reason, TrainerUnavailability::PENDING);
+    }
+
+    private static function createUnavailability(Trainer $trainer, CarbonImmutable $from, CarbonImmutable $to, ?string $reason, string $status): TrainerUnavailability
+    {
         return DB::transaction(fn () => TrainerUnavailability::query()->create([
-            'trainer_id' => $trainer->id, 'starts_at' => $from, 'ends_at' => $to, 'reason' => $reason,
+            'trainer_id' => $trainer->id, 'starts_at' => $from, 'ends_at' => $to, 'reason' => $reason, 'status' => $status,
         ]));
     }
 
@@ -361,15 +378,15 @@ final class Trainers
 
     /**
      * Anonymisation of people (Crm\Public\FicheLinks): the reasons of the
-     * unavailabilities of their trainers are cleared.
+     * unavailabilities of their trainers (and of their refusals) are cleared.
      *
      * @param  list<string>  $personIds
      */
     public static function anonymise(array $personIds): void
     {
         $trainers = Trainer::withTrashed()->whereIn('person_id', $personIds)->pluck('id');
-        TrainerUnavailability::query()->whereIn('trainer_id', $trainers)->whereNotNull('reason')
-            ->get()->each(fn (TrainerUnavailability $u) => $u->update(['reason' => null]));
+        TrainerUnavailability::query()->whereIn('trainer_id', $trainers)->where(fn ($q) => $q->whereNotNull('reason')->orWhereNotNull('refusal_reason'))
+            ->get()->each(fn (TrainerUnavailability $u) => $u->forceFill(['reason' => null, 'refusal_reason' => null])->save());
     }
 
     /**
