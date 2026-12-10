@@ -24,6 +24,7 @@ use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\Organisations\OrganisationStatus;
 use App\Modules\Crm\Permissions;
 use App\Modules\Crm\Public\FicheBlocks;
+use App\Modules\Crm\Public\FicheLinks;
 use App\Modules\Crm\Quotes\QuoteRows;
 use App\Modules\Crm\Search\CrmResource;
 use App\Modules\Crm\Search\ListExtras;
@@ -33,6 +34,7 @@ use App\Modules\Crm\Support\FilterInput;
 use App\Modules\Crm\Support\FormOptions;
 use App\Modules\Crm\Trash\CrmRestorer;
 use App\Modules\Crm\Visibility\CrmVisibility;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -305,7 +307,10 @@ class PersonController extends Controller
         Gate::authorize('delete', $person);
         abort_if($person->trashed(), 404);
 
-        DB::transaction(fn () => $person->delete());
+        DB::transaction(function () use ($person): void {
+            $person->delete();
+            FicheLinks::personTrash($person->id, CarbonImmutable::parse($person->deleted_at), true);
+        });
 
         return to_route('crm.people.index')->with('status', 'Personne supprimée. Elle reste récupérable depuis la corbeille.');
     }

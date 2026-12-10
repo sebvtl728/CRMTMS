@@ -191,6 +191,7 @@ class AdmissionsServiceProvider extends ServiceProvider
         FicheLinks::registerLinked('admissions.candidatures', fn (string $type, string $id): bool => CandidatureLinks::linked($type, $id));
         FicheLinks::registerMerge('admissions.candidatures', fn (string $type, string $keepId, string $dropId) => CandidatureLinks::merge($type, $keepId, $dropId));
         FicheLinks::registerAnonymisation('admissions.candidatures', fn (array $personIds) => app(CandidatureAnonymisation::class)->forPeople($personIds));
+        FicheLinks::registerTrash('admissions.candidatures', fn (string $personId, CarbonImmutable $at, bool $trashed) => CandidatureLinks::followPersonTrash($personId, $at, $trashed));
         FicheLinks::registerRetentionHold('admissions.candidatures', fn (CarbonImmutable $threshold) => CandidatureLinks::retentionHold($threshold));
         FicheLinks::registerExport('admissions', fn (string $personId): array => PersonCandidaturesExport::for($personId), [Permissions::CANDIDATURES_VIEW, Permissions::SENSITIVE_VIEW]);
     }
