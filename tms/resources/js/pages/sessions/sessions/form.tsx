@@ -52,6 +52,8 @@ interface FormProps {
         location_companies: Option[];
         /** The rooms of the organisme (« Dans nos locaux »). */
         rooms: Option[];
+        /** The closures of the organisme, left out of the estimated end. */
+        closures: { starts_on: string; ends_on: string; label: string }[];
         status: Option[];
         responsible: Option[];
     };
@@ -218,21 +220,31 @@ export default function SessionFormPage({ session, defaults, options }: FormProp
 
     const fromModules = editing ? null : (options.training.find((t) => t.value === data.training_id)?.modules_hours ?? null);
     // Hours the end date is estimated from: typed, else the modules' sum, else the training's.
-    const sessionHours =
-        [data.planned_hours, fromModules, options.training.find((t) => t.value === data.training_id)?.hours]
-            .map((h) => parseHours(h))
-            .find((h) => Number.isFinite(h) && h > 0) ?? Number.NaN;
+    const hoursOf = (d: SessionForm) => {
+        const training = options.training.find((t) => t.value === d.training_id);
+        return (
+            [d.planned_hours, editing ? null : training?.modules_hours, training?.hours]
+                .map((h) => parseHours(h))
+                .find((h) => Number.isFinite(h) && h > 0) ?? Number.NaN
+        );
+    };
+    const sessionHours = hoursOf(data);
+    const estimateOf = (d: SessionForm) => estimateEndDate(d.starts_on, hoursOf(d), options.closures) ?? d.starts_on;
+    // The end follows the start, the training and the hours while it is empty or
+    // still the previous estimate (7 h a working day); one changed by hand stays.
+    const withEnd = (d: SessionForm, next: SessionForm): SessionForm =>
+        next.starts_on !== '' && (d.ends_on === '' || d.ends_on === estimateOf(d)) ? { ...next, ends_on: estimateOf(next) } : next;
 
     const pickTraining = (id: string) => {
         setData((d) => {
             const picked = options.training.find((t) => t.value === id);
             // A training with modules: the hours are their sum, nothing to type.
-            if (picked?.modules_hours) return { ...d, training_id: id, planned_hours: '' };
+            if (picked?.modules_hours) return withEnd(d, { ...d, training_id: id, planned_hours: '' });
             const hours = picked?.hours;
             // The hours follow the training until typed.
             const typed = d.planned_hours !== '' && d.planned_hours !== hoursInput(options.training.find((t) => t.value === d.training_id)?.hours);
 
-            return { ...d, training_id: id, planned_hours: typed ? d.planned_hours : hoursInput(hours) };
+            return withEnd(d, { ...d, training_id: id, planned_hours: typed ? d.planned_hours : hoursInput(hours) });
         });
     };
 
@@ -345,23 +357,12 @@ export default function SessionFormPage({ session, defaults, options }: FormProp
                                 id="starts_on"
                                 type="date"
                                 value={data.starts_on}
-                                onChange={(e) =>
-                                    setData((d) => {
-                                        // The end follows the start while it is empty or still the previous estimate (7 h a working day).
-                                        const estimate = estimateEndDate(e.target.value, sessionHours) ?? e.target.value;
-                                        const previous = estimateEndDate(d.starts_on, sessionHours) ?? d.starts_on;
-                                        return {
-                                            ...d,
-                                            starts_on: e.target.value,
-                                            ends_on: d.ends_on === '' || d.ends_on === previous ? estimate : d.ends_on,
-                                        };
-                                    })
-                                }
+                                onChange={(e) => setData((d) => withEnd(d, { ...d, starts_on: e.target.value }))}
                             />
                             <InputError message={errors.starts_on} />
                             {!editing && Number.isFinite(sessionHours) && data.starts_on && (
                                 <p className="text-muted-foreground text-xs">
-                                    Fin estimée à {HOURS_PER_DAY} h par jour ouvré (jours fériés exclus) : à ajuster.
+                                    Fin estimée à {HOURS_PER_DAY} h par jour ouvré (jours fériés et fermetures exclus) : à ajuster.
                                 </p>
                             )}
                         </div>
@@ -382,7 +383,7 @@ export default function SessionFormPage({ session, defaults, options }: FormProp
                                 id="planned_hours"
                                 inputMode="decimal"
                                 value={data.planned_hours}
-                                onChange={(e) => setData('planned_hours', e.target.value)}
+                                onChange={(e) => setData((d) => withEnd(d, { ...d, planned_hours: e.target.value }))}
                                 placeholder="Durée de la formation"
                                 disabled={editing || fromModules !== null}
                                 aria-describedby="planned_hours_help"

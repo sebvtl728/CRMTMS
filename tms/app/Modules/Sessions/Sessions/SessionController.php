@@ -375,6 +375,8 @@ class SessionController extends Controller
             'location' => SessionLocation::options(),
             'location_companies' => SessionPlace::companyOptions($current?->location_company_id),
             'rooms' => SessionPlace::roomOptions($current?->room_id),
+            // Left out of the estimated end date (with the public holidays), from today.
+            'closures' => SeanceRows::closures(ClosurePeriods::between(TrainingSession::today(), TrainingSession::today()->addYears(3))),
             'status' => array_map(fn (SessionStatus $s) => $s->toOption(), SessionStatus::SETTABLE),
             'responsible' => SessionListQuery::responsible($current?->responsible_user_id),
         ];

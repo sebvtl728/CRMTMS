@@ -3,6 +3,7 @@
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Sessions\Planning\SeanceRows;
+use App\Modules\Sessions\Resources\ClosurePeriods;
 use App\Modules\Sessions\Resources\Rooms;
 use App\Modules\Sessions\Sessions\SessionPlace;
 use App\Modules\Sessions\Sessions\SessionWriter;
@@ -110,4 +111,13 @@ it('proposes the room of the session for its séances', function () {
 
     expect(SeanceRows::options($session)['default_room'])->toBe($room->id)
         ->and(SeanceRows::options(l2Session())['default_room'])->toBeNull();
+});
+
+it('gives the closures of the organisme to the session form, for the estimated end', function () {
+    $this->travelTo('2026-12-10 10:00:00');
+    ClosurePeriods::save(null, ['starts_on' => '2026-12-24', 'ends_on' => '2027-01-02', 'label' => 'Vacances de Noël']);
+    ClosurePeriods::save(null, ['starts_on' => '2020-08-01', 'ends_on' => '2020-08-31', 'label' => 'Été 2020']);
+
+    $this->actingAs(admin(twoFactor: true))->get('/sessions/create')->assertInertia(fn ($p) => $p
+        ->where('options.closures', [['starts_on' => '2026-12-24', 'ends_on' => '2027-01-02', 'label' => 'Vacances de Noël']]));
 });

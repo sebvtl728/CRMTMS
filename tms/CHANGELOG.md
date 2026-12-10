@@ -14,6 +14,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Modifié
 
+- **Date de fin estimée d'une session** : elle se met aussi à jour quand on choisit la formation du catalogue ou qu'on change les heures prévues après avoir saisi le début (plus seulement à la saisie du début), et saute désormais les fermetures de l'organisme en plus des week-ends et jours fériés. Une fin modifiée à la main n'est jamais écrasée.
+
 - **Parcours obligatoire avant le test** : tant que le parcours (Alternance ou Stagiaire, carte Orientation) n'est pas choisi, le test de positionnement ne s'envoie pas, son lien ne se génère pas et la candidature ne passe pas aux étapes « Test envoyé » ou « Test reçu ».
 - **Personne mise à la corbeille** : ses candidatures partent avec elle (elles disparaissent de la liste Candidats pour tous les profils) et reviennent quand la personne est restaurée ; une candidature mise à la corbeille avant elle y reste.
 - **Carte Entretien, « Enregistrer »** : un entretien enregistré avec une date, un compte rendu, la RQTH ou des besoins d'adaptation fait passer la candidature à l'étape « Entretien » si elle était avant (jamais en arrière) ; la carte Dossier de formation propose alors « Admis » et « Non retenu ».
