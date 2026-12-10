@@ -15,6 +15,7 @@ import {
     CalendarClock,
     CalendarDays,
     CalendarRange,
+    CalendarX,
     ClipboardCheck,
     ClipboardList,
     ClipboardPen,
@@ -45,13 +46,13 @@ import {
     ShieldCheck,
     SlidersHorizontal,
     Smile,
+    Trash2,
     TrendingUp,
     Upload,
     UserMinus,
     UserRoundCheck,
     Users,
     Workflow,
-    Trash2,
 } from 'lucide-react';
 import AppLogo from './app-logo';
 
@@ -81,6 +82,7 @@ const trainingNavItems: (NavItem & { permission: string })[] = [
     { title: 'Sessions', url: '/sessions', icon: CalendarDays, permission: 'sessions.sessions.view' },
     { title: 'Planning des séances', url: '/sessions/planning', icon: CalendarRange, permission: 'sessions.seances.view' },
     { title: 'Formateurs', url: '/trainers', icon: GraduationCap, permission: 'sessions.trainers.manage' },
+    { title: 'Indisponibilités à valider', url: '/indisponibilites', icon: CalendarX, permission: 'sessions.trainers.validate_unavailabilities' },
     { title: 'Livrets', url: '/livrets', icon: BookOpenCheck, permission: 'sessions.booklets.manage' },
     { title: 'Tests en ligne', url: '/admissions/online-tests', icon: ClipboardCheck, permission: 'catalogue.manage' },
 ];

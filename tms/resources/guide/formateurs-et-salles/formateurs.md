@@ -19,7 +19,7 @@ Cliquez sur un formateur pour régler :
 - son **Statut** et **Actif (proposé au planning)** : seuls les formateurs actifs sont proposés pour les séances ;
 - ses **DAS** : il est proposé en premier pour les sessions de ces domaines ; sans DAS, il reste visible de tous ;
 - son **Compte Octopus-ERP** : le **Compte lié** lui donne accès à **Mon planning** ; pour un formateur sans compte, **Inviter à se connecter** (proposé si vous pouvez aussi inviter des utilisateurs) lui crée un accès ;
-- ses **Indisponibilités** : **Du**, **Au**, un **Motif** facultatif, puis **Ajouter**.
+- ses **Indisponibilités** : **Du**, **Au**, un **Motif** facultatif, puis **Ajouter**. Celles que vous saisissez ici sont validées d'office ; celles que le formateur saisit dans **Mon planning** affichent **En attente de validation** ou **Refusée** tant qu'elles ne sont pas validées (voir « Valider les indisponibilités des formateurs »).
 
 ![La page d'un formateur](capture:formateurs-et-salles-fiche)
 

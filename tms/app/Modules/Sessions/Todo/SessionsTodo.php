@@ -23,6 +23,7 @@ use App\Modules\Sessions\Sessions\StartingSoon;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use App\Modules\Sessions\SessionsVisibility;
 use App\Modules\Sessions\Summary\SessionChecklist;
+use App\Modules\Sessions\Trainers\UnavailabilityApprovals;
 use Illuminate\Database\Eloquent\Builder;
 
 /** What the Sessions module declares to « À traiter » (2026-11-22). */
@@ -48,6 +49,10 @@ final class SessionsTodo
                 return count(array_filter(SessionChecklist::forMany($sessions, $u, $today), fn (array $cards) => SessionChecklist::pending($cards) > 0));
             },
             fn (User $u): string => '/sessions');
+
+        TodoSources::register('sessions.unavailabilities', 'Sessions', 'Indisponibilités de formateurs à valider', Permissions::UNAVAILABILITIES_VALIDATE,
+            fn (User $u): int => UnavailabilityApprovals::pending($u)->count(),
+            fn (User $u): string => '/indisponibilites');
 
         TodoSources::register('sessions.catch_ups', 'Sessions', 'Rattrapages d\'émargement à confirmer', Permissions::ATTENDANCE_MANAGE,
             fn (User $u): int => AttendanceSignature::query()->where('kind', '!=', AttendanceSignature::KIND_ON_TIME)
