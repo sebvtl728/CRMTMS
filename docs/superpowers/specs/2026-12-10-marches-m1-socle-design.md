@@ -1,6 +1,6 @@
 # Marchés publics — M1 : socle (engagements, lots, rattachements, places) : conception
 
-Date : 2026-12-10. Statut : à valider par l'utilisateur (règle de comptage des places tranchée le 2026-12-10 : stagiaires **financés** par le marché). Cadrage d'ensemble : `2026-12-10-region-marches-publics-cadrage.md` (approche A et ordre M1 → M6 validés).
+Date : 2026-12-10. Statut : **validé par l'utilisateur le 2026-12-10** (règle de comptage des places tranchée le 2026-12-10 : stagiaires **financés** par le marché). Cadrage d'ensemble : `2026-12-10-region-marches-publics-cadrage.md` (approche A et ordre M1 → M6 validés).
 
 ## 1. Intention
 
