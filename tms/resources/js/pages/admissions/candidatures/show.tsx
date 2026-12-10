@@ -152,8 +152,8 @@ export default function CandidatureShow({
     const showTest = exited || rank >= 1 || c.training !== null || c.positioning_sent_on !== null;
     // A test already sent or received stays on the page even if it is no longer asked.
     const testStarted = rank === 1 || rank === 2 || c.positioning_sent_on !== null || c.positioning_received_on !== null;
-    const showInterview =
-        exited || rank >= 2 || c.positioning_received_on !== null || c.interview_at !== null || (!c.positioning_required && c.training !== null);
+    // The interview waits for the test asked for; without a test it is open at once.
+    const showInterview = exited || rank >= 2 || c.positioning_received_on !== null || c.interview_at !== null || !c.positioning_required;
     const showAfterInterview = exited || rank >= 3 || c.interview_at !== null;
 
     const breadcrumbs: BreadcrumbItem[] = [

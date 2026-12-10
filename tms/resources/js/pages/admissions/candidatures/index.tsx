@@ -9,7 +9,7 @@ import { formatDate, type Paginated } from '@/lib/crm';
 import { type BreadcrumbItem } from '@/types';
 import { type AdmissionOptions, type CandidatureRow, stageVariant } from '@/types/admissions';
 import { Head, Link, router } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, Download, Plus, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Plus, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 type Tab = 'candidats' | 'stagiaires' | 'alternants' | 'tous';
@@ -22,6 +22,8 @@ interface Filters {
     responsable: string | null;
     contrat: string | null;
     parcours: string | null;
+    /** Positioning tests sent back on a link this user generated (« À traiter »). */
+    test_par: string | null;
     q: string | null;
 }
 
@@ -71,7 +73,14 @@ export default function CandidaturesIndex({ rows, filters, counts, options, can 
     }, [search]);
 
     const filtered = Boolean(
-        filters.q || filters.etape || filters.formation || filters.das || filters.responsable || filters.contrat || filters.parcours,
+        filters.q ||
+            filters.etape ||
+            filters.formation ||
+            filters.das ||
+            filters.responsable ||
+            filters.contrat ||
+            filters.parcours ||
+            filters.test_par,
     );
     const exportUrl = `/admissions/candidatures/export?${new URLSearchParams(listQuery(filters))}`;
 
@@ -157,6 +166,14 @@ export default function CandidaturesIndex({ rows, filters, counts, options, can 
                         onChange={(v) => visit({ parcours: v })}
                     />
                     <FilterSelect label="Contrat" value={filters.contrat} options={options.contract_types} onChange={(v) => visit({ contrat: v })} />
+                    {filters.test_par && (
+                        <div className="flex items-end">
+                            <Button type="button" variant="outline" size="sm" onClick={() => visit({ test_par: null })} title="Retirer ce filtre">
+                                Tests que vous avez envoyés
+                                <X className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    )}
                     {filtered && (
                         <div className="flex items-end">
                             <Button
@@ -174,6 +191,7 @@ export default function CandidaturesIndex({ rows, filters, counts, options, can 
                                             responsable: null,
                                             contrat: null,
                                             parcours: null,
+                                            test_par: null,
                                             q: null,
                                         }),
                                     )

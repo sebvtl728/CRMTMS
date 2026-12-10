@@ -141,18 +141,19 @@ function GradeDialog({
 
     return (
         <Dialog open onOpenChange={(o) => !o && onClose()}>
-            <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+            {/* Header and buttons stay put; the answers scroll between them, however many there are. */}
+            <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>Corriger les réponses rédigées</DialogTitle>
                     <DialogDescription>
                         Notez chaque réponse de 0 au barème de la question ; la note finale se calcule quand tout est noté.
                     </DialogDescription>
                 </DialogHeader>
-                <ul className="grid gap-3 text-sm">
+                <ul className="-mx-2 grid min-h-0 flex-1 gap-3 overflow-y-auto overscroll-contain px-2 text-sm" aria-label="Réponses rédigées">
                     {questions.map((q) => (
                         <li key={q.id} className="grid gap-1 rounded border p-2">
                             <span className="font-medium">{q.label}</span>
-                            <span className="bg-muted/40 rounded p-2 whitespace-pre-line">
+                            <span className="bg-muted/40 rounded p-2 break-words whitespace-pre-line">
                                 {q.given ?? <em className="text-muted-foreground">sans réponse</em>}
                             </span>
                             <span className="flex items-center gap-2 text-xs">

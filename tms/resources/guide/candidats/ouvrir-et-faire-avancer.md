@@ -42,4 +42,4 @@ Pour choisir vous-même l'étape :
 
 Vous pouvez revenir à une étape précédente tant que le dossier de formation n'existe pas. **Non retenu** et **Désisté** sortent le candidat du parcours ; pour l'y remettre, choisissez une autre étape.
 
-> **Bon à savoir** : le test de positionnement est obligatoire. L'**Entretien** et l'admission ne s'ouvrent qu'une fois sa date de réception enregistrée (ou la copie du candidat reçue). Pour passer à **Admis**, il faut aussi une formation visée et les informations requises remplies : sinon, un message dit ce qui manque.
+> **Bon à savoir** : quand un test de positionnement est demandé, l'**Entretien** et l'admission ne s'ouvrent qu'une fois sa date de réception enregistrée (ou la copie du candidat reçue) ; vous êtes alerté dans **À traiter** quand un test que vous avez envoyé revient. Sans test pour ce candidat, l'Entretien s'affiche tout de suite. Pour passer à **Admis**, il faut aussi une formation visée et les informations requises remplies : sinon, un message dit ce qui manque.

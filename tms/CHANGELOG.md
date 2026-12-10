@@ -5,6 +5,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Corrigé
+
+- **Test de positionnement reçu** : la personne qui a envoyé le test (ou généré son lien) est alertée dans « À traiter » dès que le candidat l'a renvoyé, jusqu'à l'étape « Entretien » ; le lien ouvre la liste de ces candidats. La carte Entretien attend le test demandé ; sans test pour ce candidat, elle s'affiche tout de suite.
+- **Corriger les réponses rédigées** : la liste des réponses défile dans la fenêtre, quelle que soit leur longueur ; « Enregistrer la correction » reste visible.
+
+## [0.15.61] - 2026-12-09
+
 ### Ajouté
 
 - Infos collectives : **Scanner un document** dans « Ajouter une personne ». Un QR code ouvre une page sur un téléphone qui photographie une pièce d'identité ou tout document portant l'identité (attestation, CV, courrier…). La photo est lue par le serveur Octopus (Tesseract et RapidOCR, qui lit aussi le permis de conduire au format carte) puis effacée aussitôt, jamais gardée. La bande de caractères d'une pièce d'identité donne civilité, prénom, nom et date de naissance sans IA ; avec un connecteur IA, le **texte** lu (jamais la photo) lui est envoyé pour trouver aussi portable, e-mail, adresse et n° France Travail. Les champs trouvés se remplissent dans la fenêtre de l'ordinateur, à vérifier avant d'enregistrer.
