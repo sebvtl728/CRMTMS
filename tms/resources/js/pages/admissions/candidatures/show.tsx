@@ -733,39 +733,41 @@ export default function CandidatureShow({
                             </Card>
                         )}
 
-                        {/* After the contract and the apprenticeship booklet: the next step of the path. */}
-                        <Card title="Dossier de formation" id="carte-dossier">
-                            {c.dossier ? (
-                                <p className="text-sm">
-                                    <Link href={c.dossier.href} className="font-medium hover:underline">
-                                        {c.dossier.number}
-                                    </Link>
-                                    {c.dossier.trashed && <span className="text-muted-foreground"> (à la corbeille)</span>}
-                                </p>
-                            ) : (
-                                <p className="text-muted-foreground text-sm">
-                                    {c.status !== 'admitted'
-                                        ? 'Le dossier se crée une fois le candidat admis.'
-                                        : c.pathway === 'alternance' && c.alternance === null
-                                          ? 'Candidat admis en alternance sans contrat : saisissez le contrat avant de créer son dossier.'
-                                          : `Candidat admis : créez son dossier pour qu'il devienne ${c.alternance ? 'alternant' : 'stagiaire'}.`}
-                                </p>
-                            )}
-                            {!c.dossier && can.create_dossier && (
-                                <Button type="button" size="sm" className="justify-self-start" onClick={() => setDossierOpen(true)}>
-                                    Créer le dossier de formation
-                                </Button>
-                            )}
-                            {!c.dossier && c.status === 'interview' && can.update && (
-                                <div className="flex flex-wrap gap-2">
-                                    <Suggest c={c} to="admitted" label="Admis" text="Admis" canUpdate={can.update} />
-                                    {/* Refusing needs a reason: the stage dialog opens on « Non retenu ». */}
-                                    <Button type="button" variant="outline" size="sm" onClick={() => setStage('rejected')}>
-                                        Non retenu
+                        {/* After the contract and the apprenticeship booklet: the next step of the path, once the interview report PDF is archived. */}
+                        {(c.dossier || c.interview_report_archived) && (
+                            <Card title="Dossier de formation" id="carte-dossier">
+                                {c.dossier ? (
+                                    <p className="text-sm">
+                                        <Link href={c.dossier.href} className="font-medium hover:underline">
+                                            {c.dossier.number}
+                                        </Link>
+                                        {c.dossier.trashed && <span className="text-muted-foreground"> (à la corbeille)</span>}
+                                    </p>
+                                ) : (
+                                    <p className="text-muted-foreground text-sm">
+                                        {c.status !== 'admitted'
+                                            ? 'Le dossier se crée une fois le candidat admis.'
+                                            : c.pathway === 'alternance' && c.alternance === null
+                                              ? 'Candidat admis en alternance sans contrat : saisissez le contrat avant de créer son dossier.'
+                                              : `Candidat admis : créez son dossier pour qu'il devienne ${c.alternance ? 'alternant' : 'stagiaire'}.`}
+                                    </p>
+                                )}
+                                {!c.dossier && can.create_dossier && (
+                                    <Button type="button" size="sm" className="justify-self-start" onClick={() => setDossierOpen(true)}>
+                                        Créer le dossier de formation
                                     </Button>
-                                </div>
-                            )}
-                        </Card>
+                                )}
+                                {!c.dossier && c.status === 'interview' && can.update && (
+                                    <div className="flex flex-wrap gap-2">
+                                        <Suggest c={c} to="admitted" label="Admis" text="Admis" canUpdate={can.update} />
+                                        {/* Refusing needs a reason: the stage dialog opens on « Non retenu ». */}
+                                        <Button type="button" variant="outline" size="sm" onClick={() => setStage('rejected')}>
+                                            Non retenu
+                                        </Button>
+                                    </div>
+                                )}
+                            </Card>
+                        )}
 
                         {followUp && (
                             <div id="carte-suivi">

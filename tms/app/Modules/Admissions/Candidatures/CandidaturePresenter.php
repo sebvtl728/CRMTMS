@@ -86,6 +86,8 @@ final class CandidaturePresenter
                     'id' => $f->id, 'kind' => $f->kind, 'name' => $f->name, 'size' => $f->size,
                     'created_at' => $f->created_at?->toIso8601String(), 'href' => "/admissions/candidatures/{$c->id}/files/{$f->id}",
                 ])->values()->all(),
+            // The interview report PDF is archived (its content stays for the sensitive data): the dossier card waits for it.
+            'interview_report_archived' => CandidatureFile::query()->where('candidature_id', $c->id)->where('kind', CandidatureFile::INTERVIEW)->exists(),
             'is_minor' => self::isMinor($c, $profile['birth_date'] ?? null, $session['starts_on'] ?? null),
             'deleted_at' => $c->deleted_at?->toIso8601String(),
         ];
