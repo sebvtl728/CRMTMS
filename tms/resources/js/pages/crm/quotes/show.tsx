@@ -336,7 +336,6 @@ export default function QuoteShow({
                                             <span className="font-medium">{l.label}</span>
                                             {l.das && <span className="text-muted-foreground"> · {l.das}</span>}
                                             {sessionDates(l) && <p className="font-medium">{sessionDates(l)}</p>}
-                                            {sessionDates(l) && <p className="font-medium">{sessionDates(l)}</p>}
                                             {l.description && <p className="text-muted-foreground whitespace-pre-line">{l.description}</p>}
                                         </td>
                                         <td className="px-3 py-2.5 text-right whitespace-nowrap">
