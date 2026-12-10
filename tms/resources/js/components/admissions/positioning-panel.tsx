@@ -54,7 +54,16 @@ const EMAIL_STATUS: Record<PositioningSendingRow['email_status'], string> = {
  * training or DAS), « Envoyer le test » (the PDF attached, a personal upload
  * link in the message) and the sendings with the state of their link.
  */
-export function PositioningPanel({ candidatureId, positioning }: { candidatureId: string; positioning: PositioningProps }) {
+/** pathwayChosen: no test is sent nor link handed while the pathway (carte Orientation) is undecided. */
+export function PositioningPanel({
+    candidatureId,
+    positioning,
+    pathwayChosen = true,
+}: {
+    candidatureId: string;
+    positioning: PositioningProps;
+    pathwayChosen?: boolean;
+}) {
     const [open, setOpen] = useState(false);
     const pageErrors = usePage().props.errors as Record<string, string | undefined>;
     const online = positioning.online_tests ?? [];
@@ -100,7 +109,11 @@ export function PositioningPanel({ candidatureId, positioning }: { candidatureId
             )}
             {positioning.attempt && <OnlineAttemptPanel candidatureId={candidatureId} attempt={positioning.attempt} />}
             {positioning.link && <LinkBox link={positioning.link} />}
-            {positioning.can_send && hasSomething && (
+            {positioning.can_send && hasSomething && !pathwayChosen && (
+                <p className="text-muted-foreground text-sm">Choisissez d'abord le parcours (carte Orientation) pour envoyer le test.</p>
+            )}
+            {pageErrors.pathway && <p className="text-destructive text-sm">{pageErrors.pathway}</p>}
+            {positioning.can_send && hasSomething && pathwayChosen && (
                 <div className="flex flex-wrap items-center gap-2">
                     {online.length > 0 && (
                         <select
@@ -263,7 +276,7 @@ function SendDialog({
                             maxLength={5000}
                             value={data.body}
                             onChange={(e) => setData('body', e.target.value)}
-                            className="border-input bg-background focus:ring-ring w-full rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-hidden"
+                            className="border-input bg-background focus:ring-ring focus:outline-hidden w-full rounded-md border px-3 py-2 text-sm focus:ring-2"
                         />
                         <InputError message={errs.body} />
                     </div>

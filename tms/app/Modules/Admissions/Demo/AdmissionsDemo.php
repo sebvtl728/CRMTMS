@@ -109,7 +109,7 @@ final class AdmissionsDemo
             }
 
             // The second one: its positioning test sent.
-            $writer->update($candidatures[1], ['positioning_sent_on' => $today->subDays(3)->toDateString()], $admin);
+            $writer->update($candidatures[1], ['pathway' => 'trainee', 'positioning_sent_on' => $today->subDays(3)->toDateString()], $admin);
             $transitions->move($candidatures[1], CandidatureStatus::PositioningSent, $admin);
             self::onlineTest($candidatures[1], [$trainingIds[2], $trainingIds[3]], $admin);
 

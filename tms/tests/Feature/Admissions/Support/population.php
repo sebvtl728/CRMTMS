@@ -31,10 +31,10 @@ function adPopulation(): array
         $creation->create($c->fresh(), $creation->defaults($c->fresh()), admin());
     };
 
-    $candidate = adCandidature(['person_id' => adPerson('Alpha')->id]);
-    $rejected = adCandidature(['person_id' => adPerson('Bravo')->id]);
+    $candidate = adCandidature(['person_id' => adPerson('Alpha')->id, 'pathway' => null]);
+    $rejected = adCandidature(['person_id' => adPerson('Bravo')->id, 'pathway' => null]);
     $move($rejected, CandidatureStatus::Rejected, crmItem(ReferenceList::CandidatureRefusalReason, 'Autre')->id);
-    $apprenant = adCandidature(['person_id' => adPerson('Charlie', ['is_individual' => true])->id]);
+    $apprenant = adCandidature(['person_id' => adPerson('Charlie', ['is_individual' => true])->id, 'pathway' => null]);
     $move($apprenant, CandidatureStatus::Admitted);
     $dossier($apprenant);
     $alternant = adCandidature(['person_id' => adPerson('Delta')->id]);

@@ -49,6 +49,8 @@ function adCandidature(array $data = [], ?User $by = null): Candidature
         'training_id' => adTraining()->id,
         // The positioning test is compulsory before the interview: received by default.
         'positioning_received_on' => '2026-11-02',
+        // The pathway is chosen before the test stages: « Alternance » by default (a contract needs it).
+        'pathway' => 'alternance',
         ...$data,
     ], $by);
 }
