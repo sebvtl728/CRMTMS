@@ -7,6 +7,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Ajouté
 
+- **Salle d'une session** : dans la carte « Dates et lieu » d'une session « Dans nos locaux », le champ **Salle** propose les salles de l'organisme (Salles et fermetures) ; **Autre lieu (à saisir)** garde la saisie libre (par exemple « Locaux de l'entreprise Dupont »). La salle est imprimée sur les documents, proposée d'office pour les nouvelles séances (et l'assistant « Générer les séances »), donc prise en compte par les alertes de salle occupée ou trop petite ; une salle utilisée par une session ne se supprime plus (la désactiver).
+
 - **Compte rendu d'entretien en PDF** : avec le droit « Voir les données sensibles des candidats », « Enregistrer » sur la carte Entretien produit aussi le PDF du compte rendu (candidat, formation visée, résultat du test, date, personne qui l'a mené, compte rendu, RQTH, besoins d'adaptation), archivé sur la candidature et téléchargeable depuis la carte (« Compte rendu d'entretien (PDF du …) »). Seul le dernier est gardé ; il n'est servi que s'il n'a pas été altéré et reste réservé aux données sensibles.
 - **Tests en ligne : versions** : l'éditeur d'un test liste ses versions publiées (date, auteur, questions, points, candidats qui l'ont passée). Une ancienne version se consulte en lecture seule et se **rétablit** : son contenu est republié sous un nouveau numéro et remplace le brouillon. Les versions passées et les tentatives des candidats ne changent jamais (preuve Qualiopi) ; le rétablissement est inscrit au journal d'audit.
 
