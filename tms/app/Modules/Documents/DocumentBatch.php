@@ -41,14 +41,17 @@ final class DocumentBatch
      * A trainee's form (individual contract, rules, image rights) for each
      * enrolled trainee of the dossier who has no valid one yet, all or
      * nothing. The number of documents issued (409 when none).
+     * $partnerLogoIds: the partner logos chosen (individual contract), null = the defaults.
+     *
+     * @param  list<string>|null  $partnerLogoIds
      */
-    public function issueForDossier(User $by, DocumentType $type, string $dossierId): int
+    public function issueForDossier(User $by, DocumentType $type, string $dossierId, ?array $partnerLogoIds = null): int
     {
         if (! in_array($type, DocumentType::fromDossier(), true)) {
             throw new \InvalidArgumentException("{$type->value} is not issued for the trainees of a dossier.");
         }
 
-        return DB::transaction(function () use ($by, $type, $dossierId): int {
+        return DB::transaction(function () use ($by, $type, $dossierId, $partnerLogoIds): int {
             Billing::lockDossier($dossierId);
             $dossier = Paperwork::dossier($dossierId) ?? throw new UserFacingHttpException(404, 'Dossier introuvable.');
             $enrolments = array_column(array_filter($dossier['trainees'], fn (array $t) => in_array($t['status'], ['enrolled', 'confirmed'], true)), 'enrolment_id');
@@ -60,7 +63,7 @@ final class DocumentBatch
                 $living = Document::query()->where('enrolment_id', $enrolmentId)->where('type', $type->value)
                     ->where('status', '!=', DocumentStatus::Cancelled->value)->exists();
                 if (! $living) {
-                    $this->issuer->issueForEnrolment($by, $type, $enrolmentId);
+                    $this->issuer->issueForEnrolment($by, $type, $enrolmentId, null, $partnerLogoIds);
                     $issued++;
                 }
             }

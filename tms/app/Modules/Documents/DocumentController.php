@@ -3,6 +3,7 @@
 namespace App\Modules\Documents;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Core\Companies\PartnerLogos;
 use App\Modules\Core\Signatures\Signatures;
 use App\Modules\Core\Users\User;
 use App\Modules\Documents\Texts\DocumentType;
@@ -27,16 +28,23 @@ class DocumentController extends Controller
         abort_unless(Str::isUuid($dossierId) && Paperwork::allows($user, Permissions::VIEW, $dossierId), 404);
         abort_unless(Paperwork::allows($user, Permissions::MANAGE, $dossierId), 403);
         $types = [DocumentType::Convention, DocumentType::Contract, DocumentType::ApprenticeshipConvention, DocumentType::ProfessionalisationConvention, ...DocumentType::fromDossier()];
-        $values = $request->validate(['type' => ['required', Rule::in(array_map(fn (DocumentType $t) => $t->value, $types))]], ['type.*' => 'Type de document inconnu.']);
+        $values = $request->validate([
+            'type' => ['required', Rule::in(array_map(fn (DocumentType $t) => $t->value, $types))],
+            // The partner logos chosen (contracts and conventions); absent = the company's defaults.
+            'partner_logos' => ['sometimes', 'array', 'max:'.PartnerLogos::MAX_PER_COMPANY],
+            'partner_logos.*' => ['uuid'],
+        ], ['type.*' => 'Type de document inconnu.', 'partner_logos.array' => 'Logos partenaires invalides.', 'partner_logos.max' => 'Trop de logos partenaires.', 'partner_logos.*' => 'Logo partenaire inconnu.']);
 
         $type = DocumentType::from($values['type']);
+        /** @var list<string>|null $partnerLogos */
+        $partnerLogos = $request->has('partner_logos') ? array_values($values['partner_logos'] ?? []) : null;
         // A trainee's form: one for each trainee of the dossier.
         if ($type->perEnrolment()) {
-            $count = $batch->issueForDossier($user, $type, $dossierId);
+            $count = $batch->issueForDossier($user, $type, $dossierId, $partnerLogos);
 
             return back()->with('status', $count > 1 ? "{$count} documents émis." : '1 document émis.');
         }
-        $document = $issuer->issue($user, $type, $dossierId);
+        $document = $issuer->issue($user, $type, $dossierId, $partnerLogos);
 
         return back()->with('status', $type->label().' '.$document->number.' '.($type->forCompany() ? 'émise' : 'émis').'.');
     }

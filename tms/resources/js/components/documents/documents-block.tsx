@@ -1,6 +1,7 @@
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -30,8 +31,70 @@ interface DocumentRow {
 interface Props {
     dossier_id: string;
     can_manage: boolean;
-    issuable: { value: string; label: string; per_trainee: boolean }[];
+    issuable: IssuableType[];
+    /** the partner logos of the issuing company (Administration › Sociétés), defaults checked */
+    partner_logos: { id: string; name: string; is_default: boolean }[];
     documents: DocumentRow[];
+}
+
+interface IssuableType {
+    value: string;
+    label: string;
+    per_trainee: boolean;
+    /** a contract or a convention: may print partner logos */
+    partner_logos: boolean;
+}
+
+const lowerFirst = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
+
+/** Before issuing a contract or a convention: which partner logos it prints (frozen once issued). */
+function PartnerLogosDialog({
+    type,
+    logos,
+    onIssue,
+    onClose,
+    issuing,
+}: {
+    type: IssuableType;
+    logos: Props['partner_logos'];
+    onIssue: (ids: string[]) => void;
+    onClose: () => void;
+    issuing: boolean;
+}) {
+    const [chosen, setChosen] = useState<string[]>(logos.filter((l) => l.is_default).map((l) => l.id));
+    const toggle = (id: string, on: boolean) => setChosen((c) => (on ? [...c, id] : c.filter((x) => x !== id)));
+
+    return (
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Émettre : {lowerFirst(type.label)}</DialogTitle>
+                    <DialogDescription>
+                        Logos partenaires à faire figurer sous l’en-tête. Une fois émis, le document ne change plus.
+                    </DialogDescription>
+                </DialogHeader>
+                <ul className="grid gap-2">
+                    {logos.map((l) => (
+                        <li key={l.id}>
+                            <label className="flex items-center gap-2 text-sm">
+                                <Checkbox checked={chosen.includes(l.id)} onCheckedChange={(v) => toggle(l.id, v === true)} />
+                                {l.name}
+                            </label>
+                        </li>
+                    ))}
+                </ul>
+                <DialogFooter>
+                    <Button type="button" variant="outline" onClick={onClose}>
+                        Annuler
+                    </Button>
+                    <Button type="button" onClick={() => onIssue(logos.filter((l) => chosen.includes(l.id)).map((l) => l.id))} disabled={issuing}>
+                        {issuing ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
+                        Émettre
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
 }
 
 const textareaClass = 'border-input bg-background min-h-32 w-full rounded-md border p-2 text-sm';
@@ -158,20 +221,33 @@ function CancelDialog({ doc, onClose }: { doc: DocumentRow; onClose: () => void 
 }
 
 /** The « Documents » block of a dossier: issue the convention or the contract, and each trainee's forms; preview, send, sign, cancel. */
-export function DocumentsBlock({ dossier_id, can_manage, issuable, documents }: Props) {
+export function DocumentsBlock({ dossier_id, can_manage, issuable, partner_logos = [], documents }: Props) {
     const [sending, setSending] = useState<DocumentRow | null>(null);
     const [cancelling, setCancelling] = useState<DocumentRow | null>(null);
     const [signing, setSigning] = useState<DocumentRow | null>(null);
     const [issuing, setIssuing] = useState(false);
-    const issue = (type: string) =>
-        router.post(
-            `/dossiers/${dossier_id}/documents`,
-            { type },
-            { preserveScroll: true, onStart: () => setIssuing(true), onFinish: () => setIssuing(false) },
-        );
+    const [choosing, setChoosing] = useState<IssuableType | null>(null);
+    const post = (type: string, partnerLogos?: string[]) =>
+        router.post(`/dossiers/${dossier_id}/documents`, partnerLogos === undefined ? { type } : { type, partner_logos: partnerLogos }, {
+            preserveScroll: true,
+            onStart: () => setIssuing(true),
+            onSuccess: () => setChoosing(null),
+            onFinish: () => setIssuing(false),
+        });
+    // A contract or a convention of a company with partner logos: choose them first.
+    const issue = (type: IssuableType) => (type.partner_logos && partner_logos.length > 0 ? setChoosing(type) : post(type.value));
 
     return (
         <div className="grid gap-3">
+            {choosing && (
+                <PartnerLogosDialog
+                    type={choosing}
+                    logos={partner_logos}
+                    issuing={issuing}
+                    onIssue={(ids) => post(choosing.value, ids)}
+                    onClose={() => setChoosing(null)}
+                />
+            )}
             {can_manage && issuable.length > 0 && (
                 <div className="grid gap-2">
                     {[false, true].map((perTrainee) => {
@@ -185,11 +261,11 @@ export function DocumentsBlock({ dossier_id, can_manage, issuable, documents }: 
                                             key={t.value}
                                             size="sm"
                                             variant={perTrainee ? 'outline' : 'default'}
-                                            onClick={() => issue(t.value)}
+                                            onClick={() => issue(t)}
                                             disabled={issuing}
                                         >
                                             {issuing ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-                                            Émettre : {t.label.charAt(0).toLowerCase() + t.label.slice(1)}
+                                            Émettre : {lowerFirst(t.label)}
                                         </Button>
                                     ))}
                                 </div>

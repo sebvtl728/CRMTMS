@@ -423,6 +423,7 @@ Réglages dans `tenants.settings.admissions.booklet`.
 - **Modèles de documents** (droit `settings.manage`) : textes de la convention et du contrat, pour l'organisme ou par
   société, avec retour au texte d'origine ; détails dans `documents.md` § 4.
 - **Signature et cachet** : Administration › Sociétés, image PNG ou JPEG (1 Mo), imprimée sur les documents émis.
+- **Logos partenaires** : Administration › Sociétés › fiche, 12 logos au plus par société (nom, PNG ou JPEG de 1 Mo, case « Par défaut ») ; choisis à l'émission des conventions et contrats (ceux « Par défaut » cochés), journal `company.partner_logo_added|changed|removed` (nom, taille et empreinte, jamais l'image).
 - **Droits** : `documents.view` et `documents.manage`, à périmètre (celui du dossier) ; défauts dans `documents.md` § 1.
 - **Modèles d'e-mails** : envoi de chaque document (convention, contrat, convocation, attestation, certificat) et
   signature en ligne (« Demande de signature en ligne » avec `{lien}`, « Code de signature » avec `{code}`,

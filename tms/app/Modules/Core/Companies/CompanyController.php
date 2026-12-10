@@ -195,6 +195,9 @@ class CompanyController extends Controller
                 'bic' => $company->bic,
                 'logo' => $this->branding->logoDataUri($company),
                 'signature' => $this->branding->signatureDataUri($company),
+                // Served by their own route (never inlined): up to 12 images.
+                'partner_logos' => array_map(fn (array $l) => [...$l, 'url' => route('admin.companies.partner-logos.show', [$company->id, $l['id']], false)],
+                    app(PartnerLogos::class)->list($company->id)),
             ],
             // A new company: the first free prefix (one company per prefix).
             'nextPrefix' => $company === null ? Company::freePrefix() : $company->quote_prefix,

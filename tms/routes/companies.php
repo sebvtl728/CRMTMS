@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Core\Companies\CompanyController;
+use App\Modules\Core\Companies\PartnerLogoController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'can:companies.manage'])->prefix('admin/companies')->name('admin.companies.')->group(function () {
@@ -14,4 +15,8 @@ Route::middleware(['auth', 'can:companies.manage'])->prefix('admin/companies')->
     Route::delete('{company}/logo', [CompanyController::class, 'destroyLogo'])->name('logo.destroy');
     Route::post('{company}/signature', [CompanyController::class, 'storeSignature'])->name('signature.store');
     Route::delete('{company}/signature', [CompanyController::class, 'destroySignature'])->name('signature.destroy');
+    Route::post('{company}/partner-logos', [PartnerLogoController::class, 'store'])->name('partner-logos.store');
+    Route::get('{company}/partner-logos/{partnerLogo}', [PartnerLogoController::class, 'show'])->name('partner-logos.show');
+    Route::patch('{company}/partner-logos/{partnerLogo}', [PartnerLogoController::class, 'update'])->name('partner-logos.update');
+    Route::delete('{company}/partner-logos/{partnerLogo}', [PartnerLogoController::class, 'destroy'])->name('partner-logos.destroy');
 });
