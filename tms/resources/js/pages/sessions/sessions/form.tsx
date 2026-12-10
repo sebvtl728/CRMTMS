@@ -35,6 +35,7 @@ interface FormProps {
         location_kind: 'address' | 'company' | 'client' | 'remote';
         location_text: string | null;
         location_company_id: string | null;
+        room_id: string | null;
         capacity: number | null;
         responsible_user_id: string | null;
         status: string;
@@ -49,6 +50,10 @@ interface FormProps {
         default_modality: string | null;
         location: Option[];
         location_companies: Option[];
+        /** The rooms of the organisme (« Dans nos locaux »). */
+        rooms: Option[];
+        /** The closures of the organisme, left out of the estimated end. */
+        closures: { starts_on: string; ends_on: string; label: string }[];
         status: Option[];
         responsible: Option[];
     };
@@ -66,6 +71,7 @@ type SessionForm = {
     location_kind: string;
     location_text: string;
     location_company_id: string;
+    room_id: string;
     capacity: string;
     responsible_user_id: string;
     status: string;
@@ -73,6 +79,8 @@ type SessionForm = {
 };
 
 const NONE = 'none';
+/** « Autre lieu » in the room choice: the place is typed. */
+const OTHER_PLACE = 'other';
 
 const KIND_LABELS: Record<string, string> = {
     intra: 'Intra (une entreprise)',
@@ -176,11 +184,24 @@ export default function SessionFormPage({ session, defaults, options }: FormProp
         location_kind: session?.location_kind ?? 'address',
         location_text: session?.location_text ?? '',
         location_company_id: session?.location_company_id ?? options.location_companies[0]?.value ?? '',
+        room_id: session?.room_id ?? '',
         capacity: session?.capacity ? String(session.capacity) : '',
         responsible_user_id: session?.responsible_user_id ?? defaults?.responsible_user_id ?? '',
         status: session?.status ?? 'planned',
         notes: session?.notes ?? '',
     });
+
+    // In our premises: one of the rooms, or another place typed (« Autre lieu »).
+    const [otherPlace, setOtherPlace] = useState(!session?.room_id && !!session?.location_text);
+    const roomChoice = data.location_kind === 'company' && options.rooms.length > 0;
+    const pickRoom = (value: string) => {
+        setOtherPlace(value === OTHER_PLACE);
+        setData((d) => ({
+            ...d,
+            room_id: value === NONE || value === OTHER_PLACE ? '' : value,
+            location_text: value === OTHER_PLACE ? d.location_text : '',
+        }));
+    };
 
     const title = editing ? `Modifier la session ${session.number}` : 'Nouvelle session';
     const breadcrumbs: BreadcrumbItem[] = [
@@ -199,21 +220,31 @@ export default function SessionFormPage({ session, defaults, options }: FormProp
 
     const fromModules = editing ? null : (options.training.find((t) => t.value === data.training_id)?.modules_hours ?? null);
     // Hours the end date is estimated from: typed, else the modules' sum, else the training's.
-    const sessionHours =
-        [data.planned_hours, fromModules, options.training.find((t) => t.value === data.training_id)?.hours]
-            .map((h) => parseHours(h))
-            .find((h) => Number.isFinite(h) && h > 0) ?? Number.NaN;
+    const hoursOf = (d: SessionForm) => {
+        const training = options.training.find((t) => t.value === d.training_id);
+        return (
+            [d.planned_hours, editing ? null : training?.modules_hours, training?.hours]
+                .map((h) => parseHours(h))
+                .find((h) => Number.isFinite(h) && h > 0) ?? Number.NaN
+        );
+    };
+    const sessionHours = hoursOf(data);
+    const estimateOf = (d: SessionForm) => estimateEndDate(d.starts_on, hoursOf(d), options.closures) ?? d.starts_on;
+    // The end follows the start, the training and the hours while it is empty or
+    // still the previous estimate (7 h a working day); one changed by hand stays.
+    const withEnd = (d: SessionForm, next: SessionForm): SessionForm =>
+        next.starts_on !== '' && (d.ends_on === '' || d.ends_on === estimateOf(d)) ? { ...next, ends_on: estimateOf(next) } : next;
 
     const pickTraining = (id: string) => {
         setData((d) => {
             const picked = options.training.find((t) => t.value === id);
             // A training with modules: the hours are their sum, nothing to type.
-            if (picked?.modules_hours) return { ...d, training_id: id, planned_hours: '' };
+            if (picked?.modules_hours) return withEnd(d, { ...d, training_id: id, planned_hours: '' });
             const hours = picked?.hours;
             // The hours follow the training until typed.
             const typed = d.planned_hours !== '' && d.planned_hours !== hoursInput(options.training.find((t) => t.value === d.training_id)?.hours);
 
-            return { ...d, training_id: id, planned_hours: typed ? d.planned_hours : hoursInput(hours) };
+            return withEnd(d, { ...d, training_id: id, planned_hours: typed ? d.planned_hours : hoursInput(hours) });
         });
     };
 
@@ -326,23 +357,12 @@ export default function SessionFormPage({ session, defaults, options }: FormProp
                                 id="starts_on"
                                 type="date"
                                 value={data.starts_on}
-                                onChange={(e) =>
-                                    setData((d) => {
-                                        // The end follows the start while it is empty or still the previous estimate (7 h a working day).
-                                        const estimate = estimateEndDate(e.target.value, sessionHours) ?? e.target.value;
-                                        const previous = estimateEndDate(d.starts_on, sessionHours) ?? d.starts_on;
-                                        return {
-                                            ...d,
-                                            starts_on: e.target.value,
-                                            ends_on: d.ends_on === '' || d.ends_on === previous ? estimate : d.ends_on,
-                                        };
-                                    })
-                                }
+                                onChange={(e) => setData((d) => withEnd(d, { ...d, starts_on: e.target.value }))}
                             />
                             <InputError message={errors.starts_on} />
                             {!editing && Number.isFinite(sessionHours) && data.starts_on && (
                                 <p className="text-muted-foreground text-xs">
-                                    Fin estimée à {HOURS_PER_DAY} h par jour ouvré (jours fériés exclus) : à ajuster.
+                                    Fin estimée à {HOURS_PER_DAY} h par jour ouvré (jours fériés et fermetures exclus) : à ajuster.
                                 </p>
                             )}
                         </div>
@@ -363,7 +383,7 @@ export default function SessionFormPage({ session, defaults, options }: FormProp
                                 id="planned_hours"
                                 inputMode="decimal"
                                 value={data.planned_hours}
-                                onChange={(e) => setData('planned_hours', e.target.value)}
+                                onChange={(e) => setData((d) => withEnd(d, { ...d, planned_hours: e.target.value }))}
                                 placeholder="Durée de la formation"
                                 disabled={editing || fromModules !== null}
                                 aria-describedby="planned_hours_help"
@@ -380,25 +400,55 @@ export default function SessionFormPage({ session, defaults, options }: FormProp
                         {select('modality_id', 'Modalité *', options.modality)}
                         {select('location_kind', 'Lieu *', options.location)}
                         {data.location_kind === 'company' && select('location_company_id', 'Société *', options.location_companies)}
-                        <div className="grid gap-2 md:col-span-2">
-                            <Label htmlFor="location_text">
-                                {data.location_kind === 'address'
-                                    ? 'Adresse *'
-                                    : data.location_kind === 'remote'
-                                      ? 'Lien ou précision'
-                                      : data.location_kind === 'company'
-                                        ? 'Précision (salle…)'
-                                        : 'Précision'}
-                            </Label>
-                            <Input
-                                id="location_text"
-                                value={data.location_text}
-                                maxLength={500}
-                                onChange={(e) => setData('location_text', e.target.value)}
-                                placeholder={data.location_kind === 'address' ? '12 rue des Écoles, 69001 Lyon' : undefined}
-                            />
-                            <InputError message={errors.location_text} />
-                        </div>
+                        {roomChoice && (
+                            <div className="grid gap-2">
+                                <Label htmlFor="room_id">Salle</Label>
+                                <Select value={data.room_id || (otherPlace ? OTHER_PLACE : NONE)} onValueChange={pickRoom}>
+                                    <SelectTrigger id="room_id">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value={NONE}>Non précisée</SelectItem>
+                                        {options.rooms.map((o) => (
+                                            <SelectItem key={o.value} value={o.value}>
+                                                {o.label}
+                                            </SelectItem>
+                                        ))}
+                                        <SelectItem value={OTHER_PLACE}>Autre lieu (à saisir)</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={errors.room_id} />
+                            </div>
+                        )}
+                        {(!roomChoice || otherPlace) && (
+                            <div className="grid gap-2 md:col-span-2">
+                                <Label htmlFor="location_text">
+                                    {data.location_kind === 'address'
+                                        ? 'Adresse *'
+                                        : data.location_kind === 'remote'
+                                          ? 'Lien ou précision'
+                                          : data.location_kind === 'company'
+                                            ? roomChoice
+                                                ? 'Autre lieu'
+                                                : 'Précision (salle…)'
+                                            : 'Précision'}
+                                </Label>
+                                <Input
+                                    id="location_text"
+                                    value={data.location_text}
+                                    maxLength={500}
+                                    onChange={(e) => setData('location_text', e.target.value)}
+                                    placeholder={
+                                        data.location_kind === 'address'
+                                            ? '12 rue des Écoles, 69001 Lyon'
+                                            : roomChoice
+                                              ? "Locaux de l'entreprise Dupont"
+                                              : undefined
+                                    }
+                                />
+                                <InputError message={errors.location_text} />
+                            </div>
+                        )}
                     </fieldset>
 
                     <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
