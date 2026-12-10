@@ -188,6 +188,7 @@ class CommitmentController extends Controller
                     'dossier_id' => $coverage[$l->funding_id]['dossier_id'],
                     'dossier_number' => $numbers[$coverage[$l->funding_id]['dossier_id']]['number'] ?? null,
                     'status' => $coverage[$l->funding_id]['status'],
+                    'funder_changed' => $coverage[$l->funding_id]['funder_organisation_id'] !== $commitment->buyer_organisation_id,
                     'trainees' => count($coverage[$l->funding_id]['enrolments']),
                 ] : null)->filter()->sortBy('dossier_number')->values()->all(),
             ])->values()->all(),

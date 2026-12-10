@@ -141,3 +141,18 @@ it('counts the places of many lots in bounded queries', function () {
 
     expect($queries)->toBeLessThanOrEqual(4);
 });
+
+it('stops counting a funding whose funder is no longer the buyer', function () {
+    $c = mkCommitment();
+    $lot = mkLot($c, 10);
+    $session = l2Session();
+    app(SessionLinks::class)->attach($lot, $session->id, admin());
+    $dossier = l2Dossier();
+    l2Enrol($dossier, $session, mkTrainee('A'));
+    $funding = l2Funding($dossier, ['funder_organisation_id' => $c->buyer_organisation_id]);
+    app(FundingLinks::class)->attach($lot, $funding->id, admin());
+    DB::table('fundings')->where('id', $funding->id)->update(['funder_organisation_id' => mkBuyer('OPCO Mobilités')]);
+
+    expect(PlaceCounts::forLots([$lot->id])[$lot->id]['entered'])->toBe(0)
+        ->and(PlaceCounts::unfundedInSessions([$lot->id]))->toBe([$lot->id => [$session->id => 1]]);
+});

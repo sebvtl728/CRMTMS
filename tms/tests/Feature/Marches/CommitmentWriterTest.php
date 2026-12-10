@@ -8,6 +8,7 @@ use App\Modules\Core\References\ReferenceList;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Marches\Commitments\CommitmentState;
 use App\Modules\Marches\Commitments\CommitmentWriter;
+use App\Modules\Marches\Links\SessionLinks;
 use App\Modules\Marches\MarchesVisibility;
 use App\Modules\Marches\Permissions;
 use Carbon\CarbonImmutable;
@@ -141,4 +142,14 @@ it('journals a commitment without its notes in clear', function () {
     $log = AuditLog::query()->where('auditable_id', $c->id)->where('event', 'created')->sole();
     expect($log->new_values['notes'])->toBe('[donnée personnelle]')
         ->and(json_encode($log->new_values))->not->toContain('Durand');
+});
+
+it('refuses to delete a commitment that has links', function () {
+    $c = mkCommitment();
+    $lot = mkLot($c);
+    app(SessionLinks::class)->attach($lot, l2Session()->id, admin());
+
+    expect(fn () => app(CommitmentWriter::class)->delete($c, admin()))
+        ->toThrow(UserFacingHttpException::class, 'Cet engagement a des sessions ou des financements rattachés : détachez-les d\'abord.');
+    expect($c->fresh()->trashed())->toBeFalse();
 });

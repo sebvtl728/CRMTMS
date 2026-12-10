@@ -58,6 +58,10 @@ final class CommitmentWriter
     {
         DB::transaction(function () use ($commitment, $by): void {
             $commitment = PublicCommitment::query()->lockForUpdate()->findOrFail($commitment->id);
+            $lots = $commitment->lots()->select('id');
+            if (CommitmentSessionLink::query()->whereIn('lot_id', $lots)->exists() || CommitmentFundingLink::query()->whereIn('lot_id', $commitment->lots()->select('id'))->exists()) {
+                throw new UserFacingHttpException(409, 'Cet engagement a des sessions ou des financements rattachés : détachez-les d\'abord.');
+            }
             $commitment->forceFill(['updated_by' => $by->getKey()])->save();
             $commitment->delete();
         });

@@ -2,9 +2,12 @@
 
 namespace App\Modules\Marches\Links;
 
+use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Users\User;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
 use App\Modules\Marches\Commitments\CommitmentLot;
+use App\Modules\Marches\MarchesVisibility;
+use App\Modules\Marches\Permissions;
 use App\Modules\Sessions\Public\Billing;
 use App\Modules\Sessions\Public\SessionLookup;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +57,7 @@ final class FundingLinks
 
         DB::transaction(function () use ($fundings, $lot, $by): void {
             if ($lot === null) {
+                $this->ensureManageable(array_column($fundings, 'id'), $by);
                 CommitmentFundingLink::query()->whereIn('funding_id', array_column($fundings, 'id'))->get()->each->delete();
 
                 return;
@@ -63,11 +67,27 @@ final class FundingLinks
             if ($mine === []) {
                 throw ValidationException::withMessages(['lot_id' => 'Ajoutez d\'abord au dossier un financement de l\'acheteur de ce marché.']);
             }
+            $this->ensureManageable(array_column($mine, 'id'), $by);
             foreach ($mine as $funding) {
                 CommitmentFundingLink::query()->where('funding_id', $funding['id'])->get()->each->delete();
                 $this->attach($lot, $funding['id'], $by);
             }
         });
+    }
+
+    /**
+     * The links of these fundings belong to commitments within the user's
+     * scope of marches.manage, else 403 (nothing is detached).
+     *
+     * @param  list<string>  $fundingIds
+     */
+    private function ensureManageable(array $fundingIds, User $by): void
+    {
+        foreach ($this->lotsOf($fundingIds) as $current) {
+            if ($current->commitment === null || ! MarchesVisibility::allows($by, Permissions::MANAGE, $current->commitment)) {
+                throw new UserFacingHttpException(403, 'Ce dossier est rattaché à un marché hors de votre périmètre.');
+            }
+        }
     }
 
     public function detach(string $fundingId, User $by): void

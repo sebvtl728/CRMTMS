@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Core\Access\AccessScope;
+use App\Modules\Core\References\ReferenceList;
 use App\Modules\Crm\People\Person;
 use App\Modules\Crm\Public\FicheBlocks;
 use App\Modules\Marches\Commitments\CommitmentWriter;
@@ -136,4 +137,21 @@ it('funder fiche lists its commitments with places', function () {
         ->and($block['rows'][0]['meta'])->toBe('0 / 15 places')
         ->and($block['rows'][0]['badge'])->toBe('En cours')
         ->and($block['rows'][0]['href'])->toBe("/marches/{$c->id}");
+});
+
+it('refuses to detach or replace from the dossier a link of a commitment outside the manage scope', function () {
+    $c = mkCommitment(['das_id' => crmItem(ReferenceList::Das, 'Compétences transversales')->id]);
+    $lot = mkLot($c);
+    $dossier = l2Dossier();
+    $funding = l2Funding($dossier, ['funder_organisation_id' => $c->buyer_organisation_id]);
+    app(FundingLinks::class)->attach($lot, $funding->id, admin());
+    $mine = mkCommitment(['reference' => 'MINE'], null);
+    $user = l2User([Permissions::VIEW => null, Permissions::MANAGE => AccessScope::Own, SessionsPermissions::DOSSIERS_VIEW => null]);
+    $mine->forceFill(['responsible_user_id' => $user->id])->save();
+    $myLot = mkLot($mine);
+    $this->actingAs($user);
+
+    $this->put("/marches/dossiers/{$dossier->id}/lot", ['lot_id' => null])->assertForbidden();
+    $this->put("/marches/dossiers/{$dossier->id}/lot", ['lot_id' => $myLot->id])->assertForbidden();
+    expect(app(FundingLinks::class)->lotsOf([$funding->id])[$funding->id]->id)->toBe($lot->id);
 });

@@ -86,6 +86,7 @@ it('shows lots, counts, linked sessions with unfunded warnings and linked fundin
         ->where('lots.0.sessions.0.unfunded', 1)
         ->where('lots.0.fundings.0.id', $funding->id)
         ->where('lots.0.fundings.0.dossier_number', $region->number)
+        ->where('lots.0.fundings.0.funder_changed', false)
         ->where('can.manage', true));
 });
 

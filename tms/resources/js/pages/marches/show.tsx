@@ -35,7 +35,7 @@ interface Lot extends LotFields {
     covered_trainings: { id: string; title: string }[];
     counts: PlaceCounts;
     sessions: { id: string; label: string; starts_on: string; ends_on: string; unfunded: number }[];
-    fundings: { id: string; dossier_id: string; dossier_number: string | null; status: string; trainees: number }[];
+    fundings: { id: string; dossier_id: string; dossier_number: string | null; status: string; trainees: number; funder_changed: boolean }[];
 }
 
 /** Marchés publics › a commitment: its lots, their places, sessions and fundings. */
@@ -240,6 +240,7 @@ export default function CommitmentShow({
                                                     <span className="text-muted-foreground">
                                                         {f.trainees} stagiaire{f.trainees > 1 ? 's' : ''}
                                                         {f.status === 'refused' && ' · refusé, non compté'}
+                                                        {f.funder_changed && ' · financeur changé, non compté'}
                                                     </span>
                                                 </span>
                                                 {can.manage && (
