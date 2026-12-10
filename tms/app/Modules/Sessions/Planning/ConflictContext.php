@@ -79,7 +79,7 @@ final class ConflictContext
             ->where(fn ($q) => $q->whereIn('trainer_id', $trainerIds)->orWhereIn('room_id', $roomIds))
             ->orderBy('date')->orderBy('starts_at')->get();
         $this->unavailabilities = $trainerIds === [] ? collect() : TrainerUnavailability::query()->whereIn('trainer_id', $trainerIds)
-            ->where('starts_at', '<', Seance::instant($to, '23:59')->addMinute())->where('ends_at', '>', Seance::instant($from, '00:00'))->get();
+            ->where('status', TrainerUnavailability::APPROVED)->where('starts_at', '<', Seance::instant($to, '23:59')->addMinute())->where('ends_at', '>', Seance::instant($from, '00:00'))->get();
         $trainerPeople = $trainerIds === [] ? collect() : Trainer::withTrashed()->whereIn('id', $trainerIds)->pluck('person_id', 'id');
 
         // Common dates or a trainee's own dates (anywhere) overlapping the range.

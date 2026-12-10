@@ -84,7 +84,9 @@ export default function MyPlanning({ trainer, period, holidays, closures, seance
                             <h2 id="unavailabilities_title" className="text-lg font-semibold">
                                 Mes indisponibilités
                             </h2>
-                            <p className="text-muted-foreground text-sm">Signalez les périodes où vous ne pouvez pas assurer de séance.</p>
+                            <p className="text-muted-foreground text-sm">
+                                Signalez les périodes où vous ne pouvez pas assurer de séance. Elles comptent une fois validées par votre responsable.
+                            </p>
                             <Unavailabilities
                                 rows={unavailabilities}
                                 storeUrl={route('my-planning.unavailabilities.store')}

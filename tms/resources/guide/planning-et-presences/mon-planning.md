@@ -10,7 +10,7 @@
 
 ## Vos indisponibilités
 
-Dans la section **Mes indisponibilités**, indiquez les périodes où vous ne pouvez pas assurer de séance : **Du**, **Au** et un **Motif** si vous le souhaitez, puis **Ajouter**. Les personnes qui planifient les séances en sont prévenues par une alerte. Supprimez une indisponibilité qui n'a plus lieu d'être avec la corbeille de sa ligne.
+Dans la section **Mes indisponibilités**, indiquez les périodes où vous ne pouvez pas assurer de séance : **Du**, **Au** et un **Motif** si vous le souhaitez, puis **Ajouter**. Votre indisponibilité est d'abord **En attente de validation** : le responsable de votre DAS (ou la direction) est prévenu et la valide ou la refuse. Une fois validée, la mention disparaît et les personnes qui planifient les séances sont alertées si elles vous placent sur cette période. Refusée, elle reste affichée **Refusée** avec le motif éventuel : elle ne compte pas. Supprimez une indisponibilité qui n'a plus lieu d'être avec la corbeille de sa ligne.
 
 ## Vos séances dans votre agenda
 

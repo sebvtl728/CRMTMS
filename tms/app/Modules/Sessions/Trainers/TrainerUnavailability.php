@@ -12,8 +12,11 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * A period a trainer is not available (instants, end after start), entered
- * by a manager or the trainer himself. The reason is personal data: never
- * journaled in clear, cleared by the anonymisation of the person.
+ * by a manager (approved at once) or the trainer himself in « Mon planning »
+ * (pending until a validator approves or refuses it, UnavailabilityApprovals).
+ * Only an approved one counts (planning alerts, availability). The reasons
+ * are personal data: never journaled in clear, cleared by the anonymisation
+ * of the person.
  *
  * @property string $id
  * @property string $tenant_id
@@ -21,6 +24,10 @@ use Illuminate\Support\Facades\Auth;
  * @property CarbonImmutable $starts_at
  * @property CarbonImmutable $ends_at
  * @property string|null $reason ≤ 200
+ * @property string $status pending|approved|refused
+ * @property string|null $decided_by
+ * @property CarbonImmutable|null $decided_at
+ * @property string|null $refusal_reason ≤ 200
  */
 class TrainerUnavailability extends Model
 {
@@ -28,16 +35,24 @@ class TrainerUnavailability extends Model
 
     public const MORPH_ALIAS = 'trainer_unavailability';
 
+    public const PENDING = 'pending';
+
+    public const APPROVED = 'approved';
+
+    public const REFUSED = 'refused';
+
+    public const STATUS_LABELS = [self::PENDING => 'En attente de validation', self::APPROVED => 'Validée', self::REFUSED => 'Refusée'];
+
     protected $table = 'trainer_unavailabilities';
 
     /** @var list<string> */
-    protected array $auditIgnore = ['created_by'];
+    protected array $auditIgnore = ['created_by', 'decided_at'];
 
     /** @var list<string> */
-    protected array $auditPersonal = ['reason'];
+    protected array $auditPersonal = ['reason', 'refusal_reason'];
 
     /** @var list<string> */
-    protected $fillable = ['trainer_id', 'starts_at', 'ends_at', 'reason'];
+    protected $fillable = ['trainer_id', 'starts_at', 'ends_at', 'reason', 'status'];
 
     protected static function booted(): void
     {
@@ -51,7 +66,13 @@ class TrainerUnavailability extends Model
         return [
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
+            'decided_at' => 'immutable_datetime',
         ];
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? $this->status;
     }
 
     /**

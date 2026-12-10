@@ -41,7 +41,7 @@ final class UnavailabilityInput
      * Rows of a list of unavailabilities, Paris time.
      *
      * @param  iterable<TrainerUnavailability>  $unavailabilities
-     * @return list<array{id: string, label: string, starts_at: string, ends_at: string, reason: string|null}>
+     * @return list<array{id: string, label: string, starts_at: string, ends_at: string, reason: string|null, status: string, status_label: string, refusal_reason: string|null}>
      */
     public static function rows(iterable $unavailabilities): array
     {
@@ -53,6 +53,9 @@ final class UnavailabilityInput
                 'starts_at' => $u->starts_at->setTimezone('Europe/Paris')->format('Y-m-d\TH:i'),
                 'ends_at' => $u->ends_at->setTimezone('Europe/Paris')->format('Y-m-d\TH:i'),
                 'reason' => $u->reason,
+                'status' => $u->status,
+                'status_label' => $u->statusLabel(),
+                'refusal_reason' => $u->refusal_reason,
             ];
         }
 

@@ -30,6 +30,7 @@ use App\Modules\Sessions\Settings\AbandonRuleController;
 use App\Modules\Sessions\Trainers\MyLearnersController;
 use App\Modules\Sessions\Trainers\MyPlanningController;
 use App\Modules\Sessions\Trainers\TrainerController;
+use App\Modules\Sessions\Trainers\UnavailabilityApprovalController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'can:settings.manage'])->prefix('admin/abandon-rule')->name('admin.abandon-rule.')->group(function () {
@@ -238,6 +239,13 @@ Route::middleware(['auth', 'can:sessions.trainers.manage'])->prefix('trainers')-
     Route::put('{trainer}/user', [TrainerController::class, 'link'])->name('user');
     Route::post('{trainer}/unavailabilities', [TrainerController::class, 'storeUnavailability'])->name('unavailabilities.store');
     Route::delete('{trainer}/unavailabilities/{unavailability}', [TrainerController::class, 'destroyUnavailability'])->name('unavailabilities.destroy');
+});
+
+// « Indisponibilités à valider »: the unavailabilities trainers enter in « Mon planning » (UnavailabilityApprovals: 404 out of scope).
+Route::middleware(['auth', 'can:sessions.trainers.validate_unavailabilities'])->prefix('indisponibilites')->name('unavailabilities.')->group(function () {
+    Route::get('/', [UnavailabilityApprovalController::class, 'index'])->name('index');
+    Route::post('{unavailabilityId}/approve', [UnavailabilityApprovalController::class, 'approve'])->name('approve');
+    Route::post('{unavailabilityId}/refuse', [UnavailabilityApprovalController::class, 'refuse'])->name('refuse');
 });
 
 // « Mon planning »: the trainer linked to the account (his séances, his own unavailabilities).
