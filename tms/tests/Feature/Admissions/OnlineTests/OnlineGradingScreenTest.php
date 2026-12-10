@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Admissions\Candidatures\CandidatureStatus;
 use App\Modules\Admissions\Gdpr\CandidatureAnonymisation;
 use App\Modules\Admissions\OnlineTests\OnlineAttempt;
 use App\Modules\Admissions\Permissions;
@@ -173,4 +174,19 @@ it('escapes what the candidate typed in the pdf', function () {
 
     $this->actingAs(admin(twoFactor: true))->get("/admissions/candidatures/{$c->id}/online-attempts/{$attempt->id}/pdf")->assertOk();
     expect(otPdfHtml())->not->toContain('<script>alert')->toContain('&lt;script&gt;');
+});
+
+it('moves to the interview only once the written answers are graded', function () {
+    [$c, $attempt] = otSubmitted();
+    $this->actingAs(admin(twoFactor: true));
+    $received = $c->fresh()->positioning_received_on->toDateString();
+
+    $this->put("/admissions/candidatures/{$c->id}", ['positioning_received_on' => $received, 'to_interview' => true])
+        ->assertSessionHasErrors(['positioning_received_on' => 'Corrigez d\'abord les réponses rédigées du test en ligne (1 à noter).']);
+    expect($c->fresh()->status)->toBe(CandidatureStatus::PositioningReceived);
+
+    $this->put("/admissions/candidatures/{$c->id}/online-attempts/{$attempt->id}/grades", ['scores' => ['q-open' => 9]]);
+    $this->put("/admissions/candidatures/{$c->id}", ['positioning_received_on' => $received, 'positioning_result' => '17 / 20', 'to_interview' => true])
+        ->assertSessionHasNoErrors();
+    expect($c->fresh()->status)->toBe(CandidatureStatus::Interview);
 });
