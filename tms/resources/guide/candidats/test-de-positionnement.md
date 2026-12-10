@@ -39,3 +39,5 @@ Les questions à bonne réponse se corrigent seules : **Score ou niveau** affich
 La note reste provisoire tant que des réponses restent à noter (« 12 / 20 (1 à noter) ») ; la note finale la remplace quand tout est noté. **Revoir la correction** permet de la reprendre.
 
 > **Bon à savoir** : sans test proposé, la carte l'indique. Les tests se préparent dans **Tests en ligne** ou dans la bibliothèque des plaquettes du catalogue, par les personnes qui gèrent le catalogue.
+
+Le **parcours** (Alternance ou Stagiaire, carte **Orientation**) doit être choisi avant d'envoyer le test ou de générer son lien : sans lui, la candidature ne passe pas à l'étape test.

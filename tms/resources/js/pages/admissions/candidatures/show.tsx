@@ -289,11 +289,16 @@ export default function CandidatureShow({
                     </div>
                 </div>
 
-                {(errors.training_id || errors.custom_values || errors.decision_reason_id || errors.positioning_received_on) && stage === null && (
-                    <div role="alert" className="text-destructive text-sm">
-                        {errors.training_id ?? errors.custom_values ?? errors.decision_reason_id ?? errors.positioning_received_on}
-                    </div>
-                )}
+                {(errors.training_id || errors.custom_values || errors.decision_reason_id || errors.positioning_received_on || errors.pathway) &&
+                    stage === null && (
+                        <div role="alert" className="text-destructive text-sm">
+                            {errors.training_id ??
+                                errors.custom_values ??
+                                errors.decision_reason_id ??
+                                errors.positioning_received_on ??
+                                errors.pathway}
+                        </div>
+                    )}
 
                 <CandidatureSteps c={c} onCreateDossier={can.create_dossier ? () => setDossierOpen(true) : undefined} />
 
@@ -432,7 +437,7 @@ export default function CandidatureShow({
                                 <PositioningSwitch c={c} canUpdate={can.update} />
                                 {(c.positioning_required || testStarted) && (
                                     <>
-                                        <PositioningPanel candidatureId={c.id} positioning={positioningTests} />
+                                        <PositioningPanel candidatureId={c.id} positioning={positioningTests} pathwayChosen={c.pathway !== null} />
                                         <div className="grid gap-3 sm:grid-cols-3">
                                             <TextField
                                                 id="positioning_sent_on"
@@ -983,8 +988,8 @@ export default function CandidatureShow({
                                 error={errors.decision_reason_id}
                             />
                         )}
-                        {(errors.training_id || errors.custom_values || errors.positioning_received_on) && (
-                            <InputError message={errors.training_id ?? errors.custom_values ?? errors.positioning_received_on} />
+                        {(errors.training_id || errors.custom_values || errors.positioning_received_on || errors.pathway) && (
+                            <InputError message={errors.training_id ?? errors.custom_values ?? errors.positioning_received_on ?? errors.pathway} />
                         )}
                     </div>
                     <DialogFooter>

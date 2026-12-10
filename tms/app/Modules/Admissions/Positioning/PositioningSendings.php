@@ -4,6 +4,7 @@ namespace App\Modules\Admissions\Positioning;
 
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureStatus;
+use App\Modules\Admissions\Candidatures\CandidatureTransitions;
 use App\Modules\Admissions\OnlineTests\OnlineTests;
 use App\Modules\Catalogue\Brochures;
 use App\Modules\Catalogue\Trainings;
@@ -123,6 +124,7 @@ final class PositioningSendings
                 $v->errors()->add('body', 'Le message doit contenir {lien} (le lien du candidat).');
             }
         });
+        self::assertPathway($candidature);
         $values = $validator->validate();
         [$ids, $onlineVersion] = $this->chosen($candidature, $data, defaultAll: false);
         if (PositioningAttachments::size($ids) > PositioningAttachments::MAX_BYTES) {
@@ -149,9 +151,18 @@ final class PositioningSendings
      */
     public function link(Candidature $candidature, array $data, User $by): PositioningSending
     {
+        self::assertPathway($candidature);
         [$ids, $onlineVersion] = $this->chosen($candidature, $data, defaultAll: true);
 
         return $this->record($candidature, $ids, $by, ['email_status' => PositioningSending::NO_EMAIL, 'online_test_version_id' => $onlineVersion])[0];
+    }
+
+    /** No test sent nor link handed while the pathway is undecided. */
+    private static function assertPathway(Candidature $candidature): void
+    {
+        if ($candidature->pathway === null) {
+            throw ValidationException::withMessages(['pathway' => CandidatureTransitions::PATHWAY_REQUIRED]);
+        }
     }
 
     /**
