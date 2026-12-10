@@ -179,7 +179,14 @@ class CandidatureController extends Controller
                 ? 'Test enregistré : la candidature passe à l\'étape « Entretien ».'
                 : 'Candidature enregistrée.');
         }
-        $writer->update($candidature, $request->all(), $user);
+        $writer->update($candidature, $request->except(['interview_card', 'interview_pdf']), $user);
+
+        // « Entretien » saved with something in it: the interview took place, the candidature reaches that stage (never back).
+        $toInterview = $request->boolean('interview_card') && InterviewReportPdf::hasContent($candidature)
+            && ($rank = $candidature->status->rank()) !== null && $rank < CandidatureStatus::Interview->rank();
+        if ($toInterview) {
+            app(CandidatureTransitions::class)->move($candidature, CandidatureStatus::Interview, $user);
+        }
 
         // « Entretien » saved: its report archived as a PDF, for who may read it (sensitive data inside).
         if ($request->boolean('interview_pdf') && AdmissionsVisibility::sensitive($user) && InterviewReportPdf::hasContent($candidature)) {

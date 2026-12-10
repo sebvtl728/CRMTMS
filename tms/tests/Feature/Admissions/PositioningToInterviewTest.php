@@ -44,3 +44,26 @@ it('never moves a candidature already at the interview or further, nor one out o
     expect($admitted->fresh()->status)->toBe(CandidatureStatus::Admitted)
         ->and($rejected->fresh()->status)->toBe(CandidatureStatus::Rejected);
 });
+
+it('moves the candidature to the interview when the interview card is saved with its content', function () {
+    $c = adCandidature();
+    expect($c->status)->toBe(CandidatureStatus::Identified);
+
+    $this->actingAs(admin(twoFactor: true))->put("/admissions/candidatures/{$c->id}", ['interview_at' => '2026-11-20T14:00', 'interview_card' => true])
+        ->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($c->fresh()->status)->toBe(CandidatureStatus::Interview);
+});
+
+it('keeps the stage when the interview card is saved empty, or for a candidature already admitted', function () {
+    $admin = admin(twoFactor: true);
+    $empty = adCandidature();
+    $admitted = adCandidature(['person_id' => adPerson('Martin')->id]);
+    app(CandidatureTransitions::class)->move($admitted, CandidatureStatus::Admitted, $admin);
+
+    $this->actingAs($admin)->put("/admissions/candidatures/{$empty->id}", ['interview_card' => true])->assertSessionHasNoErrors();
+    $this->actingAs($admin)->put("/admissions/candidatures/{$admitted->id}", ['interview_at' => '2026-11-20T14:00', 'interview_card' => true])->assertSessionHasNoErrors();
+
+    expect($empty->fresh()->status)->toBe(CandidatureStatus::Identified)
+        ->and($admitted->fresh()->status)->toBe(CandidatureStatus::Admitted);
+});
