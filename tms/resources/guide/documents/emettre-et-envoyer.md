@@ -5,9 +5,12 @@
 ## Émettre
 
 1. Sur la page du dossier, bloc **Documents**, cliquez sur **Émettre : convention de formation** (entreprise) ou **Émettre : contrat de formation** (particulier). Octopus-ERP propose le bon document.
-2. Le document reprend les sessions, les stagiaires, les lignes et le prix du dossier, le client et la société émettrice. Il reçoit un numéro définitif et son PDF est archivé.
+2. Si la société émettrice a des **logos partenaires** (Région, FSE, OPCO…), une fenêtre les propose avant d'émettre : ceux réglés « Par défaut » sont déjà cochés ; cochez ou décochez, puis cliquez sur **Émettre**. Les logos s'impriment dans une bande « Partenaires » sous l'en-tête.
+3. Le document reprend les sessions, les stagiaires, les lignes et le prix du dossier, le client et la société émettrice. Il reçoit un numéro définitif et son PDF est archivé.
 
-Sur la ligne **Pour chaque stagiaire :**, les boutons **Émettre : contrat individuel de formation**, **Émettre : règlement intérieur et charte du stagiaire** et **Émettre : autorisation de droit à l'image** émettent un document par stagiaire inscrit qui n'en a pas déjà un. Chacun s'envoie et se signe en ligne par le stagiaire.
+Sur la ligne **Pour chaque stagiaire :**, les boutons **Émettre : contrat individuel de formation**, **Émettre : règlement intérieur et charte du stagiaire** et **Émettre : autorisation de droit à l'image** émettent un document par stagiaire inscrit qui n'en a pas déjà un. Chacun s'envoie et se signe en ligne par le stagiaire. Le contrat individuel propose aussi le choix des logos partenaires.
+
+> **Bon à savoir** : un document émis garde ses logos ; retirer un logo de la société ne change pas les documents déjà émis. Les conventions d'alternance émises automatiquement à la création du dossier prennent les logos « Par défaut ».
 
 ![Émettre un document](capture:documents-emettre)
 

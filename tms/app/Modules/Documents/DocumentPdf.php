@@ -6,6 +6,7 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Core\Companies\CompanyBranding;
 use App\Modules\Core\Companies\LegalMentions;
+use App\Modules\Core\Companies\PartnerLogos;
 use App\Modules\Core\Companies\VatRegime;
 use App\Modules\Core\Documents\PdfRenderer;
 use App\Modules\Core\Documents\PdfSource;
@@ -33,15 +34,17 @@ class DocumentPdf
         private readonly CompanyBranding $branding,
         private readonly DocumentTexts $texts,
         private readonly Fiches $fiches,
+        private readonly PartnerLogos $partnerLogos,
     ) {}
 
     /**
      * @param  array<string, mixed>  $dossier  Paperwork::dossier()
      * @param  array<string, mixed>  $recipient  DocumentRecipient
+     * @param  list<string>|null  $partnerLogoIds  the partner logos chosen at the issue, null = the company's defaults
      */
-    public function source(DocumentType $type, array $dossier, Company $company, string $number, CarbonImmutable $issuedAt, array $recipient): PdfSource
+    public function source(DocumentType $type, array $dossier, Company $company, string $number, CarbonImmutable $issuedAt, array $recipient, ?array $partnerLogoIds = null): PdfSource
     {
-        return new PdfSource($this->html($type, $dossier, $company, $number, $issuedAt, $recipient), self::footer($type, $number));
+        return new PdfSource($this->html($type, $dossier, $company, $number, $issuedAt, $recipient, $partnerLogoIds), self::footer($type, $number));
     }
 
     /** The PDF of a source (Gotenberg). */
@@ -72,8 +75,9 @@ class DocumentPdf
     /**
      * @param  array<string, mixed>  $dossier
      * @param  array<string, mixed>  $recipient
+     * @param  list<string>|null  $partnerLogoIds  null = the company's defaults
      */
-    public function html(DocumentType $type, array $dossier, Company $company, string $number, CarbonImmutable $issuedAt, array $recipient): string
+    public function html(DocumentType $type, array $dossier, Company $company, string $number, CarbonImmutable $issuedAt, array $recipient, ?array $partnerLogoIds = null): string
     {
         $trainees = $this->fiches->personLabels(array_values(array_unique(array_column($dossier['trainees'], 'person_id'))));
         $names = array_values(array_map(fn (array $p) => $p['label'], $trainees));
@@ -101,6 +105,7 @@ class DocumentPdf
             'number' => $number,
             'issued_on' => $issuedAt->setTimezone('Europe/Paris')->format('d/m/Y'),
             'company' => $this->companyData($company, $issuedAt),
+            'partners' => $this->partners($type, $company, $partnerLogoIds),
             'recipient' => $recipient,
             'dossier_number' => $dossier['number'],
             'lines' => array_map(fn (array $l) => ['label' => $l['label'], 'total' => $l['total_cents'] === null ? self::TO_COMPLETE : self::euros((int) $l['total_cents'])], $dossier['lines']),
@@ -191,18 +196,20 @@ class DocumentPdf
      * @param  array<string, mixed>  $enrolment  Paperwork::enrolment()
      * @param  array<string, mixed>  $dossier  Paperwork::dossier()
      * @param  array<string, mixed>  $recipient
+     * @param  list<string>|null  $partnerLogoIds  null = the company's defaults (individual contract only)
      */
-    public function sourceForEnrolment(DocumentType $type, array $enrolment, array $dossier, Company $company, string $number, CarbonImmutable $issuedAt, array $recipient): PdfSource
+    public function sourceForEnrolment(DocumentType $type, array $enrolment, array $dossier, Company $company, string $number, CarbonImmutable $issuedAt, array $recipient, ?array $partnerLogoIds = null): PdfSource
     {
-        return new PdfSource($this->htmlForEnrolment($type, $enrolment, $dossier, $company, $number, $issuedAt, $recipient), self::footer($type, $number));
+        return new PdfSource($this->htmlForEnrolment($type, $enrolment, $dossier, $company, $number, $issuedAt, $recipient, $partnerLogoIds), self::footer($type, $number));
     }
 
     /**
      * @param  array<string, mixed>  $enrolment
      * @param  array<string, mixed>  $dossier
      * @param  array<string, mixed>  $recipient
+     * @param  list<string>|null  $partnerLogoIds
      */
-    public function htmlForEnrolment(DocumentType $type, array $enrolment, array $dossier, Company $company, string $number, CarbonImmutable $issuedAt, array $recipient): string
+    public function htmlForEnrolment(DocumentType $type, array $enrolment, array $dossier, Company $company, string $number, CarbonImmutable $issuedAt, array $recipient, ?array $partnerLogoIds = null): string
     {
         $session = $enrolment['session'];
         $from = $enrolment['entered_on'] ?? $session['starts_on'];
@@ -233,6 +240,7 @@ class DocumentPdf
             'number' => $number,
             'issued_on' => $issuedAt->setTimezone('Europe/Paris')->format('d/m/Y'),
             'company' => $this->companyData($company, $issuedAt),
+            'partners' => $this->partners($type, $company, $partnerLogoIds),
             'recipient' => $recipient,
             'dossier_number' => $dossier['number'],
             'training' => $training,
@@ -255,6 +263,18 @@ class DocumentPdf
                 'text' => DocumentTexts::fill($text, $values),
             ])->values()->all(),
         ])->render();
+    }
+
+    /**
+     * The partner logos a contract or convention prints (none on the other
+     * documents): the chosen ones, or the company's defaults.
+     *
+     * @param  list<string>|null  $ids
+     * @return list<array{name: string, src: string}>
+     */
+    private function partners(DocumentType $type, Company $company, ?array $ids): array
+    {
+        return $type->showsPartnerLogos() ? $this->partnerLogos->forDocument($company, $ids) : [];
     }
 
     /**

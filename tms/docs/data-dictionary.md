@@ -103,6 +103,21 @@ Mêmes colonnes que ci-dessus avec `permission_id`. Non utilisée au lot 1a.
 | `quote_terms`, `quote_footer` | text, null | Conditions générales et pied de page imprimés sur les devis (≤ 5 000 caractères) |
 | `created_at`, `updated_at`, `deleted_at` | timestamp | Suppression logique |
 
+### `company_partner_logos` - logos partenaires d'une société
+
+Logos des financeurs et partenaires (Région, FSE, OPCO…) proposés à l'émission des conventions et contrats
+(`Core\Companies\PartnerLogos`). 12 au plus par société. Le PDF émis embarque l'image : retirer un logo ne change pas
+un document émis.
+
+| Colonne | Type | Sens |
+|---|---|---|
+| `id`, `tenant_id` | uuid | Identifiant (v7), organisme (RLS) |
+| `company_id` | uuid (FK `companies`, cascade) | Société |
+| `name` | string(120) | Nom affiché (texte alternatif de l'image) |
+| `path` | string | Image PNG / JPEG ≤ 1 Mo dans le stockage privé `tenants/<id>/companies/<company_id>/partners/<uuid>.<png\|jpg>` |
+| `is_default` | bool | Cochée d'office à l'émission ; seule retenue sans choix (conventions d'alternance automatiques) |
+| `created_at`, `updated_at` | timestamp | Ordre d'affichage (le plus ancien d'abord) ; suppression définitive (fichier effacé) |
+
 ## Modèles d'e-mails (0.4.2, RLS)
 
 ### `mail_templates` - textes d'e-mails modifiés par l'organisme
