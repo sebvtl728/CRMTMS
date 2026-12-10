@@ -9,6 +9,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 - **Devis : dates de session et émetteur** : chaque ligne d'un devis reçoit une **date de début** et une **date de fin de session** facultatives, imprimées sur le PDF (« Session du 12/01/2027 au 14/01/2027 », « Session le … » pour une journée) et reprises par une nouvelle version. Le PDF et la page du devis indiquent **Devis établi par** : le nom et l'adresse e-mail de l'utilisateur qui l'a créé. Un devis déjà envoyé garde son PDF archivé.
 
+### Modifié
+
+- **Signature et cachet sur les devis et les factures** : la signature et le cachet réglés dans la société s'impriment désormais aussi sur le PDF des devis (à côté du « Bon pour accord ») et des factures, comme sur les documents de formation. Les PDF déjà figés ne changent pas.
+
 ## [0.15.64] - 2026-12-10
 
 ### Ajouté

@@ -347,3 +347,16 @@ it('prints the planned funding of the quote, and nothing without one', function 
     $quote->forceFill(['funding_mode_id' => crmItem(ReferenceList::FundingMode, 'OPCO')->id])->save();
     expect(app(QuotePdf::class)->html($quote->refresh()))->toContain('Financement envisagé')->toContain('OPCO');
 });
+
+it('prints the signature and stamp of the company on the quote', function () {
+    $quote = pdfQuote();
+    expect(app(QuotePdf::class)->html($quote))->not->toContain('alt="Signature et cachet"');
+
+    $image = imagecreatetruecolor(4, 4);
+    ob_start();
+    imagepng($image);
+    $bytes = (string) ob_get_clean();
+    app(CompanyBranding::class)->storeSignature($quote->company, UploadedFile::fake()->createWithContent('cachet.png', $bytes));
+
+    expect(app(QuotePdf::class)->html($quote->refresh()))->toContain('<img src="data:image/png;base64,'.base64_encode($bytes).'" alt="Signature et cachet">');
+});
