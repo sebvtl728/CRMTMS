@@ -12,6 +12,7 @@ Route::middleware(['auth', 'can:marches.view'])->prefix('marches')->name('marche
     Route::get('/', [CommitmentController::class, 'index'])->name('index');
 
     Route::middleware('can:marches.manage')->group(function () {
+        Route::put('dossiers/{dossierId}/lot', [CommitmentLinkController::class, 'setDossierLot'])->name('dossiers.lot');
         Route::get('create', [CommitmentController::class, 'create'])->name('create');
         Route::post('/', [CommitmentController::class, 'store'])->name('store');
         Route::get('{commitment}/edit', [CommitmentController::class, 'edit'])->name('edit');

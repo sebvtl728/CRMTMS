@@ -10,11 +10,17 @@ use App\Modules\Core\Guide\UserGuide;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\FicheBlocks;
+use App\Modules\Marches\Blocks\DossierCommitmentBlock;
+use App\Modules\Marches\Blocks\FunderCommitmentsBlock;
+use App\Modules\Marches\Blocks\SessionCommitmentBlock;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentLotTraining;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
 use App\Modules\Marches\Commitments\PublicCommitment;
+use App\Modules\Sessions\Public\DossierBlocks;
+use App\Modules\Sessions\Public\SessionBlocks;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -45,6 +51,10 @@ class MarchesServiceProvider extends ServiceProvider
     {
         self::registerReferenceUsage();
         self::registerTrainingUsage();
+
+        SessionBlocks::register('marches.session', fn (string $sessionId, User $viewer) => SessionCommitmentBlock::for($sessionId, $viewer));
+        DossierBlocks::register('marches.dossier', fn (string $dossierId, User $viewer) => DossierCommitmentBlock::for($dossierId, $viewer), 5);
+        FicheBlocks::register('organisation', 'marches.funder', fn (string $id, User $viewer) => FunderCommitmentsBlock::for($id, $viewer));
 
         // A commitment of another organisme (RLS), in the trash or outside the scope of marches.view is a 404.
         Route::bind('commitment', function (string $value): PublicCommitment {

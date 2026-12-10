@@ -142,3 +142,14 @@ it('searches sessions the lot covers, then attaches and detaches one', function 
     $this->delete("/marches/{$c->id}/sessions/{$session->id}")->assertRedirect();
     expect(app(SessionLinks::class)->lotsOf([$session->id]))->toBe([]);
 });
+
+it('answers 403 when the commitment is outside the scope of marches.manage', function () {
+    $c = mkCommitment();
+    $this->actingAs(l2User([Permissions::VIEW => null, Permissions::MANAGE => AccessScope::Own]));
+
+    $this->get("/marches/{$c->id}")->assertOk()->assertInertia(fn (Assert $p) => $p->where('can.manage', false));
+    $this->get("/marches/{$c->id}/edit")->assertForbidden();
+    $this->put("/marches/{$c->id}", mkData())->assertForbidden();
+    $this->post("/marches/{$c->id}/lots", ['number' => '2', 'title' => 'x'])->assertForbidden();
+    $this->post("/marches/{$c->id}/lots/{$c->lots()->value('id')}/sessions", ['session_id' => l2Session()->id])->assertForbidden();
+});

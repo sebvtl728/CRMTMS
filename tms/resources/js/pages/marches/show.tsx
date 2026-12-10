@@ -152,7 +152,9 @@ export default function CommitmentShow({
                                             .join(' · ') || 'Prix non renseigné'}
                                     </p>
                                     <p className="text-muted-foreground text-sm">
-                                        {lot.covered_trainings.length === 0 ? 'Toute formation' : lot.covered_trainings.map((t) => t.title).join(', ')}
+                                        {lot.covered_trainings.length === 0
+                                            ? 'Toute formation'
+                                            : lot.covered_trainings.map((t) => t.title).join(', ')}
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-2">

@@ -40,6 +40,36 @@ final class FundingLinks
         });
     }
 
+    /**
+     * Links every funding of the dossier by the buyer of $lot (refused ones
+     * aside) to it, replacing their previous lot; $lot null detaches every
+     * funding of the dossier. One transaction.
+     */
+    public function setDossierLot(string $dossierId, ?CommitmentLot $lot, User $by): void
+    {
+        if (! SessionLookup::canViewDossier($by, $dossierId)) {
+            throw new NotFoundHttpException;
+        }
+        $fundings = Billing::fundingsOfDossier($dossierId);
+
+        DB::transaction(function () use ($fundings, $lot, $by): void {
+            if ($lot === null) {
+                CommitmentFundingLink::query()->whereIn('funding_id', array_column($fundings, 'id'))->get()->each->delete();
+
+                return;
+            }
+            $buyer = $lot->commitment()->value('buyer_organisation_id');
+            $mine = array_values(array_filter($fundings, fn (array $f) => $f['funder_organisation_id'] === $buyer && $f['status'] !== 'refused'));
+            if ($mine === []) {
+                throw ValidationException::withMessages(['lot_id' => 'Ajoutez d\'abord au dossier un financement de l\'acheteur de ce marché.']);
+            }
+            foreach ($mine as $funding) {
+                CommitmentFundingLink::query()->where('funding_id', $funding['id'])->get()->each->delete();
+                $this->attach($lot, $funding['id'], $by);
+            }
+        });
+    }
+
     public function detach(string $fundingId, User $by): void
     {
         CommitmentFundingLink::query()->where('funding_id', $fundingId)->get()->each->delete();

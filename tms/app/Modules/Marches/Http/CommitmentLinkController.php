@@ -4,14 +4,18 @@ namespace App\Modules\Marches\Http;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
+use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Links\FundingLinks;
 use App\Modules\Marches\Links\SessionLinks;
+use App\Modules\Marches\MarchesVisibility;
+use App\Modules\Marches\Permissions;
 use App\Modules\Sessions\Public\SessionLookup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /**
  * Files sessions under the lots of a commitment and links fundings to
@@ -21,9 +25,27 @@ class CommitmentLinkController extends Controller
 {
     public function __construct(private readonly SessionLinks $sessions, private readonly FundingLinks $fundings) {}
 
+    /** Chooses the lot of a dossier (« lot_id », empty: none): its fundings by the buyer are linked to it. */
+    public function setDossierLot(Request $request, string $dossierId): RedirectResponse
+    {
+        $user = CommitmentController::user($request);
+        abort_unless(Str::isUuid($dossierId), 404);
+        $lotId = (string) $request->input('lot_id', '');
+        $lot = null;
+        if ($lotId !== '') {
+            abort_unless(Str::isUuid($lotId), 404);
+            $lot = CommitmentLot::query()->with('commitment')->findOrFail($lotId);
+            abort_unless($lot->commitment !== null && MarchesVisibility::allows($user, Permissions::MANAGE, $lot->commitment), 404);
+        }
+        $this->fundings->setDossierLot($dossierId, $lot, $user);
+
+        return back()->with('status', $lot === null ? 'Dossier détaché du marché.' : 'Dossier rattaché au lot.');
+    }
+
     /** Sessions the user may see whose training the lot covers, matching « q ». */
     public function searchSessions(Request $request, PublicCommitment $commitment, string $lotId): JsonResponse
     {
+        CommitmentController::manageable($request, $commitment);
         $lot = CommitmentController::lot($commitment, $lotId);
         $trainings = $lot->trainingIds();
         $rows = SessionLookup::search(CommitmentController::user($request), (string) $request->query('q', ''), $trainings === [] ? null : $trainings);
@@ -33,6 +55,7 @@ class CommitmentLinkController extends Controller
 
     public function attachSession(Request $request, PublicCommitment $commitment, string $lotId): RedirectResponse
     {
+        CommitmentController::manageable($request, $commitment);
         $this->sessions->attach(CommitmentController::lot($commitment, $lotId), (string) $request->input('session_id'), CommitmentController::user($request));
 
         return back()->with('status', 'Session rattachée au lot.');
@@ -40,6 +63,7 @@ class CommitmentLinkController extends Controller
 
     public function detachSession(Request $request, PublicCommitment $commitment, string $sessionId): RedirectResponse
     {
+        CommitmentController::manageable($request, $commitment);
         abort_unless(CommitmentSessionLink::query()->where('training_session_id', $sessionId)
             ->whereIn('lot_id', $commitment->lots()->select('id'))->exists(), 404);
         $this->sessions->detach($sessionId, CommitmentController::user($request));
@@ -49,6 +73,7 @@ class CommitmentLinkController extends Controller
 
     public function attachFunding(Request $request, PublicCommitment $commitment, string $lotId): RedirectResponse
     {
+        CommitmentController::manageable($request, $commitment);
         $this->fundings->attach(CommitmentController::lot($commitment, $lotId), (string) $request->input('funding_id'), CommitmentController::user($request));
 
         return back()->with('status', 'Financement rattaché au lot.');
@@ -56,6 +81,7 @@ class CommitmentLinkController extends Controller
 
     public function detachFunding(Request $request, PublicCommitment $commitment, string $fundingId): RedirectResponse
     {
+        CommitmentController::manageable($request, $commitment);
         abort_unless(CommitmentFundingLink::query()->where('funding_id', $fundingId)
             ->whereIn('lot_id', $commitment->lots()->select('id'))->exists(), 404);
         $this->fundings->detach($fundingId, CommitmentController::user($request));

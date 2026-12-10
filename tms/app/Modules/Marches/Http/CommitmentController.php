@@ -94,13 +94,16 @@ class CommitmentController extends Controller
         return redirect()->route('marches.show', $commitment->id)->with('status', 'Engagement enregistré.');
     }
 
-    public function edit(PublicCommitment $commitment): Response
+    public function edit(Request $request, PublicCommitment $commitment): Response
     {
+        self::manageable($request, $commitment);
+
         return Inertia::render('marches/form', ['commitment' => self::fields($commitment), 'options' => self::formOptions()]);
     }
 
     public function update(Request $request, PublicCommitment $commitment): RedirectResponse
     {
+        self::manageable($request, $commitment);
         $this->writer->update($commitment, $request->all(), self::user($request));
 
         return redirect()->route('marches.show', $commitment->id)->with('status', 'Engagement enregistré.');
@@ -108,6 +111,7 @@ class CommitmentController extends Controller
 
     public function destroy(Request $request, PublicCommitment $commitment): RedirectResponse
     {
+        self::manageable($request, $commitment);
         $this->writer->delete($commitment, self::user($request));
 
         return redirect()->route('marches.index')->with('status', 'Engagement supprimé.');
@@ -115,6 +119,7 @@ class CommitmentController extends Controller
 
     public function saveLot(Request $request, PublicCommitment $commitment): RedirectResponse
     {
+        self::manageable($request, $commitment);
         $this->writer->saveLot($commitment, $request->all(), self::user($request));
 
         return back()->with('status', 'Lot enregistré.');
@@ -122,6 +127,7 @@ class CommitmentController extends Controller
 
     public function destroyLot(Request $request, PublicCommitment $commitment, string $lotId): RedirectResponse
     {
+        self::manageable($request, $commitment);
         $this->writer->deleteLot(self::lot($commitment, $lotId), self::user($request));
 
         return back()->with('status', 'Lot supprimé.');
@@ -223,6 +229,12 @@ class CommitmentController extends Controller
             'users' => User::query()->whereNull('deactivated_at')->orderBy('name')->get(['id', 'name'])
                 ->map(fn (User $u) => ['value' => $u->id, 'label' => $u->name])->all(),
         ];
+    }
+
+    /** The user's marches.manage scope reaches $commitment, else 403. */
+    public static function manageable(Request $request, PublicCommitment $commitment): void
+    {
+        abort_unless(MarchesVisibility::allows(self::user($request), Permissions::MANAGE, $commitment), 403);
     }
 
     public static function lot(PublicCommitment $commitment, string $lotId): CommitmentLot
