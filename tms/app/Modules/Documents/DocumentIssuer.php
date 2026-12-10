@@ -43,13 +43,16 @@ class DocumentIssuer
         private readonly Fiches $fiches,
     ) {}
 
-    public function issue(User $by, DocumentType $type, string $dossierId): Document
+    /**
+     * @param  list<string>|null  $partnerLogoIds  the partner logos chosen (contracts and conventions), null = the company's defaults
+     */
+    public function issue(User $by, DocumentType $type, string $dossierId, ?array $partnerLogoIds = null): Document
     {
         if ($type->perEnrolment()) {
             throw new \InvalidArgumentException("{$type->value} is a document of a trainee.");
         }
 
-        return DB::transaction(function () use ($by, $type, $dossierId): Document {
+        return DB::transaction(function () use ($by, $type, $dossierId, $partnerLogoIds): Document {
             Billing::lockDossier($dossierId);
             $dossier = Paperwork::dossier($dossierId) ?? throw new UserFacingHttpException(404, 'Dossier introuvable.');
             $this->check($type, $dossier);
@@ -58,7 +61,7 @@ class DocumentIssuer
             $recipient = $this->recipient($type, $dossier);
             $issuedAt = CarbonImmutable::now();
             $number = $this->numbering->next($issuedAt);
-            $source = $this->pdf->source($type, $dossier, $company, $number, $issuedAt, $recipient);
+            $source = $this->pdf->source($type, $dossier, $company, $number, $issuedAt, $recipient, $partnerLogoIds);
 
             return $this->store($by, $type, $dossierId, null, $company, $number, $issuedAt, $recipient, $source);
         });
@@ -71,15 +74,18 @@ class DocumentIssuer
     /**
      * $completeOn: the certificates of the last day (13:30), the séances of
      * that day not recorded yet counted as realised (Paperwork::enrolment).
+     * $partnerLogoIds: the partner logos of an individual contract, null = the defaults.
+     *
+     * @param  list<string>|null  $partnerLogoIds
      */
-    public function issueForEnrolment(?User $by, DocumentType $type, string $enrolmentId, ?string $completeOn = null): Document
+    public function issueForEnrolment(?User $by, DocumentType $type, string $enrolmentId, ?string $completeOn = null, ?array $partnerLogoIds = null): Document
     {
         if (! $type->perEnrolment()) {
             throw new \InvalidArgumentException("{$type->value} is a document of the dossier.");
         }
         $first = Paperwork::enrolment($enrolmentId) ?? throw new UserFacingHttpException(404, 'Inscription introuvable.');
 
-        return DB::transaction(function () use ($by, $type, $enrolmentId, $first, $completeOn): Document {
+        return DB::transaction(function () use ($by, $type, $enrolmentId, $first, $completeOn, $partnerLogoIds): Document {
             Billing::lockDossier($first['dossier_id']);
             $enrolment = Paperwork::enrolment($enrolmentId, $completeOn) ?? throw new UserFacingHttpException(404, 'Inscription introuvable.');
             $dossier = Paperwork::dossier($enrolment['dossier_id']) ?? throw new UserFacingHttpException(404, 'Dossier introuvable.');
@@ -89,7 +95,7 @@ class DocumentIssuer
             $recipient = $this->traineeRecipient($enrolment['person_id']);
             $issuedAt = CarbonImmutable::now();
             $number = $this->numbering->next($issuedAt);
-            $source = $this->pdf->sourceForEnrolment($type, $enrolment, $dossier, $company, $number, $issuedAt, $recipient);
+            $source = $this->pdf->sourceForEnrolment($type, $enrolment, $dossier, $company, $number, $issuedAt, $recipient, $partnerLogoIds);
 
             return $this->store($by, $type, $dossier['id'], $enrolmentId, $company, $number, $issuedAt, $recipient, $source);
         });

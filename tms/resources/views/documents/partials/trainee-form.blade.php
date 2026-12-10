@@ -6,6 +6,7 @@
 --}}
 @include('documents.partials.training-head')
 @include('documents.partials.training-header')
+@include('documents.partials.partner-logos')
 
 <div class="parties">
     <div>
