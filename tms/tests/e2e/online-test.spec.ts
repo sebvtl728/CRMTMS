@@ -7,6 +7,9 @@ const ADMIN_STATE = 'tests/e2e/.auth/admin.json';
 const TRAINING = 'E2E Secrétariat comptable';
 const TEST = 'E2E Test tertiaire';
 const CANDIDATE = { first_name: 'Nora', last_name: 'E2E Petit' };
+const OPEN_QUESTION = 'Décrivez votre parcours';
+// A long written answer: the grading window must scroll to reach its score.
+const LONG_ANSWER = Array.from({ length: 80 }, (_, i) => `Ligne ${i + 1} de mon parcours.`).join('\n');
 
 async function send(context: BrowserContext, request: APIRequestContext, url: string, data: Record<string, unknown>): Promise<string> {
     const xsrf = (await context.cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? '';
@@ -51,7 +54,7 @@ test('an online positioning test: written, published, passed on a computer, grad
     await expect(page.getByText('Candidature créée.')).toBeVisible();
     const candidatureUrl = page.url();
 
-    // The online test: one true/false question worth 2 points, for that training; published.
+    // The online test: one true/false question worth 2 points and a written one worth 3, for that training; published.
     await page.goto('/admissions/online-tests');
     await page.getByLabel('Titre du nouveau test').fill(TEST);
     await page.getByRole('button', { name: 'Nouveau test' }).click();
@@ -64,6 +67,10 @@ test('an online positioning test: written, published, passed on a computer, grad
     await section.getByLabel('Question *').fill('1 h 45 min = 1,75 h');
     await section.getByLabel('Points').fill('2');
     await section.getByLabel('Vrai', { exact: true }).check();
+    await section.getByRole('button', { name: 'Ajouter une question' }).click();
+    await section.getByLabel('Type').nth(1).selectOption('long_text');
+    await section.getByLabel('Question *').nth(1).fill(OPEN_QUESTION);
+    await section.getByLabel('Points').nth(1).fill('3');
     await page.getByRole('button', { name: 'Publier' }).click();
     await expect(page.getByText('Test publié (version 1).')).toBeVisible();
 
@@ -88,14 +95,28 @@ test('an online positioning test: written, published, passed on a computer, grad
     await candidate.goto(link);
     await candidate.getByRole('button', { name: 'Commencer' }).click();
     await candidate.getByLabel('Vrai').check();
+    await candidate.getByLabel(OPEN_QUESTION).fill(LONG_ANSWER);
     candidate.once('dialog', (dialog) => void dialog.accept());
     await candidate.getByRole('button', { name: 'Envoyer mes réponses' }).click();
     await expect(candidate.getByText('Merci, vos réponses ont bien été envoyées.')).toBeVisible();
     await computer.close();
 
-    // Back on the candidature: the score.
+    // Back on the candidature: the score, the written answer still to grade.
     await page.reload();
-    await expect(positioning.getByText('2 / 2').first()).toBeVisible();
+    await expect(positioning.getByText('2 / 5 (1 à noter)').first()).toBeVisible();
+    // The grading window scrolls with the wheel to the last score; its buttons stay in view.
+    await positioning.getByRole('button', { name: 'Corriger (1 à noter)' }).click();
+    const grading = page.getByRole('dialog', { name: 'Corriger les réponses rédigées' });
+    const answers = grading.getByRole('list', { name: 'Réponses rédigées' });
+    const score = grading.getByLabel(`Note de « ${OPEN_QUESTION} »`);
+    await expect(grading.getByRole('button', { name: 'Enregistrer la correction' })).toBeInViewport();
+    await expect(score).not.toBeInViewport();
+    await answers.hover();
+    await page.mouse.wheel(0, 4000);
+    await expect(score).toBeInViewport();
+    await score.fill('3');
+    await grading.getByRole('button', { name: 'Enregistrer la correction' }).click();
+    await expect(positioning.getByText('5 / 5').first()).toBeVisible();
     // The preview opens the copy in a new tab; only then the download is offered.
     await expect(positioning.getByRole('link', { name: 'Télécharger' })).toHaveCount(0);
     const [preview] = await Promise.all([page.waitForEvent('popup'), positioning.getByRole('button', { name: 'Aperçu du PDF' }).click()]);
