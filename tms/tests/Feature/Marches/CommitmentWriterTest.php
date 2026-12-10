@@ -94,7 +94,7 @@ it('refuses to delete a lot with links, deletes it otherwise', function () {
     $session = l2Session();
     DB::table('commitment_session_links')->insert(['id' => (string) Str::uuid7(), 'tenant_id' => tenant()->id, 'lot_id' => $lot->id, 'training_session_id' => $session->id, 'created_at' => now(), 'updated_at' => now()]);
 
-    expect(fn () => app(CommitmentWriter::class)->deleteLot($lot, admin()))->toThrow(UserFacingHttpException::class, 'Ce lot a des sessions ou des financements rattachés.');
+    expect(fn () => app(CommitmentWriter::class)->deleteLot($lot, admin()))->toThrow(UserFacingHttpException::class, 'Ce lot a des sessions, des financements ou des bons de commande rattachés.');
     app(CommitmentWriter::class)->deleteLot($other, admin());
     expect($c->lots()->pluck('number')->all())->toBe(['1'])
         ->and(mkErrors(fn () => app(CommitmentWriter::class)->saveLot($c, ['number' => '1', 'title' => 'Doublon', 'places' => null, 'unit_price' => null, 'pricing_unit_id' => null, 'hours' => null, 'training_ids' => []], admin())))
@@ -150,6 +150,6 @@ it('refuses to delete a commitment that has links', function () {
     app(SessionLinks::class)->attach($lot, l2Session()->id, admin());
 
     expect(fn () => app(CommitmentWriter::class)->delete($c, admin()))
-        ->toThrow(UserFacingHttpException::class, 'Cet engagement a des sessions ou des financements rattachés : détachez-les d\'abord.');
+        ->toThrow(UserFacingHttpException::class, 'Cet engagement a des sessions, des financements ou des bons de commande rattachés : détachez-les d\'abord.');
     expect($c->fresh()->trashed())->toBeFalse();
 });

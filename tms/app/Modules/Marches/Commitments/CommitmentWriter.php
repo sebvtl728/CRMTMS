@@ -9,6 +9,7 @@ use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Funders;
 use App\Modules\Marches\Money;
+use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Sessions\Public\SessionLookup;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -59,8 +60,9 @@ final class CommitmentWriter
         DB::transaction(function () use ($commitment, $by): void {
             $commitment = PublicCommitment::query()->lockForUpdate()->findOrFail($commitment->id);
             $lots = $commitment->lots()->select('id');
-            if (CommitmentSessionLink::query()->whereIn('lot_id', $lots)->exists() || CommitmentFundingLink::query()->whereIn('lot_id', $commitment->lots()->select('id'))->exists()) {
-                throw new UserFacingHttpException(409, 'Cet engagement a des sessions ou des financements rattachés : détachez-les d\'abord.');
+            if (CommitmentSessionLink::query()->whereIn('lot_id', $lots)->exists() || CommitmentFundingLink::query()->whereIn('lot_id', $commitment->lots()->select('id'))->exists()
+                || CommitmentOrder::query()->where('commitment_id', $commitment->id)->exists()) {
+                throw new UserFacingHttpException(409, 'Cet engagement a des sessions, des financements ou des bons de commande rattachés : détachez-les d\'abord.');
             }
             $commitment->forceFill(['updated_by' => $by->getKey()])->save();
             $commitment->delete();
@@ -94,8 +96,9 @@ final class CommitmentWriter
     {
         DB::transaction(function () use ($lot): void {
             $lot = CommitmentLot::query()->lockForUpdate()->findOrFail($lot->id);
-            if (CommitmentSessionLink::query()->where('lot_id', $lot->id)->exists() || CommitmentFundingLink::query()->where('lot_id', $lot->id)->exists()) {
-                throw new UserFacingHttpException(409, 'Ce lot a des sessions ou des financements rattachés.');
+            if (CommitmentSessionLink::query()->where('lot_id', $lot->id)->exists() || CommitmentFundingLink::query()->where('lot_id', $lot->id)->exists()
+                || CommitmentOrder::query()->where('lot_id', $lot->id)->exists()) {
+                throw new UserFacingHttpException(409, 'Ce lot a des sessions, des financements ou des bons de commande rattachés.');
             }
             if (CommitmentLot::query()->where('commitment_id', $lot->commitment_id)->count() === 1) {
                 throw new UserFacingHttpException(409, 'Un engagement garde au moins un lot.');

@@ -19,6 +19,7 @@ use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentLotTraining;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
 use App\Modules\Marches\Commitments\PublicCommitment;
+use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Sessions\Public\DossierBlocks;
 use App\Modules\Sessions\Public\SessionBlocks;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -44,6 +45,7 @@ class MarchesServiceProvider extends ServiceProvider
             CommitmentLotTraining::MORPH_ALIAS => CommitmentLotTraining::class,
             CommitmentSessionLink::MORPH_ALIAS => CommitmentSessionLink::class,
             CommitmentFundingLink::MORPH_ALIAS => CommitmentFundingLink::class,
+            CommitmentOrder::MORPH_ALIAS => CommitmentOrder::class,
         ]);
     }
 
