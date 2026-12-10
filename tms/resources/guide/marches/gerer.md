@@ -17,6 +17,6 @@ Pour chaque lot, indiquez son numéro, son intitulé, les **formations** qu'il c
 
 Depuis la fiche de l'engagement (**Rattacher une session**) ou depuis la page de la session (bloc **Marché public**), choisissez le lot. La formation de la session doit être couverte par le lot. Une session ne relève que d'un seul lot. Rattacher une session ne compte aucune place : elle sert à ranger la session et à proposer le lot sur les financements de ses stagiaires.
 
-## Rattacher un financement
+## Rattacher un dossier
 
-Sur la page du dossier, le bloc **Marché public** liste les financements dont le financeur est l'acheteur d'un engagement. Quand toutes les sessions couvertes par le financement sont rattachées au même lot, ce lot est proposé : cliquez sur **Rattacher**. Un financement refusé ne se rattache pas. C'est le rattachement du financement qui fait compter la place.
+Sur la page du dossier, la carte **Informations** affiche le champ **Marché / lot** dès que le dossier a un financement dont le financeur est l'acheteur d'un engagement. Quand toutes les sessions des stagiaires financés sont rattachées au même lot, ce lot est proposé : choisissez-le puis cliquez sur **Rattacher**. Tous les financements de l'acheteur sur le dossier sont alors rattachés au lot (sauf un financement refusé) ; c'est ce rattachement qui fait compter les places. Choisissez « Aucun lot » puis **Détacher** pour les retirer.

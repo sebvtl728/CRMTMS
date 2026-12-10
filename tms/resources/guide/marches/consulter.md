@@ -4,7 +4,7 @@
 
 ## La liste des engagements
 
-Dans le menu **Marchés publics**, la liste montre chaque engagement avec son acheteur, son numéro, son type, sa période, son état (*À venir*, *En cours*, *Terminé*) et ses places entrées sur ses places achetées. Filtrez par acheteur, type, état ou DAS, ou cherchez un intitulé ou un numéro.
+Dans le menu **Marchés publics**, la liste montre chaque engagement avec son acheteur, son numéro, son type, sa période, son état (*À venir*, *En cours*, *Terminé*) et ses places entrées sur ses places achetées. Filtrez par acheteur, type, état ou DAS.
 
 ## La fiche d'un engagement
 
@@ -19,4 +19,4 @@ Seuls les stagiaires dont le **financement** est rattaché au lot comptent : dan
 
 ## Ailleurs dans l'application
 
-La page d'une **session**, celle d'un **dossier** et la fiche de l'**acheteur** affichent un bloc **Marché public** avec le lot rattaché et ses places restantes.
+La page d'une **session** (bloc **Marché public**), la carte **Informations** d'un **dossier** (champ **Marché / lot**) et la fiche de l'**acheteur** (bloc **Marchés publics**) montrent le lot rattaché et ses places.
