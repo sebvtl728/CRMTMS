@@ -1,0 +1,22 @@
+# Gérer les marchés publics
+
+**À quoi ça sert** : décrire une fois un marché, une convention ou une aide individuelle, puis y rattacher les sessions et les financements des stagiaires.
+
+## Créer un engagement
+
+1. Dans le menu **Marchés publics**, cliquez sur **Nouvel engagement**.
+2. Choisissez le **Type** et l'**Acheteur** : l'acheteur est un financeur de l'annuaire (Finance › Financeurs). Ajoutez-le d'abord à l'annuaire s'il n'y est pas.
+3. Renseignez l'**Intitulé**, le **Numéro** du marché ou de la convention, le **DAS**, les dates de **Début** et de **Fin**, et si besoin le **Montant maximum** et le **Mode de facturation**.
+4. Cliquez sur **Enregistrer**. Un premier lot, « Lot unique », est créé : renommez-le ou ajoutez-en d'autres.
+
+## Décrire les lots
+
+Pour chaque lot, indiquez son numéro, son intitulé, les **formations** qu'il couvre (aucune = toutes), les **places achetées**, le **prix unitaire** et son **unité** (heure stagiaire, place, forfait). Un lot qui a des sessions ou des financements rattachés ne se supprime pas.
+
+## Rattacher une session
+
+Depuis la fiche de l'engagement (**Rattacher une session**) ou depuis la page de la session (bloc **Marché public**), choisissez le lot. La formation de la session doit être couverte par le lot. Une session ne relève que d'un seul lot. Rattacher une session ne compte aucune place : elle sert à ranger la session et à proposer le lot sur les financements de ses stagiaires.
+
+## Rattacher un financement
+
+Sur la page du dossier, le bloc **Marché public** liste les financements dont le financeur est l'acheteur d'un engagement. Quand toutes les sessions couvertes par le financement sont rattachées au même lot, ce lot est proposé : cliquez sur **Rattacher**. Un financement refusé ne se rattache pas. C'est le rattachement du financement qui fait compter la place.

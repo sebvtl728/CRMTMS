@@ -1,0 +1,22 @@
+# Consulter les marchés publics
+
+**À quoi ça sert** : savoir à quel marché, convention ou aide de la Région (ou d'un autre acheteur public) se rattache une session ou un financement, et combien de places il reste.
+
+## La liste des engagements
+
+Dans le menu **Marchés publics**, la liste montre chaque engagement avec son acheteur, son numéro, son type, sa période, son état (*À venir*, *En cours*, *Terminé*) et ses places entrées sur ses places achetées. Filtrez par acheteur, type, état ou DAS, ou cherchez un intitulé ou un numéro.
+
+## La fiche d'un engagement
+
+Cliquez sur un engagement pour voir ses **lots** : formations couvertes, places achetées, prix unitaire, et les comptes de places :
+
+- **Entrées** : stagiaires financés par le lot, présents ou ayant abandonné ;
+- **dont abandons** : un abandon consomme la place ;
+- **Restantes** : places achetées moins entrées (*Dépassement* quand elles manquent) ;
+- **En attente** : stagiaires en liste d'attente, comptés à part.
+
+Seuls les stagiaires dont le **financement** est rattaché au lot comptent : dans une session qui mélange des stagiaires de la Région et d'un OPCO, seuls ceux de la Région occupent une place du marché. Une session rattachée dont des stagiaires n'ont pas de financement du marché est signalée.
+
+## Ailleurs dans l'application
+
+La page d'une **session**, celle d'un **dossier** et la fiche de l'**acheteur** affichent un bloc **Marché public** avec le lot rattaché et ses places restantes.

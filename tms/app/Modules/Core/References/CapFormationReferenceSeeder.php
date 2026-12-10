@@ -64,6 +64,12 @@ final class CapFormationReferenceSeeder
      */
     private const PLANNING = ['prise-de-rendez-vous' => 'meeting', 'rendez-vous-physique' => 'meeting', 'appel' => 'call'];
 
+    /** meta.billing of the commitment billing modes, in the order of VALUES (Marches M4 reads it, never the code). */
+    private const BILLING_MODES = ['dossier', 'lot_hours', 'per_place', 'schedule'];
+
+    /** meta.unit of the pricing units, in the order of VALUES. */
+    private const PRICING_UNITS = ['hour', 'place', 'flat'];
+
     /** @var array<string, list<string>> */
     private const VALUES = [
         'das' => ['Métiers supports', 'Compétences transversales', 'Hôtellerie-restauration', 'Mobilités professionnelles'],
@@ -88,6 +94,9 @@ final class CapFormationReferenceSeeder
         'improvement_source' => ['Réclamation', 'Questionnaire', 'Audit', 'Interne', 'Veille'],
         'organisation_type' => ['Entreprise cliente', 'OPCO', 'Financeur public', 'Sous-traitant', 'Co-traitant', 'Prescripteur'],
         'training_modality' => ['Présentiel', 'Distanciel (classe virtuelle)', 'FOAD / e-learning', 'Mixte'],
+        'commitment_type' => ['Marché', 'Accord-cadre', 'Convention / subvention', 'Aide individuelle'],
+        'commitment_billing_mode' => ['Par dossier', 'Global par lot', 'Forfait par place', 'Avance – acomptes – solde'],
+        'pricing_unit' => ['Heure stagiaire', 'Place', 'Forfait'],
         'sector' => ['Hôtellerie-restauration', 'Commerce', 'Industrie', 'Services', 'Santé-social', 'Collectivité', 'Autre'],
     ];
 
@@ -119,6 +128,12 @@ final class CapFormationReferenceSeeder
                     }
                     if ($list === ReferenceList::OrganisationType->value && in_array($code, self::CLIENTS, true)) {
                         $meta = ['client' => true];
+                    }
+                    if ($list === ReferenceList::CommitmentBillingMode->value) {
+                        $meta = ['billing' => self::BILLING_MODES[$i]];
+                    }
+                    if ($list === ReferenceList::PricingUnit->value) {
+                        $meta = ['unit' => self::PRICING_UNITS[$i]];
                     }
                     self::ensure(ReferenceList::from($list), $code, $label, $i + 1, $meta);
                 }
