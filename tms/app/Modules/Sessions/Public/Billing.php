@@ -521,6 +521,89 @@ final class Billing
     }
 
     /**
+     * The enrolments each of these fundings covers (public commitments of
+     * Marches count their places on them), keyed by funding: the targeted
+     * enrolment (enrolment_id, whatever its state); else the enrolments
+     * not cancelled of the targeted line (dossier_line_id); else those of
+     * the whole dossier. Fundings of a dossier in the trash and enrolments
+     * of a session in the trash are left out. Two queries whatever the
+     * number of fundings.
+     *
+     * @param  list<string>  $fundingIds
+     * @return array<string, array{status: string, funder_organisation_id: ?string, dossier_id: string, enrolments: list<array{id: string, status: string, training_session_id: string}>}>
+     */
+    public static function fundingCoverage(array $fundingIds): array
+    {
+        $ids = array_values(array_unique(array_filter($fundingIds, fn (string $id) => Str::isUuid($id))));
+        if ($ids === []) {
+            return [];
+        }
+        $fundings = Funding::query()->join('dossiers', 'dossiers.id', '=', 'fundings.dossier_id')
+            ->whereIn('fundings.id', $ids)->whereNull('dossiers.deleted_at')
+            ->get(['fundings.id', 'fundings.status', 'fundings.funder_organisation_id', 'fundings.dossier_id', 'fundings.dossier_line_id', 'fundings.enrolment_id']);
+        if ($fundings->isEmpty()) {
+            return [];
+        }
+        $targeted = $fundings->pluck('enrolment_id')->filter()->values()->all();
+        $lines = $fundings->whereNull('enrolment_id')->pluck('dossier_line_id')->filter()->values()->all();
+        $dossiers = $fundings->whereNull('enrolment_id')->whereNull('dossier_line_id')->pluck('dossier_id')->values()->all();
+
+        $enrolments = Enrolment::query()->join('training_sessions', 'training_sessions.id', '=', 'enrolments.training_session_id')
+            ->whereNull('training_sessions.deleted_at')
+            ->where(fn (Builder $q) => $q->whereIn('enrolments.id', $targeted)
+                ->orWhere(fn (Builder $q) => $q->where('enrolments.status', '!=', EnrolmentStatus::Cancelled->value)
+                    ->where(fn (Builder $q) => $q->whereIn('enrolments.dossier_line_id', $lines)->orWhereIn('enrolments.dossier_id', $dossiers))))
+            ->orderBy('enrolments.id')
+            ->get(['enrolments.id', 'enrolments.status', 'enrolments.training_session_id', 'enrolments.dossier_id', 'enrolments.dossier_line_id']);
+
+        $coverage = [];
+        foreach ($fundings as $funding) {
+            $covered = $enrolments->filter(fn (Enrolment $e) => match (true) {
+                $funding->enrolment_id !== null => $e->id === $funding->enrolment_id,
+                $funding->dossier_line_id !== null => $e->dossier_line_id === $funding->dossier_line_id && $e->status !== EnrolmentStatus::Cancelled,
+                default => $e->dossier_id === $funding->dossier_id && $e->status !== EnrolmentStatus::Cancelled,
+            });
+            $coverage[$funding->id] = [
+                'status' => $funding->status->value,
+                'funder_organisation_id' => $funding->funder_organisation_id,
+                'dossier_id' => $funding->dossier_id,
+                'enrolments' => $covered->map(fn (Enrolment $e) => ['id' => $e->id, 'status' => $e->status->value, 'training_session_id' => $e->training_session_id])->values()->all(),
+            ];
+        }
+
+        return $coverage;
+    }
+
+    /**
+     * The fundings of a dossier out of the trash (Marches shows them on the
+     * dossier), oldest first: funder, type, amount HT in cents, state,
+     * agreement number and the sessions of the enrolments each covers
+     * (fundingCoverage()).
+     *
+     * @return list<array{id: string, funder_organisation_id: ?string, type_label: string, amount_cents: int, status: string, status_label: string, agreement_number: ?string, session_ids: list<string>}>
+     */
+    public static function fundingsOfDossier(string $dossierId): array
+    {
+        if (! Str::isUuid($dossierId) || ! Dossier::query()->whereKey($dossierId)->exists()) {
+            return [];
+        }
+        $fundings = Funding::query()->where('dossier_id', $dossierId)->orderBy('created_at')->orderBy('id')->get();
+        $types = ReferenceItem::withTrashed()->whereKey($fundings->pluck('funding_type_id')->unique()->all())->pluck('label', 'id');
+        $coverage = self::fundingCoverage($fundings->pluck('id')->all());
+
+        return $fundings->map(fn (Funding $f) => [
+            'id' => $f->id,
+            'funder_organisation_id' => $f->funder_organisation_id,
+            'type_label' => (string) ($types[$f->funding_type_id] ?? ''),
+            'amount_cents' => Amounts::cents((string) $f->amount),
+            'status' => $f->status->value,
+            'status_label' => $f->status->label(),
+            'agreement_number' => $f->agreement_number,
+            'session_ids' => array_values(array_unique(array_column($coverage[$f->id]['enrolments'] ?? [], 'training_session_id'))),
+        ])->values()->all();
+    }
+
+    /**
      * Ids of the dossiers (in the trash too) where one of these people is
      * or was enrolled, whatever the state of the enrolment (the invoicing
      * names the trainees on a funder's invoice).
