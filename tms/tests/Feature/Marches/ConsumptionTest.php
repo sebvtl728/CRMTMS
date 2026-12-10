@@ -1,17 +1,12 @@
 <?php
 
 use App\Modules\Core\References\ReferenceList;
-use App\Modules\Crm\People\Person;
-use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentWriter;
-use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Consumption\Consumption;
 use App\Modules\Marches\Links\FundingLinks;
 use App\Modules\Marches\Links\SessionLinks;
-use App\Modules\Marches\Orders\OrderWriter;
-use App\Modules\Sessions\Attendance\Attendances;
+use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Enrolments\Enrolment;
-use App\Modules\Sessions\Sessions\TrainingSession;
 use Illuminate\Support\Facades\DB;
 
 require_once __DIR__.'/Support/marches.php';
@@ -19,44 +14,6 @@ require_once __DIR__.'/Support/marches.php';
 beforeEach(function () {
     mkSetUp();
 });
-
-function cnPerson(string $last): Person
-{
-    return Person::query()->create(['last_name' => $last, 'first_name' => 'Test', 'is_individual' => true]);
-}
-
-/** A September 2026 session with one 09:00–12:00 séance (180 min) per given day. */
-function cnSession(array $days = ['2026-09-02']): array
-{
-    $session = plSession('2026-09-01', '2026-09-30');
-    $module = plModule($session);
-    $seances = array_map(fn (string $d) => plSeance($module, $d, '09:00', '12:00'), $days);
-
-    return [$session, $seances];
-}
-
-/** Enrols $names in $session in one dossier funded by the buyer and linked to $lot. */
-function cnFunded(PublicCommitment $c, CommitmentLot $lot, TrainingSession $session, array $names): array
-{
-    $dossier = l2Dossier();
-    $enrolments = array_map(fn (string $n) => l2Enrol($dossier, $session, cnPerson($n)), $names);
-    app(FundingLinks::class)->attach($lot, l2Funding($dossier, ['funder_organisation_id' => $c->buyer_organisation_id])->id, admin());
-
-    return $enrolments;
-}
-
-function cnPresent(array $seances, Enrolment $e): void
-{
-    foreach ($seances as $seance) {
-        app(Attendances::class)->record($seance, $e->id, 'present', null, null);
-    }
-}
-
-function cnOrder(PublicCommitment $c, CommitmentLot $lot, ?TrainingSession $session, array $overrides = []): string
-{
-    return app(OrderWriter::class)->save($c, ['lot_id' => $lot->id, 'number' => 'BC-'.uniqid(), 'ordered_on' => '2026-08-20',
-        'session_id' => $session?->id, 'places' => 10, 'hours' => '30', 'amount' => '450,00', ...$overrides], admin())->id;
-}
 
 it('counts the realised hours and amount of the funded trainees of an order, once per enrolment', function () {
     $c = mkCommitment();
@@ -66,7 +23,7 @@ it('counts the realised hours and amount of the funded trainees of an order, onc
     cnPresent($seances, $lea);
     cnPresent([$seances[0]], $tom);
     $dossier = Enrolment::query()->findOrFail($lea->id)->dossier_id;
-    app(FundingLinks::class)->attach($lot, l2Funding(\App\Modules\Sessions\Dossiers\Dossier::query()->findOrFail($dossier), ['funder_organisation_id' => $c->buyer_organisation_id])->id, admin());
+    app(FundingLinks::class)->attach($lot, l2Funding(Dossier::query()->findOrFail($dossier), ['funder_organisation_id' => $c->buyer_organisation_id])->id, admin());
     $order = cnOrder($c, $lot, $session);
 
     $consumption = Consumption::forCommitments([$c->id])[$c->id];

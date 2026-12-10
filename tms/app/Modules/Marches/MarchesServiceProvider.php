@@ -20,6 +20,7 @@ use App\Modules\Marches\Commitments\CommitmentLotTraining;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Orders\CommitmentOrder;
+use App\Modules\Marches\Todo\MarchesTodo;
 use App\Modules\Sessions\Public\DossierBlocks;
 use App\Modules\Sessions\Public\SessionBlocks;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -57,6 +58,7 @@ class MarchesServiceProvider extends ServiceProvider
         SessionBlocks::register('marches.session', fn (string $sessionId, User $viewer) => SessionCommitmentBlock::for($sessionId, $viewer));
         DossierBlocks::register('marches.dossier', fn (string $dossierId, User $viewer) => DossierCommitmentBlock::for($dossierId, $viewer), 5);
         FicheBlocks::register('organisation', 'marches.funder', fn (string $id, User $viewer) => FunderCommitmentsBlock::for($id, $viewer));
+        MarchesTodo::register();
 
         // A commitment of another organisme (RLS), in the trash or outside the scope of marches.view is a 404.
         Route::bind('commitment', function (string $value): PublicCommitment {
