@@ -335,6 +335,8 @@ function Editor({ test, versions, can, options, status }: EditProps) {
                 {message && test.import_status !== 'importing' && <div className="text-sm font-medium text-green-700">{message}</div>}
                 <InputError message={errors.content ?? errors.sections} />
 
+                <OnlineTestVersions testId={test.id} versions={versions} canRestore={can.restore} dirty={dirty} />
+
                 <section className="grid gap-4 rounded-xl border p-4 sm:grid-cols-2">
                     <div className="grid gap-1">
                         <Label htmlFor="title">Titre *</Label>
@@ -468,8 +470,6 @@ function Editor({ test, versions, can, options, status }: EditProps) {
                         Ajouter une section
                     </Button>
                 </div>
-
-                <OnlineTestVersions testId={test.id} versions={versions} canRestore={can.restore} dirty={dirty} />
 
                 <div className="bg-background sticky bottom-0 flex flex-wrap items-center gap-3 border-t py-3">
                     <span className="text-sm">
