@@ -734,6 +734,11 @@ export default function CandidatureShow({
                                           : `Candidat admis : créez son dossier pour qu'il devienne ${c.alternance ? 'alternant' : 'stagiaire'}.`}
                                 </p>
                             )}
+                            {!c.dossier && can.create_dossier && (
+                                <Button type="button" size="sm" className="justify-self-start" onClick={() => setDossierOpen(true)}>
+                                    Créer le dossier de formation
+                                </Button>
+                            )}
                             {!c.dossier && c.status === 'interview' && can.update && (
                                 <div className="flex flex-wrap gap-2">
                                     <Suggest c={c} to="admitted" label="Admis" canUpdate={can.update} />
