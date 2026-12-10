@@ -565,7 +565,10 @@ export default function CandidatureShow({
                                 )}
                                 {/* With the sensitive data, saving also archives the interview report as a PDF. */}
                                 {can.update && (
-                                    <SaveButton onClick={() => interview.save({ interview_pdf: can.sensitive })} processing={interview.processing} />
+                                    <SaveButton
+                                        onClick={() => interview.save({ interview_card: true, interview_pdf: can.sensitive })}
+                                        processing={interview.processing}
+                                    />
                                 )}
                                 {interviewPdf && (
                                     <a
