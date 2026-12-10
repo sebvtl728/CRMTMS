@@ -69,6 +69,12 @@ final class SessionLookup
         return $session !== null && SessionsVisibility::allows($viewer, Permissions::SESSIONS_VIEW, $session);
     }
 
+    /** $viewer may see the dossier $dossierId (sessions.dossiers.view and its scope; not in the trash). */
+    public static function canViewDossier(User $viewer, string $dossierId): bool
+    {
+        return Billing::allows($viewer, Permissions::DOSSIERS_VIEW, $dossierId);
+    }
+
     /**
      * @param  iterable<TrainingSession>  $sessions
      * @return array<string, SessionRow>
