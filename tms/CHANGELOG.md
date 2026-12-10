@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.68] - 2026-12-11
+
 ### Ajouté
 
 - **Validation des indisponibilités des formateurs** : une indisponibilité saisie par un formateur dans « Mon planning » est « En attente de validation » ; elle ne compte dans les alertes du planning des séances qu'une fois validée. Nouveau droit « Valider les indisponibilités des formateurs » (accordé à l'administrateur, à la direction et au Responsable DAS sur ses DAS ; jamais ses propres indisponibilités) ; nouvel écran **Formation › Indisponibilités à valider** (Valider, ou Refuser avec un motif facultatif) et ligne « Indisponibilités de formateurs à valider » dans « À traiter ». Un formateur rattaché à plusieurs DAS est validé par le responsable de n'importe lequel ; sans DAS, par qui valide pour tout l'organisme. Le formateur voit l'état (en attente, refusée avec motif) dans « Mon planning ». Les indisponibilités déjà saisies, et celles saisies par un gestionnaire sur la page du formateur, sont validées d'office.
