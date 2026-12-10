@@ -27,6 +27,7 @@ import {
     FileSignature,
     FileText,
     Gauge,
+    Gavel,
     GraduationCap,
     HandCoins,
     Handshake,
@@ -45,13 +46,13 @@ import {
     ShieldCheck,
     SlidersHorizontal,
     Smile,
+    Trash2,
     TrendingUp,
     Upload,
     UserMinus,
     UserRoundCheck,
     Users,
     Workflow,
-    Trash2,
 } from 'lucide-react';
 import AppLogo from './app-logo';
 
@@ -92,6 +93,7 @@ const financeNavItems: (NavItem & { permission: string })[] = [
     { title: 'À relancer', url: '/finance/reminders', icon: BellRing, permission: 'finance.invoices.manage' },
     { title: 'Règlements', url: '/finance/payments', icon: Banknote, permission: 'finance.payments.manage' },
     { title: 'Financeurs', url: '/finance/funders', icon: Landmark, permission: 'finance.funders.view' },
+    { title: 'Marchés publics', url: '/marches', icon: Gavel, permission: 'marches.view' },
     { title: 'À reverser', url: '/finance/payouts', icon: HandCoins, permission: 'finance.payments.manage' },
     { title: 'Réglages de facturation', url: '/finance/settings', icon: Settings2, permission: 'settings.manage' },
 ];

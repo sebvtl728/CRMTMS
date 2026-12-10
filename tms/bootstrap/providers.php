@@ -12,6 +12,7 @@ use App\Modules\Core\Users\UsersServiceProvider;
 use App\Modules\Crm\CrmServiceProvider;
 use App\Modules\Documents\DocumentsServiceProvider;
 use App\Modules\Finance\FinanceServiceProvider;
+use App\Modules\Marches\MarchesServiceProvider;
 use App\Modules\Qualite\QualiteServiceProvider;
 use App\Modules\Questionnaires\QuestionnairesServiceProvider;
 use App\Modules\Sessions\SessionsServiceProvider;
@@ -38,4 +39,5 @@ return [
     QualiteServiceProvider::class,
     DocumentsServiceProvider::class,
     QuestionnairesServiceProvider::class,
+    MarchesServiceProvider::class,
 ];

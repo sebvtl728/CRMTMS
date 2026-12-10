@@ -549,3 +549,60 @@ it('detects every way Questionnaires could reach another module beyond its publi
     }
     expect(preg_match(QUESTIONNAIRES_TABLES, "DB::table('survey_invitations')"))->toBe(1);
 });
+
+// ---------------------------------------------------------------- Marches (M1)
+
+const MARCHES_TABLES = '/[\'"`](?:public\.)?(?:public_commitments|commitment_lots|commitment_lot_trainings|commitment_session_links|commitment_funding_links)(?:[\'"`.]|\s+as\b)'
+    .'|\b(?:exists|unique):(?:public\.)?(?:public_commitments|commitment_lots|commitment_lot_trainings|commitment_session_links|commitment_funding_links)\b'
+    .'|\b(?:from|join|into|update)\s+(?:public\.)?["`]?(?:public_commitments|commitment_lots|commitment_lot_trainings|commitment_session_links|commitment_funding_links)\b/i';
+
+it('keeps every other module free of any reference to the Marches module and its tables', function () {
+    foreach (['Sessions', 'Crm', 'Catalogue', 'Core', 'Connectors', 'Finance', 'Admissions', 'Qualite', 'Documents', 'Questionnaires'] as $module) {
+        expect(moduleFilesMatching($module, '/App\\\\Modules\\\\Marches\\\\|App\\\\Modules\\\\\{[^}]*\bMarches\\\\/'), $module)->toBe([])
+            ->and(moduleFilesMatching($module, MARCHES_TABLES), $module)->toBe([]);
+    }
+});
+
+/**
+ * A reference to another module than Marches and Core beyond their public
+ * services: Sessions\Public, Crm\Public and the catalogue's Trainings,
+ * TrainingData and TrainingUsage.
+ */
+const MARCHES_FOREIGN_REFERENCE = '/App\\\\Modules\\\\(?!(?:Marches|Core)\b|Sessions\\\\Public\b|Crm\\\\Public\b|Catalogue\\\\(?:Trainings|TrainingData|TrainingUsage)\b)\w+'
+    .'|App\\\\Modules\\\\\{[^}]*\b(?!(?:Marches|Core)\\\\|Sessions\\\\Public\b|Crm\\\\Public\b|Catalogue\\\\(?:Trainings|TrainingData|TrainingUsage)\b)(?:Sessions|Crm|Catalogue|Connectors|Finance|Admissions|Qualite|Documents|Questionnaires)\\\\/';
+
+it('lets Marches reach the other modules through their public services only, never their tables', function () {
+    expect(moduleFilesMatching('Marches', MARCHES_FOREIGN_REFERENCE))->toBe([]);
+
+    $offenders = [];
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(app_path('Modules/Marches'))) as $file) {
+        if ($file->getExtension() !== 'php') {
+            continue;
+        }
+        $code = (string) file_get_contents($file->getPathname());
+        if (namesCrmTables($code) || namesCatalogueTables($code) || namesSessionsTables($code)) {
+            $offenders[] = $file->getPathname();
+        }
+    }
+    expect($offenders)->toBe([]);
+});
+
+it('detects every way Marches could reach another module beyond its public services', function () {
+    foreach ([
+        'use App\Modules\Sessions\Enrolments\Enrolment;',
+        'use App\Modules\Sessions\Fundings\Funding;',
+        'use App\Modules\Finance\Invoices\Invoice;',
+        'use App\Modules\Crm\Organisations\Organisation;',
+        'use App\Modules\{Sessions\Dossiers\Dossier, Core\Access\Role};',
+    ] as $code) {
+        expect(preg_match(MARCHES_FOREIGN_REFERENCE, $code), $code)->toBe(1);
+    }
+    foreach ([
+        'use App\Modules\Sessions\Public\Billing;',
+        'use App\Modules\Crm\Public\Funders;',
+        'use App\Modules\Catalogue\TrainingUsage;',
+        'use App\Modules\Core\Access\Scopes;',
+    ] as $code) {
+        expect(preg_match(MARCHES_FOREIGN_REFERENCE, $code), $code)->toBe(0);
+    }
+});
