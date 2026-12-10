@@ -107,7 +107,7 @@ function PositioningSwitch({ c, canUpdate }: { c: Candidature; canUpdate: boolea
 }
 
 /** Proposes the stage that a date just entered calls for (never automatic). */
-function Suggest({ c, to, label, canUpdate }: { c: Candidature; to: string; label: string; canUpdate: boolean }) {
+function Suggest({ c, to, label, canUpdate, text }: { c: Candidature; to: string; label: string; canUpdate: boolean; text?: string }) {
     if (!canUpdate || STAGE_RANK[c.status] < 0 || STAGE_RANK[c.status] >= STAGE_RANK[to]) return null;
 
     return (
@@ -118,7 +118,7 @@ function Suggest({ c, to, label, canUpdate }: { c: Candidature; to: string; labe
             className="justify-self-start"
             onClick={() => router.post(`/admissions/candidatures/${c.id}/status`, { status: to }, { preserveScroll: true })}
         >
-            Passer à l'étape « {label} »
+            {text ?? `Passer à l'étape « ${label} »`}
         </Button>
     );
 }
@@ -578,7 +578,6 @@ export default function CandidatureShow({
                                         Compte rendu d'entretien (PDF du {formatDate(interviewPdf.created_at)})
                                     </a>
                                 )}
-                                {c.interview_at && <Suggest c={c} to="admitted" label="Admis" canUpdate={can.update} />}
                             </Card>
                         )}
 
@@ -759,7 +758,7 @@ export default function CandidatureShow({
                             )}
                             {!c.dossier && c.status === 'interview' && can.update && (
                                 <div className="flex flex-wrap gap-2">
-                                    <Suggest c={c} to="admitted" label="Admis" canUpdate={can.update} />
+                                    <Suggest c={c} to="admitted" label="Admis" text="Admis" canUpdate={can.update} />
                                     {/* Refusing needs a reason: the stage dialog opens on « Non retenu ». */}
                                     <Button type="button" variant="outline" size="sm" onClick={() => setStage('rejected')}>
                                         Non retenu
