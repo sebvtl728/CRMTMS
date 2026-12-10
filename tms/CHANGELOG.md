@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.65] - 2026-12-10
+
 ### Ajouté
 
 - **Salle d'une session** : dans la carte « Dates et lieu » d'une session « Dans nos locaux », le champ **Salle** propose les salles de l'organisme (Salles et fermetures) ; **Autre lieu (à saisir)** garde la saisie libre (par exemple « Locaux de l'entreprise Dupont »). La salle est imprimée sur les documents, proposée d'office pour les nouvelles séances (et l'assistant « Générer les séances »), donc prise en compte par les alertes de salle occupée ou trop petite ; une salle utilisée par une session ne se supprime plus (la désactiver).
