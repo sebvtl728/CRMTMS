@@ -218,6 +218,7 @@ class SessionController extends Controller
                 'location_kind' => $s->location_kind,
                 'location_text' => $s->location_text,
                 'location_company_id' => $s->location_company_id,
+                'room_id' => $s->room_id,
                 'capacity' => $s->capacity,
                 'responsible_user_id' => $s->responsible_user_id,
                 'status' => in_array($s->status, SessionStatus::SETTABLE, true) ? $s->status->value : SessionStatus::Planned->value,
@@ -373,6 +374,7 @@ class SessionController extends Controller
             'default_modality' => SessionWriter::defaultModalityId(),
             'location' => SessionLocation::options(),
             'location_companies' => SessionPlace::companyOptions($current?->location_company_id),
+            'rooms' => SessionPlace::roomOptions($current?->room_id),
             'status' => array_map(fn (SessionStatus $s) => $s->toOption(), SessionStatus::SETTABLE),
             'responsible' => SessionListQuery::responsible($current?->responsible_user_id),
         ];

@@ -7,7 +7,7 @@
 1. Dans **Sessions**, cliquez sur **Nouvelle session**.
 2. Donnez au besoin un **Intitulé (facultatif)** (par exemple « Commis de cuisine – entrée du 30 novembre 2026 ») et choisissez la **Formation du catalogue** : ses modules sont copiés sur la session.
 3. Choisissez le **Type** : intra (une entreprise, à indiquer), inter (plusieurs entreprises ou particuliers, avec le **Nombre de places**) ou individuel (un seul stagiaire).
-4. Indiquez le **Début**, la **Fin**, la **Modalité** et le **Lieu** : dans vos locaux (choisissez la **Société**), chez le client (l'**Adresse**) ou à distance (un lien ou une précision).
+4. Indiquez le **Début**, la **Fin**, la **Modalité** et le **Lieu** : dans vos locaux (choisissez la **Société**, puis la **Salle** parmi celles de l'organisme, ou **Autre lieu (à saisir)** pour taper un endroit, par exemple « Locaux de l'entreprise Dupont »), chez le client (l'**Adresse**) ou à distance (un lien ou une précision). La salle choisie est proposée d'office pour les séances de la session.
 5. Choisissez le **Responsable** et l'**État** (*Planifiée* ou *Confirmée*), puis cliquez sur **Enregistrer**. La session reçoit son numéro (par exemple S-2026-0001).
 
 ![Le formulaire d'une session](capture:sessions-formulaire)

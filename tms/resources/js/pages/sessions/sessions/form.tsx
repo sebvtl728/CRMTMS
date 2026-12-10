@@ -35,6 +35,7 @@ interface FormProps {
         location_kind: 'address' | 'company' | 'client' | 'remote';
         location_text: string | null;
         location_company_id: string | null;
+        room_id: string | null;
         capacity: number | null;
         responsible_user_id: string | null;
         status: string;
@@ -49,6 +50,8 @@ interface FormProps {
         default_modality: string | null;
         location: Option[];
         location_companies: Option[];
+        /** The rooms of the organisme (« Dans nos locaux »). */
+        rooms: Option[];
         status: Option[];
         responsible: Option[];
     };
@@ -66,6 +69,7 @@ type SessionForm = {
     location_kind: string;
     location_text: string;
     location_company_id: string;
+    room_id: string;
     capacity: string;
     responsible_user_id: string;
     status: string;
@@ -73,6 +77,8 @@ type SessionForm = {
 };
 
 const NONE = 'none';
+/** « Autre lieu » in the room choice: the place is typed. */
+const OTHER_PLACE = 'other';
 
 const KIND_LABELS: Record<string, string> = {
     intra: 'Intra (une entreprise)',
@@ -176,11 +182,24 @@ export default function SessionFormPage({ session, defaults, options }: FormProp
         location_kind: session?.location_kind ?? 'address',
         location_text: session?.location_text ?? '',
         location_company_id: session?.location_company_id ?? options.location_companies[0]?.value ?? '',
+        room_id: session?.room_id ?? '',
         capacity: session?.capacity ? String(session.capacity) : '',
         responsible_user_id: session?.responsible_user_id ?? defaults?.responsible_user_id ?? '',
         status: session?.status ?? 'planned',
         notes: session?.notes ?? '',
     });
+
+    // In our premises: one of the rooms, or another place typed (« Autre lieu »).
+    const [otherPlace, setOtherPlace] = useState(!session?.room_id && !!session?.location_text);
+    const roomChoice = data.location_kind === 'company' && options.rooms.length > 0;
+    const pickRoom = (value: string) => {
+        setOtherPlace(value === OTHER_PLACE);
+        setData((d) => ({
+            ...d,
+            room_id: value === NONE || value === OTHER_PLACE ? '' : value,
+            location_text: value === OTHER_PLACE ? d.location_text : '',
+        }));
+    };
 
     const title = editing ? `Modifier la session ${session.number}` : 'Nouvelle session';
     const breadcrumbs: BreadcrumbItem[] = [
@@ -380,25 +399,55 @@ export default function SessionFormPage({ session, defaults, options }: FormProp
                         {select('modality_id', 'Modalité *', options.modality)}
                         {select('location_kind', 'Lieu *', options.location)}
                         {data.location_kind === 'company' && select('location_company_id', 'Société *', options.location_companies)}
-                        <div className="grid gap-2 md:col-span-2">
-                            <Label htmlFor="location_text">
-                                {data.location_kind === 'address'
-                                    ? 'Adresse *'
-                                    : data.location_kind === 'remote'
-                                      ? 'Lien ou précision'
-                                      : data.location_kind === 'company'
-                                        ? 'Précision (salle…)'
-                                        : 'Précision'}
-                            </Label>
-                            <Input
-                                id="location_text"
-                                value={data.location_text}
-                                maxLength={500}
-                                onChange={(e) => setData('location_text', e.target.value)}
-                                placeholder={data.location_kind === 'address' ? '12 rue des Écoles, 69001 Lyon' : undefined}
-                            />
-                            <InputError message={errors.location_text} />
-                        </div>
+                        {roomChoice && (
+                            <div className="grid gap-2">
+                                <Label htmlFor="room_id">Salle</Label>
+                                <Select value={data.room_id || (otherPlace ? OTHER_PLACE : NONE)} onValueChange={pickRoom}>
+                                    <SelectTrigger id="room_id">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value={NONE}>Non précisée</SelectItem>
+                                        {options.rooms.map((o) => (
+                                            <SelectItem key={o.value} value={o.value}>
+                                                {o.label}
+                                            </SelectItem>
+                                        ))}
+                                        <SelectItem value={OTHER_PLACE}>Autre lieu (à saisir)</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={errors.room_id} />
+                            </div>
+                        )}
+                        {(!roomChoice || otherPlace) && (
+                            <div className="grid gap-2 md:col-span-2">
+                                <Label htmlFor="location_text">
+                                    {data.location_kind === 'address'
+                                        ? 'Adresse *'
+                                        : data.location_kind === 'remote'
+                                          ? 'Lien ou précision'
+                                          : data.location_kind === 'company'
+                                            ? roomChoice
+                                                ? 'Autre lieu'
+                                                : 'Précision (salle…)'
+                                            : 'Précision'}
+                                </Label>
+                                <Input
+                                    id="location_text"
+                                    value={data.location_text}
+                                    maxLength={500}
+                                    onChange={(e) => setData('location_text', e.target.value)}
+                                    placeholder={
+                                        data.location_kind === 'address'
+                                            ? '12 rue des Écoles, 69001 Lyon'
+                                            : roomChoice
+                                              ? "Locaux de l'entreprise Dupont"
+                                              : undefined
+                                    }
+                                />
+                                <InputError message={errors.location_text} />
+                            </div>
+                        )}
                     </fieldset>
 
                     <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
