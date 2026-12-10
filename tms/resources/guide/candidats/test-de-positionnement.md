@@ -30,7 +30,7 @@ Dès que la copie arrive, elle s'affiche dans la carte, **Reçu le** se remplit 
 Les questions à bonne réponse se corrigent seules : **Score ou niveau** affiche la note dès l'envoi du candidat.
 
 1. **Aperçu du PDF** ouvre la copie du candidat dans un nouvel onglet : ses réponses à côté des bonnes, les points, le temps passé et les traces. **Télécharger** apparaît ensuite.
-2. S'il y a des réponses rédigées, cliquez sur **Corriger (… à noter)** : notez chaque réponse, puis **Enregistrer la correction**.
+2. S'il y a des réponses rédigées, cliquez sur **Corriger (… à noter)** (ou **Revoir la correction**) : toutes les réponses rédigées s'affichent par section ; notez celles des questions à points, puis **Enregistrer la correction**. Celles des questions sans barème se lisent seulement (« non notée »).
 
 ![Corriger un test en ligne](capture:candidats-corriger-test)
 
