@@ -5,7 +5,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
-## [0.15.68] - 2026-12-11
+## [0.15.68] - 2026-12-10
 
 ### Ajouté
 
