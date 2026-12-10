@@ -17,7 +17,7 @@ import { formatDate, formatPhone } from '@/lib/crm';
 import { type BreadcrumbItem } from '@/types';
 import { type AdmissionOptions, type Candidature, type CustomField, STAGE_RANK, stageVariant } from '@/types/admissions';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { AlertTriangle, ExternalLink } from 'lucide-react';
+import { AlertTriangle, ExternalLink, FileText } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 
 interface ShowProps {
@@ -61,10 +61,10 @@ function useCard(candidatureId: string, initial: Values) {
     return { values, set, save, processing, str: (key: string) => (values[key] as string | null) ?? '' };
 }
 
-function SaveButton({ onClick, processing }: { onClick: () => void; processing: boolean }) {
+function SaveButton({ onClick, processing, disabled = false }: { onClick: () => void; processing: boolean; disabled?: boolean }) {
     return (
         <div>
-            <Button type="button" size="sm" onClick={onClick} disabled={processing}>
+            <Button type="button" size="sm" onClick={onClick} disabled={processing || disabled}>
                 Enregistrer
             </Button>
         </div>
@@ -154,6 +154,8 @@ export default function CandidatureShow({
     const testStarted = rank === 1 || rank === 2 || c.positioning_sent_on !== null || c.positioning_received_on !== null;
     // The interview waits for the test asked for; without a test it is open at once.
     const showInterview = exited || rank >= 2 || c.positioning_received_on !== null || c.interview_at !== null || !c.positioning_required;
+    // The interview report archived at the last save (sensitive: only sent to who may read it).
+    const interviewPdf = c.files.find((f) => f.kind === 'interview') ?? null;
     const showAfterInterview = exited || rank >= 3 || c.interview_at !== null;
 
     const breadcrumbs: BreadcrumbItem[] = [
@@ -182,6 +184,9 @@ export default function CandidatureShow({
     });
     // The hand grading of the online test rewrites the result on the server: follow it.
     const setPositioning = positioning.set;
+    // The test is done once received and every written answer graded: saving it moves on to « Entretien ».
+    const gradingLeft = positioningTests.attempt?.submitted_at ? positioningTests.attempt.pending.length : 0;
+    const testDone = positioning.str('positioning_received_on') !== '' && gradingLeft === 0;
     useEffect(() => setPositioning('positioning_result', c.positioning_result), [c.positioning_result]); // eslint-disable-line react-hooks/exhaustive-deps
     const interview = useCard(c.id, {
         interview_at: c.interview_at,
@@ -437,7 +442,22 @@ export default function CandidatureShow({
                                                 disabled={disabled}
                                             />
                                         </div>
-                                        {can.update && <SaveButton onClick={() => positioning.save()} processing={positioning.processing} />}
+                                        {can.update && (
+                                            <>
+                                                <SaveButton
+                                                    onClick={() => positioning.save({ to_interview: true })}
+                                                    processing={positioning.processing}
+                                                    disabled={!testDone}
+                                                />
+                                                {!testDone && (
+                                                    <p className="text-muted-foreground text-xs">
+                                                        {gradingLeft > 0
+                                                            ? `« Enregistrer » s'active une fois les réponses rédigées corrigées (${gradingLeft} à noter).`
+                                                            : "« Enregistrer » s'active une fois la date de réception du test indiquée."}
+                                                    </p>
+                                                )}
+                                            </>
+                                        )}
                                         {c.positioning_received_on ? (
                                             <Suggest c={c} to="positioning_received" label="Test reçu" canUpdate={can.update} />
                                         ) : (
@@ -525,8 +545,22 @@ export default function CandidatureShow({
                                         candidats ».
                                     </p>
                                 )}
-                                {can.update && <SaveButton onClick={() => interview.save()} processing={interview.processing} />}
-                                {c.interview_at && <Suggest c={c} to="interview" label="Entretien" canUpdate={can.update} />}
+                                {/* With the sensitive data, saving also archives the interview report as a PDF. */}
+                                {can.update && (
+                                    <SaveButton onClick={() => interview.save({ interview_pdf: can.sensitive })} processing={interview.processing} />
+                                )}
+                                {interviewPdf && (
+                                    <a
+                                        href={interviewPdf.href}
+                                        target="_blank"
+                                        rel="noopener"
+                                        className="text-primary inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline"
+                                    >
+                                        <FileText className="h-4 w-4" />
+                                        Compte rendu d'entretien (PDF du {formatDate(interviewPdf.created_at)})
+                                    </a>
+                                )}
+                                {c.interview_at && <Suggest c={c} to="admitted" label="Admis" canUpdate={can.update} />}
                             </Card>
                         )}
 
@@ -699,6 +733,11 @@ export default function CandidatureShow({
                                           ? 'Candidat admis en alternance sans contrat : saisissez le contrat avant de créer son dossier.'
                                           : `Candidat admis : créez son dossier pour qu'il devienne ${c.alternance ? 'alternant' : 'stagiaire'}.`}
                                 </p>
+                            )}
+                            {!c.dossier && can.create_dossier && (
+                                <Button type="button" size="sm" className="justify-self-start" onClick={() => setDossierOpen(true)}>
+                                    Créer le dossier de formation
+                                </Button>
                             )}
                             {!c.dossier && c.status === 'interview' && can.update && (
                                 <div className="flex flex-wrap gap-2">

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Admissions\Candidatures;
 
+use App\Exceptions\UserFacingHttpException;
 use App\Modules\Admissions\CustomFields\CustomFieldValues;
 use App\Modules\Core\CustomFields\CustomFieldDefinition;
 use App\Modules\Core\CustomFields\CustomFieldType;
@@ -32,7 +33,7 @@ final class CandidatureFiles
     public const SERVED = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'png' => 'image/png'];
 
     /** Kinds holding one file only (a new one replaces it). */
-    private const SINGLE = ['contract'];
+    private const SINGLE = ['contract', CandidatureFile::INTERVIEW];
 
     public function store(Candidature $candidature, string $kind, UploadedFile $file, ?User $by): CandidatureFile
     {
@@ -73,6 +74,46 @@ final class CandidatureFiles
                 $candidature->touch();
 
                 return $stored;
+            });
+        } catch (\Throwable $e) {
+            $disk->delete($path);
+
+            throw $e;
+        }
+        foreach ($replaced as $old) {
+            self::deleteFromDisk($candidature, $old);
+        }
+
+        return $stored;
+    }
+
+    /**
+     * A PDF Octopus-ERP produced ($bytes), stored with the sha256 of its
+     * content; a single file of its kind (the previous one goes).
+     */
+    public function storeGenerated(Candidature $candidature, string $kind, string $bytes, string $name, ?User $by): CandidatureFile
+    {
+        $disk = Storage::disk(TenantStorage::DISK);
+        $path = TenantStorage::path('admissions', $candidature->id.'/'.Str::uuid7().'.pdf');
+        if (! $disk->put($path, $bytes)) {
+            report(new RuntimeException('Generated candidature file could not be written to the private disk.'));
+
+            throw new UserFacingHttpException(503, 'Le fichier n\'a pas pu être enregistré. Réessayez ou contactez l\'administrateur.');
+        }
+
+        try {
+            $replaced = [];
+            $stored = DB::transaction(function () use ($candidature, $kind, $bytes, $name, $path, $by, &$replaced): CandidatureFile {
+                Candidature::query()->lockForUpdate()->findOrFail($candidature->getKey());
+                foreach (CandidatureFile::query()->where('candidature_id', $candidature->id)->where('kind', $kind)->get() as $old) {
+                    $replaced[] = $old->path;
+                    $old->delete();
+                }
+
+                return CandidatureFile::query()->create([
+                    'candidature_id' => $candidature->id, 'kind' => $kind, 'name' => $name, 'size' => strlen($bytes),
+                    'path' => $path, 'sha256' => hash('sha256', $bytes), 'uploaded_by' => $by?->id,
+                ]);
             });
         } catch (\Throwable $e) {
             $disk->delete($path);

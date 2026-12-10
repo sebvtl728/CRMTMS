@@ -23,6 +23,8 @@ Le candidat ouvre son lien sans créer de compte :
 
 Dès que la copie arrive, elle s'affiche dans la carte, **Reçu le** se remplit et la candidature passe à **Test reçu**. Pour un test fait sur papier sur place, saisissez vous-même **Reçu le** et le **Score ou niveau**, puis **Enregistrer**.
 
+**Enregistrer** ne s'active qu'une fois le test reçu et, pour un test en ligne, ses réponses rédigées toutes corrigées. L'enregistrement fait passer la candidature à l'étape **Entretien**.
+
 > **Bon à savoir** : un test en ligne s'ouvre uniquement sur un ordinateur. Le candidat ne peut ni copier les questions ni coller de texte, et chaque sortie de la page est relevée dans la carte. Ces mesures rendent la triche plus difficile et visible, sans l'empêcher tout à fait.
 
 ## Corriger un test en ligne
