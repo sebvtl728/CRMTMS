@@ -16,7 +16,7 @@ Les devis d'un client se retrouvent aussi dans l'onglet **Devis** de sa fiche, e
 
 ## La page d'un devis
 
-Elle présente la société émettrice, le destinataire, les dates (devis, validité, envoi, relance, réponse), le **Financement envisagé**, les **Lignes** avec leurs montants HT (hors taxes), la TVA et le total TTC (toutes taxes comprises).
+Elle présente la société émettrice, le destinataire, les dates (devis, validité, envoi, relance, réponse), le **Financement envisagé**, **Devis établi par** (nom et e-mail de l'utilisateur qui l'a créé), les **Lignes** avec leurs dates de session et leurs montants HT (hors taxes), la TVA et le total TTC (toutes taxes comprises).
 
 - **Aperçu PDF** (brouillon) ouvre le document marqué « BROUILLON » ; **PDF** (devis envoyé) rouvre toujours le document tel qu'il est parti.
 - **Devis signé** ouvre l'exemplaire signé renvoyé par le client, s'il a été joint.

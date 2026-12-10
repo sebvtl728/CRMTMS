@@ -47,6 +47,8 @@
         table.lines th.num, table.vat th.num { text-align: right; }
         table.lines tr { page-break-inside: avoid; }
         .num { text-align: right; white-space: nowrap; }
+        .session { font-size: 8.5pt; font-weight: 700; }
+        .issued-by { margin-top: 6pt; text-align: right; font-size: 8.5pt; }
         .description { color: #52606d; font-size: 8.5pt; white-space: pre-line; }
         .summary { display: flex; justify-content: space-between; align-items: flex-start; gap: 24pt; margin-top: 14pt; page-break-inside: avoid; }
         table.vat { border-collapse: collapse; font-size: 8.5pt; }
@@ -89,6 +91,13 @@
             <tr><td class="muted">Valable jusqu'au</td><td>{{ $quote['valid_until'] }}</td></tr>
             @if ($quote['funding'])<tr><td class="muted">Financement envisagé</td><td>{{ $quote['funding'] }}</td></tr>@endif
         </table>
+        @if ($issuer)
+            <div class="issued-by">
+                <div class="muted">Devis établi par</div>
+                <div><strong>{{ $issuer['name'] }}</strong></div>
+                <div>{{ $issuer['email'] }}</div>
+            </div>
+        @endif
     </div>
 </header>
 
@@ -122,6 +131,7 @@
             <tr>
                 <td>
                     <div>{{ $line['label'] }}</div>
+                    @if ($line['session'])<div class="session">{{ $line['session'] }}</div>@endif
                     @if ($line['description'])<div class="description">{{ $line['description'] }}</div>@endif
                 </td>
                 <td class="num">{{ $line['quantity'] }}</td>

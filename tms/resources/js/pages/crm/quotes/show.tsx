@@ -21,6 +21,8 @@ interface QuoteLineRow {
     das: string | null;
     label: string;
     description: string | null;
+    session_start_on: string | null;
+    session_end_on: string | null;
     quantity: string;
     unit: string;
     unit_label: string;
@@ -47,8 +49,19 @@ interface QuoteData extends QuoteRow {
     replaced_by: { id: string; number: string } | null;
     email: { status: 'pending' | 'sent' | 'failed'; error: string | null; sent_at: string | null } | null;
     created_at: string | null;
+    /** Who issues the quote (its creator), printed on the PDF. */
+    issuer: { name: string; email: string } | null;
     lines: QuoteLineRow[];
     totals: { ht: string; vat: string; ttc: string; vat_by_rate: { rate: string; base: string; vat: string }[] };
+}
+
+/** « Session du 12/01/2027 au 14/01/2027 », as on the PDF. */
+function sessionDates(line: QuoteLineRow): string | null {
+    if (!line.session_start_on) return null;
+
+    return !line.session_end_on || line.session_end_on === line.session_start_on
+        ? `Session le ${formatDay(line.session_start_on)}`
+        : `Session du ${formatDay(line.session_start_on)} au ${formatDay(line.session_end_on)}`;
 }
 
 interface ShowProps {
@@ -276,6 +289,7 @@ export default function QuoteShow({
                         <Item label="Valable jusqu'au">{formatDay(q.valid_until)}</Item>
                         <Item label="Financement envisagé">{q.funding_mode}</Item>
                         <Item label="Responsable de l'opportunité">{q.responsible}</Item>
+                        <Item label="Devis établi par">{q.issuer && `${q.issuer.name} · ${q.issuer.email}`}</Item>
                         <Item label="Créé le">{formatDateTime(q.created_at)}</Item>
                         {q.sent_at && <Item label="Envoyé le">{formatDateTime(q.sent_at)}</Item>}
                         {q.reminded_at && <Item label="Relancé le">{formatDateTime(q.reminded_at)}</Item>}
@@ -321,6 +335,8 @@ export default function QuoteShow({
                                         <td className="py-2 pr-3">
                                             <span className="font-medium">{l.label}</span>
                                             {l.das && <span className="text-muted-foreground"> · {l.das}</span>}
+                                            {sessionDates(l) && <p className="font-medium">{sessionDates(l)}</p>}
+                                            {sessionDates(l) && <p className="font-medium">{sessionDates(l)}</p>}
                                             {l.description && <p className="text-muted-foreground whitespace-pre-line">{l.description}</p>}
                                         </td>
                                         <td className="px-3 py-2.5 text-right whitespace-nowrap">

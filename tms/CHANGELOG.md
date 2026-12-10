@@ -9,6 +9,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 ### Ajouté
 
 - **Validation des formateurs externes** : un formateur indépendant ajouté par quelqu'un qui n'a pas le nouveau droit **Valider les formateurs externes** (par exemple un responsable de DAS) est créé **En attente de validation**. Il reste visible dans Formation › Formateurs avec cet état, mais ne peut être affecté à aucune séance (création, assistant, modification groupée : message clair) et n'est plus proposé dans les choix. Les détenteurs du droit, dans leur périmètre (Tout l'organisme, Ses DAS, Ses fiches), le voient dans **À traiter** et le valident ou le refusent (motif) sur le nouvel écran **Administration › Formateurs à valider** ; décisions inscrites au journal d'audit. Le droit se coche sur n'importe quel rôle dans Rôles et droits ; l'administrateur l'a par défaut (`tms:permissions:sync`). Les formateurs existants sont validés.
+- **Devis : dates de session et émetteur** : chaque ligne d'un devis reçoit une **date de début** et une **date de fin de session** facultatives, imprimées sur le PDF (« Session du 12/01/2027 au 14/01/2027 », « Session le … » pour une journée) et reprises par une nouvelle version. Le PDF et la page du devis indiquent **Devis établi par** : le nom et l'adresse e-mail de l'utilisateur qui l'a créé. Un devis déjà envoyé garde son PDF archivé.
 
 ## [0.15.64] - 2026-12-10
 

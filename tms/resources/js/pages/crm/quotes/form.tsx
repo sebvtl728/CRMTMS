@@ -16,6 +16,8 @@ interface StoredLine {
     training_id: string | null;
     label: string;
     description: string | null;
+    session_start_on: string | null;
+    session_end_on: string | null;
     quantity: string;
     unit: string;
     unit_price: string | null;
