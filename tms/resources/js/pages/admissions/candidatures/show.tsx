@@ -61,10 +61,10 @@ function useCard(candidatureId: string, initial: Values) {
     return { values, set, save, processing, str: (key: string) => (values[key] as string | null) ?? '' };
 }
 
-function SaveButton({ onClick, processing }: { onClick: () => void; processing: boolean }) {
+function SaveButton({ onClick, processing, disabled = false }: { onClick: () => void; processing: boolean; disabled?: boolean }) {
     return (
         <div>
-            <Button type="button" size="sm" onClick={onClick} disabled={processing}>
+            <Button type="button" size="sm" onClick={onClick} disabled={processing || disabled}>
                 Enregistrer
             </Button>
         </div>
@@ -182,6 +182,9 @@ export default function CandidatureShow({
     });
     // The hand grading of the online test rewrites the result on the server: follow it.
     const setPositioning = positioning.set;
+    // The test is done once received and every written answer graded: saving it moves on to « Entretien ».
+    const gradingLeft = positioningTests.attempt?.submitted_at ? positioningTests.attempt.pending.length : 0;
+    const testDone = positioning.str('positioning_received_on') !== '' && gradingLeft === 0;
     useEffect(() => setPositioning('positioning_result', c.positioning_result), [c.positioning_result]); // eslint-disable-line react-hooks/exhaustive-deps
     const interview = useCard(c.id, {
         interview_at: c.interview_at,
@@ -437,7 +440,22 @@ export default function CandidatureShow({
                                                 disabled={disabled}
                                             />
                                         </div>
-                                        {can.update && <SaveButton onClick={() => positioning.save()} processing={positioning.processing} />}
+                                        {can.update && (
+                                            <>
+                                                <SaveButton
+                                                    onClick={() => positioning.save({ to_interview: true })}
+                                                    processing={positioning.processing}
+                                                    disabled={!testDone}
+                                                />
+                                                {!testDone && (
+                                                    <p className="text-muted-foreground text-xs">
+                                                        {gradingLeft > 0
+                                                            ? `« Enregistrer » s'active une fois les réponses rédigées corrigées (${gradingLeft} à noter).`
+                                                            : "« Enregistrer » s'active une fois la date de réception du test indiquée."}
+                                                    </p>
+                                                )}
+                                            </>
+                                        )}
                                         {c.positioning_received_on ? (
                                             <Suggest c={c} to="positioning_received" label="Test reçu" canUpdate={can.update} />
                                         ) : (

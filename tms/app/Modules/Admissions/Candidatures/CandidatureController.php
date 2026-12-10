@@ -172,6 +172,12 @@ class CandidatureController extends Controller
     {
         $user = self::user($request);
         self::authorizeOn($user, Permissions::CANDIDATURES_UPDATE, $candidature);
+        // « Test de positionnement » saved once the test is back: on to « Entretien ».
+        if ($request->boolean('to_interview')) {
+            return back()->with('status', app(PositioningToInterview::class)->save($candidature, $request->except('to_interview'), $user)
+                ? 'Test enregistré : la candidature passe à l\'étape « Entretien ».'
+                : 'Candidature enregistrée.');
+        }
         $writer->update($candidature, $request->all(), $user);
 
         return back()->with('status', 'Candidature enregistrée.');
