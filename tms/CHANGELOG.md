@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Validation des formateurs externes** : un formateur indépendant ajouté par quelqu'un qui n'a pas le nouveau droit **Valider les formateurs externes** (par exemple un responsable de DAS) est créé **En attente de validation**. Il reste visible dans Formation › Formateurs avec cet état, mais ne peut être affecté à aucune séance (création, assistant, modification groupée : message clair) et n'est plus proposé dans les choix. Les détenteurs du droit, dans leur périmètre (Tout l'organisme, Ses DAS, Ses fiches), le voient dans **À traiter** et le valident ou le refusent (motif) sur le nouvel écran **Administration › Formateurs à valider** ; décisions inscrites au journal d'audit. Le droit se coche sur n'importe quel rôle dans Rôles et droits ; l'administrateur l'a par défaut (`tms:permissions:sync`). Les formateurs existants sont validés.
+
 ## [0.15.64] - 2026-12-10
 
 ### Ajouté

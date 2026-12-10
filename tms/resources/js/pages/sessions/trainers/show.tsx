@@ -1,6 +1,7 @@
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Unavailabilities, type UnavailabilityRow } from '@/components/sessions/unavailabilities';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -20,6 +21,9 @@ interface Props {
         status: string;
         status_label: string;
         active: boolean;
+        approval: 'approved' | 'pending' | 'refused';
+        approval_label: string;
+        approval_reason: string | null;
         das_ids: string[];
         user: { id: string; name: string; email: string; active: boolean } | null;
         fiche_url: string | null;
@@ -85,6 +89,17 @@ export default function TrainerShow({ trainer, unavailabilities, statusOptions, 
                         </Button>
                     </div>
                 </div>
+
+                {trainer.approval !== 'approved' && (
+                    <Alert variant={trainer.approval === 'refused' ? 'destructive' : 'default'} className="max-w-xl">
+                        <AlertTitle>{trainer.approval_label}</AlertTitle>
+                        <AlertDescription>
+                            {trainer.approval === 'refused'
+                                ? `Ce formateur a été refusé${trainer.approval_reason ? ` : ${trainer.approval_reason}` : ''}. Il ne peut pas être affecté à une séance.`
+                                : "Un détenteur du droit « Valider les formateurs externes » doit le valider avant qu'il puisse être affecté à une séance."}
+                        </AlertDescription>
+                    </Alert>
+                )}
 
                 <section className="flex max-w-xl flex-col gap-3" aria-labelledby="details_title">
                     <h2 id="details_title" className="text-lg font-semibold">

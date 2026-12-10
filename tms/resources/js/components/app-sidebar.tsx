@@ -45,13 +45,14 @@ import {
     ShieldCheck,
     SlidersHorizontal,
     Smile,
+    Trash2,
     TrendingUp,
     Upload,
+    UserCheck,
     UserMinus,
     UserRoundCheck,
     Users,
     Workflow,
-    Trash2,
 } from 'lucide-react';
 import AppLogo from './app-logo';
 
@@ -120,6 +121,13 @@ const adminNavItems: (NavItem & { permission: string; section: AdminSection })[]
     { title: 'Utilisateurs', url: '/admin/users', icon: Users, permission: 'users.manage', section: 'organisme' },
     { title: 'Rôles et droits', url: '/admin/roles', icon: KeyRound, permission: 'roles.manage', section: 'organisme' },
     { title: 'Documentation', url: '/admin/guide', icon: BookOpen, permission: 'users.manage', section: 'organisme' },
+    {
+        title: 'Formateurs à valider',
+        url: '/admin/trainer-approvals',
+        icon: UserCheck,
+        permission: 'sessions.trainers.approve',
+        section: 'organisme',
+    },
     { title: 'Corbeille', url: '/admin/corbeille', icon: Trash2, permission: 'trash.manage', section: 'organisme' },
     { title: 'Référentiels', url: '/admin/references', icon: ListChecks, permission: 'references.manage', section: 'reglages' },
     { title: 'Champs personnalisés', url: '/admin/custom-fields', icon: SlidersHorizontal, permission: 'settings.manage', section: 'reglages' },

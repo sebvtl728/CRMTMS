@@ -18,7 +18,7 @@ it('declares the rights of the Sessions module, scoped but for trainers and room
         'sessions.dossiers.view', 'sessions.dossiers.update', 'sessions.dossiers.delete',
         'sessions.sessions.view', 'sessions.sessions.update', 'sessions.sessions.delete',
         'sessions.seances.view', 'sessions.seances.manage', 'sessions.attendance.manage', 'sessions.attendance.close', 'sessions.attendance.advance_entry',
-        'sessions.trainers.manage', 'sessions.rooms.manage',
+        'sessions.trainers.manage', 'sessions.trainers.approve', 'sessions.rooms.manage',
         'sessions.booklets.manage',
     ])
         ->and(Permissions::DOSSIERS_VIEW)->toBe('sessions.dossiers.view')
