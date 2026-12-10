@@ -2,9 +2,18 @@
 
 namespace App\Modules\Marches;
 
+use App\Modules\Catalogue\TrainingUsage;
 use App\Modules\Core\Access\Permissions as CorePermissions;
+use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Guide\GuideSection;
 use App\Modules\Core\Guide\UserGuide;
+use App\Modules\Core\References\ReferenceList;
+use App\Modules\Core\References\ReferenceUsage;
+use App\Modules\Marches\Commitments\CommitmentFundingLink;
+use App\Modules\Marches\Commitments\CommitmentLot;
+use App\Modules\Marches\Commitments\CommitmentLotTraining;
+use App\Modules\Marches\Commitments\CommitmentSessionLink;
+use App\Modules\Marches\Commitments\PublicCommitment;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -18,13 +27,42 @@ class MarchesServiceProvider extends ServiceProvider
     public function register(): void
     {
         CorePermissions::registerModule('marches', Permissions::all(), Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP, Permissions::scoped(), Permissions::defaultScopesFor(...));
+
+        MorphAliases::register([
+            PublicCommitment::MORPH_ALIAS => PublicCommitment::class,
+            CommitmentLot::MORPH_ALIAS => CommitmentLot::class,
+            CommitmentLotTraining::MORPH_ALIAS => CommitmentLotTraining::class,
+            CommitmentSessionLink::MORPH_ALIAS => CommitmentSessionLink::class,
+            CommitmentFundingLink::MORPH_ALIAS => CommitmentFundingLink::class,
+        ]);
     }
 
     public function boot(): void
     {
+        self::registerReferenceUsage();
+        self::registerTrainingUsage();
         foreach (self::guideSections() as $section) {
             UserGuide::register($section);
         }
+    }
+
+    /**
+     * Reference columns of the module (an item in use cannot be deleted).
+     * Public so tests can re-register after ReferenceUsage::flush().
+     */
+    public static function registerReferenceUsage(): void
+    {
+        ReferenceUsage::register(ReferenceList::CommitmentType, 'public_commitments', 'type_id');
+        ReferenceUsage::register(ReferenceList::Das, 'public_commitments', 'das_id');
+        ReferenceUsage::register(ReferenceList::CommitmentBillingMode, 'public_commitments', 'billing_mode_id');
+        ReferenceUsage::register(ReferenceList::PricingUnit, 'commitment_lots', 'pricing_unit_id');
+    }
+
+    /** A training covered by a lot (deleted lots aside) is never deleted from the catalogue. */
+    public static function registerTrainingUsage(): void
+    {
+        TrainingUsage::register('marches.lots', fn (string $trainingId): bool => CommitmentLotTraining::query()->where('training_id', $trainingId)
+            ->whereIn('lot_id', CommitmentLot::query()->select('id'))->exists());
     }
 
     /** @return list<GuideSection> */

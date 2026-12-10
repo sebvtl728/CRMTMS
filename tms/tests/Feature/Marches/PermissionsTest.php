@@ -42,7 +42,7 @@ it('gives an assistant the view right only, on the whole organisme', function ()
 });
 
 /** @return array<string, mixed> label => meta */
-function mpItems(ReferenceList $list): array
+function mkItems(ReferenceList $list): array
 {
     return ReferenceItem::query()->where('list', $list)->orderBy('position')->get()
         ->mapWithKeys(fn (ReferenceItem $i) => [$i->label => $i->meta])->all();
@@ -51,14 +51,14 @@ function mpItems(ReferenceList $list): array
 it('seeds the commitment types, billing modes and pricing units with their meta', function () {
     CapFormationReferenceSeeder::run(tenant());
 
-    expect(array_keys(mpItems(ReferenceList::CommitmentType)))->toBe(['Marché', 'Accord-cadre', 'Convention / subvention', 'Aide individuelle'])
-        ->and(mpItems(ReferenceList::CommitmentBillingMode))->toBe([
+    expect(array_keys(mkItems(ReferenceList::CommitmentType)))->toBe(['Marché', 'Accord-cadre', 'Convention / subvention', 'Aide individuelle'])
+        ->and(mkItems(ReferenceList::CommitmentBillingMode))->toBe([
             'Par dossier' => ['billing' => 'dossier'],
             'Global par lot' => ['billing' => 'lot_hours'],
             'Forfait par place' => ['billing' => 'per_place'],
             'Avance – acomptes – solde' => ['billing' => 'schedule'],
         ])
-        ->and(mpItems(ReferenceList::PricingUnit))->toBe([
+        ->and(mkItems(ReferenceList::PricingUnit))->toBe([
             'Heure stagiaire' => ['unit' => 'hour'],
             'Place' => ['unit' => 'place'],
             'Forfait' => ['unit' => 'flat'],
