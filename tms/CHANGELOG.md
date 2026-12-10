@@ -11,6 +11,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - **Validation des formateurs externes** : un formateur indépendant ajouté par quelqu'un qui n'a pas le nouveau droit **Valider les formateurs externes** (par exemple un responsable de DAS) est créé **En attente de validation**. Il reste visible dans Formation › Formateurs avec cet état, mais ne peut être affecté à aucune séance (création, assistant, modification groupée : message clair) et n'est plus proposé dans les choix. Les détenteurs du droit, dans leur périmètre (Tout l'organisme, Ses DAS, Ses fiches), le voient dans **À traiter** et le valident ou le refusent (motif) sur le nouvel écran **Administration › Formateurs à valider** ; décisions inscrites au journal d'audit. Le droit se coche sur n'importe quel rôle dans Rôles et droits ; l'administrateur l'a par défaut (`tms:permissions:sync`). Les formateurs existants sont validés.
 - **Logos partenaires sur les contrats et conventions** : dans Administration › Sociétés › fiche, la nouvelle rubrique **Logos partenaires** garde jusqu'à 12 logos par société (Région, FSE, OPCO… : un nom, une image PNG ou JPEG de 1 Mo au plus, case « Par défaut »), que l'on renomme ou retire. Sur la page du dossier, **Émettre** une convention, un contrat ou un contrat individuel de formation ouvre le choix des logos de la société émettrice (ceux « Par défaut » déjà cochés) ; les logos retenus s'impriment dans une bande « Partenaires » sous l'en-tête du PDF. Les conventions d'alternance émises automatiquement prennent les logos « Par défaut ». Un document émis garde ses logos, jamais régénéré.
 
+## [0.15.65] - 2026-12-10
+
+### Ajouté
+
+- **Salle d'une session** : dans la carte « Dates et lieu » d'une session « Dans nos locaux », le champ **Salle** propose les salles de l'organisme (Salles et fermetures) ; **Autre lieu (à saisir)** garde la saisie libre (par exemple « Locaux de l'entreprise Dupont »). La salle est imprimée sur les documents, proposée d'office pour les nouvelles séances (et l'assistant « Générer les séances »), donc prise en compte par les alertes de salle occupée ou trop petite ; une salle utilisée par une session ne se supprime plus (la désactiver).
+
+### Modifié
+
+- **Date de fin estimée d'une session** : elle se met aussi à jour quand on choisit la formation du catalogue ou qu'on change les heures prévues après avoir saisi le début (plus seulement à la saisie du début), et saute désormais les fermetures de l'organisme en plus des week-ends et jours fériés. Une fin modifiée à la main n'est jamais écrasée.
+
 ## [0.15.64] - 2026-12-10
 
 ### Ajouté

@@ -130,6 +130,8 @@ final class SeanceRows
                 'value' => $r->id,
                 'label' => $r->capacity === null ? $r->name : "{$r->name} ({$r->capacity} places)",
             ])->values()->all(),
+            // The room of the session, proposed for its new séances while active.
+            'default_room' => $session->room_id !== null && Room::query()->whereKey($session->room_id)->where('active', true)->exists() ? $session->room_id : null,
             'slots' => [
                 ['start' => '09:00', 'end' => '12:30', 'break_minutes' => 0],
                 ['start' => '13:30', 'end' => '17:00', 'break_minutes' => 0],

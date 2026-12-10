@@ -121,7 +121,7 @@ final class SessionWriter
             }
             $locked->fill($values);
             // What the Outlook copies of its séances show: the label and the place.
-            $shown = $locked->isDirty(['title', 'training_id', 'kind', 'location_kind', 'location_text', 'location_company_id']);
+            $shown = $locked->isDirty(['title', 'training_id', 'kind', 'location_kind', 'location_text', 'location_company_id', 'room_id']);
             $locked->save();
             if ($retrained) {
                 $this->modules->replaceFromTraining($locked);
@@ -249,7 +249,16 @@ final class SessionWriter
      */
     public function validated(array $data, ?TrainingSession $current): array
     {
+        // A writer that does not know the room (dossier assistant…) keeps it.
+        $roomGiven = array_key_exists('room_id', $data);
         $data = self::normalise($data);
+        if (! $roomGiven) {
+            $data['room_id'] = $current?->room_id;
+        }
+        $company = ($data['location_kind'] ?? null) === SessionLocation::Company->value;
+        if (! $company) {
+            $data['room_id'] = null;
+        }
 
         $validator = Validator::make($data, [
             'title' => ['nullable', 'string', 'max:150'],
@@ -265,6 +274,10 @@ final class SessionWriter
             'location_company_id' => ['bail', 'nullable', 'required_if:location_kind,company', 'uuid', Rule::exists('companies', 'id')
                 ->where('tenant_id', app(TenantContext::class)->id())
                 ->where(fn ($q) => $q->whereNull('deleted_at')->when($current?->location_company_id, fn ($q2, $id) => $q2->orWhere('id', $id)))],
+            // An active room of the organisme, or the current one even deactivated.
+            'room_id' => ['bail', 'nullable', 'uuid', Rule::exists('rooms', 'id')
+                ->where('tenant_id', app(TenantContext::class)->id())->whereNull('deleted_at')
+                ->where(fn ($q) => $q->where('active', true)->when($current?->room_id, fn ($q2, $id) => $q2->orWhere('id', $id)))],
             'capacity' => ['nullable', 'required_if:kind,inter', 'integer', 'between:1,1000'],
             'responsible_user_id' => ['nullable', 'bail', 'uuid', Rule::exists('users', 'id')
                 ->where('tenant_id', app(TenantContext::class)->id())
@@ -316,8 +329,10 @@ final class SessionWriter
             'ends_on' => $data['ends_on'],
             'planned_hours' => $hours,
             'location_kind' => $data['location_kind'],
-            'location_text' => $data['location_text'] ?? null,
-            'location_company_id' => $data['location_kind'] === SessionLocation::Company->value ? $data['location_company_id'] : null,
+            // A room chosen: it is the place, no free text beside it.
+            'location_text' => $company && $data['room_id'] !== null ? null : ($data['location_text'] ?? null),
+            'location_company_id' => $company ? $data['location_company_id'] : null,
+            'room_id' => $data['room_id'],
             'capacity' => $kind === SessionKind::Inter ? (int) $data['capacity'] : null,
             'responsible_user_id' => $data['responsible_user_id'] ?? ($current === null ? Auth::id() : null),
             'status' => $data['status'],
@@ -349,7 +364,7 @@ final class SessionWriter
      */
     private static function normalise(array $data): array
     {
-        foreach (['title', 'training_id', 'kind', 'organisation_id', 'modality_id', 'starts_on', 'ends_on', 'planned_hours', 'location_kind', 'location_text', 'location_company_id', 'capacity', 'responsible_user_id', 'status', 'notes'] as $key) {
+        foreach (['title', 'training_id', 'kind', 'organisation_id', 'modality_id', 'starts_on', 'ends_on', 'planned_hours', 'location_kind', 'location_text', 'location_company_id', 'room_id', 'capacity', 'responsible_user_id', 'status', 'notes'] as $key) {
             $value = $data[$key] ?? null;
             if (is_string($value)) {
                 $value = trim($value);
@@ -414,6 +429,7 @@ final class SessionWriter
             'location_kind.*' => 'Lieu inconnu.',
             'location_company_id.required_if' => 'Choisissez la société.',
             'location_company_id.*' => 'Société inconnue.',
+            'room_id.*' => 'Salle introuvable.',
             'location_text.required_if' => 'Indiquez l\'adresse.',
             'location_text.max' => 'Le lieu ne doit pas dépasser 500 caractères.',
             'capacity.required_if' => 'Indiquez le nombre de places de la session inter.',
