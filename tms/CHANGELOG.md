@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- **Signature et cachet sur les devis et les factures** : la signature et le cachet réglés dans la société s'impriment désormais aussi sur le PDF des devis (à côté du « Bon pour accord ») et des factures, comme sur les documents de formation. Les PDF déjà figés ne changent pas.
+
 ## [0.15.64] - 2026-12-10
 
 ### Ajouté
