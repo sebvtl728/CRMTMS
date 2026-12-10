@@ -23,8 +23,8 @@ use App\Modules\Sessions\Sessions\StartingSoon;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use App\Modules\Sessions\SessionsVisibility;
 use App\Modules\Sessions\Summary\SessionChecklist;
-use App\Modules\Sessions\Trainers\UnavailabilityApprovals;
 use App\Modules\Sessions\Trainers\TrainerVisibility;
+use App\Modules\Sessions\Trainers\UnavailabilityApprovals;
 use Illuminate\Database\Eloquent\Builder;
 
 /** What the Sessions module declares to « À traiter » (2026-11-22). */
