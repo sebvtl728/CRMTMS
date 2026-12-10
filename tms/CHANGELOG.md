@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Corrigé
+
+- **Test de positionnement reçu** : la personne qui a envoyé le test (ou généré son lien) est alertée dans « À traiter » dès que le candidat l'a renvoyé, jusqu'à l'étape « Entretien » ; le lien ouvre la liste de ces candidats. La carte Entretien attend le test demandé ; sans test pour ce candidat, elle s'affiche tout de suite.
+
 ## [0.15.61] - 2026-12-09
 
 ### Ajouté
