@@ -69,6 +69,26 @@ it('splits the trainees under orders from the whole lot and lists the sessions w
         ->and($lotConsumption['without_order'])->toBe([$free->id => 1]);
 });
 
+it('compares each ordered quantity only with the trainees of the orders that give it', function () {
+    $c = mkCommitment();
+    $lot = mkLot($c, 20);
+    [$s1, $seances1] = cnSession();
+    [$s2, $seances2] = cnSession();
+    $first = cnFunded($c, $lot, $s1, ['A', 'B']);
+    $second = cnFunded($c, $lot, $s2, ['C', 'D', 'E']);
+    foreach ([...$first, ...$second] as $i => $e) {
+        cnPresent($i < 2 ? $seances1 : $seances2, $e);
+    }
+    cnOrder($c, $lot, $s1, ['places' => 2, 'hours' => null, 'amount' => null]);
+    cnOrder($c, $lot, $s2, ['places' => null, 'hours' => '9', 'amount' => '100,00']);
+
+    $lotConsumption = Consumption::forCommitments([$c->id])[$c->id]['lots'][$lot->id];
+
+    // places: only the 2 trainees of the order giving places; hours and amount: only the 3 of the other
+    expect($lotConsumption['ordered'])->toBe(['places' => 2, 'minutes' => 540, 'amount_cents' => 10000])
+        ->and($lotConsumption['under_orders'])->toBe(['places' => 2, 'minutes' => 540, 'amount_cents' => 13500]);
+});
+
 it('prices per place, and leaves a flat or unpriced lot without an amount', function () {
     $c = mkCommitment();
     $lot = mkLot($c, 20);

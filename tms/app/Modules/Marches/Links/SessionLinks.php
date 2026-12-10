@@ -2,6 +2,7 @@
 
 namespace App\Modules\Marches\Links;
 
+use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Users\User;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
@@ -46,7 +47,7 @@ final class SessionLinks
     public function detach(string $sessionId, User $by): void
     {
         if (CommitmentOrder::query()->where('training_session_id', $sessionId)->exists()) {
-            throw ValidationException::withMessages(['session_id' => 'Un bon de commande vise cette session.']);
+            throw new UserFacingHttpException(409, 'Un bon de commande vise cette session.');
         }
         CommitmentSessionLink::query()->where('training_session_id', $sessionId)->get()->each->delete();
     }

@@ -64,7 +64,12 @@ final class Consumption
             $orderedSessions = $lotOrders->pluck('training_session_id')->filter()->all();
 
             $total = self::quantity($mine, $minutes, $unit, $price);
-            $under = self::quantity(array_filter($mine, fn (array $e) => in_array($e['session_id'], $orderedSessions, true)), $minutes, $unit, $price);
+            // Each ordered quantity is compared with the trainees of the orders that give it, never of an order leaving it empty.
+            $under = [];
+            foreach (['places' => fn (CommitmentOrder $o) => $o->places, 'minutes' => fn (CommitmentOrder $o) => $o->hours, 'amount_cents' => fn (CommitmentOrder $o) => $o->amount] as $key => $given) {
+                $sessions = $lotOrders->filter(fn (CommitmentOrder $o) => $given($o) !== null)->pluck('training_session_id')->filter()->all();
+                $under[$key] = self::quantity(array_filter($mine, fn (array $e) => in_array($e['session_id'], $sessions, true)), $minutes, $unit, $price)[$key];
+            }
             $without = [];
             foreach ($mine as $enrolment) {
                 if (! in_array($enrolment['session_id'], $orderedSessions, true)) {

@@ -129,7 +129,7 @@ it('refuses to detach a session an order targets, to delete its lot or its commi
     $session = l2Session();
     $order = app(OrderWriter::class)->save($c, mkOrderData($lot->id, ['session_id' => $session->id]), admin());
 
-    expect(mkOrderErrors(fn () => app(SessionLinks::class)->detach($session->id, admin())))->toBe(['session_id' => ['Un bon de commande vise cette session.']])
+    expect(fn () => app(SessionLinks::class)->detach($session->id, admin()))->toThrow(UserFacingHttpException::class, 'Un bon de commande vise cette session.')
         ->and(fn () => app(CommitmentWriter::class)->deleteLot($lot, admin()))->toThrow(UserFacingHttpException::class, 'Ce lot a des sessions, des financements ou des bons de commande rattachés.');
 
     app(OrderWriter::class)->delete($order, admin());
