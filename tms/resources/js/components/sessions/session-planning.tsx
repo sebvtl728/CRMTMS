@@ -312,7 +312,7 @@ function SeanceDialog({
         ends_at: seance?.end ?? '12:30',
         break_minutes: String(seance?.break_minutes ?? 0),
         trainer_id: seance?.trainer?.id ?? '',
-        room_id: seance?.room?.id ?? '',
+        room_id: seance ? (seance.room?.id ?? '') : (options?.default_room ?? ''),
         place_text: seance?.place_text ?? '',
         note: seance?.note ?? '',
     });
@@ -524,7 +524,7 @@ function GeneratorDialog({ session, planning, onClose }: { session: SessionDates
     const canEstimate = module?.planned_minutes != null;
     const byHours = until === 'hours' && canEstimate;
     const [trainer, setTrainer] = useState('');
-    const [room, setRoom] = useState('');
+    const [room, setRoom] = useState(options?.default_room ?? '');
     const [place, setPlace] = useState('');
     const [preview, setPreview] = useState<Preview | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});

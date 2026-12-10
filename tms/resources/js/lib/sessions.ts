@@ -209,9 +209,10 @@ function holidays(year: number): Set<string> {
 /**
  * The approximate last day of a session starting on $start for $hours: one
  * day of HOURS_PER_DAY hours per working day (Monday to Friday, French public
- * holidays left out). Null when the start or the hours are unusable.
+ * holidays and the closures of the organisme left out). Null when the start
+ * or the hours are unusable.
  */
-export function estimateEndDate(start: string, hours: number): string | null {
+export function estimateEndDate(start: string, hours: number, closures: { starts_on: string; ends_on: string }[] = []): string | null {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !Number.isFinite(hours) || hours <= 0 || hours > 5000) return null;
     let days = Math.ceil(hours / HOURS_PER_DAY);
     let date = new Date(`${start}T00:00:00Z`);
@@ -219,7 +220,10 @@ export function estimateEndDate(start: string, hours: number): string | null {
     const off = (d: Date) => {
         const year = d.getUTCFullYear();
         if (!cache.has(year)) cache.set(year, holidays(year));
-        return d.getUTCDay() === 0 || d.getUTCDay() === 6 || cache.get(year)!.has(d.toISOString().slice(0, 10));
+        const day = d.toISOString().slice(0, 10);
+        return (
+            d.getUTCDay() === 0 || d.getUTCDay() === 6 || cache.get(year)!.has(day) || closures.some((c) => c.starts_on <= day && day <= c.ends_on)
+        );
     };
     while (off(date)) date = new Date(date.getTime() + 86_400_000);
     days -= 1;

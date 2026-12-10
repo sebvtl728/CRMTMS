@@ -331,12 +331,14 @@ class SessionsServiceProvider extends ServiceProvider
     }
 
     /**
-     * A room or a trainer named by a séance (out of the trash) is never
-     * deleted: deactivated instead.
+     * A room or a trainer named by a séance (out of the trash), a room
+     * where a session takes place (even in the trash), is never deleted:
+     * deactivated instead.
      */
     public static function registerPlanningUsage(): void
     {
         Rooms::registerUsage('sessions.seances', fn (string $roomId): bool => Seance::query()->where('room_id', $roomId)->exists());
+        Rooms::registerUsage('sessions.sessions', fn (string $roomId): bool => TrainingSession::withTrashed()->where('room_id', $roomId)->exists());
         Trainers::registerUsage('sessions.seances', fn (string $trainerId): bool => Seance::query()->where('trainer_id', $trainerId)->exists());
     }
 

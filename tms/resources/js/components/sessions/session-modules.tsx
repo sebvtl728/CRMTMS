@@ -59,6 +59,8 @@ export interface SessionPlanning {
               rooms: Option[];
               slots: { start: string; end: string; break_minutes: number }[];
               weekdays: number[];
+              /** The room of the session, proposed for its new séances. */
+              default_room: string | null;
           }>)
         | null;
 }

@@ -10,4 +10,6 @@
 
 Aucune séance n'est générée pendant une fermeture, et le planning la grise. Une salle trop petite pour les inscrits d'une séance déclenche une alerte.
 
-> **Bon à savoir** : une salle déjà utilisée par des séances ne se supprime pas : décochez **Salle active (proposée au planning)** pour qu'elle ne soit plus proposée.
+Les salles actives sont proposées dans le champ **Salle** des sessions (lieu « Dans nos locaux ») et des séances.
+
+> **Bon à savoir** : une salle déjà utilisée par des séances ou par une session ne se supprime pas : décochez **Salle active (proposée au planning)** pour qu'elle ne soit plus proposée.

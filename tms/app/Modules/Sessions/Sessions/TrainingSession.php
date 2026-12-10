@@ -34,7 +34,8 @@ use Illuminate\Support\Facades\Auth;
  * @property string|null $planned_hours numeric(6,2) as a string
  * @property string $location_kind address|company|client|remote (SessionLocation)
  * @property string|null $location_company_id the company whose premises host it (company)
- * @property string|null $location_text
+ * @property string|null $location_text the free place (none when a room is chosen)
+ * @property string|null $room_id one of our rooms (company only)
  * @property string|null $color the planning colour (SessionColors)
  * @property int|null $capacity places of an inter session
  * @property string|null $responsible_user_id
@@ -68,7 +69,7 @@ class TrainingSession extends Model
     /** @var list<string> */
     protected $fillable = [
         'title', 'training_id', 'das_id', 'kind', 'modality_id', 'organisation_id', 'starts_on', 'ends_on', 'planned_hours',
-        'location_kind', 'location_text', 'location_company_id', 'capacity', 'responsible_user_id', 'status', 'notes',
+        'location_kind', 'location_text', 'location_company_id', 'room_id', 'capacity', 'responsible_user_id', 'status', 'notes',
     ];
 
     /** @var array<string, mixed> */
