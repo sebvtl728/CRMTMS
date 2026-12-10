@@ -1,0 +1,192 @@
+import { Choice, Field, type Option } from '@/components/qualite/register-fields';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useForm } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+
+export interface LotFields {
+    id: string;
+    number: string;
+    title: string;
+    places: number | null;
+    unit_price: string | null;
+    pricing_unit_id: string | null;
+    hours: string | null;
+    training_ids: string[];
+}
+
+/** The dialog creating (lot null) or editing a lot of a commitment. */
+export function LotDialog({
+    commitmentId,
+    lot,
+    open,
+    onClose,
+    options,
+}: {
+    commitmentId: string;
+    lot: LotFields | null;
+    open: boolean;
+    onClose: () => void;
+    options: { pricing_units: Option[]; training_choices: Option[] };
+}) {
+    const form = useForm({ id: '', number: '', title: '', places: '', unit_price: '', pricing_unit_id: '', hours: '', training_ids: [] as string[] });
+
+    useEffect(() => {
+        if (!open) return;
+        form.clearErrors();
+        form.setData({
+            id: lot?.id ?? '',
+            number: lot?.number ?? '',
+            title: lot?.title ?? '',
+            places: lot?.places === null || lot?.places === undefined ? '' : String(lot.places),
+            unit_price: lot?.unit_price ?? '',
+            pricing_unit_id: lot?.pricing_unit_id ?? '',
+            hours: lot?.hours ?? '',
+            training_ids: lot?.training_ids ?? [],
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, lot]);
+
+    const toggle = (id: string) =>
+        form.setData(
+            'training_ids',
+            form.data.training_ids.includes(id) ? form.data.training_ids.filter((t) => t !== id) : [...form.data.training_ids, id],
+        );
+    const submit = () => {
+        form.transform((d) => ({ ...d, id: d.id || undefined }));
+        form.post(`/marches/${commitmentId}/lots`, { preserveScroll: true, onSuccess: onClose });
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+                <DialogHeader>
+                    <DialogTitle>{lot ? `Lot ${lot.number}` : 'Nouveau lot'}</DialogTitle>
+                    <DialogDescription>Sans formation cochée, le lot couvre toute formation. Sans places, il n’a pas de plafond.</DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-3">
+                    <div className="grid gap-3 sm:grid-cols-[8rem_1fr]">
+                        <Field
+                            id="lot-number"
+                            label="N°"
+                            value={form.data.number}
+                            maxLength={20}
+                            onChange={(v) => form.setData('number', v)}
+                            error={form.errors.number}
+                        />
+                        <Field
+                            id="lot-title"
+                            label="Intitulé"
+                            value={form.data.title}
+                            maxLength={200}
+                            onChange={(v) => form.setData('title', v)}
+                            error={form.errors.title}
+                        />
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                        <Field
+                            id="lot-places"
+                            label="Places achetées"
+                            type="number"
+                            value={form.data.places}
+                            onChange={(v) => form.setData('places', v)}
+                            error={form.errors.places}
+                        />
+                        <Field
+                            id="lot-price"
+                            label="Prix unitaire HT (€)"
+                            value={form.data.unit_price}
+                            onChange={(v) => form.setData('unit_price', v)}
+                            error={form.errors.unit_price}
+                        />
+                        <Field
+                            id="lot-hours"
+                            label="Heures achetées"
+                            value={form.data.hours}
+                            onChange={(v) => form.setData('hours', v)}
+                            error={form.errors.hours}
+                        />
+                    </div>
+                    <Choice
+                        id="lot-unit"
+                        label="Unité de prix"
+                        value={form.data.pricing_unit_id}
+                        options={options.pricing_units}
+                        none="Non précisée"
+                        onChange={(v) => form.setData('pricing_unit_id', v)}
+                        error={form.errors.pricing_unit_id}
+                    />
+                    <fieldset className="grid gap-1">
+                        <legend className="text-sm font-medium">Formations couvertes</legend>
+                        <div className="max-h-48 overflow-y-auto rounded-md border p-2">
+                            {options.training_choices.map((t) => (
+                                <label key={t.value} className="flex items-center gap-2 py-0.5 text-sm">
+                                    <input type="checkbox" checked={form.data.training_ids.includes(t.value)} onChange={() => toggle(t.value)} />
+                                    {t.label}
+                                </label>
+                            ))}
+                        </div>
+                        {form.errors.training_ids && <p className="text-destructive text-sm">{form.errors.training_ids}</p>}
+                    </fieldset>
+                </div>
+                <DialogFooter>
+                    <Button variant="ghost" onClick={onClose}>
+                        Annuler
+                    </Button>
+                    <Button onClick={submit} disabled={form.processing}>
+                        Enregistrer
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+interface SessionHit {
+    id: string;
+    label: string;
+    starts_on: string;
+    ends_on: string;
+}
+
+/** Searches the sessions a lot covers and files one under it. */
+export function AttachSession({ commitmentId, lotId }: { commitmentId: string; lotId: string }) {
+    const [q, setQ] = useState('');
+    const [hits, setHits] = useState<SessionHit[]>([]);
+    const form = useForm({ session_id: '' });
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            fetch(`/marches/${commitmentId}/lots/${lotId}/sessions/search?q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } })
+                .then((r) => (r.ok ? r.json() : []))
+                .then(setHits)
+                .catch(() => setHits([]));
+        }, 250);
+        return () => clearTimeout(timer);
+    }, [q, commitmentId, lotId]);
+
+    const attach = (id: string) => {
+        form.transform(() => ({ session_id: id }));
+        form.post(`/marches/${commitmentId}/lots/${lotId}/sessions`, { preserveScroll: true });
+    };
+
+    return (
+        <div className="grid gap-2">
+            <Label htmlFor={`search-${lotId}`}>Rattacher une session</Label>
+            <Input id={`search-${lotId}`} placeholder="Intitulé, numéro ou formation" value={q} onChange={(e) => setQ(e.target.value)} />
+            {form.errors.session_id && <p className="text-destructive text-sm">{form.errors.session_id}</p>}
+            <ul className="grid gap-1">
+                {hits.slice(0, 8).map((s) => (
+                    <li key={s.id} className="flex items-center justify-between gap-2 text-sm">
+                        <span>{s.label}</span>
+                        <Button size="sm" variant="outline" onClick={() => attach(s.id)} disabled={form.processing}>
+                            Rattacher
+                        </Button>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
