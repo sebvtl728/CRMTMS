@@ -17,7 +17,7 @@ import { formatDate, formatPhone } from '@/lib/crm';
 import { type BreadcrumbItem } from '@/types';
 import { type AdmissionOptions, type Candidature, type CustomField, STAGE_RANK, stageVariant } from '@/types/admissions';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { AlertTriangle, ExternalLink } from 'lucide-react';
+import { AlertTriangle, ExternalLink, FileText } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 
 interface ShowProps {
@@ -154,6 +154,8 @@ export default function CandidatureShow({
     const testStarted = rank === 1 || rank === 2 || c.positioning_sent_on !== null || c.positioning_received_on !== null;
     // The interview waits for the test asked for; without a test it is open at once.
     const showInterview = exited || rank >= 2 || c.positioning_received_on !== null || c.interview_at !== null || !c.positioning_required;
+    // The interview report archived at the last save (sensitive: only sent to who may read it).
+    const interviewPdf = c.files.find((f) => f.kind === 'interview') ?? null;
     const showAfterInterview = exited || rank >= 3 || c.interview_at !== null;
 
     const breadcrumbs: BreadcrumbItem[] = [
@@ -543,7 +545,21 @@ export default function CandidatureShow({
                                         candidats ».
                                     </p>
                                 )}
-                                {can.update && <SaveButton onClick={() => interview.save()} processing={interview.processing} />}
+                                {/* With the sensitive data, saving also archives the interview report as a PDF. */}
+                                {can.update && (
+                                    <SaveButton onClick={() => interview.save({ interview_pdf: can.sensitive })} processing={interview.processing} />
+                                )}
+                                {interviewPdf && (
+                                    <a
+                                        href={interviewPdf.href}
+                                        target="_blank"
+                                        rel="noopener"
+                                        className="text-primary inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline"
+                                    >
+                                        <FileText className="h-4 w-4" />
+                                        Compte rendu d'entretien (PDF du {formatDate(interviewPdf.created_at)})
+                                    </a>
+                                )}
                                 {c.interview_at && <Suggest c={c} to="interview" label="Entretien" canUpdate={can.update} />}
                             </Card>
                         )}
