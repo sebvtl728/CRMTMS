@@ -28,3 +28,12 @@ Une question avec une bonne réponse se corrige toute seule. Une **Réponse réd
 > **Bon à savoir** : **Créer depuis le PDF** demande à l'intelligence artificielle de l'organisme de préparer les sections et les questions en brouillon, en tâche de fond (jusqu'à 10 minutes) : la page affiche « Import en cours… » et se met à jour seule. Les bonnes réponses ne sont jamais reprises : relisez le test, ajoutez-les, puis publiez.
 
 > **Bon à savoir** : **Publier** fige une version du test. Un candidat répond toujours à la version qu'il a ouverte ; vos modifications suivantes restent en brouillon jusqu'à la publication suivante.
+
+### Revenir à une version précédente
+
+En bas de l'éditeur, le tableau **Versions publiées** liste chaque publication : numéro, date, auteur, nombre de questions, points et nombre de candidats qui l'ont passée. La version envoyée aujourd'hui porte la mention « proposée aux candidats ».
+
+1. Cliquez sur **Consulter** pour relire une version en lecture seule, avec ses bonnes réponses.
+2. Cliquez sur **Rétablir** (dans le tableau) ou **Rétablir cette version** (sur la page de la version), puis confirmez.
+
+Le contenu et la durée de cette version sont publiés **sous un nouveau numéro** (par exemple, rétablir la version 1 après la version 3 crée la version 4) et remplacent le brouillon. Rien n'est effacé : les anciennes versions restent consultables et chaque candidat reste lié à la version qu'il a passée, ce qui sert de preuve pour Qualiopi. Le rétablissement est inscrit au journal d'audit.

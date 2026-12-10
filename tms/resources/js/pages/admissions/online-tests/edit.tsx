@@ -1,5 +1,6 @@
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { type OnlineTestVersionRow, OnlineTestVersions } from '@/components/online-test-versions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,6 +25,8 @@ interface EditProps {
         import_error: string | null;
         published_at: string | null;
     };
+    versions: OnlineTestVersionRow[];
+    can: { restore: boolean };
     options: { das: Option[]; training_options: Option[] };
     status?: string;
 }
@@ -233,10 +236,11 @@ export default function OnlineTestEdit(props: EditProps) {
         return () => clearInterval(timer);
     }, [importing]);
 
-    return <Editor key={props.test.import_status ?? 'ready'} {...props} />;
+    // A new version (publication, restoration) reloads the draft from the server.
+    return <Editor key={`${props.test.import_status ?? 'ready'}-${props.test.published_version ?? 0}`} {...props} />;
 }
 
-function Editor({ test, options, status }: EditProps) {
+function Editor({ test, versions, can, options, status }: EditProps) {
     const [title, setTitle] = useState(test.title);
     const [limit, setLimit] = useState(test.time_limit_minutes === null ? '' : String(test.time_limit_minutes));
     const [das, setDas] = useState<string[]>(test.das_ids);
@@ -464,6 +468,8 @@ function Editor({ test, options, status }: EditProps) {
                         Ajouter une section
                     </Button>
                 </div>
+
+                <OnlineTestVersions testId={test.id} versions={versions} canRestore={can.restore} dirty={dirty} />
 
                 <div className="bg-background sticky bottom-0 flex flex-wrap items-center gap-3 border-t py-3">
                     <span className="text-sm">
