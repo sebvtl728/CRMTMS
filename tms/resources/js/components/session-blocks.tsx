@@ -1,4 +1,5 @@
 import { SessionDocumentsBlock } from '@/components/documents/session-documents-block';
+import { SessionCommitmentBlock } from '@/components/marches/session-commitment-block';
 import { SessionSurveysBlock } from '@/components/questionnaires/session-surveys-block';
 import { type ComponentType } from 'react';
 
@@ -15,6 +16,7 @@ export interface SessionBlock {
 const COMPONENTS: Record<string, ComponentType<any>> = {
     'documents.session': SessionDocumentsBlock,
     'questionnaires.session': SessionSurveysBlock,
+    'marches.session': SessionCommitmentBlock,
 };
 
 /** The blocks of the session page, each under its title (anchor = last part of its key: #documents). */

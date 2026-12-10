@@ -1,0 +1,15 @@
+# Notes d'architecture : Marches
+
+Chargé par Claude Code quand il travaille dans ce dossier. Règles générales : `CLAUDE.md` à la racine du dépôt.
+
+## Module Marchés publics (M1) : points d'architecture à connaître
+
+Code dans `tms/app/Modules/Marches/`. Guide : `tms/docs/marches.md` ; réglages : `tms/docs/admin.md` (§ 28) ; tables : `tms/docs/data-dictionary.md`. Cadrage : `docs/superpowers/specs/2026-12-10-region-marches-publics-cadrage.md` ; spec : `2026-12-10-marches-m1-socle-design.md`.
+
+- **Frontières** : Marches lit Sessions par `Sessions\Public\SessionLookup` (`many`, `search`, `canView`, `canViewDossier`, `heldEnrolments`) et `Sessions\Public\Billing` (`fundingCoverage`, `fundingsOfDossier`, `numbers`), le CRM par `Crm\Public\Funders` / `UserDas` / `FicheBlocks`, le catalogue par `Catalogue\Trainings` / `TrainingUsage`. Aucune table d'un autre module dans le code PHP (pas même la chaîne `'trainings'` : `ModuleBoundariesArchTest`) ; les clés étrangères sont dans la migration. Aucun module n'importe Marches.
+- **Écritures** : `Commitments\CommitmentWriter` (engagement + « Lot unique », acheteur figé dès qu'un financement est rattaché, lot gardant les formations de ses sessions, dernier lot non supprimable) ; `Links\SessionLinks` (un lot par session, formation couverte) ; `Links\FundingLinks` (financeur = acheteur, jamais refusé ; `setDossierLot` relie d'un coup les financements de l'acheteur d'un dossier). Refus = erreurs de validation françaises ; hors périmètre de lecture = 404.
+- **Places** (`Places\PlaceCounts`, décision du 2026-12-10) : une place = une inscription couverte par un financement rattaché au lot (`Billing::fundingCoverage` : inscription visée, sinon ligne, sinon dossier), comptée une fois par lot ; entrées = `enrolled|confirmed|abandoned`, `waitlisted` à part ; financement refusé ignoré. Le rattachement d'une session ne compte rien : il sert à `Links\LotProposal::for` (proposition sans écriture) et à l'alerte « sans financement du marché » (`unfundedInSessions`). Requêtes bornées quel que soit le nombre de lots.
+- **Visibilité** : `MarchesVisibility::commitments($user, $droit)` (`own` = responsable ou créateur ; `das` = son DAS ou les siens ; un engagement sans DAS n'est vu en « Ses DAS » que par son responsable/créateur). `Route::bind('commitment')` filtre sur `marches.view` (404) ; chaque écriture vérifie aussi le périmètre de `marches.manage` (`CommitmentController::manageable`, 403).
+- **Blocs** : `SessionBlocks` « marches.session », `DossierBlocks` « marches.dossier » avec `placement: 'info'` (rendu comme champ « Marché / lot » de la carte Informations du dossier, pas comme section), `FicheBlocks` organisation « marches.funder ». Composants : `resources/js/components/marches/`.
+- **Référentiels** : `commitment_type`, `commitment_billing_mode` (`meta.billing`), `pricing_unit` (`meta.unit`) ; le comportement lit `meta`, jamais le code ni le libellé.
+- **Suite** : M2 bons de commande, M3 appels d'offres, M4 facturation (lira `meta.billing`), M5 stagiaires orientés, M6 export Région/FSE.

@@ -78,6 +78,43 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-16fm-tg19-kz9f": "laravel/framework, fixed in 12.76.0 or earlier: the range <13.43.0|<12.73.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-273f-gxck-7gpy": "laravel/framework, fixed in 12.76.0 or earlier: the range <13.38.0|<12.74.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-2jm5-zg8t-gmsk": "laravel/framework, fixed in 12.76.0 or earlier: the range <13.43.0|<12.73.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-3hwq-8887-7jyg": "laravel/framework, fixed in 12.76.0 or earlier: the range <12.76.0|<13.46.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-3x2y-3rbt-8qtd": "laravel/framework, fixed in 12.76.0 or earlier: the range <13.43.0|<12.73.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-4hy6-m98j-dz9f": "GHSA-5wcm-3v2w-8362, fixed in 12.68.0 (range >=12.45.0|<13.27.0 flags every later 12.x)",
+                "PKSA-4wqj-2k6d-zyg3": "laravel/framework, fixed in 12.76.0 or earlier: the range <13.26.0|<12.67.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-4zx3-v5y3-4kd2": "laravel/framework, fixed in 12.76.0 or earlier: the range <13.43.0|<12.73.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-5dj2-fd25-jhbd": "laravel/framework, fixed in 12.76.0 or earlier: the range <12.76.0|<13.46.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-6gnv-zb3x-x4nv": "laravel/framework, fixed in 12.76.0 or earlier: the range <13.43.0|<12.72.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-72qz-99bg-gc1h": "laravel/framework, fixed in 12.76.0 or earlier: the range <12.75.0|<13.45.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-7567-ypy7-f3yn": "laravel/framework, fixed in 12.76.0 or earlier: the range <12.74.0|<13.44.1 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-7fhc-d1t3-wccc": "laravel/framework, fixed in 12.76.0 or earlier: the range <12.67.0|<13.26.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-8qx3-n5y5-vvnd": "laravel/framework, fixed in 12.76.0 or earlier: the range <11.44.1|>=12|<12.1.1 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-8xww-thk8-8pd2": "laravel/framework, fixed in 12.76.0 or earlier: the range <12.75.0|<13.45.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-9k58-88tz-n56v": "laravel/framework, fixed in 12.76.0 or earlier: the range <12.75.0|<13.45.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-b41t-wbzk-9q51": "laravel/framework, fixed in 12.76.0 or earlier: the range <13.29.0|<12.68.0|>=10.0.0,<10.50.4 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-c3qv-pyjx-rn63": "laravel/framework, fixed in 12.76.0 or earlier: the range <13.43.0|<12.73.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-d5tc-s1qs-h781": "laravel/framework, fixed in 12.76.0 or earlier: the range <v12.69.0|<v13.30.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-gzfy-jkc7-87gz": "laravel/framework, fixed in 12.76.0 or earlier: the range <13.24.0|<12.67.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-h3t8-9js4-fnmt": "laravel/framework, fixed in 12.76.0 or earlier: the range <12.76.0|<13.46.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-m5cs-t1y6-qpcs": "laravel/framework, fixed in 12.76.0 or earlier: the range <13.12.0|<12.61.1 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-nbbk-znnv-3y2b": "laravel/framework, fixed in 12.76.0 or earlier: the range <13.43.0|<12.73.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-nrwf-drgv-dtyn": "laravel/framework, fixed in 12.76.0 or earlier: the range <13.43.0|<12.73.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-qvhs-ry2j-51w5": "laravel/framework, fixed in 12.76.0 or earlier: the range <13.43.0|<12.73.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-sr9t-nhyt-2gqs": "laravel/framework, fixed in 12.76.0 or earlier: the range <13.43.0|<12.73.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-t3j2-z489-s8s7": "GHSA-4829-mfp9-g3rr, fixed in 13.x only: two-argument whereRelation/wherePivot/whereNot with user input, a pattern this app does not use (checked 2026-12-10)",
+                "PKSA-wc5q-4dzj-9kcd": "laravel/framework, fixed in 12.76.0 or earlier: the range <12.76.0|<13.46.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-xdzw-wz88-g4fr": "laravel/framework, fixed in 12.76.0 or earlier: the range <12.76.0|<13.46.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-xggw-63vc-6cjz": "laravel/framework, fixed in 12.76.0 or earlier: the range <12.72.0|<13.43.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-yxbx-3c9s-cjt9": "GHSA-63hm-g96r-2m2q, back-ported to 12.x; this app does not use Concurrency (checked 2026-12-10)",
+                "PKSA-zqv1-wb2k-m778": "laravel/framework, fixed in 12.76.0 or earlier: the range <12.73.0|<13.43.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)",
+                "PKSA-zz6c-99qn-3hnd": "laravel/framework, fixed in 12.76.0 or earlier: the range <13.43.0|<12.73.0 flags every 12.x (checked 2026-12-10, remove once the advisory ranges are fixed)"
+            }
         }
     },
     "minimum-stability": "dev",

@@ -1,6 +1,7 @@
 import { BlockRows, type FicheBlock } from '@/components/crm/fiche-blocks';
 import { DocumentsBlock } from '@/components/documents/documents-block';
 import { BillingBlock } from '@/components/finance/billing-block';
+import { DossierCommitmentField } from '@/components/marches/dossier-commitment-field';
 import { type ComponentType } from 'react';
 
 /**
@@ -11,6 +12,8 @@ import { type ComponentType } from 'react';
 export interface DossierBlock extends FicheBlock {
     component?: string;
     props?: Record<string, unknown>;
+    /** « info »: shown as a field of the Informations card instead of a section. */
+    placement?: 'info';
 }
 
 // The interactive components a module may name, by key.
@@ -18,6 +21,7 @@ export interface DossierBlock extends FicheBlock {
 const COMPONENTS: Record<string, ComponentType<any>> = {
     'finance.billing': BillingBlock,
     'documents.dossier': DocumentsBlock,
+    'marches.dossier': DossierCommitmentField,
 };
 
 /** A block of the dossier page: its component (when known), then its rows. */
