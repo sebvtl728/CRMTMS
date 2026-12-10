@@ -51,6 +51,19 @@ it('shows the answers, the automatic score and the traces on the candidature', f
         ->where('positioning.attempt.can_grade', true));
 });
 
+it('marks every written answer for the grading window, the unscored ones included', function () {
+    [$c] = otSubmitted();
+
+    $this->actingAs(admin(twoFactor: true))->get("/admissions/candidatures/{$c->id}")->assertInertia(fn (Assert $p) => $p
+        // « Qu'attendez-vous de la formation ? »: written, 0 point: shown, never graded.
+        ->where('positioning.attempt.sections.0.questions.1.written', true)
+        ->where('positioning.attempt.sections.0.questions.1.manual', false)
+        ->where('positioning.attempt.sections.0.questions.0.written', false)
+        ->where('positioning.attempt.sections.1.questions.4.written', true)
+        ->where('positioning.attempt.sections.1.questions.4.manual', true)
+        ->where('positioning.attempt.sections.1.questions.0.written', false));
+});
+
 it('grades the open questions by hand, then gives the final score', function () {
     [$c, $attempt] = otSubmitted();
     $this->actingAs(admin(twoFactor: true));

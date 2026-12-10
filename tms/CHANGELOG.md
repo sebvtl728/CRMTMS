@@ -8,7 +8,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 ### Corrigé
 
 - **Test de positionnement reçu** : la personne qui a envoyé le test (ou généré son lien) est alertée dans « À traiter » dès que le candidat l'a renvoyé, jusqu'à l'étape « Entretien » ; le lien ouvre la liste de ces candidats. La carte Entretien attend le test demandé ; sans test pour ce candidat, elle s'affiche tout de suite.
-- **Corriger les réponses rédigées** : la liste des réponses défile dans la fenêtre, quelle que soit leur longueur ; « Enregistrer la correction » reste visible.
+- **Corriger les réponses rédigées** : la fenêtre montre désormais **toutes** les réponses rédigées du candidat (texte court ou long), regroupées par section : celles d'une question sans barème se lisent avec la mention « non notée », celles d'une question à points gardent leur note. Le bouton s'affiche dès qu'il existe une réponse rédigée, même sans rien à noter ; le calcul du score ne change pas. La liste défile dans la fenêtre et « Enregistrer la correction » reste visible.
 
 ## [0.15.61] - 2026-12-09
 

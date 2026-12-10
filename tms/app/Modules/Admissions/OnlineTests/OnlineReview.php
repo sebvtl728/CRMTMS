@@ -29,6 +29,9 @@ final class OnlineReview
         return $attempt === null ? null : self::view($attempt, $canGrade);
     }
 
+    /** Question types the candidate answers in his own words. */
+    private const WRITTEN = ['short_text', 'long_text'];
+
     /**
      * An attempt as shown (page and PDF).
      *
@@ -67,6 +70,8 @@ final class OnlineReview
                     'right' => OnlineGrading::automatic($q) ? self::shown($q, $q['answer']) : null,
                     'earned' => OnlineGrading::earned($q, $attempt->answers[$q['id']] ?? null, $attempt->manual_scores),
                     'manual' => OnlineGrading::manual($q),
+                    // A written answer (short or long text): read in the grading window, graded there only when it has points.
+                    'written' => in_array($q['type'], self::WRITTEN, true),
                 ], $section['questions']),
             ], $version->content['sections'] ?? []),
         ];
