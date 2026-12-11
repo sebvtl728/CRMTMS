@@ -311,7 +311,7 @@ class CompanyController extends Controller
                 ->whereNull('deleted_at')
                 ->ignore($request->route('company') instanceof Company ? $request->route('company')->getKey() : null)],
             'quote_validity_days' => ['sometimes', 'required', 'integer', 'between:1,365'],
-            'quote_terms' => ['nullable', 'string', 'max:5000'],
+            'quote_terms' => ['nullable', 'string', 'max:30000'],
             'quote_footer' => ['nullable', 'string', 'max:5000'],
             // Invoices (absent from a request: unchanged, or the defaults on creation).
             // Never a prefix that already numbered the other kind of piece of the company (PrefixUsage).
@@ -338,7 +338,7 @@ class CompanyController extends Controller
             'quote_validity_days.integer' => 'La durée de validité doit être comprise entre 1 et 365 jours.',
             'quote_validity_days.between' => 'La durée de validité doit être comprise entre 1 et 365 jours.',
             'quote_terms.string' => 'Les conditions doivent être un texte.',
-            'quote_terms.max' => 'Les conditions ne peuvent pas dépasser 5 000 caractères.',
+            'quote_terms.max' => 'Les conditions ne peuvent pas dépasser 30 000 caractères.',
             'quote_footer.string' => 'Le pied de page doit être un texte.',
             'quote_footer.max' => 'Le pied de page ne peut pas dépasser 5 000 caractères.',
             'invoice_prefix.required' => 'Le préfixe de numérotation des factures est obligatoire.',
