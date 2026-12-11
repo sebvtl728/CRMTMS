@@ -70,6 +70,17 @@ it('shows the kanban of a kind with its own columns, the default kanban without 
         ->where('options.kind', [['value' => 'standard', 'label' => 'Opportunité'], ['value' => 'kind_test', 'label' => 'Appel de test']]));
 });
 
+it('offers to create each creatable kind from the pipeline view as from the list', function () {
+    OpportunityKinds::register('kind_test', 'Appel de test', ReferenceList::TenderStage, fn () => true, '/test/creer');
+    $this->actingAs(chargeRelations());
+
+    $list = $this->get('/crm/opportunities')->original->getData()['page']['props'];
+    $this->get('/crm/opportunities/kanban')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('creatable_kinds', $list['creatable_kinds'])
+        ->where('can.create', true));
+    expect(collect($list['creatable_kinds'])->pluck('value')->all())->toContain('kind_test');
+});
+
 it('filters the list on a kind and lists every kind without filter', function () {
     $tender = ksTender();
     $standard = makeOpportunity(Organisation::query()->create(['name' => 'Bistrot']));

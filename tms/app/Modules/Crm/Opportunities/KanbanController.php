@@ -80,7 +80,12 @@ class KanbanController extends Controller
             'lossReasons' => FormOptions::reference(ReferenceList::LossReason),
             'closedDays' => self::CLOSED_DAYS,
             'cardsLimit' => self::CARDS,
-            'can' => ['update' => $user->can(Permissions::OPPORTUNITIES_UPDATE), 'export' => $user->can(Permissions::EXPORT)],
+            'can' => [
+                'create' => $user->can(Permissions::OPPORTUNITIES_UPDATE),
+                'update' => $user->can(Permissions::OPPORTUNITIES_UPDATE),
+                'export' => $user->can(Permissions::EXPORT),
+            ],
+            'creatable_kinds' => OpportunityKinds::creatable($user),
             'status' => $request->session()->get('status'),
         ]);
     }
