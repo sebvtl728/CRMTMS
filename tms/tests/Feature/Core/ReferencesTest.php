@@ -77,7 +77,7 @@ it('seeds the exact CAP FORMATION values of every list', function () {
 it('derives stable slug codes from labels', function () {
     seedCap();
 
-    expect(ReferenceItem::query()->where('list', ReferenceList::Das)->pluck('code')->all())
+    expect(ReferenceItem::query()->where('list', ReferenceList::Das)->orderBy('position')->orderBy('id')->pluck('code')->all())
         ->toBe(['metiers-supports', 'competences-transversales', 'hotellerie-restauration', 'mobilites-professionnelles'])
         ->and(ReferenceItem::query()->where('list', ReferenceList::ProfessionalSituation)->pluck('code')->all())
         ->toContain('demandeur-demploi');
