@@ -14,6 +14,8 @@ use Illuminate\Support\Str;
  * (never archived: it always shows the current sheet), dated with the last
  * change of the sheet or of its modules (Qualiopi indicator 1: information
  * to the public, dated). Header: the default company of the organisme.
+ * Without hours (joined to a quote, whose hours are its own): no duration
+ * anywhere (training, split centre/company, modules), the rest unchanged.
  */
 final class TrainingProgramme
 {
@@ -33,17 +35,17 @@ final class TrainingProgramme
         return 'programme-'.Str::slug($training->code ?? $training->title).'.pdf';
     }
 
-    public function pdf(Training $training): string
+    public function pdf(Training $training, bool $withHours = true): string
     {
         $updated = self::updatedOn($training)->format('d/m/Y');
 
         return $this->renderer->fromHtml(
-            $this->html($training, $updated),
+            $this->html($training, $updated, $withHours),
             view('documents.document-footer', ['label' => 'Programme « '.$training->title.' » - mis à jour le '.$updated])->render(),
         );
     }
 
-    private function html(Training $training, string $updated): string
+    private function html(Training $training, string $updated, bool $withHours): string
     {
         $training->loadMissing(['das', 'fundingModes']);
         $company = Brand::company();
@@ -65,10 +67,10 @@ final class TrainingProgramme
                 'code' => $training->code,
                 'rncp_code' => $training->rncp_code,
                 'das' => $training->das?->label,
-                'duration_hours' => $training->duration_hours,
-                'duration_days' => $training->duration_days,
-                'centre_hours' => $training->centre_hours,
-                'company_hours' => $training->company_hours,
+                'duration_hours' => $withHours ? $training->duration_hours : null,
+                'duration_days' => $withHours ? $training->duration_days : null,
+                'centre_hours' => $withHours ? $training->centre_hours : null,
+                'company_hours' => $withHours ? $training->company_hours : null,
                 'price_company' => $training->price_company,
                 'price_individual' => $training->price_individual,
                 'funding_modes' => $training->fundingModes->pluck('label')->all(),
@@ -86,7 +88,7 @@ final class TrainingProgramme
             ],
             'modules' => $modules->map(fn (TrainingModule $m) => [
                 'title' => $m->title,
-                'duration_hours' => $m->duration_hours,
+                'duration_hours' => $withHours ? $m->duration_hours : null,
                 'modality' => $m->modality_id === null ? null : ($modalities[$m->modality_id] ?? null),
                 'content' => $m->content,
             ])->all(),

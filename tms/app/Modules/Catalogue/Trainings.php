@@ -2,6 +2,7 @@
 
 namespace App\Modules\Catalogue;
 
+use App\Modules\Core\Documents\PdfRenderingFailed;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Str;
@@ -203,6 +204,19 @@ final class Trainings
                 'content' => $m->content,
                 'position' => $m->position,
             ])->values()->all();
+    }
+
+    /**
+     * The programme PDF of a training (current sheet) without any duration,
+     * for documents that carry their own hours (quotes); null when unknown.
+     *
+     * @throws PdfRenderingFailed
+     */
+    public function programmeWithoutHours(string $trainingId): ?string
+    {
+        $training = Str::isUuid($trainingId) ? Training::query()->find($trainingId) : null;
+
+        return $training === null ? null : app(TrainingProgramme::class)->pdf($training, withHours: false);
     }
 
     /**
