@@ -65,13 +65,14 @@ class Opportunity extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'organisation_id', 'person_id', 'title', 'das_id', 'stage_id', 'probability', 'probability_overridden',
+        'organisation_id', 'person_id', 'title', 'kind', 'das_id', 'stage_id', 'probability', 'probability_overridden',
         'amount', 'expected_close_on', 'priority_id', 'funding_mode_id', 'loss_reason_id', 'loss_comment',
         'won_on', 'lost_on', 'responsible_user_id', 'source_system', 'source_id',
     ];
 
     /** @var array<string, mixed> */
     protected $attributes = [
+        'kind' => 'standard',
         'probability_overridden' => false,
     ];
 

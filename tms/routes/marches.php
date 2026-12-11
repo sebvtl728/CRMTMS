@@ -4,7 +4,35 @@ use App\Modules\Marches\Http\CommitmentController;
 use App\Modules\Marches\Http\CommitmentLinkController;
 use App\Modules\Marches\Http\MarchesSettingsController;
 use App\Modules\Marches\Http\OrderController;
+use App\Modules\Marches\Http\TenderController;
 use Illuminate\Support\Facades\Route;
+
+/*
+ * Appels d'offres (M3): opportunities of kind « tender », read and written
+ * with the rights of the opportunities (Route::bind « tender »: 404 out of
+ * reading reach; each write checks the writing reach).
+ */
+Route::middleware(['auth', 'can:crm.opportunities.view'])->prefix('marches')->name('marches.')->group(function () {
+    Route::get('tenders/{tender}/documents/{documentId}/file', [TenderController::class, 'downloadFile'])->name('tenders.documents.file');
+
+    Route::middleware('can:crm.opportunities.update')->group(function () {
+        Route::get('tenders/create', [TenderController::class, 'create'])->name('tenders.create');
+        Route::post('tenders', [TenderController::class, 'store'])->name('tenders.store');
+        Route::post('opportunities/{opportunityId}/tender', [TenderController::class, 'convert'])->name('tenders.convert');
+        Route::put('tenders/{tender}', [TenderController::class, 'update'])->name('tenders.update');
+        Route::post('tenders/{tender}/lots', [TenderController::class, 'storeLot'])->name('tenders.lots.store');
+        Route::put('tenders/{tender}/lots/{lotId}', [TenderController::class, 'updateLot'])->name('tenders.lots.update');
+        Route::delete('tenders/{tender}/lots/{lotId}', [TenderController::class, 'destroyLot'])->name('tenders.lots.destroy');
+        Route::post('tenders/{tender}/members', [TenderController::class, 'storeMember'])->name('tenders.members.store');
+        Route::put('tenders/{tender}/members/{memberId}', [TenderController::class, 'updateMember'])->name('tenders.members.update');
+        Route::delete('tenders/{tender}/members/{memberId}', [TenderController::class, 'destroyMember'])->name('tenders.members.destroy');
+        Route::post('tenders/{tender}/documents/{documentId}', [TenderController::class, 'updateDocument'])->name('tenders.documents.update');
+        Route::delete('tenders/{tender}/documents/{documentId}/file', [TenderController::class, 'destroyFile'])->name('tenders.documents.file.destroy');
+    });
+});
+
+// The entreprises a groupement may name (commitment form, appel d'offres).
+Route::middleware('auth')->get('marches/organisations/search', [TenderController::class, 'searchOrganisations'])->name('marches.organisations.search');
 
 /*
  * Marchés publics: read with marches.view (and its scope: Route::bind

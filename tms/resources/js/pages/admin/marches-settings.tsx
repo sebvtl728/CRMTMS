@@ -6,12 +6,12 @@ import AppLayout from '@/layouts/app-layout';
 import { Head, useForm } from '@inertiajs/react';
 
 interface Props {
-    settings: { ending_notice_days: number };
+    settings: { ending_notice_days: number; tender_notice_days: number };
     status?: string | null;
 }
 
 export default function MarchesSettings({ settings, status }: Props) {
-    const form = useForm({ ending_notice_days: String(settings.ending_notice_days) });
+    const form = useForm({ ending_notice_days: String(settings.ending_notice_days), tender_notice_days: String(settings.tender_notice_days) });
 
     return (
         <AppLayout breadcrumbs={[{ title: 'Réglages des marchés publics', href: '/admin/marches-settings' }]}>
@@ -39,6 +39,23 @@ export default function MarchesSettings({ settings, status }: Props) {
                         />
                         <p className="text-muted-foreground text-sm">Le responsable du marché le voit dans « À traiter » ; 30 jours par défaut.</p>
                         <InputError message={form.errors.ending_notice_days} />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="tender_notice_days">Prévenir de la date limite d'un appel d'offres (jours avant)</Label>
+                        <Input
+                            id="tender_notice_days"
+                            type="number"
+                            min={1}
+                            max={60}
+                            className="w-32"
+                            value={form.data.tender_notice_days}
+                            onChange={(e) => form.setData('tender_notice_days', e.target.value)}
+                        />
+                        <p className="text-muted-foreground text-sm">
+                            Le responsable de l'appel d'offres le voit dans « À traiter » ; 7 jours par défaut. Les e-mails partent 7 puis 2 jours
+                            avant.
+                        </p>
+                        <InputError message={form.errors.tender_notice_days} />
                     </div>
                     <div>
                         <Button type="submit" disabled={form.processing}>

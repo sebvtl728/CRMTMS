@@ -566,10 +566,10 @@ it('keeps every other module free of any reference to the Marches module and its
 /**
  * A reference to another module than Marches and Core beyond their public
  * services: Sessions\Public, Crm\Public and the catalogue's Trainings,
- * TrainingData and TrainingUsage.
+ * TrainingData and TrainingUsage, and the organisme's mailer (Smtp\TenantMailer).
  */
-const MARCHES_FOREIGN_REFERENCE = '/App\\\\Modules\\\\(?!(?:Marches|Core)\b|Sessions\\\\Public\b|Crm\\\\Public\b|Catalogue\\\\(?:Trainings|TrainingData|TrainingUsage)\b)\w+'
-    .'|App\\\\Modules\\\\\{[^}]*\b(?!(?:Marches|Core)\\\\|Sessions\\\\Public\b|Crm\\\\Public\b|Catalogue\\\\(?:Trainings|TrainingData|TrainingUsage)\b)(?:Sessions|Crm|Catalogue|Connectors|Finance|Admissions|Qualite|Documents|Questionnaires)\\\\/';
+const MARCHES_FOREIGN_REFERENCE = '/App\\\\Modules\\\\(?!(?:Marches|Core)\b|Sessions\\\\Public\b|Crm\\\\Public\b|Catalogue\\\\(?:Trainings|TrainingData|TrainingUsage)\b|Connectors\\\\Smtp\\\\TenantMailer\b)\w+'
+    .'|App\\\\Modules\\\\\{[^}]*\b(?!(?:Marches|Core)\\\\|Sessions\\\\Public\b|Crm\\\\Public\b|Catalogue\\\\(?:Trainings|TrainingData|TrainingUsage)\b|Connectors\\\\Smtp\\\\TenantMailer\b)(?:Sessions|Crm|Catalogue|Connectors|Finance|Admissions|Qualite|Documents|Questionnaires)\\\\/';
 
 it('lets Marches reach the other modules through their public services only, never their tables', function () {
     expect(moduleFilesMatching('Marches', MARCHES_FOREIGN_REFERENCE))->toBe([]);

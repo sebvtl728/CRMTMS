@@ -3,6 +3,7 @@
 namespace App\Modules\Crm\Opportunities;
 
 use App\Modules\Core\References\ReferenceList;
+use App\Modules\Crm\Public\OpportunityKinds;
 use App\Modules\Crm\Support\ReferenceRules;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -38,7 +39,7 @@ class StageRequest extends FormRequest
         $current = $this->route('opportunity');
 
         return [
-            'stage_id' => ['required', ...ReferenceRules::item(ReferenceList::PipelineStage, $current instanceof Opportunity ? $current->stage_id : null)],
+            'stage_id' => ['required', ...ReferenceRules::item(OpportunityKinds::stagesOf($current instanceof Opportunity ? $current->kind : null), $current instanceof Opportunity ? $current->stage_id : null)],
             'loss_reason_id' => ['nullable', ...ReferenceRules::item(ReferenceList::LossReason)],
             'loss_comment' => ['nullable', 'string', 'max:2000'],
             'won_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today', 'after:2000-01-01'],

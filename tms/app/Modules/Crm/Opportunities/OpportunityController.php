@@ -12,6 +12,8 @@ use App\Modules\Crm\Brochures\BrochureSendingRows;
 use App\Modules\Crm\Brochures\BrochureSendProps;
 use App\Modules\Crm\Interests\FicheTrainings;
 use App\Modules\Crm\Permissions;
+use App\Modules\Crm\Public\OpportunityBlocks;
+use App\Modules\Crm\Public\OpportunityKinds;
 use App\Modules\Crm\Quotes\Quote;
 use App\Modules\Crm\Quotes\QuoteRows;
 use App\Modules\Crm\Quotes\QuoteStatus;
@@ -58,6 +60,7 @@ class OpportunityController extends Controller
             'filters' => $filters,
             'options' => OpportunityListQuery::options($filters['training']),
             'can' => ['create' => $user->can(Permissions::OPPORTUNITIES_UPDATE), 'export' => $user->can(Permissions::EXPORT)],
+            'creatable_kinds' => OpportunityKinds::creatable($user),
             'status' => $request->session()->get('status'),
         ]);
     }
@@ -169,12 +172,13 @@ class OpportunityController extends Controller
             'quotes' => QuoteRows::forOpportunity($opportunity, $user),
             'brochure_send' => BrochureSendProps::for($opportunity, $user),
             'brochure_sendings' => BrochureSendingRows::forOpportunity($opportunity->id),
-            'stages' => OpportunityStage::options($opportunity->stage_id),
+            'stages' => OpportunityStage::options($opportunity->stage_id, OpportunityKinds::stagesOf($opportunity->kind)),
+            'blocks' => OpportunityBlocks::for((string) $opportunity->id, $user),
             'lossReasons' => FormOptions::reference(ReferenceList::LossReason),
             'can' => [
                 'update' => $user->can('update', $opportunity),
                 'delete' => $user->can('delete', $opportunity),
-                'createQuote' => $user->can('create', [Quote::class, $opportunity]),
+                'createQuote' => $opportunity->kind === OpportunityKinds::STANDARD && $user->can('create', [Quote::class, $opportunity]),
             ],
             'status' => $request->session()->get('status'),
         ]);
@@ -271,7 +275,7 @@ class OpportunityController extends Controller
         Gate::authorize('update', $opportunity);
 
         $validated = $request->validated();
-        $to = ReferenceItem::query()->where('list', ReferenceList::PipelineStage)->findOrFail($validated['stage_id']);
+        $to = ReferenceItem::query()->where('list', OpportunityKinds::stagesOf($opportunity->kind))->findOrFail($validated['stage_id']);
         $wonOn = isset($validated['won_on']) ? CarbonImmutable::parse($validated['won_on'], config('app.timezone')) : null;
 
         $quote = null;

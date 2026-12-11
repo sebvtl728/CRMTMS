@@ -7,6 +7,7 @@ use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Opportunities\Opportunity;
 use App\Modules\Crm\Opportunities\OpportunityStage;
+use App\Modules\Crm\Public\OpportunityKinds;
 use App\Modules\Crm\Support\ReferenceRules;
 use App\Modules\Crm\Visibility\CrmVisibility;
 use Carbon\CarbonImmutable;
@@ -65,7 +66,8 @@ class QuickReportRequest extends FormRequest
             'duration_minutes' => ['nullable', 'integer', 'between:1,1440'],
             'done_at' => ['nullable', ActivityRequest::instantRule(false), ActivityRequest::notFuture()],
             'opportunity_id' => ['nullable', 'uuid'],
-            'stage_id' => ['nullable', ...ReferenceRules::item(ReferenceList::PipelineStage)],
+            // Checked against the stage list of the opportunity's kind in checkStage.
+            'stage_id' => ['nullable', 'uuid'],
             'loss_reason_id' => ['nullable', ...ReferenceRules::item(ReferenceList::LossReason)],
             'loss_comment' => ['nullable', 'string', 'max:2000'],
             ...ActivityRequest::nextRules(),
@@ -150,7 +152,14 @@ class QuickReportRequest extends FormRequest
         }
         $this->opportunity = $opportunity;
 
-        $stage = is_string($stageId) && ! $errors->has('stage_id') ? ReferenceItem::query()->find($stageId) : null;
+        $stage = is_string($stageId) && ! $errors->has('stage_id')
+            ? ReferenceItem::query()->where('list', OpportunityKinds::stagesOf($opportunity->kind))->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $opportunity->stage_id))->find($stageId)
+            : null;
+        if (is_string($stageId) && ! $errors->has('stage_id') && $stage === null) {
+            $errors->add('stage_id', 'Cette étape n\'existe pas.');
+
+            return;
+        }
         if ($stage !== null && OpportunityStage::outcome($stage) === 'lost' && $this->input('loss_reason_id') === null && ! $errors->has('loss_reason_id')) {
             $errors->add('loss_reason_id', OpportunityStage::LOSS_REASON_REQUIRED);
         }
@@ -193,7 +202,7 @@ class QuickReportRequest extends FormRequest
     {
         $id = $this->validated('stage_id');
 
-        return $this->opportunity === null || ! is_string($id) ? null : ReferenceItem::query()->where('list', ReferenceList::PipelineStage)->find($id);
+        return $this->opportunity === null || ! is_string($id) ? null : ReferenceItem::query()->where('list', OpportunityKinds::stagesOf($this->opportunity->kind))->find($id);
     }
 
     /**

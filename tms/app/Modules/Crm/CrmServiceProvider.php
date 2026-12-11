@@ -636,6 +636,9 @@ class CrmServiceProvider extends ServiceProvider
         ReferenceUsage::register(ReferenceList::PipelineStage, 'opportunities', 'stage_id');
         ReferenceUsage::register(ReferenceList::PipelineStage, 'opportunity_stage_changes', 'from_stage_id');
         ReferenceUsage::register(ReferenceList::PipelineStage, 'opportunity_stage_changes', 'to_stage_id');
+        ReferenceUsage::register(ReferenceList::TenderStage, 'opportunities', 'stage_id');
+        ReferenceUsage::register(ReferenceList::TenderStage, 'opportunity_stage_changes', 'from_stage_id');
+        ReferenceUsage::register(ReferenceList::TenderStage, 'opportunity_stage_changes', 'to_stage_id');
         ReferenceUsage::register(ReferenceList::LossReason, 'opportunity_stage_changes', 'loss_reason_id');
         ReferenceUsage::register(ReferenceList::Das, 'opportunities', 'das_id');
         ReferenceUsage::register(ReferenceList::Priority, 'opportunities', 'priority_id');

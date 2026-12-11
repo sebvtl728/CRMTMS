@@ -11,16 +11,28 @@ use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\FicheBlocks;
+use App\Modules\Crm\Public\Opportunities;
+use App\Modules\Crm\Public\OpportunityBlocks;
+use App\Modules\Crm\Public\OpportunityKinds;
 use App\Modules\Marches\Blocks\DossierCommitmentBlock;
 use App\Modules\Marches\Blocks\FunderCommitmentsBlock;
 use App\Modules\Marches\Blocks\SessionCommitmentBlock;
+use App\Modules\Marches\Blocks\TenderBlock;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentLotTraining;
+use App\Modules\Marches\Commitments\CommitmentMember;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Orders\CommitmentOrder;
+use App\Modules\Marches\Tenders\Tender;
+use App\Modules\Marches\Tenders\TenderDocument;
+use App\Modules\Marches\Tenders\TenderLot;
+use App\Modules\Marches\Tenders\TenderMember;
+use App\Modules\Marches\Tenders\TenderStageSync;
+use App\Modules\Marches\Tenders\TenderWriter;
 use App\Modules\Marches\Todo\MarchesTodo;
+use App\Modules\Marches\Todo\TendersTodo;
 use App\Modules\Sessions\Public\DossierBlocks;
 use App\Modules\Sessions\Public\SessionBlocks;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -47,6 +59,11 @@ class MarchesServiceProvider extends ServiceProvider
             CommitmentSessionLink::MORPH_ALIAS => CommitmentSessionLink::class,
             CommitmentFundingLink::MORPH_ALIAS => CommitmentFundingLink::class,
             CommitmentOrder::MORPH_ALIAS => CommitmentOrder::class,
+            CommitmentMember::MORPH_ALIAS => CommitmentMember::class,
+            Tender::MORPH_ALIAS => Tender::class,
+            TenderLot::MORPH_ALIAS => TenderLot::class,
+            TenderMember::MORPH_ALIAS => TenderMember::class,
+            TenderDocument::MORPH_ALIAS => TenderDocument::class,
         ]);
     }
 
@@ -59,6 +76,12 @@ class MarchesServiceProvider extends ServiceProvider
         DossierBlocks::register('marches.dossier', fn (string $dossierId, User $viewer) => DossierCommitmentBlock::for($dossierId, $viewer), 5);
         FicheBlocks::register('organisation', 'marches.funder', fn (string $id, User $viewer) => FunderCommitmentsBlock::for($id, $viewer));
         MarchesTodo::register();
+        TendersTodo::register();
+        // An appel d'offres is an opportunity of its own kind (stages of tender_stage), created from Marchés.
+        // The rights of an appel d'offres are those of the opportunities; « Gagné » needs a won lot.
+        OpportunityKinds::register(TenderWriter::KIND, 'Appel d\'offres', ReferenceList::TenderStage,
+            fn (User $user): bool => $user->can('crm.opportunities.update'), '/marches/tenders/create', TenderStageSync::checkMove(...));
+        OpportunityBlocks::register('marches.tender', TenderBlock::for(...));
 
         // A commitment of another organisme (RLS), in the trash or outside the scope of marches.view is a 404.
         Route::bind('commitment', function (string $value): PublicCommitment {
@@ -68,6 +91,16 @@ class MarchesServiceProvider extends ServiceProvider
             }
 
             return MarchesVisibility::commitments($user, Permissions::VIEW)->whereKey($value)->firstOrFail();
+        });
+        // An appel d'offres of another organisme (RLS) or whose opportunity is out of reading reach is a 404.
+        Route::bind('tender', function (string $value): Tender {
+            $user = auth()->user();
+            $tender = $user instanceof User && Str::isUuid($value) ? Tender::query()->find($value) : null;
+            if ($tender === null || app(Opportunities::class)->find($tender->opportunity_id, $user) === null) {
+                throw (new ModelNotFoundException)->setModel(Tender::class, [$value]);
+            }
+
+            return $tender;
         });
         foreach (self::guideSections() as $section) {
             UserGuide::register($section);
@@ -84,6 +117,12 @@ class MarchesServiceProvider extends ServiceProvider
         ReferenceUsage::register(ReferenceList::Das, 'public_commitments', 'das_id');
         ReferenceUsage::register(ReferenceList::CommitmentBillingMode, 'public_commitments', 'billing_mode_id');
         ReferenceUsage::register(ReferenceList::PricingUnit, 'commitment_lots', 'pricing_unit_id');
+        ReferenceUsage::register(ReferenceList::TenderRole, 'tenders', 'own_role_id');
+        ReferenceUsage::register(ReferenceList::TenderRole, 'tender_members', 'role_id');
+        ReferenceUsage::register(ReferenceList::TenderRole, 'public_commitments', 'own_role_id');
+        ReferenceUsage::register(ReferenceList::TenderRole, 'commitment_members', 'role_id');
+        ReferenceUsage::register(ReferenceList::TenderLotResult, 'tender_lots', 'result_id');
+        ReferenceUsage::register(ReferenceList::TenderDocumentType, 'tender_documents', 'type_id');
     }
 
     /** A training covered by a lot (deleted lots aside) is never deleted from the catalogue. */
