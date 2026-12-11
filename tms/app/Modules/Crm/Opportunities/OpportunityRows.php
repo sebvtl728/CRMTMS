@@ -6,6 +6,7 @@ use App\Modules\Core\Users\User;
 use App\Modules\Crm\Activities\Activity;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
+use App\Modules\Crm\Public\OpportunityKinds;
 use App\Modules\Crm\Visibility\CrmVisibility;
 use Illuminate\Support\Collection;
 
@@ -26,6 +27,8 @@ final class OpportunityRows
         return [
             'id' => $o->id,
             'title' => $o->title,
+            'kind' => $o->kind,
+            'kind_label' => OpportunityKinds::label($o->kind),
             'target' => $o->isIndividual() ? 'individual' : 'organisation',
             'account' => $o->isIndividual()
                 ? ['type' => 'person', 'id' => $o->person_id, 'name' => $o->person?->fullName()]

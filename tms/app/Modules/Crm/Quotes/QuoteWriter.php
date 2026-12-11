@@ -7,6 +7,7 @@ use App\Modules\Core\Companies\Company;
 use App\Modules\Core\Companies\VatRegime;
 use App\Modules\Crm\Opportunities\Opportunity;
 use App\Modules\Crm\Opportunities\OpportunityAccounts;
+use App\Modules\Crm\Public\OpportunityKinds;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,8 @@ use LogicException;
  */
 final class QuoteWriter
 {
+    public const NO_QUOTE_FOR_KIND = 'Un appel d\'offres n\'a pas de devis : déposez le BPU dans ses pièces.';
+
     public function __construct(
         private readonly QuoteNumbering $numbering,
         private readonly Trainings $trainings,
@@ -38,6 +41,9 @@ final class QuoteWriter
      */
     public function create(Opportunity $opportunity, Company $company, array $data): Quote
     {
+        if ($opportunity->kind !== OpportunityKinds::STANDARD) {
+            throw ValidationException::withMessages(['opportunity_id' => self::NO_QUOTE_FOR_KIND]);
+        }
         try {
             return DB::transaction(function () use ($opportunity, $company, $data): Quote {
                 $quote = new Quote([

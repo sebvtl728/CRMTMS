@@ -5,6 +5,7 @@ namespace App\Modules\Crm\Opportunities;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Crm\Public\OpportunityKinds;
+use App\Modules\Crm\Public\OpportunityStageChanged;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -118,6 +119,9 @@ final class OpportunityStage
 
             $this->record($locked, $from, $to);
             $opportunity->setRawAttributes($locked->getAttributes(), true);
+
+            $event = new OpportunityStageChanged((string) $locked->getKey(), $locked->kind, $from?->getKey(), (string) $to->getKey(), $outcome);
+            DB::afterCommit(fn () => event($event));
         });
     }
 

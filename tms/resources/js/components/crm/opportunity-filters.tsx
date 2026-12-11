@@ -21,6 +21,7 @@ export interface OpportunityFilterValues {
     mine: boolean;
     sort: string;
     dir: 'asc' | 'desc';
+    kind?: string | null;
 }
 
 export interface OpportunityFilterOptions {
@@ -31,13 +32,14 @@ export interface OpportunityFilterOptions {
     priority: Option[];
     responsible: Option[];
     sort: Option[];
+    kind?: Option[];
 }
 
 /** Query string of the filters (list, kanban and export read the same keys). */
 export function opportunityQuery(filters: OpportunityFilterValues): Record<string, string> {
     const query: Record<string, string> = {};
     if (filters.q) query.q = filters.q;
-    (['das', 'training', 'target', 'responsible', 'priority', 'stage', 'close_from', 'close_to'] as const).forEach((k) => {
+    (['kind', 'das', 'training', 'target', 'responsible', 'priority', 'stage', 'close_from', 'close_to'] as const).forEach((k) => {
         if (filters[k]) query[k] = String(filters[k]);
     });
     if (filters.mine) query.mine = '1';
@@ -52,6 +54,7 @@ export function opportunityQuery(filters: OpportunityFilterValues): Record<strin
 export function isFiltered(filters: OpportunityFilterValues): boolean {
     return Boolean(
         filters.q ||
+            filters.kind ||
             filters.das ||
             filters.training ||
             filters.target ||
@@ -103,6 +106,9 @@ export function OpportunityFilters({
                 </Label>
                 <Input id="q" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Ex. HACCP, bistrot…" />
             </div>
+            {options.kind && options.kind.length > 1 && (
+                <FilterSelect label="Type" value={filters.kind ?? null} options={options.kind} onChange={(v) => visit({ kind: v, stage: null })} />
+            )}
             <FilterSelect label="Cible" value={filters.target} options={options.target} onChange={(v) => visit({ target: v })} />
             <FilterSelect label="DAS" value={filters.das} options={options.das} onChange={(v) => visit({ das: v })} />
             {options.training.length > 0 && (

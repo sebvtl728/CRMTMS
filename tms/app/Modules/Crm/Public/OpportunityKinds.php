@@ -16,20 +16,37 @@ final class OpportunityKinds
 {
     public const STANDARD = 'standard';
 
-    /** @var array<string, array{label: string, stages: ReferenceList, canCreate: (Closure(User): bool)|null}> */
+    /** @var array<string, array{label: string, stages: ReferenceList, canCreate: (Closure(User): bool)|null, createUrl: ?string}> */
     private array $kinds = [];
 
     /**
-     * @param  (Closure(User): bool)|null  $canCreate  whether a user may create one (button « Nouveau … »)
+     * @param  (Closure(User): bool)|null  $canCreate  whether a user may create one (button « Nouveau … » to $createUrl)
      */
-    public static function register(string $kind, string $label, ReferenceList $stages, ?Closure $canCreate = null): void
+    public static function register(string $kind, string $label, ReferenceList $stages, ?Closure $canCreate = null, ?string $createUrl = null): void
     {
-        self::registry()->kinds[$kind] = ['label' => $label, 'stages' => $stages, 'canCreate' => $canCreate];
+        self::registry()->kinds[$kind] = ['label' => $label, 'stages' => $stages, 'canCreate' => $canCreate, 'createUrl' => $createUrl];
     }
 
     public static function stagesOf(?string $kind): ReferenceList
     {
         return self::registry()->kinds[$kind ?? self::STANDARD]['stages'] ?? ReferenceList::PipelineStage;
+    }
+
+    /**
+     * Every stage list in use: the pipeline, then those of the declared kinds.
+     *
+     * @return list<ReferenceList>
+     */
+    public static function stageLists(): array
+    {
+        $lists = [ReferenceList::PipelineStage];
+        foreach (self::registry()->kinds as $data) {
+            if (! in_array($data['stages'], $lists, true)) {
+                $lists[] = $data['stages'];
+            }
+        }
+
+        return $lists;
     }
 
     public static function exists(string $kind): bool
@@ -58,14 +75,14 @@ final class OpportunityKinds
     /**
      * Kinds the user may create, other than « standard ».
      *
-     * @return list<array{value: string, label: string}>
+     * @return list<array{value: string, label: string, url: string}>
      */
     public static function creatable(User $user): array
     {
         $out = [];
         foreach (self::registry()->kinds as $kind => $data) {
-            if ($data['canCreate'] !== null && ($data['canCreate'])($user)) {
-                $out[] = ['value' => $kind, 'label' => $data['label']];
+            if ($data['canCreate'] !== null && $data['createUrl'] !== null && ($data['canCreate'])($user)) {
+                $out[] = ['value' => $kind, 'label' => $data['label'], 'url' => $data['createUrl']];
             }
         }
 
