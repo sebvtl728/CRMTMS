@@ -1,10 +1,11 @@
 import Heading from '@/components/heading';
 import { AttachSession, LotDialog, type LotFields } from '@/components/marches/lots-editor';
 import { LotOrders, OrderDialog, type LotConsumption, type Order, type QuantityLabels } from '@/components/marches/orders';
-import { PlacesBadge, PlacesDetail, type PlaceCounts } from '@/components/marches/places-badge';
+import { PlacesBadge, PlacesBar, PlacesDetail, type PlaceCounts } from '@/components/marches/places-badge';
 import { type Option } from '@/components/qualite/register-fields';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app-layout';
 import { formatDate } from '@/lib/crm';
 import { type BreadcrumbItem } from '@/types';
@@ -58,6 +59,7 @@ export default function CommitmentShow({
 }) {
     const [editing, setEditing] = useState<Lot | 'new' | null>(null);
     const [ordering, setOrdering] = useState<{ lotId: string; order: Order | null } | null>(null);
+    const [attaching, setAttaching] = useState<Lot | null>(null);
     const orderLot = lots.find((l) => l.id === ordering?.lotId);
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Marchés publics', href: '/marches' },
@@ -163,30 +165,26 @@ export default function CommitmentShow({
                         )}
                     </div>
                     {lots.map((lot) => (
-                        <article key={lot.id} className="grid gap-3 rounded-md border p-4">
-                            <div className="flex flex-wrap items-start justify-between gap-2">
-                                <div>
-                                    <h3 className="font-semibold">
-                                        Lot {lot.number} : {lot.title}
-                                    </h3>
-                                    <p className="text-muted-foreground text-sm">
-                                        {[
-                                            lot.unit_price_label && `${lot.unit_price_label}${lot.pricing_unit ? ` / ${lot.pricing_unit}` : ''}`,
-                                            lot.hours && `${lot.hours} h achetées`,
-                                        ]
-                                            .filter(Boolean)
-                                            .join(' · ') || 'Prix non renseigné'}
-                                    </p>
-                                    <p className="text-muted-foreground text-sm">
-                                        {lot.covered_trainings.length === 0
-                                            ? 'Toute formation'
-                                            : lot.covered_trainings.map((t) => t.title).join(', ')}
-                                    </p>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <PlacesBadge counts={lot.counts} />
+                        <article key={lot.id} className="grid gap-4 rounded-lg border p-6">
+                            <header className="grid gap-3">
+                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                    <div className="grid gap-1">
+                                        <h3 className="font-semibold">
+                                            Lot {lot.number} : {lot.title}
+                                        </h3>
+                                        <p className="text-muted-foreground text-sm">
+                                            {[
+                                                lot.unit_price_label && `${lot.unit_price_label}${lot.pricing_unit ? ` / ${lot.pricing_unit}` : ''}`,
+                                                lot.covered_trainings.length === 0
+                                                    ? 'Toute formation'
+                                                    : lot.covered_trainings.map((t) => t.title).join(', '),
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ')}
+                                        </p>
+                                    </div>
                                     {can.manage && (
-                                        <>
+                                        <div className="flex items-center gap-1">
                                             <Button
                                                 size="sm"
                                                 variant="ghost"
@@ -203,26 +201,71 @@ export default function CommitmentShow({
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
-                                        </>
+                                        </div>
                                     )}
                                 </div>
-                            </div>
-                            <PlacesDetail counts={lot.counts} />
+                                <div className="grid gap-1">
+                                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                                        <span className="font-semibold">Places</span>
+                                        <PlacesBadge counts={lot.counts} />
+                                    </div>
+                                    <PlacesBar counts={lot.counts} />
+                                </div>
+                                <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+                                    <div>
+                                        <dt className="text-muted-foreground">Entrées</dt>
+                                        <dd className="tabular-nums">
+                                            {lot.counts.entered}
+                                            {lot.counts.abandoned > 0 && (
+                                                <span className="text-muted-foreground">
+                                                    {' '}
+                                                    dont {lot.counts.abandoned} abandon{lot.counts.abandoned > 1 ? 's' : ''}
+                                                </span>
+                                            )}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-muted-foreground">En attente</dt>
+                                        <dd className="tabular-nums">{lot.counts.waitlisted}</dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-muted-foreground">Heures réalisées</dt>
+                                        <dd className="tabular-nums">
+                                            {lot.consumption.total_label.hours ?? '—'}
+                                            {lot.hours && <span className="text-muted-foreground"> / {lot.hours} h</span>}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-muted-foreground">Montant consommé</dt>
+                                        <dd className="tabular-nums">{lot.consumption.total_label.amount ?? '—'}</dd>
+                                    </div>
+                                </dl>
+                            </header>
 
-                            <LotOrders
-                                commitmentId={commitment.id}
-                                lotId={lot.id}
-                                orders={lot.orders}
-                                consumption={lot.consumption}
-                                lotPlaces={lot.places}
-                                lotHours={lot.hours}
-                                canManage={can.manage}
-                                onEdit={(order) => setOrdering({ lotId: lot.id, order })}
-                                onDelete={remove}
-                            />
+                            <section className="grid gap-2 border-t pt-4" aria-label={`Bons de commande du lot ${lot.number}`}>
+                                <LotOrders
+                                    commitmentId={commitment.id}
+                                    lotId={lot.id}
+                                    orders={lot.orders}
+                                    consumption={lot.consumption}
+                                    canManage={can.manage}
+                                    onEdit={(order) => setOrdering({ lotId: lot.id, order })}
+                                    onDelete={remove}
+                                />
+                            </section>
 
-                            <div className="grid gap-2">
-                                <h4 className="text-sm font-semibold">Sessions rattachées</h4>
+                            <section className="grid gap-2 border-t pt-4" aria-label={`Sessions du lot ${lot.number}`}>
+                                <div className="flex items-center justify-between gap-2">
+                                    <h4 className="text-sm font-semibold">
+                                        Sessions <span className="text-muted-foreground font-normal">({lot.sessions.length})</span>
+                                    </h4>
+                                    {can.manage && (
+                                        <Button size="sm" variant="outline" onClick={() => setAttaching(lot)}>
+                                            <Plus className="h-4 w-4" />
+                                            Rattacher une session
+                                        </Button>
+                                    )}
+                                </div>
                                 {lot.sessions.length === 0 ? (
                                     <p className="text-muted-foreground text-sm">Aucune session rattachée.</p>
                                 ) : (
@@ -258,14 +301,15 @@ export default function CommitmentShow({
                                         ))}
                                     </ul>
                                 )}
-                                {can.manage && <AttachSession commitmentId={commitment.id} lotId={lot.id} />}
-                            </div>
+                            </section>
 
-                            <div className="grid gap-2">
-                                <h4 className="text-sm font-semibold">Financements rattachés</h4>
+                            <section className="grid gap-2 border-t pt-4" aria-label={`Financements du lot ${lot.number}`}>
+                                <h4 className="text-sm font-semibold">
+                                    Financements <span className="text-muted-foreground font-normal">({lot.fundings.length})</span>
+                                </h4>
                                 {lot.fundings.length === 0 ? (
                                     <p className="text-muted-foreground text-sm">
-                                        Aucun financement rattaché. Rattachez-les depuis la page du dossier.
+                                        Aucun financement rattaché. Rattachez-les depuis la carte Informations du dossier (champ « Marché / lot »).
                                     </p>
                                 ) : (
                                     <ul className="grid gap-1 text-sm">
@@ -296,7 +340,7 @@ export default function CommitmentShow({
                                         ))}
                                     </ul>
                                 )}
-                            </div>
+                            </section>
                         </article>
                     ))}
                 </section>
@@ -308,6 +352,24 @@ export default function CommitmentShow({
                 onClose={() => setEditing(null)}
                 options={options}
             />
+            <Dialog open={attaching !== null} onOpenChange={(o) => !o && setAttaching(null)}>
+                <DialogContent className="sm:max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>Rattacher une session{attaching ? ` au lot ${attaching.number}` : ''}</DialogTitle>
+                        <DialogDescription>
+                            La formation de la session doit être couverte par le lot. Une session ne relève que d’un seul lot.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {attaching && (
+                        <AttachSession
+                            commitmentId={commitment.id}
+                            lotId={attaching.id}
+                            exclude={attaching.sessions.map((s) => s.id)}
+                            onDone={() => setAttaching(null)}
+                        />
+                    )}
+                </DialogContent>
+            </Dialog>
             <OrderDialog
                 commitmentId={commitment.id}
                 lotId={ordering?.lotId ?? null}

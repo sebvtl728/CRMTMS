@@ -152,7 +152,17 @@ interface SessionHit {
 }
 
 /** Searches the sessions a lot covers and files one under it. */
-export function AttachSession({ commitmentId, lotId }: { commitmentId: string; lotId: string }) {
+export function AttachSession({
+    commitmentId,
+    lotId,
+    exclude = [],
+    onDone,
+}: {
+    commitmentId: string;
+    lotId: string;
+    exclude?: string[];
+    onDone?: () => void;
+}) {
     const [q, setQ] = useState('');
     const [hits, setHits] = useState<SessionHit[]>([]);
     const form = useForm({ session_id: '' });
@@ -169,23 +179,26 @@ export function AttachSession({ commitmentId, lotId }: { commitmentId: string; l
 
     const attach = (id: string) => {
         form.transform(() => ({ session_id: id }));
-        form.post(`/marches/${commitmentId}/lots/${lotId}/sessions`, { preserveScroll: true });
+        form.post(`/marches/${commitmentId}/lots/${lotId}/sessions`, { preserveScroll: true, onSuccess: () => onDone?.() });
     };
 
     return (
         <div className="grid gap-2">
-            <Label htmlFor={`search-${lotId}`}>Rattacher une session</Label>
+            <Label htmlFor={`search-${lotId}`}>Chercher une session</Label>
             <Input id={`search-${lotId}`} placeholder="Intitulé, numéro ou formation" value={q} onChange={(e) => setQ(e.target.value)} />
             {form.errors.session_id && <p className="text-destructive text-sm">{form.errors.session_id}</p>}
             <ul className="grid gap-1">
-                {hits.slice(0, 8).map((s) => (
-                    <li key={s.id} className="flex items-center justify-between gap-2 text-sm">
-                        <span>{s.label}</span>
-                        <Button size="sm" variant="outline" onClick={() => attach(s.id)} disabled={form.processing}>
-                            Rattacher
-                        </Button>
-                    </li>
-                ))}
+                {hits
+                    .filter((s) => !exclude.includes(s.id))
+                    .slice(0, 8)
+                    .map((s) => (
+                        <li key={s.id} className="flex items-center justify-between gap-2 text-sm">
+                            <span>{s.label}</span>
+                            <Button size="sm" variant="outline" onClick={() => attach(s.id)} disabled={form.processing}>
+                                Rattacher
+                            </Button>
+                        </li>
+                    ))}
             </ul>
         </div>
     );
