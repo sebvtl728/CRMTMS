@@ -1,6 +1,6 @@
 # Marchés publics M3 : appels d'offres (cadrage)
 
-Date : 2026-12-11. Statut : à valider par l'utilisateur (relu par un constructeur ; réponses du 2026-12-11 intégrées). Suite de `2026-12-10-region-marches-publics-cadrage.md` (§ M3), après M1 (0.15.67) et M2 (0.15.69).
+Date : 2026-12-11. Statut : **validé par l'utilisateur le 2026-12-11** (relu par un constructeur ; réponses et arbitrages intégrés). Suite de `2026-12-10-region-marches-publics-cadrage.md` (§ M3), après M1 (0.15.67) et M2 (0.15.69).
 
 ## 1. Pourquoi
 
