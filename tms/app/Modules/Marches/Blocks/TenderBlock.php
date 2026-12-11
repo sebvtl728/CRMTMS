@@ -72,7 +72,7 @@ final class TenderBlock
                     'amount' => $l->amount === null ? null : str_replace('.', ',', (string) $l->amount),
                     'amount_label' => $l->amount === null ? null : Money::display(Money::cents((string) $l->amount)),
                     'result_id' => $l->result_id,
-                    'result' => $l->result_id === null ? null : ($labels[$l->result_id] ?? null),
+                    'result' => $labels[$l->result_id] ?? null,
                 ])->all(),
                 'members' => $tender->members->sortBy([['created_at', 'asc'], ['id', 'asc']])->values()->map(fn (TenderMember $m) => [
                     'id' => $m->id,
@@ -107,7 +107,11 @@ final class TenderBlock
         ];
     }
 
-    /** On an open standard opportunity of a funder the viewer may write: « Transformer en appel d'offres ». */
+    /**
+     * On an open standard opportunity of a funder the viewer may write: « Transformer en appel d'offres ».
+     *
+     * @return array{title: string, component: string, props: array{convert_url: string}}|null
+     */
     private static function convert(string $opportunityId, User $viewer): ?array
     {
         $opportunity = app(Opportunities::class)->find($opportunityId, $viewer, write: true);

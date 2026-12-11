@@ -130,6 +130,9 @@ class QuoteController extends Controller
                     'description' => $l->description,
                     'session_start_on' => $l->session_start_on?->toDateString(),
                     'session_end_on' => $l->session_end_on?->toDateString(),
+                    // Hours typed for the quote only, never the catalogue durations.
+                    'modules' => array_map(fn (array $m) => ['title' => $m['title'], 'hours' => $m['hours']], $l->modules ?? []),
+                    'hours_total' => QuoteLineModules::total($l->modules),
                     'quantity' => $l->quantity,
                     'unit' => $l->unit,
                     'unit_label' => QuoteLine::UNITS[$l->unit] ?? $l->unit,

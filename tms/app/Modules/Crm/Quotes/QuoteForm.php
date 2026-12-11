@@ -51,6 +51,7 @@ final class QuoteForm
                 'description' => null,
                 'session_start_on' => null,
                 'session_end_on' => null,
+                'module_hours' => [],
                 'quantity' => $stored['quantity'],
                 'unit' => 'stagiaire',
                 'unit_price' => $price,
@@ -101,6 +102,7 @@ final class QuoteForm
                     'description' => $l->description,
                     'session_start_on' => $l->session_start_on?->toDateString(),
                     'session_end_on' => $l->session_end_on?->toDateString(),
+                    'module_hours' => QuoteLineModules::hours($l->modules),
                     'quantity' => $l->quantity,
                     'unit' => $l->unit,
                     'unit_price' => $l->unit_price,
@@ -170,10 +172,11 @@ final class QuoteForm
 
     /**
      * Active trainings (and the inactive ones the quote has), with their
-     * price for the target of the opportunity.
+     * price for the target of the opportunity and their modules (one query;
+     * the catalogue duration is a hint of the form only, never printed).
      *
      * @param  list<string>  $kept
-     * @return list<array{value: string, label: string, das_id: string, unit_price: ?string, is_active: bool}>
+     * @return list<array{value: string, label: string, title: string, das_id: string, unit_price: ?string, is_active: bool, modules: list<array{id: string, title: string, duration_hours: ?string}>}>
      */
     private function trainingOptions(array $kept, bool $individual): array
     {
@@ -186,6 +189,8 @@ final class QuoteForm
             }
         }
 
+        $modules = $this->trainings->moduleSummaries(array_map(fn (TrainingData $t) => $t->id, $all));
+
         return array_map(fn (TrainingData $t) => [
             'value' => $t->id,
             'label' => ($t->code === null ? $t->title : "{$t->title} ({$t->code})").($t->is_active ? '' : ' (inactive)'),
@@ -193,6 +198,7 @@ final class QuoteForm
             'das_id' => $t->das_id,
             'unit_price' => self::price($t, $individual),
             'is_active' => $t->is_active,
+            'modules' => $modules[$t->id] ?? [],
         ], $all);
     }
 

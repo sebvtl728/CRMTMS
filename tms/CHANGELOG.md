@@ -7,6 +7,17 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Ajouté
 
+- **Devis : heures par module** : une ligne liée à une formation du catalogue liste tous les modules de la formation, et chaque module reçoit un nombre d'heures propre au devis (facultatif ; « Catalogue : 7 h » rappelle en gris la durée du catalogue dans le formulaire, sans la reprendre). La page du devis et le PDF listent tous les modules sous la ligne avec uniquement les heures saisies et leur total ; jamais les durées du catalogue, qui n'est pas modifié. La quantité et le prix de la ligne ne changent pas. Une nouvelle version reprend les heures. Un devis déjà envoyé garde son PDF archivé.
+
+## [0.15.72] - 2026-12-11
+
+### Ajouté
+
+- **Marchés publics (M3) : appels d'offres** : un appel d'offres est une opportunité du pipeline CRM d'un type à part, avec ses étapes (Veille, Go/No-go, En rédaction, Déposé, Gagné, Perdu, Infructueux) ; kanban et liste se filtrent par **Type**. Bouton **Nouvel appel d'offres** (l'acheteur est un financeur de l'annuaire) ou **Transformer en appel d'offres** une opportunité ouverte d'un financeur, sans devis. Sur sa page : consultation, date limite (heure de Paris), **lots** avec leur résultat (l'étape suit une fois tous les lots décidés ; « Gagné » exige un lot gagné ; no-go = Perdu « Non répondu »), **groupement** (rôle de l'organisme, membres et parts) et **pièces de la réponse** à cocher avec leur fichier. Le responsable reçoit un e-mail 7 puis 2 jours avant la date limite et voit dans **À traiter** ses appels d'offres à déposer bientôt (préavis réglable, 7 jours par défaut). Un appel d'offres gagné **crée son engagement** (formulaire pré-rempli, lots gagnés repris, un seul engagement) ; le groupement se saisit aussi sur tout engagement. Quatre référentiels et trois motifs de perte livrés.
+- Pipeline : la vue pipeline propose aussi « Nouvel appel d'offres » et « Nouvelle opportunité », comme la vue liste.
+
+## [0.15.71] - 2026-12-11
+
 - **Marchés publics (M3) : appels d'offres** : un appel d'offres est une opportunité du pipeline CRM d'un type à part, avec ses étapes (Veille, Go/No-go, En rédaction, Déposé, Gagné, Perdu, Infructueux) ; kanban et liste se filtrent par **Type**. Bouton **Nouvel appel d'offres** (l'acheteur est un financeur de l'annuaire) ou **Transformer en appel d'offres** une opportunité ouverte d'un financeur, sans devis. Sur sa page : consultation, date limite (heure de Paris), **lots** avec leur résultat (l'étape suit une fois tous les lots décidés ; « Gagné » exige un lot gagné ; no-go = Perdu « Non répondu »), **groupement** (rôle de l'organisme, membres et parts) et **pièces de la réponse** à cocher avec leur fichier. Le responsable reçoit un e-mail 7 puis 2 jours avant la date limite et voit dans **À traiter** ses appels d'offres à déposer bientôt (préavis réglable, 7 jours par défaut). Un appel d'offres gagné **crée son engagement** (formulaire pré-rempli, lots gagnés repris, un seul engagement) ; le groupement se saisit aussi sur tout engagement. Quatre référentiels et trois motifs de perte livrés.
 - Pipeline : la vue pipeline propose aussi « Nouvel appel d'offres » et « Nouvelle opportunité », comme la vue liste.
 

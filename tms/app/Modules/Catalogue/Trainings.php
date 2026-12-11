@@ -206,6 +206,28 @@ final class Trainings
     }
 
     /**
+     * Id, title and duration (stored decimal or null) of the modules of
+     * these trainings, in order, keyed by training (one query; trainings
+     * without module are left out). For lists and forms (quote lines).
+     *
+     * @param  list<string>  $trainingIds
+     * @return array<string, list<array{id: string, title: string, duration_hours: ?string}>>
+     */
+    public function moduleSummaries(array $trainingIds): array
+    {
+        $ids = array_values(array_unique(array_filter($trainingIds, fn (string $id) => Str::isUuid($id))));
+        if ($ids === []) {
+            return [];
+        }
+        $out = [];
+        foreach (TrainingModule::query()->whereIn('training_id', $ids)->orderBy('position')->orderBy('id')->get(['id', 'training_id', 'title', 'duration_hours']) as $m) {
+            $out[$m->training_id][] = ['id' => $m->id, 'title' => $m->title, 'duration_hours' => $m->duration_hours];
+        }
+
+        return $out;
+    }
+
+    /**
      * Durations of the modules of these trainings, keyed by training (one
      * query; trainings without module are left out). Stored decimals.
      *

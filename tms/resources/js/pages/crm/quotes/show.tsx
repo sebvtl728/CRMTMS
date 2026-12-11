@@ -23,6 +23,9 @@ interface QuoteLineRow {
     description: string | null;
     session_start_on: string | null;
     session_end_on: string | null;
+    /** Every module of the training, with the hours typed for this quote only. */
+    modules: { title: string; hours: string | null }[];
+    hours_total: string | null;
     quantity: string;
     unit: string;
     unit_label: string;
@@ -336,6 +339,19 @@ export default function QuoteShow({
                                             <span className="font-medium">{l.label}</span>
                                             {l.das && <span className="text-muted-foreground"> · {l.das}</span>}
                                             {sessionDates(l) && <p className="font-medium">{sessionDates(l)}</p>}
+                                            {l.modules.length > 0 && (
+                                                <ul className="text-muted-foreground list-disc pl-5">
+                                                    {l.modules.map((m, i) => (
+                                                        <li key={i}>
+                                                            {m.title}
+                                                            {m.hours !== null && (
+                                                                <span className="whitespace-nowrap"> : {decimalInput(m.hours) || '0'} h</span>
+                                                            )}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                            {l.hours_total !== null && <p className="font-medium">Total : {decimalInput(l.hours_total) || '0'} h</p>}
                                             {l.description && <p className="text-muted-foreground whitespace-pre-line">{l.description}</p>}
                                         </td>
                                         <td className="px-3 py-2.5 text-right whitespace-nowrap">
