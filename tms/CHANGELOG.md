@@ -5,6 +5,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- Sociétés : les conditions générales imprimées sur le devis acceptent jusqu'à 30 000 caractères (5 000 auparavant), avec un champ plus grand pour les saisir.
+- Devis : les signatures et les mentions légales restent avant les conditions générales de vente, imprimées en annexe sur une nouvelle page.
+
 ## [0.15.70] - 2026-12-11
 
 ### Modifié

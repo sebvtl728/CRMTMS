@@ -64,6 +64,7 @@
         .agreement { margin-top: 20pt; display: flex; justify-content: flex-end; gap: 16pt; page-break-inside: avoid; }
         .agreement > div { width: 46%; border: 0.75pt dashed #9aa5b1; padding: 8pt 10pt; min-height: 70pt; }
         .agreement img { max-height: 70pt; max-width: 200pt; display: block; margin-top: 6pt; }
+        section.terms { page-break-before: always; }
         footer.legal { margin-top: 20pt; padding-top: 6pt; border-top: 0.5pt solid #cbd2d9; text-align: center; }
     </style>
 </head>
@@ -178,13 +179,6 @@
     </section>
 @endif
 
-@if ($company['terms'])
-    <section class="block">
-        <h2>Conditions</h2>
-        <div class="pre small">{{ $company['terms'] }}</div>
-    </section>
-@endif
-
 <div class="agreement">
     @if ($company['signature'])
         <div>
@@ -209,5 +203,12 @@
         </div>
     @endif
 </footer>
+
+@if ($company['terms'])
+    <section class="terms">
+        <h2>Conditions générales de vente</h2>
+        <div class="pre small">{{ $company['terms'] }}</div>
+    </section>
+@endif
 </body>
 </html>
