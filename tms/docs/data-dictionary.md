@@ -257,7 +257,8 @@ Conventions communes : UUID v7, `tenant_id`, suppression logique (`deleted_at`) 
 | `id`, `tenant_id` | uuid | |
 | `organisation_id`, `person_id` | uuid, null (FK, cascade) | Compte : **exactement un** des deux (CHECK `opportunities_account_check`) ; une personne n'est compte que si elle est **particulier** |
 | `title` | string 200 | Objet (conservé après l'anonymisation d'un particulier : ne pas y mettre de nom) |
-| `das_id`, `stage_id` | uuid (FK `reference_items`) | DAS (visibilité du Responsable DAS) et étape (`pipeline_stage`) |
+| `kind` | string 30, défaut `standard` | Type d'opportunité (`standard`, `tender` = appel d'offres, déclaré par `Crm\Public\OpportunityKinds`) ; index (`tenant_id`, `kind`) |
+| `das_id`, `stage_id` | uuid (FK `reference_items`) | DAS (visibilité du Responsable DAS) et étape (liste du type : `pipeline_stage`, `tender_stage`) |
 | `probability` | smallint 0–100 (CHECK) | Probabilité ; suit l'étape, forcée à 100 / 0 sur gagné / perdu |
 | `probability_overridden` | bool, défaut `false` | Probabilité saisie à la main depuis le dernier changement d'étape (remise à `false` à chaque changement) |
 | `amount` | numeric(12,2), null (CHECK ≥ 0) | Montant estimé |
@@ -893,7 +894,7 @@ Module `Marches` (spec `docs/superpowers/specs/2026-12-10-marches-m1-socle-desig
 
 ### `public_commitments` - engagements publics
 
-`PublicCommitment`, suppression logique, journalisée (`public_commitment`, `notes` dans `$auditPersonal`). `id`, `tenant_id` · `type_id` (FK `reference_items`, « Types d'engagement public ») · `buyer_organisation_id` (FK `organisations` : une fiche financeur de l'annuaire, `Funders::find` non nul) · `reference` string(100), null (n° de marché ou de convention ; unique par organisme et acheteur hors corbeille, index partiel) · `title` string(200) · `das_id` (FK `reference_items`, DAS, null) · `starts_on`, `ends_on` date (jours de Paris, CHECK `ends_on >= starts_on`) · `max_amount` numeric(12,2), null (≥ 0, HT) · `billing_mode_id` (FK `reference_items`, « Modes de facturation des marchés », null ; `meta.billing` = `dossier` | `lot_hours` | `per_place` | `schedule`, lu en M4) · `responsible_user_id` (FK `users`, null) · `notes` text, null · `created_by`, `updated_by`, horodatages, `deleted_at`. État affiché, jamais stocké : À venir, En cours, Terminé (jours de Paris). L'acheteur ne change pas tant que des financements sont rattachés.
+`PublicCommitment`, suppression logique, journalisée (`public_commitment`, `notes` dans `$auditPersonal`). `id`, `tenant_id` · `type_id` (FK `reference_items`, « Types d'engagement public ») · `buyer_organisation_id` (FK `organisations` : une fiche financeur de l'annuaire, `Funders::find` non nul) · `reference` string(100), null (n° de marché ou de convention ; unique par organisme et acheteur hors corbeille, index partiel) · `title` string(200) · `das_id` (FK `reference_items`, DAS, null) · `starts_on`, `ends_on` date (jours de Paris, CHECK `ends_on >= starts_on`) · `max_amount` numeric(12,2), null (≥ 0, HT) · `billing_mode_id` (FK `reference_items`, « Modes de facturation des marchés », null ; `meta.billing` = `dossier` | `lot_hours` | `per_place` | `schedule`, lu en M4) · `own_role_id` (FK `reference_items`, « Rôles en groupement », null ; M3) · `responsible_user_id` (FK `users`, null) · `notes` text, null · `created_by`, `updated_by`, horodatages, `deleted_at`. État affiché, jamais stocké : À venir, En cours, Terminé (jours de Paris). L'acheteur ne change pas tant que des financements sont rattachés.
 
 ### `commitment_lots` - lots
 
@@ -914,6 +915,28 @@ Module `Marches` (spec `docs/superpowers/specs/2026-12-10-marches-m1-socle-desig
 ### `commitment_orders` - bon de commande d'un lot (M2)
 
 `CommitmentOrder`, journalisée, suppression logique. `id`, `tenant_id`, `commitment_id` (FK, cascade), `lot_id` (FK `commitment_lots`), `number` (unique par engagement hors corbeille), `ordered_on`, `training_session_id` (FK `training_sessions`, nulle à la suppression ; **unique hors corbeille** : une session a au plus un bon de commande), `places`, `hours` (8,2), `amount` (12,2) (≥ 0, facultatifs), `starts_on`, `ends_on` (fin ≥ début), `notes` (donnée personnelle dans le journal), `created_by`, `updated_by`, horodatages. Viser une session la range sous le lot du bon (`commitment_session_links`) ; une session rangée sous un autre lot est refusée. **Consommation** (calculée, jamais stockée) : places et heures réalisées (`RealisedHours`) des stagiaires financés de la session (même définition que les places), montant selon l'unité du lot (`meta.unit` `hour` : heures × prix ; `place` : places × prix ; sinon non calculé). Réglage `tenants.settings.marches.ending_notice_days` (1 à 365, 30 par défaut) : préavis des alertes « fin proche ».
+
+### `commitment_members` - membres du groupement d'un engagement (M3)
+
+`CommitmentMember`, journalisée. `id`, `tenant_id`, `commitment_id` (FK, cascade), `organisation_id` (FK `organisations`), `role_id` (FK `reference_items`, « Rôles en groupement »), `share` numeric(5,2), null (CHECK 0 à 100), horodatages ; unique (`commitment_id`, `organisation_id`). Les autres membres (l'organisme a son rôle dans `public_commitments.own_role_id`) ; copiés depuis l'appel d'offres gagné, modifiables ensuite. Lus par la facturation (M4).
+
+### `tenders` - appels d'offres (M3)
+
+`Tender`, suppression logique, journalisée. `id`, `tenant_id` · `opportunity_id` (FK `opportunities`, cascade, **unique** : l'opportunité de type `tender`, son compte = l'acheteur, un financeur) · `consultation_ref` string(100), null · `subject` text, null · `platform_url` string(500), null · `deadline_at` timestamptz, null (heure de Paris saisie) · `answer_expected_on` date, null · `own_role_id` (FK `reference_items`, « Rôles en groupement », null) · `commitment_id` (FK `public_commitments`, null à la suppression ; **unique** partiel : un engagement par appel d'offres) · `deadline_notice_sent` jsonb, défaut `[]` (« échéance ISO : seuil » des e-mails 7 et 2 jours déjà partis) · `created_by`, `updated_by`, horodatages. Index (`tenant_id`, `deadline_at`).
+
+### `tender_lots` - lots d'un appel d'offres
+
+`TenderLot`, journalisée. `id`, `tenant_id`, `tender_id` (FK, cascade), `number` string(20) (unique par appel d'offres), `title` string(200), `amount` numeric(12,2), null (≥ 0, HT proposé), `result_id` (FK `reference_items`, « Résultats des lots d'appel d'offres » ; En attente par défaut), horodatages. Le montant de l'opportunité = somme des lots ni perdus ni infructueux ; l'étape suit les résultats une fois tous les lots décidés (`TenderStageSync`).
+
+### `tender_members` - groupement d'un appel d'offres
+
+`TenderMember`, journalisée. `id`, `tenant_id`, `tender_id` (FK, cascade), `organisation_id` (FK `organisations`), `role_id` (FK `reference_items`), `share` numeric(5,2), null (CHECK 0 à 100), horodatages ; unique (`tender_id`, `organisation_id`).
+
+### `tender_documents` - pièces de la réponse
+
+`TenderDocument`, journalisée. `id`, `tenant_id`, `tender_id` (FK, cascade), `type_id` (FK `reference_items`, « Pièces des appels d'offres »), `provided` bool, `path` string(500), null (`TenantStorage` zone `tenders`), `original_name`, `comment` text, null, horodatages ; unique (`tender_id`, `type_id`). Une ligne par pièce type active à la création de l'appel d'offres.
+
+Réglage `tenants.settings.marches.tender_notice_days` (1 à 60, 7 par défaut) : préavis « À traiter » de la date limite.
 
 ## Permissions CRM (catalogue global `permissions`)
 
