@@ -92,9 +92,21 @@ it('validates the quote settings in french', function (array $input, string $fie
     'empty prefix' => [['quote_prefix' => ''], 'quote_prefix', 'Le préfixe de numérotation est obligatoire.'],
     'validity 0' => [['quote_validity_days' => 0], 'quote_validity_days', 'La durée de validité doit être comprise entre 1 et 365 jours.'],
     'validity 366' => [['quote_validity_days' => 366], 'quote_validity_days', 'La durée de validité doit être comprise entre 1 et 365 jours.'],
-    'terms too long' => [['quote_terms' => str_repeat('a', 5001)], 'quote_terms', 'Les conditions ne peuvent pas dépasser 5 000 caractères.'],
+    'terms too long' => [['quote_terms' => str_repeat('a', 30001)], 'quote_terms', 'Les conditions ne peuvent pas dépasser 30 000 caractères.'],
     'footer too long' => [['quote_footer' => str_repeat('a', 5001)], 'quote_footer', 'Le pied de page ne peut pas dépasser 5 000 caractères.'],
 ]);
+
+it('accepts full general terms of sale up to 30 000 characters', function () {
+    $this->actingAs(admin(twoFactor: true));
+    $company = Company::factory()->default()->create();
+    $terms = str_repeat("Article 1 – Objet. Les présentes conditions s'appliquent.\n", 500);
+    $terms = mb_substr($terms, 0, 30000);
+
+    $this->put("/admin/companies/{$company->id}", brandingPayload($company, ['quote_terms' => $terms]))
+        ->assertSessionHasNoErrors();
+
+    expect($company->fresh()->quote_terms)->toBe(rtrim($terms));
+});
 
 it('keeps one company per quote prefix in the organisme', function () {
     $this->actingAs(admin(twoFactor: true));
