@@ -13,6 +13,9 @@ use Illuminate\Validation\ValidationException;
 beforeEach(function () {
     CrmServiceProvider::registerReferenceUsage();
     CapFormationReferenceSeeder::run(tenant());
+    // A list of stages of the test kind alone: no kind declared by a module, no delivered tender stage.
+    OpportunityKinds::flush();
+    ReferenceItem::query()->where('list', ReferenceList::TenderStage)->forceDelete();
     OpportunityKinds::register('kind_test', 'Type de test', ReferenceList::TenderStage);
     foreach ([['Veille', 10, null], ['Déposé', 60, null], ['Gagné', 100, 'won'], ['Perdu', 0, 'lost']] as $i => [$label, $probability, $outcome]) {
         ReferenceItem::query()->create(['list' => ReferenceList::TenderStage, 'code' => 'k-'.$i, 'label' => $label, 'position' => $i + 1,

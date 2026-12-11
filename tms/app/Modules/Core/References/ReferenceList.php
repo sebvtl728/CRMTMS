@@ -37,6 +37,9 @@ enum ReferenceList: string
     case CommitmentBillingMode = 'commitment_billing_mode';
     case PricingUnit = 'pricing_unit';
     case TenderStage = 'tender_stage';
+    case TenderRole = 'tender_role';
+    case TenderLotResult = 'tender_lot_result';
+    case TenderDocumentType = 'tender_document_type';
 
     public function label(): string
     {
@@ -70,6 +73,9 @@ enum ReferenceList: string
             self::CommitmentBillingMode => 'Modes de facturation des marchés',
             self::PricingUnit => 'Unités de prix des lots (marchés)',
             self::TenderStage => 'Étapes des appels d\'offres',
+            self::TenderRole => 'Rôles en groupement (appels d\'offres)',
+            self::TenderLotResult => 'Résultats des lots (appels d\'offres)',
+            self::TenderDocumentType => 'Pièces de la réponse (appels d\'offres)',
         };
     }
 

@@ -22,6 +22,9 @@ use Inertia\Testing\AssertableInertia as Assert;
 beforeEach(function () {
     CrmServiceProvider::registerReferenceUsage();
     CapFormationReferenceSeeder::run(tenant());
+    // A list of stages of the test kind alone: no kind declared by a module, no delivered tender stage.
+    OpportunityKinds::flush();
+    ReferenceItem::query()->where('list', ReferenceList::TenderStage)->forceDelete();
     $this->travelTo(CarbonImmutable::parse('2026-11-18 10:00', 'Europe/Paris'));
     OpportunityKinds::register('kind_test', 'Appel de test', ReferenceList::TenderStage, fn () => true);
     foreach ([['Veille', 10, null], ['Go', 20, null], ['Déposé', 60, null], ['Gagné', 100, 'won'], ['Perdu', 0, 'lost']] as $i => [$label, $probability, $outcome]) {
