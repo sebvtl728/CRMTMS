@@ -61,7 +61,7 @@ export default function TenderCreate({ options }: { options: Options }) {
                         label="DAS"
                         value={form.data.das_id}
                         options={options.das}
-                        none="Aucun"
+                        none="Choisir un DAS"
                         onChange={(v) => form.setData('das_id', v)}
                         error={form.errors.das_id}
                     />

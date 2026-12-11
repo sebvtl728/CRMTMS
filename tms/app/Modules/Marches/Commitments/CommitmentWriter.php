@@ -92,6 +92,8 @@ final class CommitmentWriter
             }
             $commitment->forceFill(['updated_by' => $by->getKey()])->save();
             $commitment->delete();
+            // Soft delete: the foreign key never fires, so the appel d'offres is freed here for a new engagement.
+            Tender::query()->where('commitment_id', $commitment->id)->update(['commitment_id' => null]);
         });
     }
 

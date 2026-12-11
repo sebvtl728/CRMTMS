@@ -21,6 +21,7 @@ interface OpportunityChoice {
     id: string;
     name: string;
     stage_id: string;
+    kind?: string;
 }
 
 interface Meeting {
@@ -50,6 +51,7 @@ interface ReportProps {
     types: TypeOption[];
     results: Option[];
     stages: StageOption[];
+    stages_by_kind?: Record<string, StageOption[]>;
     loss_reasons: Option[];
     can_create: boolean;
     status?: string;
@@ -70,7 +72,17 @@ function ficheName(m: Meeting): string {
  * « Compte rendu de RDV »: one form for the phone. The only meeting of the
  * day is preselected; result, report, stage and follow-up are one tap each.
  */
-export default function Report({ meetings, selected, fiche, types, results, stages, loss_reasons, can_create }: ReportProps) {
+export default function Report({
+    meetings,
+    selected,
+    fiche,
+    types,
+    results,
+    stages: pipelineStages,
+    stages_by_kind,
+    loss_reasons,
+    can_create,
+}: ReportProps) {
     const initialMeeting = selected ?? (meetings.length === 1 ? meetings[0].id : '');
     const defaultType = types.find((t) => t.code === 'rendez-vous-physique')?.value ?? '';
 
@@ -96,6 +108,8 @@ export default function Report({ meetings, selected, fiche, types, results, stag
         data.activity_id === '' && fiche && (fiche.kind === 'organisation' ? data.organisation_id : data.person_id) === fiche.id ? fiche : null;
     const opportunities = meeting?.opportunities ?? pickedFiche?.opportunities ?? [];
     const opportunity = opportunities.find((o) => o.id === data.opportunity_id) ?? null;
+    // The stages of the chosen opportunity's own kind (an appel d'offres has its own list).
+    const stages = (opportunity?.kind && stages_by_kind?.[opportunity.kind]) || pipelineStages;
     const target = stages.find((s) => s.value === data.stage_id);
 
     // The opportunity follows the meeting or fiche chosen (the first one by default), its stage with it.

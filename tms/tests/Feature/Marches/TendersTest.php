@@ -43,7 +43,7 @@ it('creates an appel d\'offres: an opportunity of the buyer at « Veille », its
 });
 
 it('refuses a buyer that is not a funder of the directory', function () {
-    $this->post('/marches/tenders', ['title' => 'AO', 'buyer_organisation_id' => Organisation::query()->create(['name' => 'Bistrot'])->id])
+    $this->post('/marches/tenders', ['title' => 'AO', 'das_id' => crmItem(ReferenceList::Das, 'Hôtellerie-restauration')->id, 'buyer_organisation_id' => Organisation::query()->create(['name' => 'Bistrot'])->id])
         ->assertSessionHasErrors(['buyer_organisation_id' => 'L\'acheteur doit être un financeur de l\'annuaire.']);
     expect(Tender::query()->count())->toBe(0)->and(Opportunity::query()->count())->toBe(0);
 });

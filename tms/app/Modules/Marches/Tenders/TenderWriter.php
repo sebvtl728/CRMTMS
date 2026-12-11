@@ -51,12 +51,22 @@ final class TenderWriter
         }
 
         return DB::transaction(function () use ($values, $by): Tender {
-            $opportunityId = $this->opportunities->createOfKind(self::KIND, [
-                'title' => $values['title'],
-                'organisation_id' => $values['buyer_organisation_id'],
-                'das_id' => $values['das_id'] ?? null,
-                'responsible_user_id' => $values['responsible_user_id'] ?? $by->id,
-            ], $by);
+            try {
+                $opportunityId = $this->opportunities->createOfKind(self::KIND, [
+                    'title' => $values['title'],
+                    'organisation_id' => $values['buyer_organisation_id'],
+                    'das_id' => $values['das_id'] ?? null,
+                    'responsible_user_id' => $values['responsible_user_id'] ?? $by->id,
+                ], $by);
+            } catch (ValidationException $e) {
+                // The buyer is the account of the opportunity.
+                $errors = $e->errors();
+                if (isset($errors['organisation_id'])) {
+                    $errors['buyer_organisation_id'] = $errors['organisation_id'];
+                    unset($errors['organisation_id']);
+                }
+                throw ValidationException::withMessages($errors);
+            }
 
             return $this->newTender($opportunityId, $values, $by);
         });
@@ -235,12 +245,13 @@ final class TenderWriter
             $rules += [
                 'title' => ['required', 'string', 'max:200'],
                 'buyer_organisation_id' => ['required', 'uuid'],
-                'das_id' => ['nullable', ...self::item(ReferenceList::Das, null)],
+                'das_id' => ['required', ...self::item(ReferenceList::Das, null)],
                 'responsible_user_id' => ['nullable', 'uuid', Rule::exists('users', 'id')->where('tenant_id', $tenant)],
             ];
         }
         $values = validator($data, $rules, [
             'title.required' => 'Indiquez l\'intitulé.',
+            'das_id.required' => 'Choisissez le DAS.',
             'buyer_organisation_id.required' => self::NOT_FUNDER,
             'buyer_organisation_id.uuid' => self::NOT_FUNDER,
             'platform_url.url' => 'Adresse web invalide.',

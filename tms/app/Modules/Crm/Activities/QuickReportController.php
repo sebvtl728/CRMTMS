@@ -7,6 +7,7 @@ use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Opportunities\OpportunityStage;
+use App\Modules\Crm\Public\OpportunityKinds;
 use App\Modules\Crm\Support\FilterInput;
 use App\Modules\Crm\Support\FormOptions;
 use Carbon\CarbonImmutable;
@@ -51,6 +52,9 @@ class QuickReportController extends Controller
                 ->map(fn (ReferenceItem $i) => ['value' => $i->id, 'label' => $i->label, 'code' => $i->code])->values()->all(),
             'results' => FormOptions::reference(ReferenceList::ActionResult),
             'stages' => OpportunityStage::options(),
+            // Each opportunity moves within the stages of its own kind (appel d'offres…).
+            'stages_by_kind' => collect(OpportunityKinds::options())
+                ->mapWithKeys(fn (array $k) => [$k['value'] => OpportunityStage::options(null, OpportunityKinds::stagesOf($k['value']))])->all(),
             'loss_reasons' => FormOptions::reference(ReferenceList::LossReason),
             'can_create' => $user->can('create', Activity::class),
             'status' => $request->session()->get('status'),

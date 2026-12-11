@@ -2,9 +2,12 @@
 
 namespace App\Modules\Crm\Public;
 
+use App\Modules\Core\Access\AccessScope;
+use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Opportunities\Opportunity;
+use App\Modules\Crm\Opportunities\OpportunityAccounts;
 use App\Modules\Crm\Opportunities\OpportunityStage;
 use App\Modules\Crm\Permissions;
 use App\Modules\Crm\Quotes\Quote;
@@ -24,6 +27,8 @@ use Illuminate\Validation\ValidationException;
 final class Opportunities
 {
     public const NOT_OPEN = 'Seule une opportunité ouverte peut devenir un appel d\'offres.';
+
+    public const ALREADY = 'Cette opportunité est déjà un appel d\'offres.';
 
     public const HAS_QUOTE = 'Une opportunité avec un devis ne peut pas devenir un appel d\'offres.';
 
@@ -85,13 +90,31 @@ final class Opportunities
      */
     public function createOfKind(string $kind, array $attributes, User $by): string
     {
+        // The creation rules of the CRM form: a visible entreprise, a DAS the user follows, an active responsible.
+        $errors = [];
+        if (OpportunityAccounts::organisation($attributes['organisation_id'], $by) === null) {
+            $errors['organisation_id'] = 'Cette entreprise n\'existe pas ou n\'est plus disponible.';
+        }
+        $das = $attributes['das_id'] ?? null;
+        if ($das === null || $das === '') {
+            $errors['das_id'] = 'Choisissez le DAS.';
+        } elseif (Scopes::of($by, Permissions::OPPORTUNITIES_UPDATE) === AccessScope::Das && ! in_array($das, CrmVisibility::followedDas($by), true)) {
+            $errors['das_id'] = 'Vous ne suivez pas ce DAS.';
+        }
+        $responsible = $attributes['responsible_user_id'] ?? $by->id;
+        if (! User::query()->whereKey($responsible)->whereNull('deactivated_at')->exists()) {
+            $errors['responsible_user_id'] = 'Ce responsable n\'existe pas ou est désactivé.';
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
         $stage = self::firstOpenStage($kind);
 
         return (string) $this->stages->create([
             'title' => $attributes['title'],
             'organisation_id' => $attributes['organisation_id'],
-            'das_id' => $attributes['das_id'] ?? null,
-            'responsible_user_id' => $attributes['responsible_user_id'] ?? $by->id,
+            'das_id' => $das,
+            'responsible_user_id' => $responsible,
             'expected_close_on' => $attributes['expected_close_on'] ?? null,
             'kind' => $kind,
             'stage_id' => $stage->id,
@@ -108,6 +131,9 @@ final class Opportunities
     {
         DB::transaction(function () use ($id, $kind): void {
             $opportunity = Opportunity::query()->lockForUpdate()->with('stage')->findOrFail($id);
+            if ($opportunity->kind !== OpportunityKinds::STANDARD) {
+                throw ValidationException::withMessages(['opportunity' => self::ALREADY]);
+            }
             if (! self::isOpen($opportunity)) {
                 throw ValidationException::withMessages(['opportunity' => self::NOT_OPEN]);
             }
