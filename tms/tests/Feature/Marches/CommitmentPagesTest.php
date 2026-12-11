@@ -154,3 +154,42 @@ it('answers 403 when the commitment is outside the scope of marches.manage', fun
     $this->post("/marches/{$c->id}/lots", ['number' => '2', 'title' => 'x'])->assertForbidden();
     $this->post("/marches/{$c->id}/lots/{$c->lots()->value('id')}/sessions", ['session_id' => l2Session()->id])->assertForbidden();
 });
+
+it('shows the orders of each lot with what they order and consume, and the alerts', function () {
+    $c = mkCommitment();
+    $lot = mkLot($c, 1);
+    [$session, $seances] = cnSession(['2026-09-02']);
+    [$a, $b] = cnFunded($c, $lot, $session, ['A', 'B']);
+    cnPresent($seances, $a);
+    $order = cnOrder($c, $lot, $session, ['number' => 'BC-001', 'places' => 2, 'hours' => '10', 'amount' => '150,00']);
+
+    $this->actingAs(admin(twoFactor: true))->get("/marches/{$c->id}")->assertOk()->assertInertia(fn (Assert $p) => $p
+        ->where('alerts', [['kind' => 'overrun', 'label' => 'Lot 1 : 1 place de plus que le lot']])
+        ->where('lots.0.orders.0.id', $order)
+        ->where('lots.0.orders.0.number', 'BC-001')
+        ->where('lots.0.orders.0.session_id', $session->id)
+        ->where('lots.0.orders.0.hours', '10,00')
+        ->where('lots.0.orders.0.amount', '150,00')
+        ->where('lots.0.orders.0.ordered_label', ['places' => '2', 'hours' => '10 h', 'amount' => '150,00 €'])
+        ->where('lots.0.orders.0.consumed_label', ['places' => '2', 'hours' => '3 h', 'amount' => '45,00 €'])
+        ->where('lots.0.consumption.total_label', ['places' => '2', 'hours' => '3 h', 'amount' => '45,00 €'])
+        ->where('lots.0.consumption.under_orders_label', ['places' => '2', 'hours' => '3 h', 'amount' => '45,00 €'])
+        ->where('lots.0.consumption.ordered_label', ['places' => '2', 'hours' => '10 h', 'amount' => '150,00 €'])
+        ->where('lots.0.consumption.without_order', [])
+        ->where('commitment.consumption_label', ['places' => '2', 'hours' => '3 h', 'amount' => '45,00 €']));
+});
+
+it('filters the list on commitments with an alert and on mine', function () {
+    $user = admin(twoFactor: true);
+    $alerting = mkCommitment(['ends_on' => '2027-03-20', 'responsible_user_id' => $user->id]);
+    mkCommitment(['reference' => 'CALME', 'title' => 'Calme', 'responsible_user_id' => $user->id]);
+    mkCommitment(['reference' => 'AUTRE', 'title' => 'Autre', 'ends_on' => '2027-03-20']);
+
+    $this->actingAs($user)->get('/marches?alerte=1&miens=1')->assertOk()->assertInertia(fn (Assert $p) => $p
+        ->has('commitments', 1)
+        ->where('commitments.0.id', $alerting->id)
+        ->where('commitments.0.alerts', 1)
+        ->where('filters.alerte', '1')
+        ->where('filters.miens', '1'));
+    $this->get('/marches')->assertInertia(fn (Assert $p) => $p->has('commitments', 3));
+});

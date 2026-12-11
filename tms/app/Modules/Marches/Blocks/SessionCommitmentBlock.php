@@ -3,8 +3,13 @@
 namespace App\Modules\Marches\Blocks;
 
 use App\Modules\Core\Users\User;
+use App\Modules\Marches\Commitments\PublicCommitment;
+use App\Modules\Marches\Consumption\Consumption;
+use App\Modules\Marches\Consumption\Labels;
 use App\Modules\Marches\Links\SessionLinks;
 use App\Modules\Marches\MarchesVisibility;
+use App\Modules\Marches\Money;
+use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Marches\Permissions;
 use App\Modules\Marches\Places\PlaceCounts;
 use App\Modules\Sessions\Public\SessionLookup;
@@ -38,6 +43,7 @@ final class SessionCommitmentBlock
                 'counts' => PlaceCounts::forLots([$lot->id])[$lot->id],
                 'unfunded' => PlaceCounts::unfundedInSessions([$lot->id])[$lot->id][$sessionId] ?? 0,
                 'can_open' => $visible,
+                'order' => $visible ? self::order($commitment, $sessionId) : null,
                 'can_detach' => $visible && MarchesVisibility::allows($viewer, Permissions::MANAGE, $commitment),
             ];
         }
@@ -55,6 +61,26 @@ final class SessionCommitmentBlock
                 'choices' => $choices,
                 'can_manage' => $viewer->can(Permissions::MANAGE),
             ],
+        ];
+    }
+
+    /**
+     * The order of the session, with what it orders and what is consumed.
+     *
+     * @return array{number: string, ordered: array{places: ?string, hours: ?string, amount: ?string}, consumed: array{places: ?string, hours: ?string, amount: ?string}}|null
+     */
+    private static function order(PublicCommitment $commitment, string $sessionId): ?array
+    {
+        $order = CommitmentOrder::query()->where('commitment_id', $commitment->id)->where('training_session_id', $sessionId)->first();
+        if ($order === null) {
+            return null;
+        }
+        $consumed = Consumption::forCommitments([$commitment->id])[$commitment->id]['orders'][$order->id];
+
+        return [
+            'number' => $order->number,
+            'ordered' => Labels::of(['places' => $order->places, 'minutes' => $order->orderedMinutes(), 'amount_cents' => $order->amount === null ? null : Money::cents($order->amount)]),
+            'consumed' => Labels::of($consumed),
         ];
     }
 }

@@ -5,9 +5,17 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.69] - 2026-12-11
 
 ### Ajouté
 
+- **Marchés publics (M2) : bons de commande, consommation et alertes** : sur un lot, saisissez les **bons de commande** de l'acheteur (un par session : n°, date, places, heures et montant commandés) ; choisir la session la range sous le lot. La fiche montre pour chaque bon et chaque lot le **consommé sur le commandé** (places, heures réalisées des stagiaires financés, montant selon l'unité de prix) et signale les sessions sans bon de commande. Un encadré **Alertes** signale les dépassements (places, heures, montant du bon ou maximum du marché, gardés 90 jours après la fin) et la fin proche d'un marché ou d'un bon ; le responsable du marché les retrouve dans **À traiter** (groupe Marchés). Préavis réglable dans Administration › Réglages des marchés publics (30 jours par défaut). Liste filtrable « Avec alerte » et « Mes engagements ».
+
+## [0.15.68] - 2026-12-10
+
+### Ajouté
+
+- **Validation des indisponibilités des formateurs** : une indisponibilité saisie par un formateur dans « Mon planning » est « En attente de validation » ; elle ne compte dans les alertes du planning des séances qu'une fois validée. Nouveau droit « Valider les indisponibilités des formateurs » (accordé à l'administrateur, à la direction et au Responsable DAS sur ses DAS ; jamais ses propres indisponibilités) ; nouvel écran **Formation › Indisponibilités à valider** (Valider, ou Refuser avec un motif facultatif) et ligne « Indisponibilités de formateurs à valider » dans « À traiter ». Un formateur rattaché à plusieurs DAS est validé par le responsable de n'importe lequel ; sans DAS, par qui valide pour tout l'organisme. Le formateur voit l'état (en attente, refusée avec motif) dans « Mon planning ». Les indisponibilités déjà saisies, et celles saisies par un gestionnaire sur la page du formateur, sont validées d'office.
 - **Validation des formateurs externes** : un formateur indépendant ajouté par quelqu'un qui n'a pas le nouveau droit **Valider les formateurs externes** (par exemple un responsable de DAS) est créé **En attente de validation**. Il reste visible dans Formation › Formateurs avec cet état, mais ne peut être affecté à aucune séance (création, assistant, modification groupée : message clair) et n'est plus proposé dans les choix. Les détenteurs du droit, dans leur périmètre (Tout l'organisme, Ses DAS, Ses fiches), le voient dans **À traiter** et le valident ou le refusent (motif) sur le nouvel écran **Administration › Formateurs à valider** ; décisions inscrites au journal d'audit. Le droit se coche sur n'importe quel rôle dans Rôles et droits ; l'administrateur l'a par défaut (`tms:permissions:sync`). Les formateurs existants sont validés.
 - **Logos partenaires sur les contrats et conventions** : dans Administration › Sociétés › fiche, la nouvelle rubrique **Logos partenaires** garde jusqu'à 12 logos par société (Région, FSE, OPCO… : un nom, une image PNG ou JPEG de 1 Mo au plus, case « Par défaut »), que l'on renomme ou retire. Sur la page du dossier, **Émettre** une convention, un contrat ou un contrat individuel de formation ouvre le choix des logos de la société émettrice (ceux « Par défaut » déjà cochés) ; les logos retenus s'impriment dans une bande « Partenaires » sous l'en-tête du PDF. Les conventions d'alternance émises automatiquement prennent les logos « Par défaut ». Un document émis garde ses logos, jamais régénéré.
 
@@ -41,18 +49,25 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Ajouté
 
-- **Validation des indisponibilités des formateurs** : une indisponibilité saisie par un formateur dans « Mon planning » est « En attente de validation » ; elle ne compte dans les alertes du planning des séances qu'une fois validée. Nouveau droit « Valider les indisponibilités des formateurs » (accordé à l'administrateur, à la direction et au Responsable DAS sur ses DAS ; jamais ses propres indisponibilités) ; nouvel écran **Formation › Indisponibilités à valider** (Valider, ou Refuser avec un motif facultatif) et ligne « Indisponibilités de formateurs à valider » dans « À traiter ». Un formateur rattaché à plusieurs DAS est validé par le responsable de n'importe lequel ; sans DAS, par qui valide pour tout l'organisme. Le formateur voit l'état (en attente, refusée avec motif) dans « Mon planning ». Les indisponibilités déjà saisies, et celles saisies par un gestionnaire sur la page du formateur, sont validées d'office.
-- **Compte rendu d'entretien en PDF** : avec le droit « Voir les données sensibles des candidats », « Enregistrer » sur la carte Entretien produit aussi le PDF du compte rendu (candidat, formation visée, résultat du test, date, personne qui l'a mené, compte rendu, RQTH, besoins d'adaptation), archivé sur la candidature et téléchargeable depuis la carte (« Compte rendu d'entretien (PDF du …) »). Seul le dernier est gardé ; il n'est servi que s'il n'a pas été altéré et reste réservé aux données sensibles.
 - **Tests en ligne : versions** : l'éditeur d'un test liste ses versions publiées (date, auteur, questions, points, candidats qui l'ont passée). Une ancienne version se consulte en lecture seule et se **rétablit** : son contenu est republié sous un nouveau numéro et remplace le brouillon. Les versions passées et les tentatives des candidats ne changent jamais (preuve Qualiopi) ; le rétablissement est inscrit au journal d'audit.
 
 ### Modifié
 
-- **Parcours obligatoire avant le test** : tant que le parcours (Alternance ou Stagiaire, carte Orientation) n'est pas choisi, le test de positionnement ne s'envoie pas, son lien ne se génère pas et la candidature ne passe pas aux étapes « Test envoyé » ou « Test reçu ».
 - **Personne mise à la corbeille** : ses candidatures partent avec elle (elles disparaissent de la liste Candidats pour tous les profils) et reviennent quand la personne est restaurée ; une candidature mise à la corbeille avant elle y reste.
+- **Parcours obligatoire avant le test** : tant que le parcours (Alternance ou Stagiaire, carte Orientation) n'est pas choisi, le test de positionnement ne s'envoie pas, son lien ne se génère pas et la candidature ne passe pas aux étapes « Test envoyé » ou « Test reçu ».
 - **Carte Entretien, « Enregistrer »** : un entretien enregistré avec une date, un compte rendu, la RQTH ou des besoins d'adaptation fait passer la candidature à l'étape « Entretien » si elle était avant (jamais en arrière) ; la carte Dossier de formation propose alors « Admis » et « Non retenu ».
 - **Carte Dossier de formation** : elle n'apparaît qu'une fois l'entretien enregistré et son compte rendu PDF produit (ou quand un dossier existe déjà) ; le bouton « Créer le dossier » de l'en-tête reste disponible pour un candidat admis.
 - **Cartes Entretien et Dossier de formation** : la carte Entretien ne propose plus de passer à l'étape « Admis » ; dans la carte Dossier de formation, le bouton s'appelle simplement « Admis ».
 - **Carte Test de positionnement, mise à jour automatique** : tant qu'un test est envoyé (ou son lien généré) et pas encore reçu, la fiche candidature relit le test toutes les 30 secondes (onglet affiché seulement) : score, « Reçu le », correction et étape apparaissent sans recharger la page ; la relecture s'arrête une fois le test reçu, et ce qui est en cours de saisie dans les autres cartes est gardé.
+
+## [0.15.63] - 2026-12-10
+
+### Ajouté
+
+- **Compte rendu d'entretien en PDF** : avec le droit « Voir les données sensibles des candidats », « Enregistrer » sur la carte Entretien produit aussi le PDF du compte rendu (candidat, formation visée, résultat du test, date, personne qui l'a mené, compte rendu, RQTH, besoins d'adaptation), archivé sur la candidature et téléchargeable depuis la carte (« Compte rendu d'entretien (PDF du …) »). Seul le dernier est gardé ; il n'est servi que s'il n'a pas été altéré et reste réservé aux données sensibles.
+
+### Modifié
+
 - **Test de positionnement, « Enregistrer »** : le bouton de la carte ne s'active qu'une fois le test reçu (date de réception indiquée) et les réponses rédigées du test en ligne toutes corrigées ; l'enregistrer fait passer la candidature à l'étape « Entretien » (jamais en arrière : une candidature déjà à l'entretien, admise, non retenue ou désistée garde son étape).
 - **Carte Dossier de formation** : le bouton « Créer le dossier de formation » s'y affiche aussi dès que le candidat est admis, en bas de la fiche.
 - **Carte Entretien** : une fois la date de l'entretien saisie, la carte propose « Passer à l'étape « Admis » » (et non plus « Entretien »).
@@ -69,10 +84,6 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 ### Ajouté
 
 - Infos collectives : **Scanner un document** dans « Ajouter une personne ». Un QR code ouvre une page sur un téléphone qui photographie une pièce d'identité ou tout document portant l'identité (attestation, CV, courrier…). La photo est lue par le serveur Octopus (Tesseract et RapidOCR, qui lit aussi le permis de conduire au format carte) puis effacée aussitôt, jamais gardée. La bande de caractères d'une pièce d'identité donne civilité, prénom, nom et date de naissance sans IA ; avec un connecteur IA, le **texte** lu (jamais la photo) lui est envoyé pour trouver aussi portable, e-mail, adresse et n° France Travail. Les champs trouvés se remplissent dans la fenêtre de l'ordinateur, à vérifier avant d'enregistrer.
-
-### Modifié
-
-- Sessions : une session *Planifiée* ne passe plus d'elle-même « En cours » puis « Terminée » quand ses dates arrivent ; seule une session *Confirmée* suit ses dates (fiche, liste, colonnes, bloc Sessions de la formation).
 
 ## [0.15.60] - 2026-12-08
 

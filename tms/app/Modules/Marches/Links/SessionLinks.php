@@ -2,9 +2,11 @@
 
 namespace App\Modules\Marches\Links;
 
+use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Users\User;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
+use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Sessions\Public\SessionLookup;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -30,7 +32,11 @@ final class SessionLinks
             if ($trainings !== [] && ! in_array($session['training_id'], $trainings, true)) {
                 throw ValidationException::withMessages(['session_id' => 'La formation de cette session n\'est pas couverte par le lot.']);
             }
-            if (CommitmentSessionLink::query()->where('training_session_id', $sessionId)->exists()) {
+            $current = CommitmentSessionLink::query()->where('training_session_id', $sessionId)->first();
+            if ($current?->lot_id === $lot->id) {
+                return $current;
+            }
+            if ($current !== null) {
                 throw ValidationException::withMessages(['session_id' => 'Cette session est déjà rattachée à un lot.']);
             }
 
@@ -40,6 +46,9 @@ final class SessionLinks
 
     public function detach(string $sessionId, User $by): void
     {
+        if (CommitmentOrder::query()->where('training_session_id', $sessionId)->exists()) {
+            throw new UserFacingHttpException(409, 'Un bon de commande vise cette session.');
+        }
         CommitmentSessionLink::query()->where('training_session_id', $sessionId)->get()->each->delete();
     }
 

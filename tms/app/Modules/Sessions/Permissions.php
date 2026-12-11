@@ -49,6 +49,7 @@ final class Permissions
 
     /** Approve or refuse the unavailabilities a trainer enters in « Mon planning » (2026-12-10). */
     public const UNAVAILABILITIES_VALIDATE = 'sessions.trainers.validate_unavailabilities';
+
     /** Approve or refuse the freelance trainers added by whoever lacks this right (2026-12-10). */
     public const TRAINERS_APPROVE = 'sessions.trainers.approve';
 

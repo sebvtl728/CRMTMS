@@ -2,6 +2,8 @@
 
 use App\Modules\Marches\Http\CommitmentController;
 use App\Modules\Marches\Http\CommitmentLinkController;
+use App\Modules\Marches\Http\MarchesSettingsController;
+use App\Modules\Marches\Http\OrderController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -24,8 +26,16 @@ Route::middleware(['auth', 'can:marches.view'])->prefix('marches')->name('marche
         Route::post('{commitment}/lots/{lotId}/sessions', [CommitmentLinkController::class, 'attachSession'])->name('sessions.attach');
         Route::delete('{commitment}/sessions/{sessionId}', [CommitmentLinkController::class, 'detachSession'])->name('sessions.detach');
         Route::post('{commitment}/lots/{lotId}/fundings', [CommitmentLinkController::class, 'attachFunding'])->name('fundings.attach');
+        Route::post('{commitment}/orders', [OrderController::class, 'save'])->name('orders.save');
+        Route::delete('{commitment}/orders/{orderId}', [OrderController::class, 'destroy'])->name('orders.destroy');
         Route::delete('{commitment}/fundings/{fundingId}', [CommitmentLinkController::class, 'detachFunding'])->name('fundings.detach');
     });
 
     Route::get('{commitment}', [CommitmentController::class, 'show'])->name('show');
+});
+
+// Administration › Marchés publics: the notice before the end of a commitment or an order (M2).
+Route::middleware(['auth', 'can:settings.manage'])->prefix('admin/marches-settings')->name('admin.marches-settings.')->group(function () {
+    Route::get('/', [MarchesSettingsController::class, 'edit'])->name('edit');
+    Route::put('/', [MarchesSettingsController::class, 'update'])->name('update');
 });
