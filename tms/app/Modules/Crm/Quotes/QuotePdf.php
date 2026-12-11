@@ -2,6 +2,7 @@
 
 namespace App\Modules\Crm\Quotes;
 
+use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Companies\CompanyBranding;
 use App\Modules\Core\Companies\LegalMentions;
 use App\Modules\Core\Documents\PdfRenderer;
@@ -18,6 +19,13 @@ use RuntimeException;
  * A draft is previewed on the fly with a « BROUILLON » watermark; a sent
  * quote is archived once (QuoteFreezer) under
  * tenants/<tenant_id>/quotes/<quote_id>/<number>.pdf and that file is served.
+ *
+ * A quote with training lines joins, after the quote itself, the programme
+ * without hours of each of its trainings (order of the lines, once each),
+ * then its terms annex last (PdfRenderer::merge). The joined documents are
+ * archived with the source of the quote (PdfSource appendices), so that an
+ * online signature gives the same document. Without training: one
+ * document, terms included, as before.
  */
 class QuotePdf
 {
@@ -26,6 +34,7 @@ class QuotePdf
     public function __construct(
         private readonly PdfRenderer $renderer,
         private readonly CompanyBranding $branding,
+        private readonly Trainings $trainings,
     ) {}
 
     /**
@@ -35,7 +44,9 @@ class QuotePdf
      */
     public function render(Quote $quote, ?bool $watermark = null): string
     {
-        return $this->renderer->fromHtml($this->html($quote, $watermark), $this->footerHtml($quote));
+        $document = $this->document($quote, $watermark);
+
+        return $document['appendices'] === [] ? $document['pdf'] : $this->renderer->merge([$document['pdf'], ...$document['appendices']]);
     }
 
     /**
@@ -45,16 +56,15 @@ class QuotePdf
      */
     public function archive(Quote $quote): string
     {
-        $html = $this->html($quote, false);
-        $footer = $this->footerHtml($quote);
-        $bytes = $this->renderer->fromHtml($html, $footer);
+        $document = $this->document($quote, false);
+        $bytes = $document['appendices'] === [] ? $document['pdf'] : $this->renderer->merge([$document['pdf'], ...$document['appendices']]);
         $path = self::archivePath($quote);
 
         if (! Storage::disk(TenantStorage::DISK)->put($path, $bytes)) {
             throw new RuntimeException('The quote PDF could not be written to the private disk.');
         }
         // Its exact HTML: a « Bon pour accord » signed online renders it again with the drawing in the box.
-        PdfSource::store($path, $html, $footer);
+        PdfSource::store($path, $document['html'], $document['footer'], $document['appendices']);
 
         return $path;
     }
@@ -83,7 +93,42 @@ class QuotePdf
         return preg_replace('/[^A-Za-z0-9-]/', '_', $quote->number).'.pdf';
     }
 
-    public function html(Quote $quote, ?bool $watermark = null): string
+    /**
+     * The quote rendered (without its terms when documents are joined) and
+     * the PDFs to join after it: programmes without hours, then the terms.
+     *
+     * @return array{html: string, footer: string, pdf: string, appendices: list<string>}
+     *
+     * @throws PdfRenderingFailed
+     */
+    private function document(Quote $quote, ?bool $watermark): array
+    {
+        $quote->loadMissing('lines');
+        $footer = $this->footerHtml($quote);
+        $programmes = [];
+        foreach ($quote->lines->pluck('training_id')->filter()->unique()->values() as $trainingId) {
+            $programme = $this->trainings->programmeWithoutHours((string) $trainingId);
+            if ($programme !== null) {
+                $programmes[] = $programme;
+            }
+        }
+        if ($programmes === []) {
+            $html = $this->html($quote, $watermark);
+
+            return ['html' => $html, 'footer' => $footer, 'pdf' => $this->renderer->fromHtml($html, $footer), 'appendices' => []];
+        }
+
+        $html = $this->html($quote, $watermark, 'quote');
+        $pdf = $this->renderer->fromHtml($html, $footer);
+        $terms = ($quote->company->quote_terms ?? '') !== '' ? $this->renderer->fromHtml($this->html($quote, $watermark, 'terms'), $footer) : null;
+
+        return ['html' => $html, 'footer' => $footer, 'pdf' => $pdf, 'appendices' => $terms === null ? $programmes : [...$programmes, $terms]];
+    }
+
+    /**
+     * @param  'all'|'quote'|'terms'  $part  the quote and its terms, the quote alone, the terms alone
+     */
+    public function html(Quote $quote, ?bool $watermark = null, string $part = 'all'): string
     {
         $quote->loadMissing(['company', 'opportunity', 'organisation', 'person', 'contact', 'lines']);
         $company = $quote->company;
@@ -95,6 +140,7 @@ class QuotePdf
         );
 
         return view('documents.quote', [
+            'part' => $part,
             'watermark' => $watermark ?? $quote->isDraft(),
             'company' => [
                 'name' => $company->name,

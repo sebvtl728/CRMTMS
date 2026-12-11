@@ -15,6 +15,8 @@ Le PDF indique aussi qui a établi le devis : le nom et l'adresse e-mail de l'ut
 
 Tant qu'il est brouillon, le devis se modifie (**Modifier**) et se relit avec **Aperçu PDF**. Une fois envoyé, il ne se modifie plus.
 
+Quand le devis comporte des formations du catalogue, le PDF (aperçu, PDF envoyé et joint à l'e-mail) réunit dans cet ordre : le devis, puis le **programme** de chaque formation (une seule fois par formation, dans l'ordre des lignes), **sans aucune durée** (ni durée de la formation, ni répartition, ni heures des modules : seules comptent les heures saisies dans le devis), puis les **Conditions générales de vente** avec le cachet. La signature en ligne (« Bon pour accord ») garde ce document complet. Un devis sans formation reste un seul document, comme avant.
+
 Une formation sans tarif est signalée : indiquez vous-même le prix de la ligne. Si la société émettrice est exonérée de TVA, toutes les lignes sont à 0 % et la mention légale s'imprime sur le devis.
 
 ## Envoyer le devis

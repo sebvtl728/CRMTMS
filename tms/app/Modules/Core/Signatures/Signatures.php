@@ -188,7 +188,8 @@ final class Signatures
     /**
      * Checks the drawing (before the code: a refused drawing costs no try)
      * and the code, then signs: the frozen source rendered again with the
-     * drawing in its box (else the original), the proof page merged after it
+     * drawing in its box (else the original), its appendices (PdfSource) and
+     * the proof page merged after it
      * (original and source checked against their SHA-256: 410 when altered),
      * archived next to the original with the drawing; a Gotenberg failure
      * signs nothing.
@@ -254,6 +255,11 @@ final class Signatures
                 throw new UserFacingHttpException(410, 'Le document à signer est introuvable ou a été modifié : il ne peut plus être signé.');
             }
             $source = self::source($locked, $disk);
+            // Documents joined after the signed page (a quote's programmes and terms), checked against their SHA-256.
+            $appendices = $source === null ? [] : $source->appendixPdfs();
+            if ($appendices === null) {
+                throw new UserFacingHttpException(410, 'Le document à signer est introuvable ou a été modifié : il ne peut plus être signé.');
+            }
             $now = CarbonImmutable::now();
             $signedOn = $now->setTimezone('Europe/Paris');
             $drawingUri = 'data:image/png;base64,'.base64_encode($png);
@@ -274,7 +280,7 @@ final class Signatures
                 'request' => $locked->id,
                 'organisme' => self::organisme(),
             ])->render());
-            $content = $this->renderer->merge([$document, $proof]);
+            $content = $this->renderer->merge([$document, ...$appendices, $proof]);
             $stem = dirname($locked->pdf_path).'/'.Str::uuid7();
             $files[] = $path = $stem.'-signe.pdf';
             $disk->put($path, $content);

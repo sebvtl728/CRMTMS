@@ -2,6 +2,8 @@
     Quote PDF (QuotePdf::html → Gotenberg). Every typed value is escaped with
     {{ }}: never {!! !!} here. Self-contained: inline styles, system fonts,
     logo as a data URI; the CSP below forbids any fetch.
+    $part: 'all' (the quote and its terms), 'quote' (without the terms) or
+    'terms' (the terms annex alone), for a quote joined with programmes.
 --}}
 <!DOCTYPE html>
 <html lang="fr">
@@ -68,6 +70,7 @@
         .agreement > div { width: 46%; border: 0.75pt dashed #9aa5b1; padding: 8pt 10pt; min-height: 70pt; }
         .agreement img { max-height: 70pt; max-width: 200pt; display: block; margin-top: 6pt; }
         section.terms { page-break-before: always; }
+        section.terms.alone { page-break-before: auto; }
         .terms-stamp { margin-top: 16pt; margin-left: auto; width: 46%; page-break-inside: avoid; }
         .terms-stamp img { max-height: 70pt; max-width: 200pt; display: block; margin-top: 6pt; }
         footer.legal { margin-top: 20pt; padding-top: 6pt; border-top: 0.5pt solid #cbd2d9; text-align: center; }
@@ -78,6 +81,7 @@
     <div class="watermark">BROUILLON</div>
 @endif
 
+@if ($part !== 'terms')
 <header>
     <div class="issuer">
         @if ($company['logo'])
@@ -216,9 +220,10 @@
         </div>
     @endif
 </footer>
+@endif
 
-@if ($company['terms'])
-    <section class="terms">
+@if ($part !== 'quote' && $company['terms'])
+    <section class="terms{{ $part === 'terms' ? ' alone' : '' }}">
         <h2>Conditions générales de vente</h2>
         <div class="pre small">{{ $company['terms'] }}</div>
         @if ($company['signature'])
