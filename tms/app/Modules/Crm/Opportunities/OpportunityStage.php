@@ -4,6 +4,7 @@ namespace App\Modules\Crm\Opportunities;
 
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
+use App\Modules\Crm\Public\OpportunityKinds;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,8 @@ final class OpportunityStage
     public function create(array $attributes, array $contactIds = []): Opportunity
     {
         return DB::transaction(function () use ($attributes, $contactIds): Opportunity {
-            $stage = ReferenceItem::query()->where('list', ReferenceList::PipelineStage)->findOrFail($attributes['stage_id']);
+            $stage = ReferenceItem::query()->where('list', OpportunityKinds::stagesOf($attributes['kind'] ?? null))->find($attributes['stage_id'] ?? null)
+                ?? throw ValidationException::withMessages(['stage_id' => 'Cette étape n\'existe pas.']);
             $default = self::defaultProbability($stage);
             $probability = isset($attributes['probability']) ? (int) $attributes['probability'] : $default;
 
@@ -82,7 +84,7 @@ final class OpportunityStage
 
     public function move(Opportunity $opportunity, ReferenceItem $to, ?string $lossReasonId, ?string $lossComment, ?CarbonImmutable $wonOn): void
     {
-        if ($to->list !== ReferenceList::PipelineStage) {
+        if ($to->list !== OpportunityKinds::stagesOf($opportunity->kind)) {
             throw ValidationException::withMessages(['stage_id' => 'Cette étape n\'existe pas.']);
         }
 
@@ -126,7 +128,7 @@ final class OpportunityStage
      */
     public function advanceTo(Opportunity $opportunity, ReferenceItem $to): bool
     {
-        if (self::outcome($to) !== null) {
+        if (self::outcome($to) !== null || $to->list !== OpportunityKinds::stagesOf($opportunity->kind)) {
             return false;
         }
 
@@ -157,9 +159,9 @@ final class OpportunityStage
     /**
      * The first active stage closing with $outcome (« won » / « lost »), in pipeline order.
      */
-    public static function closingStage(string $outcome): ?ReferenceItem
+    public static function closingStage(string $outcome, ReferenceList $list = ReferenceList::PipelineStage): ?ReferenceItem
     {
-        return ReferenceItem::query()->where('list', ReferenceList::PipelineStage)->where('is_active', true)
+        return ReferenceItem::query()->where('list', $list)->where('is_active', true)
             ->orderBy('position')->orderBy('label')->get()
             ->first(fn (ReferenceItem $i) => self::outcome($i) === $outcome);
     }
@@ -172,11 +174,11 @@ final class OpportunityStage
      * @param  string|list<string>|null  $currentId
      * @return list<array{value: string, label: string, outcome: ?string, probability: int}>
      */
-    public static function options(string|array|null $currentId = null): array
+    public static function options(string|array|null $currentId = null, ReferenceList $list = ReferenceList::PipelineStage): array
     {
         $keep = array_values(array_filter((array) $currentId));
 
-        return ReferenceItem::query()->where('list', ReferenceList::PipelineStage)
+        return ReferenceItem::query()->where('list', $list)
             ->where(fn ($q) => $q->where('is_active', true)->when($keep !== [], fn ($q2) => $q2->orWhereIn('id', $keep)))
             ->orderBy('position')->orderBy('label')->get()
             ->map(fn (ReferenceItem $i) => [

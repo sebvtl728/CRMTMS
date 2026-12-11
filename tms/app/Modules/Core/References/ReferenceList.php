@@ -36,6 +36,7 @@ enum ReferenceList: string
     case CommitmentType = 'commitment_type';
     case CommitmentBillingMode = 'commitment_billing_mode';
     case PricingUnit = 'pricing_unit';
+    case TenderStage = 'tender_stage';
 
     public function label(): string
     {
@@ -68,15 +69,16 @@ enum ReferenceList: string
             self::CommitmentType => 'Types d\'engagement public (marchés)',
             self::CommitmentBillingMode => 'Modes de facturation des marchés',
             self::PricingUnit => 'Unités de prix des lots (marchés)',
+            self::TenderStage => 'Étapes des appels d\'offres',
         };
     }
 
     /**
-     * Only pipeline stages carry a closing probability (0-100).
+     * Only stage lists (pipeline, appels d'offres) carry a closing probability (0-100) and an outcome.
      */
     public function hasProbability(): bool
     {
-        return $this === self::PipelineStage;
+        return $this === self::PipelineStage || $this === self::TenderStage;
     }
 
     /**

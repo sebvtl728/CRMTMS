@@ -12,6 +12,7 @@ use App\Modules\Crm\Brochures\BrochureSendingRows;
 use App\Modules\Crm\Brochures\BrochureSendProps;
 use App\Modules\Crm\Interests\FicheTrainings;
 use App\Modules\Crm\Permissions;
+use App\Modules\Crm\Public\OpportunityKinds;
 use App\Modules\Crm\Quotes\Quote;
 use App\Modules\Crm\Quotes\QuoteRows;
 use App\Modules\Crm\Quotes\QuoteStatus;
@@ -271,7 +272,7 @@ class OpportunityController extends Controller
         Gate::authorize('update', $opportunity);
 
         $validated = $request->validated();
-        $to = ReferenceItem::query()->where('list', ReferenceList::PipelineStage)->findOrFail($validated['stage_id']);
+        $to = ReferenceItem::query()->where('list', OpportunityKinds::stagesOf($opportunity->kind))->findOrFail($validated['stage_id']);
         $wonOn = isset($validated['won_on']) ? CarbonImmutable::parse($validated['won_on'], config('app.timezone')) : null;
 
         $quote = null;

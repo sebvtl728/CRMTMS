@@ -262,7 +262,7 @@ it('renders the administration page', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/references/index')
-            ->has('lists', 28)
+            ->has('lists', 29)
             ->where('lists.pipeline_stage.label', 'Étapes du pipeline')
             ->where('lists.pipeline_stage.items.0.meta.probability', 10)
             ->where('lists.pipeline_stage.items.5.is_system', true));
