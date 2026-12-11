@@ -16,6 +16,7 @@ Route::middleware(['auth', 'can:crm.opportunities.view'])->prefix('marches')->na
     Route::get('tenders/{tender}/documents/{documentId}/file', [TenderController::class, 'downloadFile'])->name('tenders.documents.file');
 
     Route::middleware('can:crm.opportunities.update')->group(function () {
+        Route::get('tenders/create', [TenderController::class, 'create'])->name('tenders.create');
         Route::post('tenders', [TenderController::class, 'store'])->name('tenders.store');
         Route::post('opportunities/{opportunityId}/tender', [TenderController::class, 'convert'])->name('tenders.convert');
         Route::put('tenders/{tender}', [TenderController::class, 'update'])->name('tenders.update');
@@ -29,6 +30,9 @@ Route::middleware(['auth', 'can:crm.opportunities.view'])->prefix('marches')->na
         Route::delete('tenders/{tender}/documents/{documentId}/file', [TenderController::class, 'destroyFile'])->name('tenders.documents.file.destroy');
     });
 });
+
+// The entreprises a groupement may name (commitment form, appel d'offres).
+Route::middleware('auth')->get('marches/organisations/search', [TenderController::class, 'searchOrganisations'])->name('marches.organisations.search');
 
 /*
  * Marchés publics: read with marches.view (and its scope: Route::bind

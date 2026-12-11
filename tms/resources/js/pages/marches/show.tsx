@@ -29,6 +29,9 @@ interface Commitment {
     state_label: string;
     places: PlaceCounts;
     consumption_label: QuantityLabels;
+    own_role: string | null;
+    members: { label: string; role: string | null; share: string | null }[];
+    tender: { opportunity_id: string; reference: string | null } | null;
 }
 
 interface Lot extends LotFields {
@@ -126,6 +129,31 @@ export default function CommitmentShow({
                         <dt className="text-muted-foreground">Responsable</dt>
                         <dd>{commitment.responsible ?? '-'}</dd>
                     </div>
+                    {(commitment.own_role || commitment.members.length > 0) && (
+                        <div className="sm:col-span-2">
+                            <dt className="text-muted-foreground">Groupement</dt>
+                            <dd>
+                                {[
+                                    commitment.own_role ? `Organisme : ${commitment.own_role}` : null,
+                                    ...commitment.members.map((m) =>
+                                        [m.label, m.role, m.share ? `${m.share.replace('.', ',')} %` : null].filter(Boolean).join(' · '),
+                                    ),
+                                ]
+                                    .filter(Boolean)
+                                    .join(' ; ')}
+                            </dd>
+                        </div>
+                    )}
+                    {commitment.tender && (
+                        <div>
+                            <dt className="text-muted-foreground">Appel d’offres</dt>
+                            <dd>
+                                <Link href={`/crm/opportunities/${commitment.tender.opportunity_id}`} className="text-primary underline">
+                                    {commitment.tender.reference ?? 'Voir l’appel d’offres'}
+                                </Link>
+                            </dd>
+                        </div>
+                    )}
                 </dl>
                 {commitment.notes && <p className="text-sm whitespace-pre-line">{commitment.notes}</p>}
 

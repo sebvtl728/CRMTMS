@@ -61,6 +61,23 @@ final class Opportunities
     }
 
     /**
+     * For scheduled work and « À traiter » only (no user, no scope): the
+     * live opportunities of these ids, trashed ones left out.
+     *
+     * @param  list<string>  $ids
+     * @return array<string, OpportunitySummary> by id
+     */
+    public function summaries(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return Opportunity::query()->with('stage')->whereIn('id', $ids)->get()
+            ->mapWithKeys(fn (Opportunity $o) => [(string) $o->id => self::summary($o)])->all();
+    }
+
+    /**
      * Creates an opportunity of $kind on an entreprise, at the first open
      * stage of the kind's list.
      *

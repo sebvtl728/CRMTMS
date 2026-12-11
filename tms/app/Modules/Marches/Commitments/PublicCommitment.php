@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property CarbonImmutable $ends_on
  * @property string|null $max_amount
  * @property string|null $billing_mode_id
+ * @property string|null $own_role_id
  * @property string|null $responsible_user_id
  * @property string|null $notes
  * @property string|null $created_by
@@ -49,7 +50,7 @@ class PublicCommitment extends Model
 
     /** @var list<string> */
     protected $fillable = ['type_id', 'buyer_organisation_id', 'reference', 'title', 'das_id', 'starts_on', 'ends_on', 'max_amount',
-        'billing_mode_id', 'responsible_user_id', 'notes', 'created_by', 'updated_by'];
+        'billing_mode_id', 'own_role_id', 'responsible_user_id', 'notes', 'created_by', 'updated_by'];
 
     protected function casts(): array
     {

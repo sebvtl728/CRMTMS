@@ -35,6 +35,8 @@ Schedule::command('tms:finance:remind')->dailyAt('08:30')->timezone('Europe/Pari
 Schedule::command('tms:sessions:follow-ups')->dailyAt('06:30')->timezone('Europe/Paris')->withoutOverlapping()->onOneServer();
 
 // 0.11: the hot questionnaires nobody launched and the cold ones due today.
+// Marchés publics: e-mails 7 and 2 days before the deadline of an appel d'offres.
+Schedule::command('tms:marches:tender-deadlines')->dailyAt('07:00')->timezone('Europe/Paris')->withoutOverlapping()->onOneServer();
 Schedule::command('tms:questionnaires:daily')->dailyAt('07:00')->timezone('Europe/Paris')->withoutOverlapping()->onOneServer();
 Schedule::command('tms:automation:daily')->dailyAt('07:15')->timezone('Europe/Paris')->withoutOverlapping()->onOneServer();
 // The last day of training, at the start of its afternoon: the hot questionnaire, the certificates (the afternoon counted).

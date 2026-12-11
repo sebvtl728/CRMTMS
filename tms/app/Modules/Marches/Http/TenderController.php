@@ -3,19 +3,27 @@
 namespace App\Modules\Marches\Http;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Core\References\ReferenceItem;
+use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\Fiches;
+use App\Modules\Crm\Public\Funders;
 use App\Modules\Crm\Public\Opportunities;
+use App\Modules\Marches\Permissions;
 use App\Modules\Marches\Tenders\Tender;
 use App\Modules\Marches\Tenders\TenderDocument;
 use App\Modules\Marches\Tenders\TenderLot;
 use App\Modules\Marches\Tenders\TenderMember;
 use App\Modules\Marches\Tenders\TenderWriter;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -26,6 +34,19 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class TenderController extends Controller
 {
     public function __construct(private readonly TenderWriter $writer) {}
+
+    /** « Nouvel appel d'offres »: the buyer among the funders of the directory. */
+    public function create(): Response
+    {
+        $options = fn (ReferenceList $list) => ReferenceItem::options($list)->map(fn (ReferenceItem $i) => ['value' => $i->id, 'label' => $i->label])->values()->all();
+
+        return Inertia::render('marches/tenders/create', ['options' => [
+            'buyers' => array_map(fn (array $b) => ['value' => $b['id'], 'label' => $b['name']], app(Funders::class)->all()),
+            'das' => $options(ReferenceList::Das),
+            'users' => User::query()->whereNull('deactivated_at')->orderBy('name')->get(['id', 'name'])
+                ->map(fn (User $u) => ['value' => $u->id, 'label' => $u->name])->all(),
+        ]]);
+    }
 
     public function store(Request $request): RedirectResponse
     {
@@ -127,6 +148,16 @@ class TenderController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    /** Entreprises of the CRM by name, for a member of a groupement (marches.manage or crm.opportunities.update). */
+    public function searchOrganisations(Request $request, Fiches $fiches): JsonResponse
+    {
+        $user = self::user($request);
+        abort_unless($user->can(Permissions::MANAGE) || $user->can('crm.opportunities.update'), 403);
+        $q = $request->query('q');
+
+        return response()->json(['entreprises' => is_string($q) && mb_strlen(trim($q)) >= 2 ? $fiches->searchOrganisations(mb_substr($q, 0, 100)) : []]);
     }
 
     /** The user may write the opportunity of the appel d'offres (403 otherwise). */

@@ -16,7 +16,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
-require_once __DIR__.'/Support/marches.php';
+require_once __DIR__.'/Support/tenders.php';
 
 beforeEach(function () {
     mkSetUp();
@@ -24,48 +24,6 @@ beforeEach(function () {
     $this->user = chargeRelations();
     $this->actingAs($this->user);
 });
-
-function tdResult(string $label): string
-{
-    return crmItem(ReferenceList::TenderLotResult, $label)->id;
-}
-
-/** @param array<string, mixed> $overrides */
-function tdCreate(array $overrides = []): Tender
-{
-    test()->post('/marches/tenders', [
-        'title' => 'Formations HACCP 2027',
-        'buyer_organisation_id' => mkBuyer(),
-        'das_id' => crmItem(ReferenceList::Das, 'Hôtellerie-restauration')->id,
-        'consultation_ref' => '2027-RGE-04',
-        'subject' => 'Formations hygiène des demandeurs d\'emploi',
-        'platform_url' => 'https://marches.example.test/consultation/4',
-        'deadline_at' => '2027-01-15T12:00',
-        'answer_expected_on' => '2027-03-01',
-        ...$overrides,
-    ])->assertSessionHasNoErrors()->assertRedirect();
-
-    return Tender::query()->orderByDesc('created_at')->orderByDesc('id')->firstOrFail();
-}
-
-function tdLot(Tender $tender, string $number, string $amount, string $result = 'En attente'): TenderLot
-{
-    test()->post("/marches/tenders/{$tender->id}/lots", ['number' => $number, 'title' => 'Lot '.$number, 'amount' => $amount, 'result_id' => tdResult($result)])
-        ->assertSessionHasNoErrors();
-
-    return TenderLot::query()->where('tender_id', $tender->id)->where('number', $number)->firstOrFail();
-}
-
-function tdResultOf(Tender $tender, TenderLot $lot, string $result): void
-{
-    test()->put("/marches/tenders/{$tender->id}/lots/{$lot->id}", ['number' => $lot->number, 'title' => $lot->title, 'amount' => $lot->amount, 'result_id' => tdResult($result)])
-        ->assertSessionHasNoErrors();
-}
-
-function tdOpportunity(Tender $tender): Opportunity
-{
-    return Opportunity::query()->with(['stage', 'lossReason'])->findOrFail($tender->opportunity_id);
-}
 
 it('creates an appel d\'offres: an opportunity of the buyer at « Veille », its data and the checklist of documents', function () {
     $tender = tdCreate();
