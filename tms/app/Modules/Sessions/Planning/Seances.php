@@ -9,6 +9,7 @@ use App\Modules\Sessions\Modules\SessionModule;
 use App\Modules\Sessions\Planning\Events\SeanceChanged;
 use App\Modules\Sessions\Sessions\SessionWriter;
 use App\Modules\Sessions\Sessions\TrainingSession;
+use App\Modules\Sessions\Trainers\Trainers;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -377,8 +378,12 @@ final class Seances
             'place_text.*' => 'Le lieu ne doit pas dépasser 300 caractères.',
             'note.*' => 'La note ne doit pas dépasser 1 000 caractères.',
         ]);
-        $validator->after(function ($v) use ($data, $sessionStart, $sessionEnd): void {
+        $validator->after(function ($v) use ($data, $sessionStart, $sessionEnd, $current): void {
             $errors = $v->errors();
+            // A trainer waiting for (or refused) his validation: never put on a séance.
+            if (! $errors->has('trainer_id') && ($why = Trainers::assignmentError(is_string($data['trainer_id']) ? $data['trainer_id'] : null, $current?->trainer_id)) !== null) {
+                $errors->add('trainer_id', $why);
+            }
             if (! $errors->has('date') && ($data['date'] < $sessionStart || $data['date'] > $sessionEnd)) {
                 $errors->add('date', 'La séance doit rester dans les dates de la session (du '.Conflicts::french($sessionStart).' au '.Conflicts::french($sessionEnd).').');
             }

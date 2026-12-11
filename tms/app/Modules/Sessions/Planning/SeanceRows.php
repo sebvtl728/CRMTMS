@@ -13,6 +13,7 @@ use App\Modules\Sessions\Resources\Rooms;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use App\Modules\Sessions\SessionsVisibility;
 use App\Modules\Sessions\Trainers\Trainer;
+use App\Modules\Sessions\Trainers\TrainerApproval;
 use App\Modules\Sessions\Trainers\TrainerDas;
 use Illuminate\Support\Collection;
 
@@ -105,14 +106,15 @@ final class SeanceRows
     }
 
     /**
-     * Choices of the séance form and the assistant: active trainers and
+     * Choices of the séance form and the assistant: active approved trainers and
      * rooms, the modules dated in séances, default slots.
      *
      * @return array<string, mixed>
      */
     public static function options(TrainingSession $session): array
     {
-        $trainers = Trainer::query()->where('active', true)->get(['id', 'person_id']);
+        // Approved trainers only: one waiting for (or refused) his validation is never offered.
+        $trainers = Trainer::query()->where('active', true)->where('approval', TrainerApproval::Approved->value)->get(['id', 'person_id']);
         $das = TrainerDas::query()->whereIn('trainer_id', $trainers->pluck('id')->all())->get()->groupBy('trainer_id');
         $labels = app(Fiches::class)->personLabels($trainers->pluck('person_id')->map(fn ($id) => (string) $id)->all());
 

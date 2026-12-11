@@ -103,6 +103,21 @@ Mêmes colonnes que ci-dessus avec `permission_id`. Non utilisée au lot 1a.
 | `quote_terms`, `quote_footer` | text, null | Conditions générales et pied de page imprimés sur les devis (≤ 5 000 caractères) |
 | `created_at`, `updated_at`, `deleted_at` | timestamp | Suppression logique |
 
+### `company_partner_logos` - logos partenaires d'une société
+
+Logos des financeurs et partenaires (Région, FSE, OPCO…) proposés à l'émission des conventions et contrats
+(`Core\Companies\PartnerLogos`). 12 au plus par société. Le PDF émis embarque l'image : retirer un logo ne change pas
+un document émis.
+
+| Colonne | Type | Sens |
+|---|---|---|
+| `id`, `tenant_id` | uuid | Identifiant (v7), organisme (RLS) |
+| `company_id` | uuid (FK `companies`, cascade) | Société |
+| `name` | string(120) | Nom affiché (texte alternatif de l'image) |
+| `path` | string | Image PNG / JPEG ≤ 1 Mo dans le stockage privé `tenants/<id>/companies/<company_id>/partners/<uuid>.<png\|jpg>` |
+| `is_default` | bool | Cochée d'office à l'émission ; seule retenue sans choix (conventions d'alternance automatiques) |
+| `created_at`, `updated_at` | timestamp | Ordre d'affichage (le plus ancien d'abord) ; suppression définitive (fichier effacé) |
+
 ## Modèles d'e-mails (0.4.2, RLS)
 
 ### `mail_templates` - textes d'e-mails modifiés par l'organisme
@@ -510,10 +525,10 @@ Module `Sessions` (`Resources\Room`, écrite par `Resources\Rooms`). `id`, `tena
 Module `Sessions` (`Resources\ClosurePeriod`, `Resources\ClosurePeriods`). `id`, `tenant_id` · `starts_on`, `ends_on` date (jours de Paris, bornes incluses, CHECK `ends_on >= starts_on`) · `label` string(120) · `created_by`, `updated_by`, horodatages. Suppression définitive. `ClosurePeriods::covering($date)` donne la fermeture d'un jour. Journalisée (`closure_period`).
 
 ### `trainers` - formateurs (0.8.0)
-Module `Sessions` (`Trainers\Trainer`, écrite par `Trainers\Trainers`) ; la personne est lue par `Crm\Public\Fiches`, jamais par les tables du CRM. `id`, `tenant_id` · `person_id` (FK `people`) : une personne n'est formateur qu'une fois par organisme parmi les formateurs hors corbeille (index unique partiel `trainers_person_unique`) · `status` string(10) `employee` | `freelance` (CHECK) · `active` bool · `user_id` (FK `users`, null, unique par organisme) compte lié, à la main ou à l'acceptation d'une invitation (une seule fiche formateur avec l'e-mail) · `created_by`, `updated_by`, horodatages, `deleted_at` (suppression logique, refusée pour un formateur utilisé : `Trainers::registerUsage` ; le compte est délié). Journalisée (`trainer`). Une fusion de personnes repointe `person_id` (refusée si les deux sont formateurs).
+Module `Sessions` (`Trainers\Trainer`, écrite par `Trainers\Trainers`) ; la personne est lue par `Crm\Public\Fiches`, jamais par les tables du CRM. `id`, `tenant_id` · `person_id` (FK `people`) : une personne n'est formateur qu'une fois par organisme parmi les formateurs hors corbeille (index unique partiel `trainers_person_unique`) · `status` string(10) `employee` | `freelance` (CHECK) · `active` bool · `user_id` (FK `users`, null, unique par organisme) compte lié, à la main ou à l'acceptation d'une invitation (une seule fiche formateur avec l'e-mail) · `approval` string(10) `approved` | `pending` | `refused` (CHECK, défaut `approved` ; `TrainerApproval`) : un indépendant ajouté sans le droit `sessions.trainers.approve` attend, seul `approved` s'affecte à une séance (`Trainers::assignmentError`) · `approval_reason` string(500), null (motif du refus) · `approved_by` (FK `users`, null), `approved_at` timestamptz, null : qui a validé ou refusé (`Trainers::decide`) · `created_by`, `updated_by`, horodatages, `deleted_at` (suppression logique, refusée pour un formateur utilisé : `Trainers::registerUsage` ; le compte est délié). Journalisée (`trainer`). Une fusion de personnes repointe `person_id` (refusée si les deux sont formateurs).
 
 ### `trainer_unavailabilities` - indisponibilités des formateurs (0.8.0)
-`id`, `tenant_id` · `trainer_id` (FK `trainers`, cascade) · `starts_at`, `ends_at` timestamptz (CHECK `ends_at > starts_at`, saisis en heure de Paris) · `reason` string(200), null (donnée personnelle : journalisée sans valeur, effacée par l'anonymisation de la personne) · `created_by`, horodatages ; index (`trainer_id`, `starts_at`). `Trainers::available($id, $from, $to)` : aucune indisponibilité ne chevauche [début, fin[.
+`id`, `tenant_id` · `trainer_id` (FK `trainers`, cascade) · `starts_at`, `ends_at` timestamptz (CHECK `ends_at > starts_at`, saisis en heure de Paris) · `reason` string(200), null (donnée personnelle : journalisée sans valeur, effacée par l'anonymisation de la personne) · `status` `pending` | `approved` | `refused` (CHECK, défaut `approved` ; 0.15.65 : saisie par le formateur dans « Mon planning » = `pending`, par un gestionnaire = `approved`, lignes antérieures `approved`) · `decided_by` (FK `users`, null à la suppression), `decided_at` timestamptz, null (validation ou refus, `UnavailabilityApprovals`, droit `sessions.trainers.validate_unavailabilities` et son périmètre) · `refusal_reason` string(200), null (motif du refus montré au formateur ; journalisé sans valeur, effacé par l'anonymisation) · `created_by`, horodatages ; index (`trainer_id`, `starts_at`). Seules les lignes `approved` comptent : `Trainers::available($id, $from, $to)` (aucune indisponibilité validée ne chevauche [début, fin[) et les alertes `trainer_unavailable` du planning.
 
 ### `trainer_das` - DAS des formateurs (0.8.0)
 `id`, `tenant_id` · `trainer_id` (FK `trainers`, cascade) · `das_id` (FK `reference_items`, liste DAS ; `ReferenceUsage` : un DAS utilisé ne se supprime pas) · horodatages ; unique (`trainer_id`, `das_id`). Écrite par `Trainers::setDas` ; `Trainers::ofDas(?string)` filtre. Un formateur sans ligne = sans DAS, visible de tous. Journalisée (`trainer_das`), rien de personnel.

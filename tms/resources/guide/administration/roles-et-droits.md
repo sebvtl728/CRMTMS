@@ -15,6 +15,8 @@
 
 ![Le tableau des rôles et des droits](capture:administration-roles)
 
+Exemple : le droit **Valider les formateurs externes** (thème **Formateurs et salles**) n'est donné qu'à l'administrateur par défaut ; cochez-le sur un autre rôle pour que ses utilisateurs reçoivent aussi les demandes de validation des formateurs indépendants (voir **Valider les formateurs externes**).
+
 Une case surlignée diffère des droits ou du périmètre par défaut du rôle ; le menu en tête de la colonne du rôle propose **Revenir aux droits par défaut**.
 
 ## Créer, renommer ou supprimer un rôle

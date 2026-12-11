@@ -38,6 +38,12 @@ final class Trainers
 
     public const IN_USE = 'Ce formateur a des séances : désactivez-le plutôt que de le supprimer.';
 
+    public const NOT_APPROVED = 'Ce formateur attend sa validation : il ne peut pas encore être affecté à une séance.';
+
+    public const REFUSED = 'Ce formateur a été refusé : il ne peut pas être affecté à une séance.';
+
+    public const ALREADY_DECIDED = 'Ce formateur a déjà été validé ou refusé.';
+
     /** @var array<string, Closure(string): bool> */
     private array $usages = [];
 
@@ -86,11 +92,11 @@ final class Trainers
     }
 
     /**
-     * No unavailability of the trainer overlaps [$from, $to[.
+     * No approved unavailability of the trainer overlaps [$from, $to[.
      */
     public static function available(string $trainerId, CarbonImmutable $from, CarbonImmutable $to): bool
     {
-        return ! TrainerUnavailability::query()->where('trainer_id', $trainerId)
+        return ! TrainerUnavailability::query()->where('trainer_id', $trainerId)->where('status', TrainerUnavailability::APPROVED)
             ->where('starts_at', '<', $to)->where('ends_at', '>', $from)
             ->exists();
     }
@@ -132,11 +138,11 @@ final class Trainers
      *
      * @throws ValidationException
      */
-    public static function declarePerson(string $lastName, ?string $firstName, ?string $email, TrainerStatus $status): Trainer
+    public static function declarePerson(string $lastName, ?string $firstName, ?string $email, TrainerStatus $status, ?User $by = null): Trainer
     {
         $email = $email === null || trim($email) === '' ? null : mb_strtolower(trim($email));
 
-        return DB::transaction(function () use ($lastName, $firstName, $email, $status): Trainer {
+        return DB::transaction(function () use ($lastName, $firstName, $email, $status, $by): Trainer {
             if ($email !== null) {
                 self::lockEmail($email);
                 if (self::withEmail($email)->isNotEmpty()) {
@@ -149,6 +155,7 @@ final class Trainers
             } catch (ValidationException) {
                 throw ValidationException::withMessages(['person.email' => self::EMAIL_TAKEN]);
             }
+            self::applyApproval($trainer, $status, $by);
             // The one active account of the organisme with this e-mail, not yet trainer: linked now.
             $accounts = $email === null ? collect() : User::query()->whereRaw('lower(email) = ?', [$email])->whereNull('deactivated_at')->get();
             if ($accounts->count() === 1 && self::forUser($accounts->firstOrFail()) === null) {
@@ -165,9 +172,9 @@ final class Trainers
      *
      * @throws ValidationException
      */
-    public static function declareUser(User $user, TrainerStatus $status): Trainer
+    public static function declareUser(User $user, TrainerStatus $status, ?User $by = null): Trainer
     {
-        return DB::transaction(function () use ($user, $status): Trainer {
+        return DB::transaction(function () use ($user, $status, $by): Trainer {
             DB::select('select pg_advisory_xact_lock(hashtext(?))', ['trainer-user:'.$user->getKey()]);
             if (self::forUser($user) !== null) {
                 throw ValidationException::withMessages(['user_id' => self::USER_TAKEN]);
@@ -178,6 +185,9 @@ final class Trainers
             }
             if ($trainer->status !== $status->value) {
                 $trainer->update(['status' => $status->value]);
+            }
+            if ($trainer->wasRecentlyCreated) {
+                self::applyApproval($trainer, $status, $by);
             }
 
             return $trainer;
@@ -279,11 +289,69 @@ final class Trainers
         return [implode(' ', $words), $last];
     }
 
-    public static function update(Trainer $trainer, TrainerStatus $status, bool $active): void
+    /**
+     * A freelance trainer added (or made freelance) by $by lacking
+     * sessions.trainers.approve waits for a holder of it; otherwise nothing
+     * changes (no $by: a system path, e.g. the Formateur role).
+     */
+    private static function applyApproval(Trainer $trainer, TrainerStatus $status, ?User $by): void
     {
-        DB::transaction(function () use ($trainer, $status, $active): void {
+        if ($by === null) {
+            return;
+        }
+        $pending = $status === TrainerStatus::Freelance && ! $by->can(Permissions::TRAINERS_APPROVE);
+        $approval = $pending ? TrainerApproval::Pending : TrainerApproval::Approved;
+        $trainer->update([
+            'approval' => $approval->value, 'approval_reason' => null,
+            'approved_by' => $pending ? null : $by->getKey(), 'approved_at' => $pending ? null : now(),
+        ]);
+    }
+
+    /**
+     * Why the trainer may not be put on a séance (null: he may, or none
+     * given); the trainer already on the séance ($current) is kept.
+     */
+    public static function assignmentError(?string $trainerId, ?string $current = null): ?string
+    {
+        if ($trainerId === null || $trainerId === $current) {
+            return null;
+        }
+
+        return match (Trainer::query()->whereKey($trainerId)->value('approval')) {
+            TrainerApproval::Pending->value => self::NOT_APPROVED,
+            TrainerApproval::Refused->value => self::REFUSED,
+            default => null,
+        };
+    }
+
+    /**
+     * « Valider » / « Refuser » (sessions.trainers.approve): a pending
+     * trainer only (409 otherwise), journaled by the trainer's audit.
+     */
+    public static function decide(Trainer $trainer, User $by, bool $approve, ?string $reason = null): void
+    {
+        DB::transaction(function () use ($trainer, $by, $approve, $reason): void {
+            $locked = Trainer::query()->whereKey($trainer->getKey())->lockForUpdate()->firstOrFail();
+            if ($locked->approval !== TrainerApproval::Pending->value) {
+                throw new UserFacingHttpException(409, self::ALREADY_DECIDED);
+            }
+            $locked->update([
+                'approval' => ($approve ? TrainerApproval::Approved : TrainerApproval::Refused)->value,
+                'approval_reason' => $approve ? null : $reason,
+                'approved_by' => $by->getKey(), 'approved_at' => now(),
+            ]);
+        });
+    }
+
+    public static function update(Trainer $trainer, TrainerStatus $status, bool $active, ?User $by = null): void
+    {
+        DB::transaction(function () use ($trainer, $status, $active, $by): void {
             $wasActive = $trainer->active;
+            $becomesFreelance = $trainer->status !== TrainerStatus::Freelance->value && $status === TrainerStatus::Freelance;
             $trainer->update(['status' => $status->value, 'active' => $active]);
+            if ($becomesFreelance && $trainer->approved()) {
+                self::applyApproval($trainer, $status, $by);
+            }
             if ($wasActive !== $active) {
                 SeanceOutlook::touchTrainer($trainer->id);
             }
@@ -347,10 +415,27 @@ final class Trainers
         self::link($trainers->firstOrFail(), $user);
     }
 
+    /**
+     * An unavailability entered by a manager: approved at once.
+     */
     public static function addUnavailability(Trainer $trainer, CarbonImmutable $from, CarbonImmutable $to, ?string $reason): TrainerUnavailability
     {
+        return self::createUnavailability($trainer, $from, $to, $reason, TrainerUnavailability::APPROVED);
+    }
+
+    /**
+     * An unavailability entered by the trainer himself (« Mon planning »):
+     * pending until a validator decides (UnavailabilityApprovals).
+     */
+    public static function requestUnavailability(Trainer $trainer, CarbonImmutable $from, CarbonImmutable $to, ?string $reason): TrainerUnavailability
+    {
+        return self::createUnavailability($trainer, $from, $to, $reason, TrainerUnavailability::PENDING);
+    }
+
+    private static function createUnavailability(Trainer $trainer, CarbonImmutable $from, CarbonImmutable $to, ?string $reason, string $status): TrainerUnavailability
+    {
         return DB::transaction(fn () => TrainerUnavailability::query()->create([
-            'trainer_id' => $trainer->id, 'starts_at' => $from, 'ends_at' => $to, 'reason' => $reason,
+            'trainer_id' => $trainer->id, 'starts_at' => $from, 'ends_at' => $to, 'reason' => $reason, 'status' => $status,
         ]));
     }
 
@@ -361,15 +446,15 @@ final class Trainers
 
     /**
      * Anonymisation of people (Crm\Public\FicheLinks): the reasons of the
-     * unavailabilities of their trainers are cleared.
+     * unavailabilities of their trainers (and of their refusals) are cleared.
      *
      * @param  list<string>  $personIds
      */
     public static function anonymise(array $personIds): void
     {
         $trainers = Trainer::withTrashed()->whereIn('person_id', $personIds)->pluck('id');
-        TrainerUnavailability::query()->whereIn('trainer_id', $trainers)->whereNotNull('reason')
-            ->get()->each(fn (TrainerUnavailability $u) => $u->update(['reason' => null]));
+        TrainerUnavailability::query()->whereIn('trainer_id', $trainers)->where(fn ($q) => $q->whereNotNull('reason')->orWhereNotNull('refusal_reason'))
+            ->get()->each(fn (TrainerUnavailability $u) => $u->forceFill(['reason' => null, 'refusal_reason' => null])->save());
     }
 
     /**

@@ -74,6 +74,16 @@ enum DocumentType: string
         return $this === self::CompletionCertificate || $this === self::RealisationCertificate;
     }
 
+    /**
+     * May print the partner logos of the company (Région, FSE…): the
+     * contracts and conventions, never the convocations, certificates or
+     * the trainee's other forms.
+     */
+    public function showsPartnerLogos(): bool
+    {
+        return in_array($this, [self::Convention, self::Contract, self::ApprenticeshipConvention, self::ProfessionalisationConvention, self::IndividualContract], true);
+    }
+
     /** Signed by its recipient, online too (conventions, contracts, the trainee's forms). */
     public function signable(): bool
     {

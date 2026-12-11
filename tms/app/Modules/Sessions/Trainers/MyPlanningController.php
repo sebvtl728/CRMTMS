@@ -23,7 +23,7 @@ use Inertia\Response;
  * séances of a month or a week (whatever the scope of his rights: those
  * whose trainer he is, sessions in the trash left out), each opening its
  * attendance when he may enter it, and his unavailabilities, entered by
- * himself. Open to a linked trainer, or to a user holding the séances on
+ * himself and pending until a validator decides (UnavailabilityApprovals). Open to a linked trainer, or to a user holding the séances on
  * « Ses séances » (not linked yet: told so); 403 otherwise.
  */
 class MyPlanningController extends Controller
@@ -60,9 +60,9 @@ class MyPlanningController extends Controller
     {
         $trainer = Trainers::forUser($this->user($request)) ?? abort(404);
         $input = UnavailabilityInput::from($request);
-        Trainers::addUnavailability($trainer, $input['from'], $input['to'], $input['reason']);
+        Trainers::requestUnavailability($trainer, $input['from'], $input['to'], $input['reason']);
 
-        return back()->with('status', 'Indisponibilité enregistrée.');
+        return back()->with('status', 'Indisponibilité envoyée pour validation.');
     }
 
     public function destroyUnavailability(Request $request, TrainerUnavailability $unavailability): RedirectResponse

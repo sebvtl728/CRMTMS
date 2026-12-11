@@ -473,7 +473,9 @@ class SessionsServiceProvider extends ServiceProvider
             new GuideSection('sessions.signing.advance_entry', $signing, 'Faire entrer un stagiaire en formation le jour même', 4, 'emargement/faire-entrer.md', [Permissions::ATTENDANCE_ADVANCE_ENTRY, Permissions::ATTENDANCE_MANAGE]),
 
             new GuideSection('sessions.trainers', $resources, 'Gérer les formateurs', 1, 'formateurs-et-salles/formateurs.md', [Permissions::TRAINERS_MANAGE]),
-            new GuideSection('sessions.rooms', $resources, 'Salles et périodes de fermeture', 2, 'formateurs-et-salles/salles-et-fermetures.md', [Permissions::ROOMS_MANAGE]),
+            new GuideSection('sessions.trainers.unavailabilities', $resources, 'Valider les indisponibilités des formateurs', 2, 'formateurs-et-salles/valider-les-indisponibilites.md', [Permissions::UNAVAILABILITIES_VALIDATE]),
+            new GuideSection('sessions.trainers.approve', $resources, 'Valider les formateurs externes', 2, 'formateurs-et-salles/valider-les-formateurs.md', [Permissions::TRAINERS_APPROVE]),
+            new GuideSection('sessions.rooms', $resources, 'Salles et périodes de fermeture', 3, 'formateurs-et-salles/salles-et-fermetures.md', [Permissions::ROOMS_MANAGE]),
 
             new GuideSection('sessions.booklets.centre', $booklets, 'Les livrets de suivi : la partie centre', 1, 'livrets/livret-centre.md', [Permissions::BOOKLETS_MANAGE]),
             new GuideSection('sessions.booklets.company', $booklets, "Le livret d'apprentissage d'un alternant", 2, 'livrets/livret-apprentissage.md', [Permissions::BOOKLETS_MANAGE]),

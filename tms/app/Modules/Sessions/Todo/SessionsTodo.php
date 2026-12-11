@@ -23,6 +23,8 @@ use App\Modules\Sessions\Sessions\StartingSoon;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use App\Modules\Sessions\SessionsVisibility;
 use App\Modules\Sessions\Summary\SessionChecklist;
+use App\Modules\Sessions\Trainers\TrainerVisibility;
+use App\Modules\Sessions\Trainers\UnavailabilityApprovals;
 use Illuminate\Database\Eloquent\Builder;
 
 /** What the Sessions module declares to « À traiter » (2026-11-22). */
@@ -49,6 +51,10 @@ final class SessionsTodo
             },
             fn (User $u): string => '/sessions');
 
+        TodoSources::register('sessions.unavailabilities', 'Sessions', 'Indisponibilités de formateurs à valider', Permissions::UNAVAILABILITIES_VALIDATE,
+            fn (User $u): int => UnavailabilityApprovals::pending($u)->count(),
+            fn (User $u): string => '/indisponibilites');
+
         TodoSources::register('sessions.catch_ups', 'Sessions', 'Rattrapages d\'émargement à confirmer', Permissions::ATTENDANCE_MANAGE,
             fn (User $u): int => AttendanceSignature::query()->where('kind', '!=', AttendanceSignature::KIND_ON_TIME)
                 ->whereNull('confirmed_at')->whereNull('refused_at')
@@ -60,6 +66,11 @@ final class SessionsTodo
                 ->where('date', '<', TrainingSession::today()->toDateString())
                 ->whereIn('training_session_id', self::managed($u))->count(),
             fn (User $u): string => '/sessions', $manager);
+
+        // Freelance trainers added by whoever lacks the right, waiting for a holder of it (2026-12-10).
+        TodoSources::register('sessions.trainers_to_approve', 'Sessions', 'Formateurs externes à valider', Permissions::TRAINERS_APPROVE,
+            fn (User $u): int => TrainerVisibility::toApprove($u)->count(),
+            fn (User $u): string => '/admin/trainer-approvals');
 
         TodoSources::register('sessions.booklet_visa', 'Sessions', 'Livrets avec des pages non visées depuis plus de 30 jours', Permissions::BOOKLETS_MANAGE,
             fn (User $u): int => self::unvisaed($u),

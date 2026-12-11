@@ -6,7 +6,8 @@
     Parameters: $title, $number, $issued_on, $company, $recipient,
     $dossier_number, $lines, $price, $sessions, $trainees, $blocks, $fundings
     (DocumentPdf::fundings, null without funding),
-    $partyLabel (« Le contractant » / « Le stagiaire »).
+    $partyLabel (« Le contractant » / « Le stagiaire »), $partners
+    (partner logos, DocumentPdf::partners).
 --}}
 <!DOCTYPE html>
 <html lang="fr">
@@ -66,6 +67,7 @@
         </table>
     </div>
 </header>
+@include('documents.partials.partner-logos')
 
 <div class="parties">
     <div>
