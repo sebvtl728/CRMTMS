@@ -8,6 +8,7 @@ use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Funders;
+use App\Modules\Marches\Alerts\CommitmentAlerts;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentLotTraining;
@@ -15,13 +16,17 @@ use App\Modules\Marches\Commitments\CommitmentSessionLink;
 use App\Modules\Marches\Commitments\CommitmentState;
 use App\Modules\Marches\Commitments\CommitmentWriter;
 use App\Modules\Marches\Commitments\PublicCommitment;
+use App\Modules\Marches\Consumption\Consumption;
+use App\Modules\Marches\Consumption\Labels;
 use App\Modules\Marches\MarchesVisibility;
 use App\Modules\Marches\Money;
+use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Marches\Permissions;
 use App\Modules\Marches\Places\PlaceCounts;
 use App\Modules\Sessions\Public\Billing;
 use App\Modules\Sessions\Public\SessionLookup;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -40,7 +45,8 @@ class CommitmentController extends Controller
     public function index(Request $request): Response
     {
         $user = self::user($request);
-        $filters = array_map(fn ($v) => is_string($v) ? $v : null, $request->only(['buyer', 'type', 'state', 'das']));
+        $filters = array_map(fn ($v) => is_string($v) ? $v : null, $request->only(['buyer', 'type', 'state', 'das', 'alerte', 'miens']));
+        $alertOnly = ($filters['alerte'] ?? null) === '1';
         $today = self::today();
 
         $commitments = MarchesVisibility::commitments($user, Permissions::VIEW)
@@ -50,7 +56,14 @@ class CommitmentController extends Controller
             ->when(($filters['state'] ?? null) === CommitmentState::Upcoming->value, fn ($q) => $q->where('starts_on', '>', $today))
             ->when(($filters['state'] ?? null) === CommitmentState::Current->value, fn ($q) => $q->where('starts_on', '<=', $today)->where('ends_on', '>=', $today))
             ->when(($filters['state'] ?? null) === CommitmentState::Ended->value, fn ($q) => $q->where('ends_on', '<', $today))
-            ->orderByDesc('starts_on')->orderBy('title')->limit(500)->get();
+            ->when(($filters['miens'] ?? null) === '1', fn ($q) => $q->where('responsible_user_id', $user->getKey()))
+            ->orderByDesc('starts_on')->orderBy('title')
+            // The alert filter applies before the limit: else it would hide commitments past the 500th.
+            ->when(! $alertOnly, fn ($q) => $q->limit(500))->get();
+        $alerts = CommitmentAlerts::for($commitments);
+        if ($alertOnly) {
+            $commitments = $commitments->filter(fn (PublicCommitment $c) => $alerts[$c->id] !== [])->take(500)->values();
+        }
 
         $buyers = collect(app(Funders::class)->all());
         $names = $buyers->pluck('name', 'id')->all();
@@ -70,6 +83,7 @@ class CommitmentController extends Controller
                 'state' => $c->state(CarbonImmutable::parse($today))->value,
                 'state_label' => $c->state(CarbonImmutable::parse($today))->label(),
                 'places' => $places[$c->id],
+                'alerts' => count($alerts[$c->id]),
             ])->values()->all(),
             'filters' => $filters,
             'options' => [
@@ -143,7 +157,12 @@ class CommitmentController extends Controller
         $lotTrainings = CommitmentLotTraining::query()->whereIn('lot_id', $lotIds)->get(['lot_id', 'training_id'])->groupBy('lot_id');
         $trainings = app(Trainings::class)->findMany($lotTrainings->flatten()->pluck('training_id')->unique()->values()->all());
         $sessionLinks = CommitmentSessionLink::query()->whereIn('lot_id', $lotIds)->get(['lot_id', 'training_session_id'])->groupBy('lot_id');
-        $sessions = SessionLookup::many($sessionLinks->flatten()->pluck('training_session_id')->all());
+        $orders = CommitmentOrder::query()->where('commitment_id', $commitment->id)->orderBy('ordered_on')->orderBy('number')->get()->groupBy('lot_id');
+        $sessions = SessionLookup::many(array_values(array_unique([
+            ...$sessionLinks->flatten()->pluck('training_session_id')->all(),
+            ...$orders->flatten()->pluck('training_session_id')->filter()->all(),
+        ])));
+        $consumption = Consumption::forCommitments([$commitment->id])[$commitment->id];
         $fundingLinks = CommitmentFundingLink::query()->whereIn('lot_id', $lotIds)->get(['lot_id', 'funding_id'])->groupBy('lot_id');
         $coverage = Billing::fundingCoverage($fundingLinks->flatten()->pluck('funding_id')->all());
         $numbers = Billing::numbers(array_values(array_unique(array_column($coverage, 'dossier_id'))));
@@ -163,7 +182,9 @@ class CommitmentController extends Controller
                 'state' => $commitment->state($today)->value,
                 'state_label' => $commitment->state($today)->label(),
                 'places' => PlaceCounts::forCommitments([$commitment->id])[$commitment->id],
+                'consumption_label' => Labels::of($consumption['commitment']),
             ],
+            'alerts' => CommitmentAlerts::for(new Collection([$commitment]))[$commitment->id],
             'lots' => $lots->map(fn (CommitmentLot $lot) => [
                 'id' => $lot->id,
                 'number' => $lot->number,
@@ -178,6 +199,28 @@ class CommitmentController extends Controller
                 'covered_trainings' => ($lotTrainings[$lot->id] ?? collect())->map(fn ($t) => $trainings[$t->training_id] ?? null)->filter()
                     ->map(fn ($t) => ['id' => $t->id, 'title' => $t->title])->sortBy('title')->values()->all(),
                 'counts' => $counts[$lot->id],
+                'orders' => ($orders[$lot->id] ?? collect())->map(fn (CommitmentOrder $o) => [
+                    'id' => $o->id,
+                    'number' => $o->number,
+                    'ordered_on' => $o->ordered_on->toDateString(),
+                    'session_id' => $o->training_session_id,
+                    'session_label' => $o->training_session_id === null ? null : ($sessions[$o->training_session_id]['label'] ?? null),
+                    'places' => $o->places,
+                    'hours' => $o->hours === null ? null : str_replace('.', ',', $o->hours),
+                    'amount' => $o->amount === null ? null : str_replace('.', ',', $o->amount),
+                    'starts_on' => $o->starts_on?->toDateString(),
+                    'ends_on' => $o->ends_on?->toDateString(),
+                    'notes' => $o->notes,
+                    'ordered_label' => Labels::of(['places' => $o->places, 'minutes' => $o->orderedMinutes(), 'amount_cents' => $o->amount === null ? null : Money::cents($o->amount)]),
+                    'consumed_label' => Labels::of($consumption['orders'][$o->id]),
+                ])->values()->all(),
+                'consumption' => [
+                    'total_label' => Labels::of($consumption['lots'][$lot->id]['total']),
+                    'under_orders_label' => Labels::of($consumption['lots'][$lot->id]['under_orders']),
+                    'ordered_label' => Labels::of($consumption['lots'][$lot->id]['ordered']),
+                    'without_order' => collect($consumption['lots'][$lot->id]['without_order'])
+                        ->map(fn (int $n, string $id) => ['session_id' => $id, 'label' => $sessions[$id]['label'] ?? null, 'trainees' => $n])->values()->all(),
+                ],
                 'sessions' => ($sessionLinks[$lot->id] ?? collect())->map(fn ($l) => $sessions[$l->training_session_id] ?? null)->filter()
                     ->map(fn (array $s) => [
                         'id' => $s['id'], 'label' => $s['label'], 'starts_on' => $s['starts_on'], 'ends_on' => $s['ends_on'],

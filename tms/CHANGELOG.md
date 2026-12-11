@@ -5,6 +5,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.69] - 2026-12-11
+
+### Ajouté
+
+- **Marchés publics (M2) : bons de commande, consommation et alertes** : sur un lot, saisissez les **bons de commande** de l'acheteur (un par session : n°, date, places, heures et montant commandés) ; choisir la session la range sous le lot. La fiche montre pour chaque bon et chaque lot le **consommé sur le commandé** (places, heures réalisées des stagiaires financés, montant selon l'unité de prix) et signale les sessions sans bon de commande. Un encadré **Alertes** signale les dépassements (places, heures, montant du bon ou maximum du marché, gardés 90 jours après la fin) et la fin proche d'un marché ou d'un bon ; le responsable du marché les retrouve dans **À traiter** (groupe Marchés). Préavis réglable dans Administration › Réglages des marchés publics (30 jours par défaut). Liste filtrable « Avec alerte » et « Mes engagements ».
+
 ## [0.15.68] - 2026-12-10
 
 ### Ajouté

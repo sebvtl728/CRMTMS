@@ -155,3 +155,20 @@ it('refuses to detach or replace from the dossier a link of a commitment outside
     $this->put("/marches/dossiers/{$dossier->id}/lot", ['lot_id' => $myLot->id])->assertForbidden();
     expect(app(FundingLinks::class)->lotsOf([$funding->id])[$funding->id]->id)->toBe($lot->id);
 });
+
+it('session block shows the order of the session and its consumption', function () {
+    $c = mkCommitment();
+    $lot = mkLot($c, 10);
+    [$session, $seances] = cnSession(['2026-09-02']);
+    [$a] = cnFunded($c, $lot, $session, ['A']);
+    cnPresent($seances, $a);
+    cnOrder($c, $lot, $session, ['number' => 'BC-042', 'places' => 8, 'hours' => '24', 'amount' => '360,00']);
+
+    $block = mkBlock(SessionBlocks::for($session->id, admin()), 'marches.session');
+
+    expect($block['props']['linked']['order'])->toBe([
+        'number' => 'BC-042',
+        'ordered' => ['places' => '8', 'hours' => '24 h', 'amount' => '360,00 €'],
+        'consumed' => ['places' => '1', 'hours' => '3 h', 'amount' => '45,00 €'],
+    ]);
+});

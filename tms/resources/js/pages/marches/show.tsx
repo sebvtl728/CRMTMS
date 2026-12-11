@@ -1,5 +1,6 @@
 import Heading from '@/components/heading';
 import { AttachSession, LotDialog, type LotFields } from '@/components/marches/lots-editor';
+import { LotOrders, OrderDialog, type LotConsumption, type Order, type QuantityLabels } from '@/components/marches/orders';
 import { PlacesBadge, PlacesDetail, type PlaceCounts } from '@/components/marches/places-badge';
 import { type Option } from '@/components/qualite/register-fields';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +28,7 @@ interface Commitment {
     state: 'upcoming' | 'current' | 'ended';
     state_label: string;
     places: PlaceCounts;
+    consumption_label: QuantityLabels;
 }
 
 interface Lot extends LotFields {
@@ -36,21 +38,27 @@ interface Lot extends LotFields {
     counts: PlaceCounts;
     sessions: { id: string; label: string; starts_on: string; ends_on: string; unfunded: number }[];
     fundings: { id: string; dossier_id: string; dossier_number: string | null; status: string; trainees: number; funder_changed: boolean }[];
+    orders: Order[];
+    consumption: LotConsumption;
 }
 
 /** Marchés publics › a commitment: its lots, their places, sessions and fundings. */
 export default function CommitmentShow({
     commitment,
+    alerts,
     lots,
     options,
     can,
 }: {
     commitment: Commitment;
+    alerts: { kind: 'overrun' | 'ending'; label: string }[];
     lots: Lot[];
     options: { pricing_units: Option[]; training_choices: Option[] };
     can: { manage: boolean };
 }) {
     const [editing, setEditing] = useState<Lot | 'new' | null>(null);
+    const [ordering, setOrdering] = useState<{ lotId: string; order: Order | null } | null>(null);
+    const orderLot = lots.find((l) => l.id === ordering?.lotId);
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Marchés publics', href: '/marches' },
         { title: commitment.title, href: `/marches/${commitment.id}` },
@@ -121,9 +129,27 @@ export default function CommitmentShow({
                 </dl>
                 {commitment.notes && <p className="text-sm whitespace-pre-line">{commitment.notes}</p>}
 
+                {alerts.length > 0 && (
+                    <section className="border-destructive grid gap-1 rounded-md border p-3" aria-label="Alertes">
+                        <h2 className="text-destructive flex items-center gap-2 text-sm font-semibold">
+                            <AlertTriangle className="h-4 w-4" />
+                            Alertes
+                        </h2>
+                        <ul className="grid gap-1 text-sm">
+                            {alerts.map((a) => (
+                                <li key={a.label}>{a.label}</li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+
                 <section className="grid gap-2">
                     <h2 className="text-base font-semibold">Places de l’engagement</h2>
                     <PlacesDetail counts={commitment.places} />
+                    <p className="text-muted-foreground text-sm">
+                        Consommé : {commitment.consumption_label.hours ?? '—'} réalisées ·{' '}
+                        {commitment.consumption_label.amount ?? 'montant non calculé'}
+                    </p>
                 </section>
 
                 <section className="grid gap-4">
@@ -182,6 +208,18 @@ export default function CommitmentShow({
                                 </div>
                             </div>
                             <PlacesDetail counts={lot.counts} />
+
+                            <LotOrders
+                                commitmentId={commitment.id}
+                                lotId={lot.id}
+                                orders={lot.orders}
+                                consumption={lot.consumption}
+                                lotPlaces={lot.places}
+                                lotHours={lot.hours}
+                                canManage={can.manage}
+                                onEdit={(order) => setOrdering({ lotId: lot.id, order })}
+                                onDelete={remove}
+                            />
 
                             <div className="grid gap-2">
                                 <h4 className="text-sm font-semibold">Sessions rattachées</h4>
@@ -269,6 +307,14 @@ export default function CommitmentShow({
                 open={editing !== null}
                 onClose={() => setEditing(null)}
                 options={options}
+            />
+            <OrderDialog
+                commitmentId={commitment.id}
+                lotId={ordering?.lotId ?? null}
+                order={ordering?.order ?? null}
+                open={ordering !== null}
+                onClose={() => setOrdering(null)}
+                sessions={(orderLot?.sessions ?? []).map((s) => ({ id: s.id, label: s.label }))}
             />
         </AppLayout>
     );

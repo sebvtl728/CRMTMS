@@ -7,7 +7,7 @@ import AppLayout from '@/layouts/app-layout';
 import { formatDate } from '@/lib/crm';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { AlertTriangle, Plus } from 'lucide-react';
 
 interface Row {
     id: string;
@@ -21,9 +21,10 @@ interface Row {
     state: 'upcoming' | 'current' | 'ended';
     state_label: string;
     places: PlaceCounts;
+    alerts: number;
 }
 
-type Filters = Partial<Record<'buyer' | 'type' | 'state' | 'das', string | null>>;
+type Filters = Partial<Record<'buyer' | 'type' | 'state' | 'das' | 'alerte' | 'miens', string | null>>;
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Marchés publics', href: '/marches' }];
 
@@ -87,6 +88,16 @@ export default function CommitmentsIndex({
                     />
                     <Choice id="das" label="DAS" value={filters.das ?? ''} options={options.das} none="Tous" onChange={(v) => filter('das', v)} />
                 </div>
+                <div className="flex flex-wrap gap-4 text-sm">
+                    <label className="flex items-center gap-2">
+                        <input type="checkbox" checked={filters.alerte === '1'} onChange={(e) => filter('alerte', e.target.checked ? '1' : '')} />
+                        Avec alerte
+                    </label>
+                    <label className="flex items-center gap-2">
+                        <input type="checkbox" checked={filters.miens === '1'} onChange={(e) => filter('miens', e.target.checked ? '1' : '')} />
+                        Mes engagements
+                    </label>
+                </div>
                 {commitments.length === 0 ? (
                     <p className="text-muted-foreground text-sm">Aucun engagement.</p>
                 ) : (
@@ -110,6 +121,12 @@ export default function CommitmentsIndex({
                                                 {c.title}
                                             </Link>
                                             {c.reference && <div className="text-muted-foreground text-xs">N° {c.reference}</div>}
+                                            {c.alerts > 0 && (
+                                                <div className="text-destructive flex items-center gap-1 text-xs">
+                                                    <AlertTriangle className="h-3 w-3" />
+                                                    {c.alerts} alerte{c.alerts > 1 ? 's' : ''}
+                                                </div>
+                                            )}
                                         </td>
                                         <td className="p-2">{c.buyer ?? '-'}</td>
                                         <td className="p-2">{c.type ?? '-'}</td>

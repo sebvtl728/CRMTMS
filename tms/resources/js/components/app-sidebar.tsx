@@ -136,6 +136,7 @@ const adminNavItems: (NavItem & { permission: string; section: AdminSection })[]
     { title: 'Référentiels', url: '/admin/references', icon: ListChecks, permission: 'references.manage', section: 'reglages' },
     { title: 'Champs personnalisés', url: '/admin/custom-fields', icon: SlidersHorizontal, permission: 'settings.manage', section: 'reglages' },
     { title: 'Réglages du CRM', url: '/admin/crm-settings', icon: Settings2, permission: 'settings.manage', section: 'reglages' },
+    { title: 'Réglages des marchés publics', url: '/admin/marches-settings', icon: Gavel, permission: 'settings.manage', section: 'reglages' },
     { title: "Règle d'abandon et suivi", url: '/admin/abandon-rule', icon: UserMinus, permission: 'settings.manage', section: 'reglages' },
     { title: 'Salles et fermetures', url: '/admin/sessions-settings', icon: DoorOpen, permission: 'sessions.rooms.manage', section: 'reglages' },
     { title: 'Automatismes', url: '/admin/automation', icon: Workflow, permission: 'settings.manage', section: 'reglages' },
