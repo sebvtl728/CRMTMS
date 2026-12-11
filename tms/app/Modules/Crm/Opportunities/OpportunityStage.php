@@ -96,6 +96,9 @@ final class OpportunityStage
         if ($outcome === 'lost' && ! ReferenceItem::query()->where('list', ReferenceList::LossReason)->whereKey($lossReasonId)->exists()) {
             throw ValidationException::withMessages(['loss_reason_id' => 'Ce motif de perte n\'existe pas.']);
         }
+        if ($opportunity->stage_id !== $to->getKey()) {
+            OpportunityKinds::beforeMove($opportunity->kind, (string) $opportunity->getKey(), $to);
+        }
 
         DB::transaction(function () use ($opportunity, $to, $outcome, $lossReasonId, $lossComment, $wonOn): void {
             $locked = Opportunity::query()->lockForUpdate()->findOrFail($opportunity->getKey());

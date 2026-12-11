@@ -2,6 +2,7 @@
 
 namespace App\Modules\Crm\Public;
 
+use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use Closure;
@@ -16,15 +17,25 @@ final class OpportunityKinds
 {
     public const STANDARD = 'standard';
 
-    /** @var array<string, array{label: string, stages: ReferenceList, canCreate: (Closure(User): bool)|null, createUrl: ?string}> */
+    /** @var array<string, array{label: string, stages: ReferenceList, canCreate: (Closure(User): bool)|null, createUrl: ?string, beforeMove: (Closure(string, ReferenceItem): void)|null}> */
     private array $kinds = [];
 
     /**
      * @param  (Closure(User): bool)|null  $canCreate  whether a user may create one (button « Nouveau … » to $createUrl)
+     * @param  (Closure(string, ReferenceItem): void)|null  $beforeMove  checks a move of an opportunity (its id) to a stage, throws a ValidationException to refuse it
      */
-    public static function register(string $kind, string $label, ReferenceList $stages, ?Closure $canCreate = null, ?string $createUrl = null): void
+    public static function register(string $kind, string $label, ReferenceList $stages, ?Closure $canCreate = null, ?string $createUrl = null, ?Closure $beforeMove = null): void
     {
-        self::registry()->kinds[$kind] = ['label' => $label, 'stages' => $stages, 'canCreate' => $canCreate, 'createUrl' => $createUrl];
+        self::registry()->kinds[$kind] = ['label' => $label, 'stages' => $stages, 'canCreate' => $canCreate, 'createUrl' => $createUrl, 'beforeMove' => $beforeMove];
+    }
+
+    /** Runs the check the kind declared before a move (throws to refuse it). */
+    public static function beforeMove(string $kind, string $opportunityId, ReferenceItem $to): void
+    {
+        $check = self::registry()->kinds[$kind]['beforeMove'] ?? null;
+        if ($check !== null) {
+            $check($opportunityId, $to);
+        }
     }
 
     public static function stagesOf(?string $kind): ReferenceList

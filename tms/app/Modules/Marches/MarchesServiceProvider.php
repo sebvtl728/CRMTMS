@@ -11,6 +11,7 @@ use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\FicheBlocks;
+use App\Modules\Crm\Public\Opportunities;
 use App\Modules\Crm\Public\OpportunityKinds;
 use App\Modules\Marches\Blocks\DossierCommitmentBlock;
 use App\Modules\Marches\Blocks\FunderCommitmentsBlock;
@@ -25,6 +26,8 @@ use App\Modules\Marches\Tenders\Tender;
 use App\Modules\Marches\Tenders\TenderDocument;
 use App\Modules\Marches\Tenders\TenderLot;
 use App\Modules\Marches\Tenders\TenderMember;
+use App\Modules\Marches\Tenders\TenderStageSync;
+use App\Modules\Marches\Tenders\TenderWriter;
 use App\Modules\Marches\Todo\MarchesTodo;
 use App\Modules\Sessions\Public\DossierBlocks;
 use App\Modules\Sessions\Public\SessionBlocks;
@@ -69,8 +72,9 @@ class MarchesServiceProvider extends ServiceProvider
         FicheBlocks::register('organisation', 'marches.funder', fn (string $id, User $viewer) => FunderCommitmentsBlock::for($id, $viewer));
         MarchesTodo::register();
         // An appel d'offres is an opportunity of its own kind (stages of tender_stage), created from Marchés.
-        OpportunityKinds::register(Tender::MORPH_ALIAS, 'Appel d\'offres', ReferenceList::TenderStage,
-            fn (User $user): bool => $user->can(Permissions::MANAGE) && $user->can('crm.opportunities.update'), '/marches/tenders/create');
+        // The rights of an appel d'offres are those of the opportunities; « Gagné » needs a won lot.
+        OpportunityKinds::register(TenderWriter::KIND, 'Appel d\'offres', ReferenceList::TenderStage,
+            fn (User $user): bool => $user->can('crm.opportunities.update'), '/marches/tenders/create', TenderStageSync::checkMove(...));
 
         // A commitment of another organisme (RLS), in the trash or outside the scope of marches.view is a 404.
         Route::bind('commitment', function (string $value): PublicCommitment {
@@ -80,6 +84,16 @@ class MarchesServiceProvider extends ServiceProvider
             }
 
             return MarchesVisibility::commitments($user, Permissions::VIEW)->whereKey($value)->firstOrFail();
+        });
+        // An appel d'offres of another organisme (RLS) or whose opportunity is out of reading reach is a 404.
+        Route::bind('tender', function (string $value): Tender {
+            $user = auth()->user();
+            $tender = $user instanceof User && Str::isUuid($value) ? Tender::query()->find($value) : null;
+            if ($tender === null || app(Opportunities::class)->find($tender->opportunity_id, $user) === null) {
+                throw (new ModelNotFoundException)->setModel(Tender::class, [$value]);
+            }
+
+            return $tender;
         });
         foreach (self::guideSections() as $section) {
             UserGuide::register($section);
