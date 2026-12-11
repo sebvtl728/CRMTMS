@@ -27,7 +27,7 @@ import {
     type DragStartEvent,
 } from '@dnd-kit/core';
 import { Head, Link, router } from '@inertiajs/react';
-import { GripVertical, List } from 'lucide-react';
+import { GripVertical, List, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 /** A card: the viewer may move it (scope of crm.opportunities.update). */
@@ -51,7 +51,8 @@ interface KanbanProps {
     lossReasons: Option[];
     closedDays: number;
     cardsLimit: number;
-    can: { update: boolean; export: boolean };
+    can: { create?: boolean; update: boolean; export: boolean };
+    creatable_kinds?: { value: string; label: string; url: string }[];
     status?: string;
 }
 
@@ -170,7 +171,17 @@ function KanbanColumn({
  * « Perdu » the stage dialog asks for the date or the loss reason first.
  * Below 768 px: the opportunities grouped by stage, with « Changer d'étape ».
  */
-export default function OpportunitiesKanban({ columns, filters, options, stages, lossReasons, closedDays, cardsLimit, can }: KanbanProps) {
+export default function OpportunitiesKanban({
+    columns,
+    filters,
+    options,
+    stages,
+    lossReasons,
+    closedDays,
+    cardsLimit,
+    can,
+    creatable_kinds,
+}: KanbanProps) {
     /** Moves sent and not yet answered: card id => target stage (the card is shown there meanwhile). */
     const [pending, setPending] = useState<Record<string, string>>({});
     const [dragged, setDragged] = useState<OpportunityRow | null>(null);
@@ -256,6 +267,22 @@ export default function OpportunitiesKanban({ columns, filters, options, stages,
                             </Link>
                         </Button>
                         {can.export && <OpportunityExportButton filters={filters} />}
+                        {(creatable_kinds ?? []).map((k) => (
+                            <Button key={k.value} asChild variant="outline">
+                                <Link href={k.url}>
+                                    <Plus className="h-4 w-4" />
+                                    Nouvel {k.label.toLowerCase()}
+                                </Link>
+                            </Button>
+                        ))}
+                        {can.create && (
+                            <Button asChild>
+                                <Link href={route('crm.opportunities.create')}>
+                                    <Plus className="h-4 w-4" />
+                                    Nouvelle opportunité
+                                </Link>
+                            </Button>
+                        )}
                     </div>
                 </div>
 
