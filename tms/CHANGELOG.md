@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.73] - 2026-12-11
+
 ### Ajouté
 
 - **Devis : heures par module** : une ligne liée à une formation du catalogue liste tous les modules de la formation, et chaque module reçoit un nombre d'heures propre au devis (facultatif ; « Catalogue : 7 h » rappelle en gris la durée du catalogue dans le formulaire, sans la reprendre). La page du devis et le PDF listent tous les modules sous la ligne avec uniquement les heures saisies et leur total ; jamais les durées du catalogue, qui n'est pas modifié. La quantité et le prix de la ligne ne changent pas. Une nouvelle version reprend les heures. Un devis déjà envoyé garde son PDF archivé.
