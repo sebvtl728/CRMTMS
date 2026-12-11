@@ -370,3 +370,18 @@ it('prints the signature and stamp of the company on the quote', function () {
 
     expect(app(QuotePdf::class)->html($quote->refresh()))->toContain('<img src="data:image/png;base64,'.base64_encode($bytes).'" alt="Signature et cachet">');
 });
+
+it('stamps the general terms at their end with the company stamp', function () {
+    $quote = pdfQuote();
+    $image = imagecreatetruecolor(4, 4);
+    ob_start();
+    imagepng($image);
+    $bytes = (string) ob_get_clean();
+    app(CompanyBranding::class)->storeSignature($quote->company, UploadedFile::fake()->createWithContent('cachet.png', $bytes));
+
+    $html = app(QuotePdf::class)->html($quote->refresh());
+    $terms = substr($html, (int) strpos($html, 'Conditions générales de vente'));
+
+    expect($terms)->toContain('alt="Cachet de l\'entreprise"')
+        ->and(strpos($terms, 'Paiement à 30 jours.'))->toBeLessThan(strpos($terms, 'alt="Cachet de l\'entreprise"'));
+});
