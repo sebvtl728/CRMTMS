@@ -84,6 +84,7 @@ interface CompanyData
 
 const MAX_LOGO_BYTES = 1024 * 1024;
 const MAX_TEXT = 5000;
+const MAX_TERMS = 30000;
 const MAX_INVOICE_FOOTER = 2000;
 const textareaClass =
     'border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-base focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden md:text-sm';
@@ -495,8 +496,8 @@ export default function EditCompany({ company, mentions, legalForms, underlyingF
                                 id="quote_terms"
                                 value={data.quote_terms}
                                 onChange={(e) => setData('quote_terms', e.target.value)}
-                                maxLength={MAX_TEXT}
-                                rows={6}
+                                maxLength={MAX_TERMS}
+                                rows={16}
                                 className={textareaClass}
                             />
                         </Field>

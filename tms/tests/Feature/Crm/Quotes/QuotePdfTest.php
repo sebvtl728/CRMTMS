@@ -144,6 +144,16 @@ it('renders the quote with its company, recipient, lines and french amounts', fu
         ->toContain('CF-2026-0001');
 });
 
+it('keeps the signatures before the general terms, printed as an annex on a new page', function () {
+    $quote = pdfQuote();
+    $html = app(QuotePdf::class)->html($quote);
+
+    expect($html)->toContain('Conditions générales de vente')
+        ->and(strpos($html, 'signature-slot'))->toBeLessThan(strpos($html, 'Conditions générales de vente'))
+        ->and(strpos($html, 'class="legal'))->toBeLessThan(strpos($html, 'Paiement à 30 jours.'))
+        ->and($html)->toContain('section.terms { page-break-before: always; }');
+});
+
 it('prints the exemption notice and a single 0 % rate for an exempt company', function () {
     $quote = pdfQuote(['vat_regime' => VatRegime::Exempt]);
     expect($quote->vat_exempt)->toBeTrue();

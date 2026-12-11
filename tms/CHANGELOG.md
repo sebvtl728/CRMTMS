@@ -7,6 +7,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Modifié
 
+- Sociétés : les conditions générales imprimées sur le devis acceptent jusqu'à 30 000 caractères (5 000 auparavant), avec un champ plus grand pour les saisir.
+- Devis : les signatures et les mentions légales restent avant les conditions générales de vente, imprimées en annexe sur une nouvelle page.
+
+## [0.15.70] - 2026-12-11
+
+### Modifié
+
 - **Marchés publics : carte d’un lot plus lisible** : en-tête avec une jauge des places, une seule ligne de chiffres (entrées, en attente, heures réalisées, montant consommé), puis trois sections séparées (bons de commande avec total, sessions, financements). « Rattacher une session » s’ouvre dans une fenêtre et ne propose plus les sessions déjà rattachées.
 
 ## [0.15.69] - 2026-12-11
