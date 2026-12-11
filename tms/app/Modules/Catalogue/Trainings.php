@@ -2,6 +2,7 @@
 
 namespace App\Modules\Catalogue;
 
+use App\Modules\Core\Documents\PdfRenderingFailed;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Str;
@@ -203,6 +204,41 @@ final class Trainings
                 'content' => $m->content,
                 'position' => $m->position,
             ])->values()->all();
+    }
+
+    /**
+     * The programme PDF of a training (current sheet) without any duration,
+     * for documents that carry their own hours (quotes); null when unknown.
+     *
+     * @throws PdfRenderingFailed
+     */
+    public function programmeWithoutHours(string $trainingId): ?string
+    {
+        $training = Str::isUuid($trainingId) ? Training::query()->find($trainingId) : null;
+
+        return $training === null ? null : app(TrainingProgramme::class)->pdf($training, withHours: false);
+    }
+
+    /**
+     * Id, title and duration (stored decimal or null) of the modules of
+     * these trainings, in order, keyed by training (one query; trainings
+     * without module are left out). For lists and forms (quote lines).
+     *
+     * @param  list<string>  $trainingIds
+     * @return array<string, list<array{id: string, title: string, duration_hours: ?string}>>
+     */
+    public function moduleSummaries(array $trainingIds): array
+    {
+        $ids = array_values(array_unique(array_filter($trainingIds, fn (string $id) => Str::isUuid($id))));
+        if ($ids === []) {
+            return [];
+        }
+        $out = [];
+        foreach (TrainingModule::query()->whereIn('training_id', $ids)->orderBy('position')->orderBy('id')->get(['id', 'training_id', 'title', 'duration_hours']) as $m) {
+            $out[$m->training_id][] = ['id' => $m->id, 'title' => $m->title, 'duration_hours' => $m->duration_hours];
+        }
+
+        return $out;
     }
 
     /**

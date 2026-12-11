@@ -12,6 +12,8 @@ export interface QuoteTrainingOption extends Option {
     /** Price HT for the target of the opportunity (« 1200.00 »), null when missing. */
     unit_price: string | null;
     is_active: boolean;
+    /** Modules of the training; the catalogue duration is a hint of the form only. */
+    modules: { id: string; title: string; duration_hours: string | null }[];
 }
 
 // A type, not an interface: useForm needs an index-compatible shape.
@@ -21,6 +23,8 @@ export type QuoteLineInput = {
     description: string;
     session_start_on: string;
     session_end_on: string;
+    /** Hours typed for the quote, by module id (« 3,5 », empty: none). */
+    module_hours: Record<string, string>;
     quantity: string;
     unit: string;
     unit_price: string;
@@ -44,18 +48,23 @@ export function lineInput(line: {
     description: string | null;
     session_start_on?: string | null;
     session_end_on?: string | null;
+    /** By module id; PHP sends an empty object as []. */
+    module_hours?: Record<string, string> | string[] | null;
     quantity: string;
     unit: string;
     unit_price: string | null;
     discount_percent: string;
     vat_rate: string;
 }): QuoteLineInput {
+    const hours = line.module_hours && !Array.isArray(line.module_hours) ? line.module_hours : {};
+
     return {
         training_id: line.training_id ?? '',
         label: line.label,
         description: line.description ?? '',
         session_start_on: line.session_start_on ?? '',
         session_end_on: line.session_end_on ?? '',
+        module_hours: Object.fromEntries(Object.entries(hours).map(([id, h]) => [id, decimalInput(h)])),
         quantity: decimalInput(line.quantity),
         unit: line.unit,
         unit_price: amountInput(line.unit_price),
@@ -73,6 +82,16 @@ function hundredths(value: string): bigint | null {
     const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(clean === '' ? '0' : clean);
 
     return match ? BigInt(match[1]) * 100n + BigInt((match[2] ?? '0').padEnd(2, '0')) : null;
+}
+
+/** Sum of the typed hours (« 5,5 h »), null when none is typed or one is invalid. */
+export function hoursTotal(hours: Record<string, string>): string | null {
+    const typed = Object.values(hours).filter((h) => h.trim() !== '');
+    const values = typed.map(hundredths);
+    if (typed.length === 0 || values.some((v) => v === null)) return null;
+    const total = values.reduce<bigint>((sum, v) => sum + (v ?? 0n), 0n);
+
+    return `${decimalInput(`${total / 100n}.${(total % 100n).toString().padStart(2, '0')}`) || '0'} h`;
 }
 
 /** Integer division rounded half up (non-negative operands). */
@@ -136,6 +155,7 @@ export function emptyLine(vatRate: string): QuoteLineInput {
         description: '',
         session_start_on: '',
         session_end_on: '',
+        module_hours: {},
         quantity: '1',
         unit: 'stagiaire',
         unit_price: '',
@@ -147,7 +167,8 @@ export function emptyLine(vatRate: string): QuoteLineInput {
 /**
  * Lines of the quote form: a training of the catalogue (or a free line),
  * label, quantity, unit, unit price HT, discount, VAT rate (hidden for an
- * exempt company: always 0 %), with the line totals previewed.
+ * exempt company: always 0 %), with the line totals previewed. A training
+ * line lists its modules with the hours typed for this quote.
  */
 export function QuoteLinesField({
     lines,
@@ -172,12 +193,13 @@ export function QuoteLinesField({
     };
     const pickTraining = (index: number, value: string) => {
         if (value === FREE) {
-            set(index, { training_id: '' });
+            set(index, { training_id: '', module_hours: {} });
             return;
         }
         const training = options.training.find((t) => t.value === value);
         set(index, {
             training_id: value,
+            module_hours: value === lines[index].training_id ? lines[index].module_hours : {},
             label: training?.title ?? lines[index].label,
             unit_price: training?.unit_price ? amountInput(training.unit_price) : lines[index].unit_price,
         });
@@ -192,6 +214,8 @@ export function QuoteLinesField({
             {lines.map((line, index) => {
                 const id = (field: string) => `lines-${index}-${field}`;
                 const trainings = options.training.filter((t) => t.is_active || t.value === line.training_id);
+                const modules = options.training.find((t) => t.value === line.training_id)?.modules ?? [];
+                const total = hoursTotal(line.module_hours);
 
                 return (
                     <div key={index} className="grid gap-3 rounded-lg border p-3 md:grid-cols-6" aria-label={`Ligne ${index + 1}`} role="group">
@@ -251,6 +275,42 @@ export function QuoteLinesField({
                             <InputError message={error(index, 'session_end_on')} />
                         </div>
                         <p className="text-muted-foreground self-end text-xs md:col-span-2">Dates prévues, imprimées sur le devis (facultatives).</p>
+                        {modules.length > 0 && (
+                            <div className="grid gap-2 md:col-span-6" role="group" aria-label={`Modules de la ligne ${index + 1}`}>
+                                <span className="text-sm font-medium">Modules</span>
+                                <p className="text-muted-foreground text-xs">
+                                    Heures propres à ce devis, imprimées sur le PDF avec leur total (facultatives) ; la quantité et le prix ne
+                                    changent pas.
+                                </p>
+                                <ul className="grid gap-2">
+                                    {modules.map((m) => (
+                                        <li key={m.id} className="grid gap-1">
+                                            <div className="flex flex-wrap items-center gap-3">
+                                                <Label htmlFor={id(`module-${m.id}`)} className="min-w-0 flex-1 font-normal">
+                                                    {m.title}
+                                                </Label>
+                                                {m.duration_hours && (
+                                                    <span className="text-muted-foreground text-xs">
+                                                        Catalogue : {decimalInput(m.duration_hours)} h
+                                                    </span>
+                                                )}
+                                                <Input
+                                                    id={id(`module-${m.id}`)}
+                                                    inputMode="decimal"
+                                                    className="w-24"
+                                                    aria-label={`Heures : ${m.title}`}
+                                                    value={line.module_hours[m.id] ?? ''}
+                                                    onChange={(e) => set(index, { module_hours: { ...line.module_hours, [m.id]: e.target.value } })}
+                                                />
+                                                <span className="text-muted-foreground text-sm">h</span>
+                                            </div>
+                                            <InputError message={errors[`lines.${index}.module_hours.${m.id}`]} />
+                                        </li>
+                                    ))}
+                                </ul>
+                                {total && <p className="text-sm font-medium">Total : {total}</p>}
+                            </div>
+                        )}
                         <div className="grid gap-2">
                             <Label htmlFor={id('quantity')}>Quantité *</Label>
                             <Input

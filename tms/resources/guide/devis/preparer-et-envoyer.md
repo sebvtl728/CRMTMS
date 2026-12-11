@@ -6,7 +6,7 @@
 
 1. Ouvrez l'opportunité, puis dans la section **Devis**, cliquez sur **Nouveau devis**. Le formulaire reprend le client, les formations et le DAS (grand domaine de formation) de l'opportunité.
 2. Vérifiez la **Société émettrice** (elle donne le numéro du devis), le **Destinataire**, la **Date du devis**, **Valable jusqu'au**, le **Financement envisagé** (OPCO, CPF…) et les **Mentions particulières**.
-3. Dans **Lignes**, chaque formation a sa ligne : **Libellé**, **Quantité**, **Unité**, **Prix unitaire HT (€)**, **Remise (%)** et **TVA**. **Ajouter une ligne** ajoute une ligne : choisissez dans **Formation du catalogue** une formation, ou **Ligne libre (frais, prestation…)**. Les totaux HT et TTC se calculent pendant la saisie. Pour une formation, indiquez si vous le souhaitez **Début de session** et **Fin de session** : le PDF imprime « Session du 12/01/2027 au 14/01/2027 » sous le libellé (« Session le … » pour une seule journée). La fin ne peut pas précéder le début.
+3. Dans **Lignes**, chaque formation a sa ligne : **Libellé**, **Quantité**, **Unité**, **Prix unitaire HT (€)**, **Remise (%)** et **TVA**. **Ajouter une ligne** ajoute une ligne : choisissez dans **Formation du catalogue** une formation, ou **Ligne libre (frais, prestation…)**. Les totaux HT et TTC se calculent pendant la saisie. Pour une formation, indiquez si vous le souhaitez **Début de session** et **Fin de session** : le PDF imprime « Session du 12/01/2027 au 14/01/2027 » sous le libellé (« Session le … » pour une seule journée). La fin ne peut pas précéder le début. Sous une formation qui a des modules, le bloc **Modules** liste tous ses modules : saisissez si vous le souhaitez les **heures** de chaque module pour ce devis (l'indication grise « Catalogue : 7 h » rappelle la durée du catalogue, qui n'est jamais reprise ni modifiée). Le PDF liste tous les modules sous la ligne, avec seulement les heures saisies et leur total. Ces heures ne changent ni la quantité ni le prix de la ligne.
 4. Cliquez sur **Enregistrer le brouillon**. Le devis reçoit son numéro (par exemple CF-2026-0001).
 
 ![Le formulaire d'un devis](capture:devis-formulaire)
@@ -14,6 +14,8 @@
 Le PDF indique aussi qui a établi le devis : le nom et l'adresse e-mail de l'utilisateur qui l'a créé (**Devis établi par**), pour que le client sache à qui répondre.
 
 Tant qu'il est brouillon, le devis se modifie (**Modifier**) et se relit avec **Aperçu PDF**. Une fois envoyé, il ne se modifie plus.
+
+Quand le devis comporte des formations du catalogue, le PDF (aperçu, PDF envoyé et joint à l'e-mail) réunit dans cet ordre : le devis, puis le **programme** de chaque formation (une seule fois par formation, dans l'ordre des lignes), **sans aucune durée** (ni durée de la formation, ni répartition, ni heures des modules : seules comptent les heures saisies dans le devis), puis les **Conditions générales de vente** avec le cachet. La signature en ligne (« Bon pour accord ») garde ce document complet. Un devis sans formation reste un seul document, comme avant.
 
 Une formation sans tarif est signalée : indiquez vous-même le prix de la ligne. Si la société émettrice est exonérée de TVA, toutes les lignes sont à 0 % et la mention légale s'imprime sur le devis.
 
