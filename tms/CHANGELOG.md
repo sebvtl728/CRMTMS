@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- **Marchés publics : carte d’un lot plus lisible** : en-tête avec une jauge des places, une seule ligne de chiffres (entrées, en attente, heures réalisées, montant consommé), puis trois sections séparées (bons de commande avec total, sessions, financements). « Rattacher une session » s’ouvre dans une fenêtre et ne propose plus les sessions déjà rattachées.
+
 ## [0.15.69] - 2026-12-11
 
 ### Ajouté
