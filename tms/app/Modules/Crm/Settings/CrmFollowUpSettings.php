@@ -47,6 +47,19 @@ final class CrmFollowUpSettings
         return $stages->skip(1)->value('id');
     }
 
+    /**
+     * The lead threshold of a stage list: the setting for the pipeline,
+     * the second stage of any other list (« Go/No-go » of the appels d'offres).
+     */
+    public static function leadStageIdFor(ReferenceList $list, ?Tenant $tenant = null): ?string
+    {
+        if ($list === ReferenceList::PipelineStage) {
+            return self::leadStageId($tenant);
+        }
+
+        return ReferenceItem::query()->where('list', $list)->orderBy('position')->skip(1)->value('id');
+    }
+
     public static function retentionMonths(?Tenant $tenant = null): int
     {
         $value = data_get(self::settings($tenant), 'crm.retention_months');

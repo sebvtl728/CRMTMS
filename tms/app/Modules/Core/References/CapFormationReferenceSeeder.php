@@ -54,6 +54,28 @@ final class CapFormationReferenceSeeder
     /** @var list<string> funding modes created by the current run (linked to their funding type). */
     private static array $created = [];
 
+    /**
+     * Stages of the appels d'offres (Marches M3): label => [probability,
+     * outcome, meta.tender]. « Infructueux » is a lost stage the lots lead to
+     * (meta.tender, read by Marches, never the code).
+     */
+    private const TENDER_STAGES = [
+        'Veille' => [10, null, null],
+        'Go/No-go' => [20, null, null],
+        'En rédaction' => [40, null, null],
+        'Déposé' => [60, null, null],
+        'Gagné' => [100, 'won', null],
+        'Perdu' => [0, 'lost', null],
+        'Infructueux' => [0, 'lost', 'unsuccessful'],
+    ];
+
+    /** meta of the tender lists (Marches reads it, never the code), by list then label. */
+    private const TENDER_META = [
+        'tender_role' => ['Seul' => ['role' => 'solo'], 'Mandataire' => ['role' => 'lead'], 'Co-traitant' => ['role' => 'member'], 'Sous-traitant' => ['role' => 'subcontractor']],
+        'tender_lot_result' => ['Gagné' => ['outcome' => 'won'], 'Perdu' => ['outcome' => 'lost'], 'Infructueux' => ['outcome' => 'unsuccessful']],
+        'loss_reason' => ['Non répondu' => ['tender' => 'no_go'], 'Lots non retenus' => ['tender' => 'lots_lost'], 'Infructueux' => ['tender' => 'unsuccessful']],
+    ];
+
     /** The stage a sent quote brings its opportunity to (meta.quote_stage). */
     private const QUOTE_STAGE = 'Proposition';
 
@@ -82,7 +104,7 @@ final class CapFormationReferenceSeeder
         'funding_mode' => ['CPF', 'OPCO', 'France Travail', 'Entreprise', 'Personnel', 'Région', 'Autre'],
         'professional_situation' => ['Salarié', "Demandeur d'emploi", 'Indépendant', 'En reconversion', 'Étudiant', 'Autre'],
         'decision_role' => ['Décideur', 'Prescripteur', 'Utilisateur', 'Financeur', 'Autre'],
-        'loss_reason' => ['Prix', 'Financement refusé', 'Concurrent', 'Pas de besoin', 'Calendrier', 'Sans réponse', 'Autre'],
+        'loss_reason' => ['Prix', 'Financement refusé', 'Concurrent', 'Pas de besoin', 'Calendrier', 'Sans réponse', 'Autre', 'Non répondu', 'Lots non retenus', 'Infructueux'],
         'funding_type' => ['OPCO', 'Entreprise', 'CPF', 'France Travail', 'Région', 'Personnel'],
         'abandon_reason' => ['Démission', 'Maladie', 'Accident', 'Licenciement', 'Convenance personnelle', 'Autre'],
         'cancel_reason' => ['Effectif insuffisant', 'Demande du client', 'Report', 'Formateur indisponible', 'Financement refusé', 'Autre'],
@@ -97,6 +119,9 @@ final class CapFormationReferenceSeeder
         'commitment_type' => ['Marché', 'Accord-cadre', 'Convention / subvention', 'Aide individuelle'],
         'commitment_billing_mode' => ['Par dossier', 'Global par lot', 'Forfait par place', 'Avance – acomptes – solde'],
         'pricing_unit' => ['Heure stagiaire', 'Place', 'Forfait'],
+        'tender_role' => ['Seul', 'Mandataire', 'Co-traitant', 'Sous-traitant'],
+        'tender_lot_result' => ['En attente', 'Gagné', 'Perdu', 'Infructueux'],
+        'tender_document_type' => ['DC1', 'DC2', 'Mémoire technique', 'BPU / DPGF', 'Attestations fiscales et sociales', 'Kbis', 'Références'],
         'sector' => ['Hôtellerie-restauration', 'Commerce', 'Industrie', 'Services', 'Santé-social', 'Collectivité', 'Autre'],
     ];
 
@@ -135,6 +160,7 @@ final class CapFormationReferenceSeeder
                     if ($list === ReferenceList::PricingUnit->value) {
                         $meta = ['unit' => self::PRICING_UNITS[$i]];
                     }
+                    $meta = self::TENDER_META[$list][$label] ?? $meta;
                     self::ensure(ReferenceList::from($list), $code, $label, $i + 1, $meta);
                 }
             }
@@ -147,6 +173,18 @@ final class CapFormationReferenceSeeder
                     $label,
                     $position++,
                     ['probability' => $probability, 'outcome' => $outcome, ...($label === self::QUOTE_STAGE ? ['quote_stage' => true] : [])],
+                    $outcome !== null,
+                );
+            }
+
+            $position = 1;
+            foreach (self::TENDER_STAGES as $label => [$probability, $outcome, $tender]) {
+                self::ensure(
+                    ReferenceList::TenderStage,
+                    Str::slug($label),
+                    $label,
+                    $position++,
+                    ['probability' => $probability, 'outcome' => $outcome, ...($tender === null ? [] : ['tender' => $tender])],
                     $outcome !== null,
                 );
             }

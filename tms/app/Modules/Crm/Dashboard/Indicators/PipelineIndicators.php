@@ -3,13 +3,13 @@
 namespace App\Modules\Crm\Dashboard\Indicators;
 
 use App\Modules\Core\References\ReferenceItem;
-use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Dashboard\DashboardFilters;
 use App\Modules\Crm\Dashboard\Indicator;
 use App\Modules\Crm\Dashboard\IndicatorValue;
 use App\Modules\Crm\Dashboard\Sources;
 use App\Modules\Crm\Permissions;
+use App\Modules\Crm\Public\OpportunityKinds;
 use App\Modules\Crm\Settings\CrmFollowUpSettings;
 use Illuminate\Support\Facades\DB;
 
@@ -52,11 +52,18 @@ final class PipelineIndicators extends BaseIndicator
 
     private function leads(DashboardFilters $f, User $user): int
     {
-        $threshold = ReferenceItem::query()->whereKey(CrmFollowUpSettings::leadStageId())->value('position');
-        if ($threshold === null) {
+        // Each stage list (pipeline, appels d'offres…) has its own threshold.
+        $ids = [];
+        foreach (OpportunityKinds::stageLists() as $list) {
+            $threshold = ReferenceItem::query()->whereKey(CrmFollowUpSettings::leadStageIdFor($list))->value('position');
+            if ($threshold !== null) {
+                array_push($ids, ...ReferenceItem::withTrashed()->where('list', $list)->where('position', '>=', $threshold)->pluck('id')->all());
+            }
+        }
+        if ($ids === []) {
             return 0;
         }
-        $stages = ReferenceItem::withTrashed()->where('list', ReferenceList::PipelineStage)->where('position', '>=', $threshold)->select('id');
+        $stages = $ids;
         $firsts = DB::table('opportunity_stage_changes')
             ->joinSub(Sources::opportunities($f, $user)->select('opportunities.id', 'opportunities.organisation_id', 'opportunities.person_id'), 'o', 'o.id', '=', 'opportunity_stage_changes.opportunity_id')
             ->whereIn('opportunity_stage_changes.to_stage_id', $stages)

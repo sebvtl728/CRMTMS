@@ -66,7 +66,10 @@ it('seeds the exact CAP FORMATION values of every list', function () {
         ->and($labels(ReferenceList::FundingMode))->toBe(['CPF', 'OPCO', 'France Travail', 'Entreprise', 'Personnel', 'Région', 'Autre'])
         ->and($labels(ReferenceList::ProfessionalSituation))->toBe(['Salarié', "Demandeur d'emploi", 'Indépendant', 'En reconversion', 'Étudiant', 'Autre'])
         ->and($labels(ReferenceList::DecisionRole))->toBe(['Décideur', 'Prescripteur', 'Utilisateur', 'Financeur', 'Autre'])
-        ->and($labels(ReferenceList::LossReason))->toBe(['Prix', 'Financement refusé', 'Concurrent', 'Pas de besoin', 'Calendrier', 'Sans réponse', 'Autre'])
+        ->and($labels(ReferenceList::LossReason))->toBe(['Prix', 'Financement refusé', 'Concurrent', 'Pas de besoin', 'Calendrier', 'Sans réponse', 'Autre', 'Non répondu', 'Lots non retenus', 'Infructueux'])
+        ->and($labels(ReferenceList::TenderStage))->toBe(['Veille', 'Go/No-go', 'En rédaction', 'Déposé', 'Gagné', 'Perdu', 'Infructueux'])
+        ->and($labels(ReferenceList::TenderRole))->toBe(['Seul', 'Mandataire', 'Co-traitant', 'Sous-traitant'])
+        ->and($labels(ReferenceList::TenderLotResult))->toBe(['En attente', 'Gagné', 'Perdu', 'Infructueux'])
         ->and($labels(ReferenceList::Sector))->toBe(['Hôtellerie-restauration', 'Commerce', 'Industrie', 'Services', 'Santé-social', 'Collectivité', 'Autre'])
         ->and($labels(ReferenceList::LegalFormOrg))->toBe(array_map(fn (LegalForm $f) => $f->label(), LegalForm::cases()));
 });
@@ -262,7 +265,7 @@ it('renders the administration page', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/references/index')
-            ->has('lists', 28)
+            ->has('lists', 32)
             ->where('lists.pipeline_stage.label', 'Étapes du pipeline')
             ->where('lists.pipeline_stage.items.0.meta.probability', 10)
             ->where('lists.pipeline_stage.items.5.is_system', true));
@@ -313,7 +316,7 @@ it('the dev DatabaseSeeder provisions a demo tenant with CAP FORMATION reference
 
     $tenant = Tenant::sole();
     expect($tenant->slug)->toBe(config('tms.default_tenant'))
-        ->and(app(TenantContext::class)->run($tenant, fn () => ReferenceItem::query()->count()))->toBe(161);
+        ->and(app(TenantContext::class)->run($tenant, fn () => ReferenceItem::query()->count()))->toBe(186);
 });
 
 it('flags the CAP FORMATION meeting and call types for the planning', function () {

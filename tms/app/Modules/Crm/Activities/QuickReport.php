@@ -87,7 +87,7 @@ final class QuickReport
      * meeting's own, else those of its entreprise and of its person
      * (particulier), that the user sees and may update.
      *
-     * @return list<array{id: string, name: string, stage_id: string}>
+     * @return list<array{id: string, name: string, stage_id: string, kind: string}>
      */
     public static function opportunitiesFor(User $user, ?string $opportunityId, ?string $organisationId, ?string $personId): array
     {
@@ -104,7 +104,7 @@ final class QuickReport
 
         return $query->orderByDesc('updated_at')->orderBy('id')->limit(20)->get()
             ->filter(fn (Opportunity $o) => $user->can('update', $o))
-            ->map(fn (Opportunity $o) => ['id' => $o->id, 'name' => $o->title, 'stage_id' => $o->stage_id])
+            ->map(fn (Opportunity $o) => ['id' => $o->id, 'name' => $o->title, 'stage_id' => $o->stage_id, 'kind' => $o->kind])
             ->values()->all();
     }
 }

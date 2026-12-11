@@ -1,4 +1,5 @@
 import Heading from '@/components/heading';
+import { GroupMembersEditor, type GroupMember } from '@/components/marches/group-members';
 import { Choice, Field, LongText, type Option } from '@/components/qualite/register-fields';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -18,6 +19,22 @@ interface Commitment {
     billing_mode_id: string | null;
     responsible_user_id: string | null;
     notes: string | null;
+    own_role_id: string | null;
+    members: GroupMember[];
+}
+
+/** The fields taken from a won appel d'offres (?tender=). */
+interface Prefill {
+    tender_id: string;
+    buyer_organisation_id: string | null;
+    reference: string | null;
+    title: string;
+    das_id: string | null;
+    responsible_user_id: string | null;
+    max_amount_input: string | null;
+    own_role_id: string | null;
+    members: GroupMember[];
+    lots: { number: string; title: string }[];
 }
 
 interface Options {
@@ -26,23 +43,37 @@ interface Options {
     das: Option[];
     billing_modes: Option[];
     users: Option[];
+    roles: Option[];
 }
 
 /** Marchés publics › creating or editing a commitment (its lots are kept on its page). */
-export default function CommitmentForm({ commitment, options }: { commitment: Commitment | null; options: Options }) {
+export default function CommitmentForm({
+    commitment,
+    prefill,
+    options,
+}: {
+    commitment: Commitment | null;
+    prefill?: Prefill | null;
+    options: Options;
+}) {
+    const source = commitment ?? prefill ?? null;
     const form = useForm({
         type_id: commitment?.type_id ?? options.types[0]?.value ?? '',
-        buyer_organisation_id: commitment?.buyer_organisation_id ?? '',
-        reference: commitment?.reference ?? '',
-        title: commitment?.title ?? '',
-        das_id: commitment?.das_id ?? '',
+        buyer_organisation_id: source?.buyer_organisation_id ?? '',
+        reference: source?.reference ?? '',
+        title: source?.title ?? '',
+        das_id: source?.das_id ?? '',
         starts_on: commitment?.starts_on ?? '',
         ends_on: commitment?.ends_on ?? '',
-        max_amount: commitment?.max_amount_input ?? '',
+        max_amount: source?.max_amount_input ?? '',
         billing_mode_id: commitment?.billing_mode_id ?? '',
-        responsible_user_id: commitment?.responsible_user_id ?? '',
+        responsible_user_id: source?.responsible_user_id ?? '',
         notes: commitment?.notes ?? '',
+        own_role_id: source?.own_role_id ?? '',
+        members: source?.members ?? ([] as GroupMember[]),
+        tender_id: prefill?.tender_id ?? '',
     });
+    const errors = form.errors as Record<string, string | undefined>;
     const title = commitment ? 'Modifier l’engagement' : 'Nouvel engagement';
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Marchés publics', href: '/marches' },
@@ -54,7 +85,18 @@ export default function CommitmentForm({ commitment, options }: { commitment: Co
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={title} />
             <div className="grid max-w-3xl gap-4 p-4">
-                <Heading title={title} description="L’acheteur est un financeur de l’annuaire. Un engagement commence avec un « Lot unique »." />
+                <Heading
+                    title={title}
+                    description={
+                        prefill
+                            ? 'Repris de l’appel d’offres gagné : complétez le type et les dates. L’engagement reprend ses lots gagnés.'
+                            : 'L’acheteur est un financeur de l’annuaire. Un engagement commence avec un « Lot unique ».'
+                    }
+                />
+                {errors.tender_id && <p className="text-destructive text-sm">{errors.tender_id}</p>}
+                {prefill && prefill.lots.length > 0 && (
+                    <p className="text-muted-foreground text-sm">Lots repris : {prefill.lots.map((l) => `n° ${l.number} ${l.title}`).join(' · ')}</p>
+                )}
                 <div className="grid gap-3 sm:grid-cols-2">
                     <Choice
                         id="type_id"
@@ -143,6 +185,26 @@ export default function CommitmentForm({ commitment, options }: { commitment: Co
                     />
                 </div>
                 <LongText id="notes" label="Notes" value={form.data.notes} onChange={(v) => form.setData('notes', v)} error={form.errors.notes} />
+                <section aria-labelledby="groupement" className="grid gap-3">
+                    <h2 id="groupement" className="text-sm font-semibold">
+                        Groupement
+                    </h2>
+                    <Choice
+                        id="own_role_id"
+                        label="Rôle de l’organisme"
+                        value={form.data.own_role_id}
+                        options={options.roles}
+                        none="Non précisé"
+                        onChange={(v) => form.setData('own_role_id', v)}
+                        error={form.errors.own_role_id}
+                    />
+                    <GroupMembersEditor
+                        members={form.data.members}
+                        roles={options.roles}
+                        onChange={(m) => form.setData('members', m)}
+                        errors={errors}
+                    />
+                </section>
                 <div className="flex gap-2">
                     <Button onClick={submit} disabled={form.processing}>
                         Enregistrer

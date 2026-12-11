@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Permissions;
+use App\Modules\Crm\Public\OpportunityKinds;
 use App\Modules\Crm\Support\FormOptions;
 use App\Modules\Crm\Visibility\CrmVisibility;
 use Carbon\CarbonImmutable;
@@ -37,10 +38,13 @@ class KanbanController extends Controller
         assert($user instanceof User);
 
         $filters = OpportunityListQuery::filters($request->query());
+        // One kind per board: its own stage columns (« standard » by default).
+        $kind = $filters['kind'] ?? OpportunityKinds::STANDARD;
+        $list = OpportunityKinds::stagesOf($kind);
         $since = CarbonImmutable::now(config('app.timezone'))->subDays(self::CLOSED_DAYS)->toDateString();
 
         /** @return Builder<Opportunity> */
-        $query = fn (): Builder => OpportunityListQuery::build($filters, $user)
+        $query = fn (): Builder => OpportunityListQuery::build([...$filters, 'kind' => $kind], $user)
             ->where(fn (Builder $q) => $q
                 ->where(fn (Builder $open) => $open->whereNull('opportunities.won_on')->whereNull('opportunities.lost_on'))
                 ->orWhere('opportunities.won_on', '>=', $since)
@@ -51,7 +55,7 @@ class KanbanController extends Controller
             ->groupBy('opportunities.stage_id')
             ->get()->keyBy('stage_id');
 
-        $stages = OpportunityStage::options();
+        $stages = OpportunityStage::options(null, $list);
         $active = array_column($stages, 'value');
         $held = array_values(array_diff(array_map('strval', $totals->keys()->all()), $active));
         $columns = array_map(function (array $stage) use ($query, $totals, $active, $user): array {
@@ -66,7 +70,7 @@ class KanbanController extends Controller
                 'cards' => self::cards($query()->where('opportunities.stage_id', $stage['value'])
                     ->with(OpportunityRows::WITH)->limit(self::CARDS)->get(), $user),
             ];
-        }, $held === [] ? $stages : OpportunityStage::options($held));
+        }, $held === [] ? $stages : OpportunityStage::options($held, $list));
 
         return Inertia::render('crm/opportunities/kanban', [
             'columns' => $columns,

@@ -4,12 +4,17 @@ namespace App\Modules\Marches\Commitments;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Catalogue\Trainings;
+use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\Fiches;
 use App\Modules\Crm\Public\Funders;
+use App\Modules\Crm\Public\Opportunities;
 use App\Modules\Marches\Money;
 use App\Modules\Marches\Orders\CommitmentOrder;
+use App\Modules\Marches\Tenders\Tender;
+use App\Modules\Marches\Tenders\TenderLot;
 use App\Modules\Sessions\Public\SessionLookup;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -26,14 +31,31 @@ use Illuminate\Validation\ValidationException;
  */
 final class CommitmentWriter
 {
+    public const TENDER_TAKEN = 'Cet appel d\'offres a déjà son engagement.';
+
+    public const TENDER_NOT_WON = 'Cet appel d\'offres n\'est pas gagné.';
+
     /** @param array<string, mixed> $data */
     public function create(array $data, User $by): PublicCommitment
     {
+        $tenderId = is_string($data['tender_id'] ?? null) && $data['tender_id'] !== '' ? $data['tender_id'] : null;
+        // The appel d'offres first: its own refusal says more than a field of the copy.
+        if ($tenderId !== null) {
+            self::wonTender($tenderId, $by, lock: false);
+        }
         $values = $this->validate($data, null);
+        $members = $this->validateMembers($data, null) ?? [];
 
-        return DB::transaction(function () use ($values, $by): PublicCommitment {
+        return DB::transaction(function () use ($values, $members, $tenderId, $by): PublicCommitment {
+            // One commitment per won appel d'offres, its won lots as lots (spec M3 § 3).
+            $tender = $tenderId === null ? null : self::wonTender($tenderId, $by);
             $commitment = PublicCommitment::query()->create([...$values, 'created_by' => $by->getKey(), 'updated_by' => $by->getKey()]);
-            $commitment->lots()->create(['number' => '1', 'title' => 'Lot unique', 'position' => 1]);
+            $lots = $tender === null ? [] : self::wonLots($tender);
+            foreach ($lots === [] ? [['number' => '1', 'title' => 'Lot unique']] : $lots as $i => $lot) {
+                $commitment->lots()->create([...$lot, 'position' => $i + 1]);
+            }
+            $this->syncMembers($commitment, $members);
+            $tender?->forceFill(['commitment_id' => $commitment->id])->save();
 
             return $commitment;
         });
@@ -43,13 +65,17 @@ final class CommitmentWriter
     public function update(PublicCommitment $commitment, array $data, User $by): PublicCommitment
     {
         $values = $this->validate($data, $commitment);
+        $members = $this->validateMembers($data, $commitment);
 
-        return DB::transaction(function () use ($commitment, $values, $by): PublicCommitment {
+        return DB::transaction(function () use ($commitment, $values, $members, $by): PublicCommitment {
             $commitment = PublicCommitment::query()->lockForUpdate()->findOrFail($commitment->id);
             if ($values['buyer_organisation_id'] !== $commitment->buyer_organisation_id && $this->hasFundingLinks($commitment)) {
                 throw new UserFacingHttpException(422, 'Des financements de cet acheteur sont rattachés à cet engagement.');
             }
             $commitment->fill([...$values, 'updated_by' => $by->getKey()])->save();
+            if ($members !== null) {
+                $this->syncMembers($commitment, $members);
+            }
 
             return $commitment;
         });
@@ -66,6 +92,8 @@ final class CommitmentWriter
             }
             $commitment->forceFill(['updated_by' => $by->getKey()])->save();
             $commitment->delete();
+            // Soft delete: the foreign key never fires, so the appel d'offres is freed here for a new engagement.
+            Tender::query()->where('commitment_id', $commitment->id)->update(['commitment_id' => null]);
         });
     }
 
@@ -126,6 +154,7 @@ final class CommitmentWriter
             'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
             'max_amount' => ['nullable', 'numeric', 'min:0'],
             'billing_mode_id' => ['nullable', ...self::item(ReferenceList::CommitmentBillingMode, $commitment?->billing_mode_id)],
+            'own_role_id' => ['nullable', ...self::item(ReferenceList::TenderRole, $commitment?->own_role_id)],
             'responsible_user_id' => ['nullable', 'uuid', Rule::exists('users', 'id')->where('tenant_id', $tenant)],
             'notes' => ['nullable', 'string', 'max:5000'],
         ], [
@@ -156,7 +185,7 @@ final class CommitmentWriter
         $values = $validator->validate();
         $values['reference'] = trim((string) ($values['reference'] ?? '')) ?: null;
 
-        return [...array_fill_keys(['das_id', 'max_amount', 'billing_mode_id', 'responsible_user_id', 'notes'], null), ...$values];
+        return [...array_fill_keys(['das_id', 'max_amount', 'billing_mode_id', 'own_role_id', 'responsible_user_id', 'notes'], null), ...$values];
     }
 
     /**
@@ -236,6 +265,102 @@ final class CommitmentWriter
     private function hasFundingLinks(PublicCommitment $commitment): bool
     {
         return CommitmentFundingLink::query()->whereIn('lot_id', $commitment->lots()->withTrashed()->select('id'))->exists();
+    }
+
+    /**
+     * The groupement typed on the form (null when the form does not send it):
+     * other members once each, a share between 0 and 100 %.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<array{organisation_id: string, role_id: string, share: ?string}>|null
+     */
+    private function validateMembers(array $data, ?PublicCommitment $commitment): ?array
+    {
+        if (! array_key_exists('members', $data)) {
+            return null;
+        }
+        $rows = array_values(array_filter(is_array($data['members']) ? $data['members'] : [], 'is_array'));
+        foreach ($rows as $i => $row) {
+            $share = $row['share'] ?? null;
+            $rows[$i]['share'] = $share === null || $share === '' ? null : str_replace(',', '.', trim((string) $share));
+        }
+        $keep = $commitment === null ? [] : CommitmentMember::query()->where('commitment_id', $commitment->id)->pluck('role_id')->all();
+        $share = 'La part est comprise entre 0 et 100 %.';
+
+        $validator = Validator::make(['members' => $rows], [
+            'members' => ['array', 'max:20'],
+            'members.*.organisation_id' => ['required', 'uuid'],
+            'members.*.role_id' => ['required', 'bail', 'uuid', Rule::exists('reference_items', 'id')
+                ->where('tenant_id', app(TenantContext::class)->id())->where('list', ReferenceList::TenderRole->value)->whereNull('deleted_at')
+                ->where(fn ($q) => $q->where('is_active', true)->orWhereIn('id', $keep))],
+            'members.*.share' => ['nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+        ], [
+            'members.*.organisation_id.required' => 'Choisissez un membre.',
+            'members.*.organisation_id.uuid' => 'Choisissez une entreprise de l\'annuaire.',
+            'members.*.role_id.required' => 'Choisissez son rôle.',
+            'members.*.share.numeric' => $share,
+            'members.*.share.min' => $share,
+            'members.*.share.max' => $share,
+            'members.*.share.decimal' => 'La part a deux décimales au plus.',
+            'members.max' => 'Vingt membres au plus.',
+            'uuid' => 'Valeur inconnue.',
+            'exists' => 'Valeur inconnue.',
+        ]);
+        $validator->after(function ($v) use ($rows): void {
+            $ids = array_map(fn (array $r) => (string) ($r['organisation_id'] ?? ''), $rows);
+            if (count($ids) !== count(array_unique($ids))) {
+                $v->errors()->add('members', 'Un membre figure deux fois dans le groupement.');
+            }
+            foreach ($ids as $i => $id) {
+                if (Str::isUuid($id) && app(Fiches::class)->organisation($id) === null) {
+                    $v->errors()->add("members.{$i}.organisation_id", 'Choisissez une entreprise de l\'annuaire.');
+                }
+            }
+        });
+
+        return array_map(fn (array $r) => ['organisation_id' => (string) $r['organisation_id'], 'role_id' => (string) $r['role_id'], 'share' => $r['share']],
+            $validator->validate()['members'] ?? []);
+    }
+
+    /** @param list<array{organisation_id: string, role_id: string, share: ?string}> $members */
+    private function syncMembers(PublicCommitment $commitment, array $members): void
+    {
+        CommitmentMember::query()->where('commitment_id', $commitment->id)->delete();
+        foreach ($members as $member) {
+            CommitmentMember::query()->create([...$member, 'commitment_id' => $commitment->id]);
+        }
+    }
+
+    /** The appel d'offres $by may see, won and still without commitment (locked); refused in French otherwise. */
+    private static function wonTender(string $id, User $by, bool $lock = true): Tender
+    {
+        $tender = Str::isUuid($id) ? Tender::query()->when($lock, fn ($q) => $q->lockForUpdate())->find($id) : null;
+        $opportunity = $tender === null ? null : app(Opportunities::class)->find($tender->opportunity_id, $by);
+        if ($tender === null || $opportunity === null) {
+            throw ValidationException::withMessages(['tender_id' => 'Cet appel d\'offres n\'existe pas.']);
+        }
+        if ($tender->commitment_id !== null) {
+            throw ValidationException::withMessages(['tender_id' => self::TENDER_TAKEN]);
+        }
+        if ($opportunity['outcome'] !== 'won') {
+            throw ValidationException::withMessages(['tender_id' => self::TENDER_NOT_WON]);
+        }
+
+        return $tender;
+    }
+
+    /**
+     * The won lots of $tender: number and title, in number order.
+     *
+     * @return list<array{number: string, title: string}>
+     */
+    public static function wonLots(Tender $tender): array
+    {
+        $won = ReferenceItem::withTrashed()->where('list', ReferenceList::TenderLotResult)->get(['id', 'meta'])
+            ->filter(fn (ReferenceItem $i) => ($i->meta['outcome'] ?? null) === 'won')->pluck('id')->all();
+
+        return TenderLot::query()->where('tender_id', $tender->id)->whereIn('result_id', $won)->orderBy('number')->orderBy('id')->get(['number', 'title'])
+            ->map(fn (TenderLot $l) => ['number' => $l->number, 'title' => $l->title])->values()->all();
     }
 
     /**

@@ -14,7 +14,7 @@ final class TenantStorage
 {
     public const DISK = 'local';
 
-    public const AREAS = ['imports', 'attachments', 'exports', 'gdpr', 'companies', 'quotes', 'brochures', 'attendance_sheets', 'attendance_signatures', 'attendance_proofs', 'invoices', 'admissions', 'quality', 'documents', 'booklet_signatures'];
+    public const AREAS = ['imports', 'attachments', 'exports', 'gdpr', 'companies', 'quotes', 'brochures', 'attendance_sheets', 'attendance_signatures', 'attendance_proofs', 'invoices', 'admissions', 'quality', 'documents', 'booklet_signatures', 'tenders'];
 
     /**
      * @throws MissingTenantContext outside a tenant context

@@ -564,7 +564,7 @@ Le contenu lui-même est livré avec l'application (une section par fonction, sa
 Technique : registre `Core\Trash\TrashSources` (chaque module déclare ses types dans son `boot()`), voir `tms/app/Modules/Core/CLAUDE.md`.
 
 
-## 28. Marchés publics (M1, M2)
+## 28. Marchés publics (M1, M2, M3)
 
 Module **Marchés publics** (menu du même nom, guide utilisateur : `marches.md`) : marchés, accords-cadres, conventions et aides individuelles d'un acheteur public, leurs lots et leurs places.
 
@@ -572,4 +572,5 @@ Module **Marchés publics** (menu du même nom, guide utilisateur : `marches.md`
 - **Référentiels** (Administration › Référentiels) : « Types d'engagement public » (Marché, Accord-cadre, Convention / subvention, Aide individuelle), « Modes de facturation des marchés » et « Unités de prix des lots ». Les valeurs livrées portent une clé technique (`meta.billing` : `dossier`, `lot_hours`, `per_place`, `schedule` ; `meta.unit` : `hour`, `place`, `flat`) que la facturation des marchés (incrément M4) lira : renommez-les librement, mais une valeur ajoutée à la main n'a pas de clé. Une valeur utilisée ne se supprime pas.
 - **Acheteur** : toujours un financeur de l'annuaire (Finance › Financeurs). Créez-le d'abord s'il manque.
 - **Préavis des fins de marché (M2)** : Administration › **Réglages des marchés publics** (droit « Gérer les réglages », 2FA) : nombre de jours (1 à 365, 30 par défaut) avant la fin d'un marché ou d'un bon de commande à partir duquel son responsable est prévenu dans « À traiter » (groupe **Marchés**). Les dépassements (places, heures, montant) restent signalés 90 jours après la fin du marché.
+- **Appels d'offres (M3)** : référentiels « Étapes des appels d'offres » (Veille, Go/No-go, En rédaction, Déposé, Gagné, Perdu, Infructueux ; `meta.outcome` `won` / `lost`, Infructueux porte `meta.tender` = `unsuccessful`), « Rôles en groupement » (`meta.role` : `solo`, `lead`, `member`, `subcontractor`), « Résultats des lots d'appel d'offres » (`meta.outcome` : `won`, `lost`, `unsuccessful` ; En attente sans clé) et « Pièces des appels d'offres » (liste cochée à la création d'un appel d'offres). Trois motifs de perte sont ajoutés : « Non répondu » (no-go), « Lots non retenus », « Infructueux » (`meta.tender`). Le seuil « lead » des tableaux de bord est, pour les appels d'offres, la 2e étape de leur liste (Go/No-go). **Préavis de la date limite** : Administration › Réglages des marchés publics, 1 à 60 jours (7 par défaut), pour « À traiter » ; les e-mails partent toujours 7 puis 2 jours avant (`tms:marches:tender-deadlines`, 7 h Paris).
 - **Limite connue** : un engagement supprimé ne passe pas encore par Administration › Corbeille ; il reste en base (suppression logique) et se restaure par l'équipe technique.

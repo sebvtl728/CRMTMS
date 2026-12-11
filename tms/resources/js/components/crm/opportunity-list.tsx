@@ -5,6 +5,8 @@ import { Link } from '@inertiajs/react';
 export interface OpportunityRow {
     id: string;
     title: string;
+    kind?: string;
+    kind_label?: string;
     target: 'organisation' | 'individual';
     account: { type: 'organisation' | 'person'; id: string; name: string | null };
     das: string | null;

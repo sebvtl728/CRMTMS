@@ -93,6 +93,10 @@ Les étapes (Nouveau, Contacté, Étude, Proposition, Négociation, Gagné, Perd
 
 Sur la page d'une opportunité, **Changer d'étape** ouvre la même fenêtre.
 
+### Types d'opportunité
+
+Une opportunité a un **type** : « Opportunité » (le pipeline ci-dessus) ou, avec le module Marchés publics, « Appel d'offres » (guide `marches.md` § 9). Chaque type a **ses propres étapes** : le kanban et la liste se filtrent par **Type**, et le kanban montre les colonnes du type choisi (« Opportunité » par défaut). Un appel d'offres n'a pas de devis ; il compte dans les tableaux de bord (gagnés, perdus, leads à partir de Go/No-go) comme les autres.
+
 ### Pipeline (kanban)
 
 **Pipeline** affiche une colonne par étape avec, en tête, le nombre d'opportunités, le montant et le montant pondéré. **Glissez** une carte par sa poignée vers une autre colonne (souris, ou clavier : Espace pour saisir, flèches, Espace pour déposer). Vers **Gagné** ou **Perdu**, la fenêtre demande la date ou le motif ; **Annuler** remet la carte en place. Si le serveur refuse le déplacement, la carte revient et le message s'affiche. Une étape désactivée par l'administrateur qui contient encore des opportunités reste affichée, sous le nom « <étape> (inactif) » : on peut en sortir ses cartes, pas y en déposer.

@@ -2,16 +2,20 @@
 
 namespace App\Modules\Marches\Http;
 
+use App\Exceptions\UserFacingHttpException;
 use App\Http\Controllers\Controller;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\Fiches;
 use App\Modules\Crm\Public\Funders;
+use App\Modules\Crm\Public\Opportunities;
 use App\Modules\Marches\Alerts\CommitmentAlerts;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentLotTraining;
+use App\Modules\Marches\Commitments\CommitmentMember;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
 use App\Modules\Marches\Commitments\CommitmentState;
 use App\Modules\Marches\Commitments\CommitmentWriter;
@@ -23,8 +27,12 @@ use App\Modules\Marches\Money;
 use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Marches\Permissions;
 use App\Modules\Marches\Places\PlaceCounts;
+use App\Modules\Marches\Tenders\Tender;
+use App\Modules\Marches\Tenders\TenderLot;
+use App\Modules\Marches\Tenders\TenderMember;
 use App\Modules\Sessions\Public\Billing;
 use App\Modules\Sessions\Public\SessionLookup;
+use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -96,9 +104,16 @@ class CommitmentController extends Controller
         ]);
     }
 
-    public function create(): Response
+    /** ?tender=: the form prefilled from a won appel d'offres without commitment (422 otherwise). */
+    public function create(Request $request): Response
     {
-        return Inertia::render('marches/form', ['commitment' => null, 'options' => self::formOptions()]);
+        $tenderId = $request->query('tender');
+
+        return Inertia::render('marches/form', [
+            'commitment' => null,
+            'prefill' => is_string($tenderId) ? self::prefill($tenderId, self::user($request)) : null,
+            'options' => self::formOptions(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -168,7 +183,7 @@ class CommitmentController extends Controller
         $numbers = Billing::numbers(array_values(array_unique(array_column($coverage, 'dossier_id'))));
         $counts = PlaceCounts::forLots($lotIds);
         $unfunded = PlaceCounts::unfundedInSessions($lotIds);
-        $labels = self::labels([ReferenceList::CommitmentType, ReferenceList::Das, ReferenceList::CommitmentBillingMode, ReferenceList::PricingUnit]);
+        $labels = self::labels([ReferenceList::CommitmentType, ReferenceList::Das, ReferenceList::CommitmentBillingMode, ReferenceList::PricingUnit, ReferenceList::TenderRole]);
 
         return Inertia::render('marches/show', [
             'commitment' => [
@@ -183,6 +198,10 @@ class CommitmentController extends Controller
                 'state_label' => $commitment->state($today)->label(),
                 'places' => PlaceCounts::forCommitments([$commitment->id])[$commitment->id],
                 'consumption_label' => Labels::of($consumption['commitment']),
+                'own_role' => $commitment->own_role_id === null ? null : ($labels[$commitment->own_role_id] ?? null),
+                'members' => array_map(fn (array $m) => ['label' => $m['label'], 'role' => $labels[$m['role_id']] ?? null, 'share' => $m['share']], self::members($commitment->id)),
+                'tender' => ($tender = Tender::query()->where('commitment_id', $commitment->id)->first(['opportunity_id', 'consultation_ref'])) === null
+                    ? null : ['opportunity_id' => $tender->opportunity_id, 'reference' => $tender->consultation_ref],
             ],
             'alerts' => CommitmentAlerts::for(new Collection([$commitment]))[$commitment->id],
             'lots' => $lots->map(fn (CommitmentLot $lot) => [
@@ -259,6 +278,61 @@ class CommitmentController extends Controller
             'billing_mode_id' => $c->billing_mode_id,
             'responsible_user_id' => $c->responsible_user_id,
             'notes' => $c->notes,
+            'own_role_id' => $c->own_role_id,
+            'members' => self::members($c->id),
+        ];
+    }
+
+    /**
+     * The other members of the groupement of a commitment, as the form edits them.
+     *
+     * @return list<array{organisation_id: string, label: string, role_id: string, share: ?string}>
+     */
+    private static function members(string $commitmentId): array
+    {
+        $rows = CommitmentMember::query()->where('commitment_id', $commitmentId)->orderBy('created_at')->orderBy('id')->get();
+        $names = app(Fiches::class)->organisationLabels($rows->pluck('organisation_id')->all());
+
+        return $rows->map(fn (CommitmentMember $m) => [
+            'organisation_id' => $m->organisation_id, 'label' => $names[$m->organisation_id]['label'] ?? '-', 'role_id' => $m->role_id, 'share' => $m->share,
+        ])->values()->all();
+    }
+
+    /**
+     * The fields of a new commitment taken from a won appel d'offres (spec M3 § 3).
+     *
+     * @return array<string, mixed>
+     */
+    private static function prefill(string $tenderId, User $user): array
+    {
+        $tender = Str::isUuid($tenderId) ? Tender::query()->find($tenderId) : null;
+        $opportunity = $tender === null ? null : app(Opportunities::class)->find($tender->opportunity_id, $user);
+        abort_if($tender === null || $opportunity === null, 404);
+        if ($tender->commitment_id !== null) {
+            throw new UserFacingHttpException(422, CommitmentWriter::TENDER_TAKEN);
+        }
+        if ($opportunity['outcome'] !== 'won') {
+            throw new UserFacingHttpException(422, CommitmentWriter::TENDER_NOT_WON);
+        }
+        $won = CommitmentWriter::wonLots($tender);
+        $amounts = TenderLot::query()->where('tender_id', $tender->id)->whereIn('number', array_column($won, 'number'))->pluck('amount');
+        $cents = $amounts->sum(fn ($a) => $a === null ? 0 : Money::cents((string) $a));
+        $members = TenderMember::query()->where('tender_id', $tender->id)->orderBy('created_at')->orderBy('id')->get();
+        $names = app(Fiches::class)->organisationLabels($members->pluck('organisation_id')->all());
+
+        return [
+            'tender_id' => $tender->id,
+            'buyer_organisation_id' => $opportunity['organisation_id'],
+            'reference' => $tender->consultation_ref,
+            'title' => $opportunity['title'],
+            'das_id' => $opportunity['das_id'],
+            'responsible_user_id' => $opportunity['responsible_user_id'],
+            'max_amount_input' => $cents === 0 ? null : str_replace('.', ',', (string) BigDecimal::ofUnscaledValue($cents, 2)),
+            'own_role_id' => $tender->own_role_id,
+            'members' => $members->map(fn (TenderMember $m) => [
+                'organisation_id' => $m->organisation_id, 'label' => $names[$m->organisation_id]['label'] ?? '-', 'role_id' => $m->role_id, 'share' => $m->share,
+            ])->values()->all(),
+            'lots' => $won,
         ];
     }
 
@@ -270,6 +344,7 @@ class CommitmentController extends Controller
             'buyers' => array_map(fn (array $b) => ['value' => $b['id'], 'label' => $b['name']], app(Funders::class)->all()),
             'das' => self::options(ReferenceList::Das),
             'billing_modes' => self::options(ReferenceList::CommitmentBillingMode),
+            'roles' => self::options(ReferenceList::TenderRole),
             'users' => User::query()->whereNull('deactivated_at')->orderBy('name')->get(['id', 'name'])
                 ->map(fn (User $u) => ['value' => $u->id, 'label' => $u->name])->all(),
         ];

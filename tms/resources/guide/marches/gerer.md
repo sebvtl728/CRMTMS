@@ -21,6 +21,10 @@ Depuis la fiche de l'engagement (**Rattacher une session**) ou depuis la page de
 
 Sur la page du dossier, la carte **Informations** affiche le champ **Marché / lot** dès que le dossier a un financement dont le financeur est l'acheteur d'un engagement. Quand toutes les sessions des stagiaires financés sont rattachées au même lot, ce lot est proposé : choisissez-le puis cliquez sur **Rattacher**. Tous les financements de l'acheteur sur le dossier sont alors rattachés au lot (sauf un financement refusé) ; c'est ce rattachement qui fait compter les places. Choisissez « Aucun lot » puis **Détacher** pour les retirer.
 
+## Créer l'engagement d'un appel d'offres gagné
+
+Sur la page d'un appel d'offres gagné (CRM › Opportunités), cliquez sur **Créer l'engagement** : le formulaire s'ouvre déjà rempli (acheteur, référence, intitulé, DAS, responsable, groupement, montant maximum). Choisissez le **type**, les dates de **début** et de **fin**, puis **Enregistrer** : l'engagement reprend les lots gagnés. Un appel d'offres ne donne qu'un engagement. Le **groupement** (rôle de l'organisme, autres membres et leur part) se modifie ensuite avec **Modifier**.
+
 ## Saisir un bon de commande
 
 Sur la fiche de l'engagement, dans le lot, cliquez sur **Ajouter un bon de commande** : son numéro, sa date, la session visée (cherchez-la par son intitulé ou son numéro, ou laissez « À préciser »), les places, heures et montant commandés. Choisir la session la range sous ce lot. Une session déjà rangée sous un autre lot, ou qui a déjà un bon de commande, est refusée. Pour un avenant, modifiez le bon de commande : l'ancienne valeur reste dans l'historique.

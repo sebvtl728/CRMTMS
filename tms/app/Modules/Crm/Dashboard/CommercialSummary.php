@@ -5,7 +5,6 @@ namespace App\Modules\Crm\Dashboard;
 use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\References\ReferenceItem;
-use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Activities\Activity;
 use App\Modules\Crm\Activities\ActivityRows;
@@ -14,6 +13,7 @@ use App\Modules\Crm\Activities\WeekPlanning;
 use App\Modules\Crm\Opportunities\OpportunityListQuery;
 use App\Modules\Crm\Opportunities\OpportunityStage;
 use App\Modules\Crm\Permissions;
+use App\Modules\Crm\Public\OpportunityKinds;
 use App\Modules\Crm\Quotes\QuoteSuccessRate;
 use App\Modules\Crm\Revenue\DasRevenue;
 use App\Modules\Crm\Revenue\Period;
@@ -123,7 +123,7 @@ final class CommercialSummary
      */
     private static function closedStages(): array
     {
-        return ReferenceItem::withTrashed()->where('list', ReferenceList::PipelineStage)->get(['id', 'meta'])
+        return ReferenceItem::withTrashed()->whereIn('list', OpportunityKinds::stageLists())->get(['id', 'meta'])
             ->filter(fn (ReferenceItem $stage) => OpportunityStage::outcome($stage) !== null)
             ->pluck('id')->values()->all();
     }

@@ -1,5 +1,6 @@
 import { ActivityList, type ActivityRow } from '@/components/crm/activity-list';
 import { BrochureSendButton, BrochureSendingList, type BrochureSendingRow, type BrochureSendProps } from '@/components/crm/brochure-send';
+import { OpportunityBlocks, type OpportunityBlock } from '@/components/crm/opportunity-blocks';
 import { StageBadge, type OpportunityRow } from '@/components/crm/opportunity-list';
 import { OpportunityTrainingsSummary, type TrainingEstimate, type TrainingLine } from '@/components/crm/opportunity-trainings';
 import { QuickActionFicheButton } from '@/components/crm/quick-action';
@@ -38,6 +39,7 @@ interface ShowProps {
     /** The funding mode is not offered by some trainings in the catalogue (warning only). */
     funding_warning: string | null;
     stages: StageOption[];
+    blocks?: OpportunityBlock[];
     lossReasons: Option[];
     can: { update: boolean; delete: boolean; createQuote: boolean };
     status?: string;
@@ -62,6 +64,7 @@ export default function OpportunityShow({
     training_summary: trainings,
     funding_warning: fundingWarning,
     stages,
+    blocks,
     lossReasons,
     can,
 }: ShowProps) {
@@ -84,6 +87,7 @@ export default function OpportunityShow({
                         <h1 className="text-3xl font-semibold">{o.title}</h1>
                         <div className="flex flex-wrap items-center gap-2">
                             <StageBadge stage={o.stage} />
+                            {o.kind && o.kind !== 'standard' && <Badge>{o.kind_label}</Badge>}
                             <Badge variant="outline">{o.target === 'individual' ? 'Particulier' : 'Entreprise'}</Badge>
                             {o.das && <Badge variant="outline">{o.das}</Badge>}
                             {o.priority && <Badge variant="outline">Priorité : {o.priority}</Badge>}
@@ -171,6 +175,7 @@ export default function OpportunityShow({
                             </ul>
                         )}
                     </section>
+                    <OpportunityBlocks blocks={blocks ?? []} />
                     <section className="rounded-xl border p-4 lg:col-span-2">
                         <h2 className="mb-3 text-sm font-semibold">Formations</h2>
                         <OpportunityTrainingsSummary lines={trainings.lines} estimate={trainings.estimate} />

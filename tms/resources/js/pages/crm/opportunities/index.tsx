@@ -21,12 +21,13 @@ interface IndexProps {
     filters: OpportunityFilterValues;
     options: OpportunityFilterOptions;
     can: { create: boolean; export: boolean };
+    creatable_kinds?: { value: string; label: string; url: string }[];
     status?: string;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Opportunités', href: '/crm/opportunities' }];
 
-export default function OpportunitiesIndex({ opportunities, totals, filters, options, can }: IndexProps) {
+export default function OpportunitiesIndex({ opportunities, totals, filters, options, can, creatable_kinds }: IndexProps) {
     const visit = (changes: Partial<OpportunityFilterValues>) =>
         router.get(route('crm.opportunities.index'), opportunityQuery({ ...filters, ...changes }), { preserveState: true, replace: true });
 
@@ -60,6 +61,14 @@ export default function OpportunitiesIndex({ opportunities, totals, filters, opt
                             </Link>
                         </Button>
                         {can.export && <OpportunityExportButton filters={filters} />}
+                        {(creatable_kinds ?? []).map((k) => (
+                            <Button key={k.value} asChild variant="outline">
+                                <Link href={k.url}>
+                                    <Plus className="h-4 w-4" />
+                                    Nouvel {k.label.toLowerCase()}
+                                </Link>
+                            </Button>
+                        ))}
                         {can.create && (
                             <Button asChild>
                                 <Link href={route('crm.opportunities.create')}>

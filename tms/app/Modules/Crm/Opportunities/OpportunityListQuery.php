@@ -6,6 +6,7 @@ use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
+use App\Modules\Crm\Public\OpportunityKinds;
 use App\Modules\Crm\Support\FilterInput;
 use App\Modules\Crm\Support\FormOptions;
 use App\Modules\Crm\Visibility\CrmVisibility;
@@ -24,7 +25,7 @@ final class OpportunityListQuery
 
     /**
      * @param  array<array-key, mixed>  $input
-     * @return array{q: string, das: ?string, training: ?string, target: ?string, responsible: ?string, priority: ?string, stage: ?string, close_from: ?string, close_to: ?string, mine: bool, sort: string, dir: string}
+     * @return array{q: string, das: ?string, training: ?string, target: ?string, responsible: ?string, priority: ?string, stage: ?string, close_from: ?string, close_to: ?string, mine: bool, sort: string, dir: string, kind: ?string}
      */
     public static function filters(array $input): array
     {
@@ -41,6 +42,7 @@ final class OpportunityListQuery
             'mine' => FilterInput::bool($input['mine'] ?? false),
             'sort' => FilterInput::oneOf($input['sort'] ?? null, self::SORTS) ?? 'expected_close_on',
             'dir' => ($input['dir'] ?? null) === 'desc' ? 'desc' : 'asc',
+            'kind' => is_string($input['kind'] ?? null) && OpportunityKinds::exists($input['kind']) ? $input['kind'] : null,
         ];
     }
 
@@ -57,6 +59,7 @@ final class OpportunityListQuery
             'das' => FormOptions::reference(ReferenceList::Das),
             'training' => OpportunityTrainings::filterOptions($training),
             'stage' => FormOptions::reference(ReferenceList::PipelineStage),
+            'kind' => OpportunityKinds::options(),
             'priority' => FormOptions::reference(ReferenceList::Priority),
             'responsible' => FormOptions::responsible(),
             'sort' => [
@@ -69,7 +72,7 @@ final class OpportunityListQuery
     }
 
     /**
-     * @param  array{q: string, das: ?string, training: ?string, target: ?string, responsible: ?string, priority: ?string, stage: ?string, close_from: ?string, close_to: ?string, mine: bool, sort: string, dir: string}  $filters
+     * @param  array{q: string, das: ?string, training: ?string, target: ?string, responsible: ?string, priority: ?string, stage: ?string, close_from: ?string, close_to: ?string, mine: bool, sort: string, dir: string, kind?: ?string}  $filters
      * @return Builder<Opportunity>
      */
     public static function build(array $filters, User $user): Builder
@@ -89,7 +92,8 @@ final class OpportunityListQuery
             ->when($filters['stage'], fn (Builder $q, string $v) => $q->where('opportunities.stage_id', $v))
             ->when($filters['close_from'], fn (Builder $q, string $v) => $q->where('opportunities.expected_close_on', '>=', $v))
             ->when($filters['close_to'], fn (Builder $q, string $v) => $q->where('opportunities.expected_close_on', '<=', $v))
-            ->when($filters['mine'], fn (Builder $q) => $q->where('opportunities.responsible_user_id', $user->getKey()));
+            ->when($filters['mine'], fn (Builder $q) => $q->where('opportunities.responsible_user_id', $user->getKey()))
+            ->when($filters['kind'] ?? null, fn (Builder $q, string $v) => $q->where('opportunities.kind', $v));
 
         $dir = $filters['dir'];
         $column = $filters['sort'];

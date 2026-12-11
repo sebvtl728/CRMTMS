@@ -1,4 +1,4 @@
-# Marchés publics (M1, M2)
+# Marchés publics (M1, M2, M3)
 
 Guide de l'utilisateur. Réglages et droits : `admin.md` (§ 28) ; tables : `data-dictionary.md` (« Module Marchés publics »).
 
@@ -72,3 +72,20 @@ En tête de la fiche, un encadré **Alertes** liste :
 - les **fins proches** : fin du marché ou d'un bon de commande dans le préavis réglé par l'administrateur (30 jours par défaut).
 
 La liste des engagements montre le nombre d'alertes et se filtre sur **Avec alerte** et **Mes engagements**. Le **responsable** de l'engagement voit ses marchés en alerte dans **À traiter** (groupe **Marchés**).
+
+## 9. Appels d'offres (M3)
+
+Un **appel d'offres** est une opportunité du pipeline CRM d'un type à part, avec ses propres étapes : **Veille**, **Go/No-go**, **En rédaction**, **Déposé**, **Gagné**, **Perdu**, **Infructueux** (référentiel « Étapes des appels d'offres »). Il suit les droits des opportunités (« Consulter » et « Modifier » les opportunités, avec leur périmètre).
+
+- **Créer** : écran **Opportunités** (ou **Pipeline**), bouton **Nouvel appel d'offres**. L'**acheteur** est le compte de l'opportunité et doit être un financeur de l'annuaire. Renseignez la référence de la consultation, l'objet, l'adresse de la plateforme, la **date limite de dépôt** (heure de Paris) et la date de réponse attendue. L'appel d'offres commence en **Veille**, avec la liste des pièces type à fournir.
+- **Transformer** : sur la page d'une opportunité ouverte dont l'entreprise est un financeur et qui n'a pas de devis, le bloc **Appel d'offres** propose **Transformer en appel d'offres** (sans retour possible). Un appel d'offres n'a pas de devis : la réponse chiffrée est la pièce BPU / DPGF.
+- **Lots** : sur la page de l'appel d'offres, ajoutez les lots visés (n°, intitulé, montant HT proposé) et indiquez leur **résultat** (En attente, Gagné, Perdu, Infructueux). Le montant de l'opportunité = somme des lots encore en jeu. Une fois **tous** les lots décidés, l'étape suit : au moins un lot gagné → **Gagné** ; tous infructueux → **Infructueux** (motif « Infructueux ») ; sinon **Perdu** (motif « Lots non retenus »). On ne passe pas un appel d'offres en **Gagné** à la main sans lot gagné. Un **no-go** se fait en le passant en **Perdu** avec le motif « Non répondu ».
+- **Groupement** : le **rôle de l'organisme** (Seul, Mandataire, Co-traitant, Sous-traitant) et les **autres membres** (entreprises de l'annuaire) avec leur rôle et leur part (0 à 100 %).
+- **Pièces de la réponse** : liste à cocher (DC1, DC2, mémoire technique, BPU / DPGF, attestations, Kbis, références : référentiel « Pièces des appels d'offres »), chaque pièce avec son fichier (20 Mo au plus). Déposer un fichier coche la pièce.
+- **Date limite** : le responsable reçoit un e-mail **7 jours** puis **2 jours** avant la date limite (une fois chacun ; une date déplacée en renvoie), et voit dans **À traiter** (groupe Marchés) ses appels d'offres dont la date limite tombe dans le préavis (7 jours par défaut, réglable) ou à moins de 7 jours avec une pièce manquante.
+
+## 10. Créer l'engagement d'un appel d'offres gagné
+
+Sur un appel d'offres **gagné**, quiconque gère les marchés publics voit **Créer l'engagement** : le formulaire d'engagement s'ouvre déjà rempli (acheteur, référence, intitulé, DAS, responsable, rôle et membres du groupement, montant maximum = somme des lots gagnés). Complétez le **type** et les **dates**, puis enregistrez : l'engagement reprend les **lots gagnés** (n° et intitulé). Un appel d'offres ne donne qu'**un** engagement ; la page de l'engagement renvoie à l'appel d'offres.
+
+Le **groupement** se modifie ensuite sur l'engagement (bouton **Modifier**), et peut aussi se saisir sur un engagement créé sans appel d'offres. La facturation des marchés (M4) le lira.
