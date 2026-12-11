@@ -22,9 +22,11 @@ use LogicException;
  *
  * Lines are normalised and validated (QuoteRequest): decimal strings with
  * two decimals at most, a unit of QuoteLine::UNITS, a rate of
- * QuoteTotals::VAT_RATES.
+ * QuoteTotals::VAT_RATES. A training line stores every module of its
+ * training (titles read from the catalogue at each write) with the hours
+ * typed for the quote (QuoteLineModules), never the catalogue durations.
  *
- * @phpstan-type LineData array{training_id: ?string, das_id?: ?string, label: string, description: ?string, session_start_on?: ?string, session_end_on?: ?string, quantity: string, unit: string, unit_price: string, discount_percent: string, vat_rate: string}
+ * @phpstan-type LineData array{training_id: ?string, das_id?: ?string, label: string, description: ?string, session_start_on?: ?string, session_end_on?: ?string, module_hours?: array<string, ?string>, quantity: string, unit: string, unit_price: string, discount_percent: string, vat_rate: string}
  * @phpstan-type QuoteData array{contact_person_id: ?string, funding_mode_id?: ?string, issued_on: string, valid_until: string, notes: ?string, lines: list<LineData>}
  */
 final class QuoteWriter
@@ -110,6 +112,7 @@ final class QuoteWriter
                     'description' => $l->description,
                     'session_start_on' => $l->session_start_on?->toDateString(),
                     'session_end_on' => $l->session_end_on?->toDateString(),
+                    'module_hours' => QuoteLineModules::hours($l->modules),
                     'quantity' => $l->quantity,
                     'unit' => $l->unit,
                     'unit_price' => $l->unit_price,
@@ -156,6 +159,7 @@ final class QuoteWriter
             'total_ttc' => QuoteTotals::decimal($totals->ttc),
         ])->save();
 
+        $modules = $this->trainings->moduleSummaries(array_values(array_filter(array_column($lines, 'training_id'))));
         $existing = $quote->lines()->get()->values();
         foreach ($lines as $position => $data) {
             $line = $existing->get($position) ?? new QuoteLine(['quote_id' => $quote->id]);
@@ -168,6 +172,7 @@ final class QuoteWriter
                 'description' => $data['description'],
                 'session_start_on' => $data['session_start_on'] ?? null,
                 'session_end_on' => $data['session_end_on'] ?? null,
+                'modules' => $data['training_id'] === null ? null : QuoteLineModules::freeze($modules[$data['training_id']] ?? [], $data['module_hours'] ?? []),
                 'quantity' => $data['quantity'],
                 'unit' => $data['unit'],
                 'unit_price' => $data['unit_price'],

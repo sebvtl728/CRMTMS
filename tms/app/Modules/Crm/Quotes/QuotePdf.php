@@ -130,6 +130,12 @@ class QuotePdf
                 'label' => $l->label,
                 'description' => $l->description,
                 'session' => self::sessionDates($l),
+                // Every module, with the hours typed for the quote only (never the catalogue's).
+                'modules' => array_map(fn (array $m) => [
+                    'title' => $m['title'],
+                    'hours' => self::hours($m['hours']),
+                ], $l->modules ?? []),
+                'hours_total' => self::hours(QuoteLineModules::total($l->modules)),
                 'quantity' => self::number($l->quantity),
                 'unit' => QuoteLine::UNITS[$l->unit] ?? $l->unit,
                 'unit_price' => self::money($l->unit_price),
@@ -181,6 +187,12 @@ class QuotePdf
         return $end === null || $end->isSameDay($start)
             ? 'Session le '.$start->format('d/m/Y')
             : 'Session du '.$start->format('d/m/Y').' au '.$end->format('d/m/Y');
+    }
+
+    /** « 3.50 » → « 3,5 h », null → null. */
+    private static function hours(?string $decimal): ?string
+    {
+        return $decimal === null ? null : self::number($decimal).' h';
     }
 
     /** « 3.00 » → « 3 », « 2.50 » → « 2,5 ». */

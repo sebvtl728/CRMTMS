@@ -48,6 +48,9 @@
         table.lines tr { page-break-inside: avoid; }
         .num { text-align: right; white-space: nowrap; }
         .session { font-size: 8.5pt; font-weight: 700; }
+        ul.modules { margin: 2pt 0 0; padding-left: 12pt; font-size: 8.5pt; }
+        ul.modules .hours { white-space: nowrap; }
+        .modules-total { font-size: 8.5pt; font-weight: 700; }
         .issued-by { margin-top: 6pt; text-align: right; font-size: 8.5pt; }
         .description { color: #52606d; font-size: 8.5pt; white-space: pre-line; }
         .summary { display: flex; justify-content: space-between; align-items: flex-start; gap: 24pt; margin-top: 14pt; page-break-inside: avoid; }
@@ -136,6 +139,14 @@
                 <td>
                     <div>{{ $line['label'] }}</div>
                     @if ($line['session'])<div class="session">{{ $line['session'] }}</div>@endif
+                    @if ($line['modules'])
+                        <ul class="modules">
+                            @foreach ($line['modules'] as $module)
+                                <li>{{ $module['title'] }}@if ($module['hours']) <span class="hours">: {{ $module['hours'] }}</span>@endif</li>
+                            @endforeach
+                        </ul>
+                        @if ($line['hours_total'])<div class="modules-total">Total : {{ $line['hours_total'] }}</div>@endif
+                    @endif
                     @if ($line['description'])<div class="description">{{ $line['description'] }}</div>@endif
                 </td>
                 <td class="num">{{ $line['quantity'] }}</td>
