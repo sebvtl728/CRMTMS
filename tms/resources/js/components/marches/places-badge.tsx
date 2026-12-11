@@ -45,7 +45,7 @@ export function PlacesDetail({ counts }: { counts: PlaceCounts }) {
                 <dd className="tabular-nums">{counts.entered}</dd>
             </div>
             <div>
-                <dt className="text-muted-foreground">dont abandons</dt>
+                <dt className="text-muted-foreground">Dont abandons</dt>
                 <dd className="tabular-nums">{counts.abandoned}</dd>
             </div>
             <div>
@@ -57,5 +57,25 @@ export function PlacesDetail({ counts }: { counts: PlaceCounts }) {
                 <dd>{counts.remaining === null ? '-' : <PlacesBadge counts={counts} />}</dd>
             </div>
         </dl>
+    );
+}
+
+/** The places used against the places bought, as a bar (overrun in the alert colour); nothing without a ceiling. */
+export function PlacesBar({ counts }: { counts: PlaceCounts }) {
+    if (!counts.bought) return null;
+    const ratio = Math.min(1, counts.entered / counts.bought);
+    const over = counts.remaining !== null && counts.remaining < 0;
+
+    return (
+        <div
+            className="bg-muted h-2 w-full overflow-hidden rounded-full"
+            role="progressbar"
+            aria-label="Places utilisées"
+            aria-valuemin={0}
+            aria-valuemax={counts.bought}
+            aria-valuenow={counts.entered}
+        >
+            <div className={`h-full rounded-full ${over ? 'bg-destructive' : 'bg-primary'}`} style={{ width: `${ratio * 100}%` }} />
+        </div>
     );
 }

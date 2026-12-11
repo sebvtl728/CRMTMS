@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatDate } from '@/lib/crm';
 import { Link, useForm } from '@inertiajs/react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 /** French labels of places, hours and amount (null: not applicable). */
@@ -56,8 +56,6 @@ export function LotOrders({
     lotId,
     orders,
     consumption,
-    lotPlaces,
-    lotHours,
     canManage,
     onEdit,
     onDelete,
@@ -66,8 +64,6 @@ export function LotOrders({
     lotId: string;
     orders: Order[];
     consumption: LotConsumption;
-    lotPlaces: number | null;
-    lotHours: string | null;
     canManage: boolean;
     onEdit: (order: Order | null) => void;
     onDelete: (url: string, question: string) => void;
@@ -75,10 +71,13 @@ export function LotOrders({
     return (
         <div className="grid gap-2">
             <div className="flex items-center justify-between gap-2">
-                <h4 className="text-sm font-semibold">Bons de commande</h4>
+                <h4 className="text-sm font-semibold">
+                    Bons de commande <span className="text-muted-foreground font-normal">({orders.length})</span>
+                </h4>
                 {canManage && (
                     <Button size="sm" variant="outline" onClick={() => onEdit(null)}>
-                        Ajouter un bon de commande
+                        <Plus className="h-4 w-4" />
+                        Ajouter
                     </Button>
                 )}
             </div>
@@ -91,9 +90,9 @@ export function LotOrders({
                             <tr>
                                 <th className="py-1 pr-3 font-normal">N°</th>
                                 <th className="py-1 pr-3 font-normal">Session</th>
-                                <th className="py-1 pr-3 font-normal">Places</th>
-                                <th className="py-1 pr-3 font-normal">Heures réalisées</th>
-                                <th className="py-1 pr-3 font-normal">Montant consommé</th>
+                                <th className="py-1 pr-3 font-normal">Places utilisées / commandées</th>
+                                <th className="py-1 pr-3 font-normal">Heures réalisées / commandées</th>
+                                <th className="py-1 pr-3 font-normal">Montant consommé / commandé</th>
                                 {canManage && <th className="sr-only">Actions</th>}
                             </tr>
                         </thead>
@@ -145,26 +144,28 @@ export function LotOrders({
                                 </tr>
                             ))}
                         </tbody>
+                        {orders.length > 1 && (
+                            <tfoot>
+                                <tr className="border-t font-semibold">
+                                    <td className="py-1 pr-3" colSpan={2}>
+                                        Total des bons
+                                    </td>
+                                    <td className="py-1 pr-3">
+                                        <Pair consumed={consumption.under_orders_label.places} ordered={consumption.ordered_label.places} />
+                                    </td>
+                                    <td className="py-1 pr-3">
+                                        <Pair consumed={consumption.under_orders_label.hours} ordered={consumption.ordered_label.hours} />
+                                    </td>
+                                    <td className="py-1 pr-3">
+                                        <Pair consumed={consumption.under_orders_label.amount} ordered={consumption.ordered_label.amount} />
+                                    </td>
+                                    {canManage && <td />}
+                                </tr>
+                            </tfoot>
+                        )}
                     </table>
                 </div>
             )}
-            <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                <div>
-                    <dt className="text-muted-foreground">Consommé sous bons de commande / commandé</dt>
-                    <dd>
-                        {dash(consumption.under_orders_label.places)} / {dash(consumption.ordered_label.places)} places ·{' '}
-                        {dash(consumption.under_orders_label.hours)} / {dash(consumption.ordered_label.hours)} ·{' '}
-                        {dash(consumption.under_orders_label.amount)} / {dash(consumption.ordered_label.amount)}
-                    </dd>
-                </div>
-                <div>
-                    <dt className="text-muted-foreground">Consommé sur tout le lot / lot</dt>
-                    <dd>
-                        {dash(consumption.total_label.places)} / {lotPlaces ?? '—'} places · {dash(consumption.total_label.hours)} /{' '}
-                        {lotHours ? `${lotHours} h` : '—'} · {dash(consumption.total_label.amount)}
-                    </dd>
-                </div>
-            </dl>
             {consumption.without_order.length > 0 && (
                 <ul className="text-destructive grid gap-1 text-sm" data-lot={lotId}>
                     {consumption.without_order.map((s) => (
