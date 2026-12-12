@@ -31,7 +31,6 @@ final class CommitmentReport
     {
         $lots = $c->lots()->orderBy('position')->orderBy('number')->get();
         $lotIds = $lots->pluck('id')->all();
-        $labels = ReferenceItem::withTrashed()->whereIn('id', array_values(array_filter([$c->type_id, $c->billing_mode_id, $c->das_id])))->pluck('label', 'id')->all();
         $lotTrainings = CommitmentLotTraining::query()->whereIn('lot_id', $lotIds)->get(['lot_id', 'training_id'])->groupBy('lot_id');
         $trainings = app(Trainings::class)->findMany($lotTrainings->flatten()->pluck('training_id')->unique()->values()->all());
         $consumption = Consumption::forCommitments([$c->id])[$c->id];
@@ -51,18 +50,7 @@ final class CommitmentReport
         ])->values()->all();
 
         return [
-            'header' => [
-                'reference' => $c->reference,
-                'title' => $c->title,
-                'buyer' => app(Funders::class)->find($c->buyer_organisation_id)['name'] ?? null,
-                'type' => $labels[$c->type_id] ?? null,
-                'das' => $c->das_id === null ? null : ($labels[$c->das_id] ?? null),
-                'billing_mode' => $c->billing_mode_id === null ? null : ($labels[$c->billing_mode_id] ?? null),
-                'starts_on' => $c->starts_on->toDateString(),
-                'ends_on' => $c->ends_on?->toDateString(),
-                'responsible' => $c->responsible_user_id === null ? null : User::query()->whereKey($c->responsible_user_id)->value('name'),
-                'as_of' => CarbonImmutable::now('Europe/Paris')->toDateString(),
-            ],
+            'header' => self::header($c),
             'lots' => $rows,
             'total' => [
                 'places' => self::sum(array_column($rows, 'places')),
@@ -74,6 +62,25 @@ final class CommitmentReport
                 ],
             ],
         ];
+    }
+
+    /** @return array<string, ?string> the commitment as printed on top of its exports, as of today (Paris). */
+    public static function header(PublicCommitment $c): array
+    {
+        $labels = ReferenceItem::withTrashed()->whereIn('id', array_values(array_filter([$c->type_id, $c->billing_mode_id, $c->das_id])))->pluck('label', 'id')->all();
+
+    return [
+            'reference' => $c->reference,
+            'title' => $c->title,
+            'buyer' => app(Funders::class)->find($c->buyer_organisation_id)['name'] ?? null,
+            'type' => $labels[$c->type_id] ?? null,
+            'das' => $c->das_id === null ? null : ($labels[$c->das_id] ?? null),
+            'billing_mode' => $c->billing_mode_id === null ? null : ($labels[$c->billing_mode_id] ?? null),
+            'starts_on' => $c->starts_on->toDateString(),
+            'ends_on' => $c->ends_on?->toDateString(),
+            'responsible' => $c->responsible_user_id === null ? null : User::query()->whereKey($c->responsible_user_id)->value('name'),
+            'as_of' => CarbonImmutable::now('Europe/Paris')->toDateString(),
+    ];
     }
 
     /** The key-by-key sum of $rows; null for a key as soon as one row lacks it. */
