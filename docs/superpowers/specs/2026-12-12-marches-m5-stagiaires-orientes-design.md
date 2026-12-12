@@ -1,6 +1,6 @@
 # Marchés M5 : stagiaires orientés — conception
 
-Date : 2026-12-12. Statut : **conception proposée le 2026-12-12** (relue par un constructeur ; réponses de l'utilisateur intégrées ; en attente de validation).
+Date : 2026-12-12. Statut : **validée par l'utilisateur le 2026-12-12** (relue par un constructeur ; réponses intégrées).
 
 Cadrage : `2026-12-10-region-marches-publics-cadrage.md` (§ 6 « M5 »). Incréments précédents : M1 `2026-12-10-marches-m1-socle-design.md`, M2 `2026-12-10-marches-m2-bons-de-commande-design.md`, M3 `2026-12-11-marches-m3-appels-d-offres-design.md`, M4 `2026-12-11-marches-m4-facturation-design.md`.
 
