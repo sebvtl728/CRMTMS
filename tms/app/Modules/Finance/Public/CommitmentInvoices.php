@@ -6,6 +6,7 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Finance\Funders\FunderProfiles;
 use App\Modules\Finance\Invoices\FreeInvoices;
 use App\Modules\Finance\Invoices\Invoice;
 use App\Modules\Finance\Invoices\InvoiceAccess;
@@ -62,6 +63,11 @@ final class CommitmentInvoices
             throw ValidationException::withMessages(['company_id' => FreeInvoices::NO_COMPANY]);
         }
         $values = FreeInvoices::header($header, true);
+        // The service code of a buyer that deposits on Chorus Pro (Finance › Financeurs), unless given.
+        if ($values['service_code'] === null) {
+            $profile = FunderProfiles::of($recipient['id']);
+            $values['service_code'] = $profile !== null && $profile->chorus_pro ? $profile->chorus_service_code : null;
+        }
         $key = (string) ($header['draft_key'] ?? '');
         if (! Str::isUuid($commitment) || $key === '') {
             throw ValidationException::withMessages(['commitment_id' => 'Engagement inconnu.']);

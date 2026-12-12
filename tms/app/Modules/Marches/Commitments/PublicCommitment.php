@@ -2,6 +2,7 @@
 
 namespace App\Modules\Marches\Commitments;
 
+use App\Modules\Marches\Billing\Installment;
 use App\Modules\Core\Audit\Auditable;
 use App\Modules\Core\Tenancy\BelongsToTenant;
 use App\Modules\Marches\Money;
@@ -29,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $max_amount
  * @property string|null $billing_mode_id
  * @property string|null $own_role_id
+ * @property string|null $company_id the company that invoices the commitment (M4)
  * @property string|null $responsible_user_id
  * @property string|null $notes
  * @property string|null $created_by
@@ -50,7 +52,7 @@ class PublicCommitment extends Model
 
     /** @var list<string> */
     protected $fillable = ['type_id', 'buyer_organisation_id', 'reference', 'title', 'das_id', 'starts_on', 'ends_on', 'max_amount',
-        'billing_mode_id', 'own_role_id', 'responsible_user_id', 'notes', 'created_by', 'updated_by'];
+        'billing_mode_id', 'own_role_id', 'responsible_user_id', 'notes', 'created_by', 'updated_by', 'company_id'];
 
     protected function casts(): array
     {
@@ -61,6 +63,12 @@ class PublicCommitment extends Model
     public function lots(): HasMany
     {
         return $this->hasMany(CommitmentLot::class, 'commitment_id');
+    }
+
+    /** @return HasMany<Installment, $this> */
+    public function installments(): HasMany
+    {
+        return $this->hasMany(Installment::class, 'commitment_id');
     }
 
     public function maxAmountCents(): ?int

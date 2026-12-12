@@ -552,9 +552,9 @@ it('detects every way Questionnaires could reach another module beyond its publi
 
 // ---------------------------------------------------------------- Marches (M1)
 
-const MARCHES_TABLES = '/[\'"`](?:public\.)?(?:public_commitments|commitment_lots|commitment_lot_trainings|commitment_session_links|commitment_funding_links)(?:[\'"`.]|\s+as\b)'
-    .'|\b(?:exists|unique):(?:public\.)?(?:public_commitments|commitment_lots|commitment_lot_trainings|commitment_session_links|commitment_funding_links)\b'
-    .'|\b(?:from|join|into|update)\s+(?:public\.)?["`]?(?:public_commitments|commitment_lots|commitment_lot_trainings|commitment_session_links|commitment_funding_links)\b/i';
+const MARCHES_TABLES = '/[\'"`](?:public\.)?(?:public_commitments|commitment_lots|commitment_lot_trainings|commitment_session_links|commitment_funding_links|commitment_installments)(?:[\'"`.]|\s+as\b)'
+    .'|\b(?:exists|unique):(?:public\.)?(?:public_commitments|commitment_lots|commitment_lot_trainings|commitment_session_links|commitment_funding_links|commitment_installments)\b'
+    .'|\b(?:from|join|into|update)\s+(?:public\.)?["`]?(?:public_commitments|commitment_lots|commitment_lot_trainings|commitment_session_links|commitment_funding_links|commitment_installments)\b/i';
 
 it('keeps every other module free of any reference to the Marches module and its tables', function () {
     foreach (['Sessions', 'Crm', 'Catalogue', 'Core', 'Connectors', 'Finance', 'Admissions', 'Qualite', 'Documents', 'Questionnaires'] as $module) {

@@ -14,19 +14,30 @@ use Closure;
  */
 final class CommitmentDueCheck
 {
-    /** @var list<Closure(Invoice): void> */
+    /** @var list<Closure(array{id: string, commitment_id: string, period_to: ?string, lines: list<array{match_key: ?string, match_quantity: ?int, cotraitant_id: ?string}>}): void> */
     private static array $checks = [];
 
-    /** @param  Closure(Invoice): void  $check */
+    /** @param  Closure(array{id: string, commitment_id: string, period_to: ?string, lines: list<array{match_key: ?string, match_quantity: ?int, cotraitant_id: ?string}>}): void  $check */
     public static function register(Closure $check): void
     {
         self::$checks[] = $check;
     }
 
+    /** The draft is handed over as plain values: the module checking it never names Finance's models. */
     public static function run(Invoice $draft): void
     {
+        if (self::$checks === []) {
+            return;
+        }
+        $values = [
+            'id' => $draft->id,
+            'commitment_id' => (string) $draft->commitment_id,
+            'period_to' => $draft->period_to?->toDateString(),
+            'lines' => $draft->lines()->get(['match_key', 'match_quantity', 'cotraitant_id'])
+                ->map(fn ($l) => ['match_key' => $l->match_key, 'match_quantity' => $l->match_quantity, 'cotraitant_id' => $l->cotraitant_id])->values()->all(),
+        ];
         foreach (self::$checks as $check) {
-            $check($draft);
+            $check($values);
         }
     }
 

@@ -102,7 +102,7 @@ it('makes a credit-note draft of an amount, within what is left of the invoice',
 
 it('runs the registered check at validation: refused, no number used', function () {
     [$draft] = ciDraft();
-    CommitmentDueCheck::register(fn (Invoice $invoice) => throw new UserFacingHttpException(409, 'Ces quantités viennent d\'être facturées.'));
+    CommitmentDueCheck::register(fn (array $draft) => throw new UserFacingHttpException(409, 'Ces quantités viennent d\'être facturées.'));
 
     expect(fn () => app(InvoiceValidator::class)->validate(Invoice::query()->findOrFail($draft['id']), frAccountant()))
         ->toThrow(fn (UserFacingHttpException $e) => expect($e->getStatusCode())->toBe(409));

@@ -1,0 +1,276 @@
+<?php
+
+namespace App\Modules\Marches\Billing;
+
+use App\Modules\Core\References\ReferenceItem;
+use App\Modules\Core\Users\User;
+use App\Modules\Finance\Public\CommitmentInvoices;
+use App\Modules\Marches\Commitments\CommitmentLot;
+use App\Modules\Marches\Commitments\PublicCommitment;
+use App\Modules\Marches\Consumption\Consumption;
+use App\Modules\Marches\Orders\CommitmentOrder;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Invoicing a commitment from its page (spec M4 § 5): what Marches
+ * computes, Finance keeps (CommitmentInvoices). One draft per lot for a
+ * period (hour lots) or the places (place and flat lots), one per
+ * instalment, one for the balance (or credit notes on the instalments
+ * when it is negative). The Chorus reference is the order number when all
+ * the lines are of one session with an order, else the market number.
+ * Under a lock of the commitment; the commitment's company is required.
+ */
+final class CommitmentBilling
+{
+    public const KINDS = ['period', 'places', 'installment', 'balance'];
+
+    public const PER_DOSSIER = 'Cet engagement se facture par dossier.';
+
+    public const NO_COMPANY = 'Choisissez la société qui facture ce marché.';
+
+    public const NOTHING = 'Rien à facturer pour le moment.';
+
+    private const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+    public function __construct(private readonly CommitmentInvoices $invoices) {}
+
+    /** The billing mode of the commitment (meta.billing), null when none is chosen. */
+    public static function mode(PublicCommitment $commitment): ?string
+    {
+        $meta = $commitment->billing_mode_id === null ? null : ReferenceItem::withTrashed()->whereKey($commitment->billing_mode_id)->value('meta');
+
+        return is_array($meta) && is_string($meta['billing'] ?? null) ? $meta['billing'] : null;
+    }
+
+    /**
+     * What a draft would hold, nothing written.
+     *
+     * @param  array<string, mixed>  $input  kind, from/to (period), installment_id (installment)
+     * @return array{invoices: list<array{draft_key: string, label: string, period_from: string, period_to: string, buyer_reference: ?string, total_ht_cents: int, lines: list<array<string, mixed>>}>, credits: list<array{invoice_id: string, amount_cents: int}>, warnings: list<string>}
+     *
+     * @throws ValidationException
+     */
+    public function preview(PublicCommitment $commitment, array $input): array
+    {
+        $kind = (string) ($input['kind'] ?? '');
+        if (! in_array($kind, self::KINDS, true)) {
+            throw ValidationException::withMessages(['kind' => 'Choisissez ce qu\'il faut facturer.']);
+        }
+        $mode = self::mode($commitment);
+        if ($mode === null || $mode === 'dossier') {
+            throw ValidationException::withMessages(['kind' => self::PER_DOSSIER]);
+        }
+
+        return match ($kind) {
+            'period' => $this->quantities($commitment, 'hour', ...self::period($input)),
+            'places' => $this->quantities($commitment, 'place', null, null),
+            'installment' => $this->installment($commitment, (string) ($input['installment_id'] ?? '')),
+            'balance' => $this->balance($commitment),
+        };
+    }
+
+    /**
+     * The drafts (or credit-note drafts) of the preview.
+     *
+     * @param  array<string, mixed>  $input
+     * @return list<array{id: string, url: string}>
+     *
+     * @throws ValidationException
+     */
+    public function draft(PublicCommitment $commitment, array $input, User $by): array
+    {
+        return DB::transaction(function () use ($commitment, $input, $by): array {
+            $commitment = PublicCommitment::query()->lockForUpdate()->findOrFail($commitment->id);
+            $preview = $this->preview($commitment, $input);
+            if ($commitment->company_id === null) {
+                throw ValidationException::withMessages(['company_id' => self::NO_COMPANY]);
+            }
+            if ($preview['invoices'] === [] && $preview['credits'] === []) {
+                throw ValidationException::withMessages(['kind' => self::NOTHING]);
+            }
+            $made = [];
+            foreach ($preview['invoices'] as $invoice) {
+                $made[] = $this->invoices->draft($by, [
+                    'commitment_id' => $commitment->id, 'company_id' => $commitment->company_id, 'recipient_id' => $commitment->buyer_organisation_id,
+                    'buyer_reference' => $invoice['buyer_reference'], 'commitment_label' => $invoice['label'],
+                    'period_from' => $invoice['period_from'], 'period_to' => $invoice['period_to'], 'draft_key' => $invoice['draft_key'],
+                ], $invoice['lines']);
+            }
+            foreach ($preview['credits'] as $credit) {
+                $made[] = $this->invoices->creditDraft($by, $credit['invoice_id'], $credit['amount_cents'], 'Solde du marché : régularisation');
+            }
+
+            return $made;
+        });
+    }
+
+    /**
+     * Drafts of the quantities due: hour lots (a period) or place and flat lots.
+     *
+     * @return array{invoices: list<array<string, mixed>>, credits: list<array{invoice_id: string, amount_cents: int}>, warnings: list<string>}
+     */
+    private function quantities(PublicCommitment $commitment, string $family, ?string $from, ?string $to): array
+    {
+        $today = CarbonImmutable::now('Europe/Paris');
+        $due = BillableQuantities::forCommitment($commitment, $to);
+        $lots = CommitmentLot::query()->where('commitment_id', $commitment->id)->orderBy('position')->get()->keyBy('id');
+        $orders = CommitmentOrder::query()->where('commitment_id', $commitment->id)->whereNotNull('training_session_id')
+            ->pluck('number', 'training_session_id')->all();
+        $warnings = $due['warnings'];
+        $invoices = [];
+        foreach ($due['lots'] as $lotId => $rows) {
+            $lot = $lots[$lotId];
+            $price = (int) $lot->unitPriceCents();
+            $lines = [];
+            $sessions = [];
+            foreach ($rows as $row) {
+                $hours = $row['unit'] === 'hour';
+                if (($family === 'hour') !== $hours || $row['due_quantity'] === 0) {
+                    continue;
+                }
+                $quantity = $hours ? (string) BigDecimal::of($row['due_quantity'])->dividedBy(60, 2, RoundingMode::HalfUp) : $row['due_quantity'].'.00';
+                $lines[] = [
+                    'label' => 'Lot '.$lot->number.' – '.$row['session_label'],
+                    'description' => count($row['trainees']).' stagiaire'.(count($row['trainees']) > 1 ? 's' : ''),
+                    'quantity' => $quantity,
+                    'unit' => match ($row['unit']) { 'hour' => 'heure', 'place' => 'place', default => 'forfait' },
+                    'unit_price_cents' => $price,
+                    'match_key' => $row['match_key'],
+                    'match_quantity' => $row['due_quantity'],
+                    'cotraitant_id' => null,
+                    'total_ht_cents' => BigDecimal::of($quantity)->multipliedBy($price)->toScale(0, RoundingMode::HalfUp)->toInt(),
+                ];
+                $sessions[] = $row['session_id'];
+            }
+            if ($lines === []) {
+                continue;
+            }
+            $total = array_sum(array_column($lines, 'total_ht_cents'));
+            if ($total <= 0) {
+                $warnings[] = "Lot {$lot->number} : les heures ont baissé depuis la dernière facture, faites un avoir.";
+
+                continue;
+            }
+            $sessions = array_values(array_unique($sessions));
+            $order = count($sessions) === 1 && $sessions[0] !== null ? ($orders[$sessions[0]] ?? null) : null;
+            $periodFrom = $from === null ? $commitment->starts_on->toDateString() : $from.'-01';
+            $periodTo = $to === null ? $today->toDateString() : CarbonImmutable::parse($to.'-01')->endOfMonth()->toDateString();
+            $invoices[] = [
+                'draft_key' => $family === 'hour' ? "period:{$from}:{$to}:lot:{$lot->id}" : "places:{$today->toDateString()}:lot:{$lot->id}",
+                'label' => self::label($commitment, $lot, $family === 'hour' ? self::monthsLabel((string) $from, (string) $to) : null),
+                'period_from' => $periodFrom,
+                'period_to' => $periodTo,
+                'buyer_reference' => $order ?? $commitment->reference,
+                'total_ht_cents' => $total,
+                'lines' => $lines,
+            ];
+        }
+
+        return ['invoices' => $invoices, 'credits' => [], 'warnings' => array_values(array_unique($warnings))];
+    }
+
+    /** @return array{invoices: list<array<string, mixed>>, credits: list<array{invoice_id: string, amount_cents: int}>, warnings: list<string>} */
+    private function installment(PublicCommitment $commitment, string $id): array
+    {
+        $installment = $commitment->installments()->find($id) ?? throw ValidationException::withMessages(['installment_id' => 'Échéance inconnue.']);
+        if (InstallmentWriter::invoiced($commitment, [$installment->id => $installment]) !== []) {
+            throw ValidationException::withMessages(['installment_id' => 'Cette échéance est déjà facturée.']);
+        }
+        $amount = $installment->amountCents($commitment) ?? throw ValidationException::withMessages(['installment_id' => InstallmentWriter::NO_MAX]);
+        $day = $installment->due_on->toDateString();
+
+        return ['invoices' => [[
+            'draft_key' => $installment->draftKey(),
+            'label' => self::label($commitment, null, $installment->label),
+            'period_from' => $day, 'period_to' => $day,
+            'buyer_reference' => $commitment->reference,
+            'total_ht_cents' => $amount,
+            'lines' => [['label' => $installment->label, 'description' => null, 'quantity' => '1', 'unit' => 'forfait', 'unit_price_cents' => $amount,
+                'match_key' => null, 'match_quantity' => null, 'cotraitant_id' => null, 'total_ht_cents' => $amount]],
+        ]], 'credits' => [], 'warnings' => []];
+    }
+
+    /**
+     * The balance: what was consumed (capped at the maximum amount) minus
+     * what the schedule invoiced; negative: credit notes on the instalment
+     * invoices, the most recent first, each within what is left of it.
+     *
+     * @return array{invoices: list<array<string, mixed>>, credits: list<array{invoice_id: string, amount_cents: int}>, warnings: list<string>}
+     */
+    private function balance(PublicCommitment $commitment): array
+    {
+        $consumed = (int) (Consumption::forCommitments([$commitment->id])[$commitment->id]['commitment']['amount_cents'] ?? 0);
+        $max = $commitment->maxAmountCents();
+        if ($max !== null) {
+            $consumed = min($consumed, $max);
+        }
+        $documents = array_values(array_filter(CommitmentInvoices::documents([$commitment->id])[$commitment->id] ?? [],
+            fn (array $d) => $d['status'] !== 'draft'));
+        $billed = array_sum(array_column($documents, 'total_ht_cents'));
+        $balance = $consumed - $billed;
+        $today = CarbonImmutable::now('Europe/Paris')->toDateString();
+        if ($balance > 0) {
+            return ['invoices' => [[
+                'draft_key' => 'balance',
+                'label' => self::label($commitment, null, 'solde'),
+                'period_from' => $commitment->starts_on->toDateString(), 'period_to' => $today,
+                'buyer_reference' => $commitment->reference,
+                'total_ht_cents' => $balance,
+                'lines' => [['label' => 'Solde du marché', 'description' => null, 'quantity' => '1', 'unit' => 'forfait', 'unit_price_cents' => $balance,
+                    'match_key' => null, 'match_quantity' => null, 'cotraitant_id' => null, 'total_ht_cents' => $balance]],
+            ]], 'credits' => [], 'warnings' => []];
+        }
+        $credits = [];
+        $left = -$balance;
+        foreach (array_reverse($documents) as $d) {
+            if ($left <= 0 || $d['kind'] !== 'invoice') {
+                continue;
+            }
+            $room = $d['total_ht_cents'] - self::creditedOn($d['id']);
+            $amount = min($left, $room);
+            if ($amount > 0) {
+                $credits[] = ['invoice_id' => $d['id'], 'amount_cents' => $amount];
+                $left -= $amount;
+            }
+        }
+
+        return ['invoices' => [], 'credits' => $credits, 'warnings' => []];
+    }
+
+    private static function creditedOn(string $invoiceId): int
+    {
+        return -(int) DB::table('invoices')->where('corrected_invoice_id', $invoiceId)->whereIn('status', ['validated', 'sent'])->sum('total_ht_cents');
+    }
+
+    /** @return array{0: string, 1: string} */
+    private static function period(array $input): array
+    {
+        $from = (string) ($input['from'] ?? '');
+        $to = (string) ($input['to'] ?? '');
+        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $from) !== 1 || preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $to) !== 1 || $from > $to) {
+            throw ValidationException::withMessages(['from' => 'Choisissez une période valide (mois de début et de fin).']);
+        }
+
+        return [$from, $to];
+    }
+
+    private static function label(PublicCommitment $commitment, ?CommitmentLot $lot, ?string $what): string
+    {
+        return implode(' – ', array_filter([
+            'Marché n° '.($commitment->reference ?? $commitment->title),
+            $lot === null ? null : 'lot '.$lot->number,
+            $what,
+        ]));
+    }
+
+    private static function monthsLabel(string $from, string $to): string
+    {
+        $name = fn (string $m) => self::MONTHS[(int) substr($m, 5, 2) - 1].' '.substr($m, 0, 4);
+
+        return $from === $to ? $name($from) : $name($from).' à '.$name($to);
+    }
+}
