@@ -149,6 +149,7 @@ final class CommitmentBilling
             ->pluck('number', 'training_session_id')->all();
         $warnings = $due['warnings'];
         $invoices = [];
+        $carried = $family === 'hour' && $from !== null ? self::carriedFrom($commitment, $from, array_keys($due['lots'])) : [];
         foreach ($due['lots'] as $lotId => $rows) {
             $lot = $lots[$lotId];
             $price = (int) $lot->unitPriceCents();
@@ -189,11 +190,13 @@ final class CommitmentBilling
             }
             $sessions = array_values(array_unique($sessions));
             $order = count($sessions) === 1 && $sessions[0] !== null ? ($orders[$sessions[0]] ?? null) : null;
-            $periodFrom = $from === null ? $commitment->starts_on->toDateString() : $from.'-01';
+            // Hours of earlier months left unbilled are invoiced too: the period (label, annex) starts at the first of them.
+            $lotFrom = $carried[$lotId] ?? $from;
+            $periodFrom = $lotFrom === null ? $commitment->starts_on->toDateString() : $lotFrom.'-01';
             $periodTo = $to === null ? $today->toDateString() : CarbonImmutable::parse($to.'-01')->endOfMonth()->toDateString();
             $invoices[] = [
-                'draft_key' => $family === 'hour' ? "period:{$from}:{$to}:lot:{$lot->id}" : "places:{$today->toDateString()}:lot:{$lot->id}",
-                'label' => self::label($commitment, $lot, $family === 'hour' ? self::monthsLabel((string) $from, (string) $to) : null),
+                'draft_key' => $family === 'hour' ? "period:{$lotFrom}:{$to}:lot:{$lot->id}" : "places:{$today->toDateString()}:lot:{$lot->id}",
+                'label' => self::label($commitment, $lot, $family === 'hour' ? self::monthsLabel((string) $lotFrom, (string) $to) : null),
                 'period_from' => $periodFrom,
                 'period_to' => $periodTo,
                 'buyer_reference' => $order ?? $commitment->reference,
@@ -322,6 +325,39 @@ final class CommitmentBilling
         }
 
         return [$from, $to];
+    }
+
+    /**
+     * Per lot, the first month before $from whose closed hours are still due
+     * (left unbilled or corrected since): walks back month by month from
+     * $from to the start of the commitment, while the lot still has some.
+     *
+     * @param  list<string>  $lotIds
+     * @return array<string, string> lot id => Y-m
+     */
+    private static function carriedFrom(PublicCommitment $commitment, string $from, array $lotIds): array
+    {
+        $start = $commitment->starts_on->format('Y-m');
+        $pending = array_fill_keys($lotIds, true);
+        $carried = [];
+        $month = CarbonImmutable::parse($from.'-01');
+        while ($pending !== []) {
+            $month = $month->subMonth();
+            if ($month->format('Y-m') < $start) {
+                break;
+            }
+            $lots = BillableQuantities::forCommitment($commitment, $month->format('Y-m'))['lots'];
+            foreach (array_keys($pending) as $lotId) {
+                $due = array_filter($lots[$lotId] ?? [], fn (array $row) => $row['unit'] === 'hour' && $row['due_quantity'] !== 0);
+                if ($due === []) {
+                    unset($pending[$lotId]);
+                } else {
+                    $carried[$lotId] = $month->format('Y-m');
+                }
+            }
+        }
+
+        return $carried;
     }
 
     private static function label(PublicCommitment $commitment, ?CommitmentLot $lot, ?string $what): string

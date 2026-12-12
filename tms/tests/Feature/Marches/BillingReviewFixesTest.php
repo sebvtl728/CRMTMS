@@ -112,3 +112,15 @@ it('counts a flat lot once in the balance (I4)', function () {
 
     expect(app(CommitmentBilling::class)->preview($c, ['kind' => 'balance'])['invoices'][0]['total_ht_cents'])->toBe(100000);
 });
+
+it('starts the period at the first month whose hours were left unbilled (M2)', function () {
+    [$c, $lot] = cbSeed();
+
+    // January closed and never billed: billing February carries it, and says so.
+    $invoice = app(CommitmentBilling::class)->preview($c, ['kind' => 'period', 'from' => '2027-02', 'to' => '2027-02'])['invoices'][0];
+
+    expect($invoice['label'])->toBe('Marché n° 2026-FOR-012 – lot 1 – janvier 2027 à février 2027')
+        ->and($invoice['period_from'])->toBe('2027-01-01')
+        ->and($invoice['draft_key'])->toBe("period:2027-01:2027-02:lot:{$lot->id}")
+        ->and($invoice['total_ht_cents'])->toBe(69375);
+});
