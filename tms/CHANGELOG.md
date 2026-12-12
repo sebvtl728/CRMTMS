@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.75] - 2026-12-12
+
 ### Ajouté
 
 - **Marchés publics (M5) : stagiaires orientés** : la candidature porte le **prescripteur** (saisissable sur la fiche), le **n° et la date de prescription**. Sur la page d'un engagement, chaque lot affiche ses **prescripteurs** (stagiaires orientés, entrés, sortis ; « Sans prescription ») et ses **sorties** par situation, à la sortie et à 6 mois. Une inscription a une **sortie normale datée** (**Sortie** / **Annuler la sortie**, sans changer l'état ni le prix) et une **situation** à la sortie et à 6 mois (nouvelle liste « Situations de sortie des stagiaires »). Nouveau document **Attestation d'entrée en formation** (une fois le stagiaire entré, avec la prescription et les logos partenaires) ; l'attestation de fin de formation affiche la situation à la sortie. **À traiter** et la page **Marchés › Suivis à 6 mois** rappellent au responsable de l'engagement les stagiaires sortis depuis 6 mois sans situation à 6 mois.
