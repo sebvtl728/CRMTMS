@@ -40,6 +40,7 @@ enum ReferenceList: string
     case TenderRole = 'tender_role';
     case TenderLotResult = 'tender_lot_result';
     case TenderDocumentType = 'tender_document_type';
+    case ExitSituation = 'exit_situation';
 
     public function label(): string
     {
@@ -76,6 +77,7 @@ enum ReferenceList: string
             self::TenderRole => 'Rôles en groupement (appels d\'offres)',
             self::TenderLotResult => 'Résultats des lots (appels d\'offres)',
             self::TenderDocumentType => 'Pièces de la réponse (appels d\'offres)',
+            self::ExitSituation => 'Situations de sortie des stagiaires',
         };
     }
 

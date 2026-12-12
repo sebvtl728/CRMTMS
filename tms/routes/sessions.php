@@ -183,6 +183,7 @@ Route::middleware(['auth', 'can:sessions.sessions.update'])->prefix('enrolments'
     Route::post('{enrolment}/abandon', [EnrolmentController::class, 'abandon'])->name('abandon');
     Route::post('{enrolment}/leave', [EnrolmentController::class, 'leave'])->name('leave');
     Route::delete('{enrolment}/leave', [EnrolmentController::class, 'unleave'])->name('unleave');
+    Route::put('{enrolment}/situations', [EnrolmentController::class, 'situations'])->name('situations');
     // His individual planning (2026-11-24).
     Route::get('{enrolment}/planning', [IndividualPlanningController::class, 'show'])->name('planning.show');
     Route::post('{enrolment}/planning/exemptions', [IndividualPlanningController::class, 'exempt'])->name('planning.exempt');

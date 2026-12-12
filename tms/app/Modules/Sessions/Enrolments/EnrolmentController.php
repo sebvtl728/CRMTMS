@@ -164,6 +164,15 @@ class EnrolmentController extends Controller
         return back()->with('status', 'Sortie enregistrée.');
     }
 
+    /** The exit and six-month situations (Marchés M5): the keys sent only. */
+    public function situations(Request $request, Enrolment $enrolment): RedirectResponse
+    {
+        Gate::authorize('update', $enrolment);
+        $this->enrolments->recordSituations($enrolment, $request->only(['exit_situation_id', 'followup_situation_id', 'followup_on']));
+
+        return back()->with('status', 'Situation enregistrée.');
+    }
+
     public function unleave(Enrolment $enrolment): RedirectResponse
     {
         Gate::authorize('update', $enrolment);

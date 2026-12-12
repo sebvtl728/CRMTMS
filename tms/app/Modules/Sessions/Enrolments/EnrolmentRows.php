@@ -51,7 +51,7 @@ final class EnrolmentRows
         $updatable = SessionsVisibility::sessions(TrainingSession::query(), $viewer, Permissions::SESSIONS_UPDATE)
             ->whereKey($sessions->pluck('id')->all())->pluck('id')->flip()->all();
         $trainings = app(Trainings::class)->findMany($sessions->pluck('training_id')->unique()->values()->all());
-        $labels = ReferenceItem::query()->whereKey($enrolments->pluck('abandon_reason_id')->merge($enrolments->pluck('bpf_category_id'))->filter()->unique()->values()->all())
+        $labels = ReferenceItem::query()->whereKey($enrolments->pluck('abandon_reason_id')->merge($enrolments->pluck('bpf_category_id'))->merge($enrolments->pluck('exit_situation_id'))->merge($enrolments->pluck('followup_situation_id'))->filter()->unique()->values()->all())
             ->pluck('label', 'id')->all();
 
         return $enrolments->map(function (Enrolment $e) use ($people, $openable, $visibleDossiers, $accounts, $visibleSessions, $updatable, $trainings, $labels): array {
@@ -98,6 +98,13 @@ final class EnrolmentRows
                 // His planned hours before his individual planning (null: none): what « Heures prévues » edits then.
                 'planned_hours_base' => SessionRows::hours($e->planned_hours_base),
                 'price_share' => $seesDossier && $e->price_share !== null ? Amounts::display(Amounts::cents((string) $e->price_share)) : null,
+                // Marchés M5: once the trainee left (dated exit, abandon or session ended), his situations.
+                'exited' => $session !== null && \App\Modules\Sessions\Public\Exits::exitOn($e->left_on?->toDateString(), $session->ends_on->toDateString()) !== null,
+                'exit_situation_id' => $e->exit_situation_id,
+                'exit_situation' => $e->exit_situation_id === null ? null : ($labels[$e->exit_situation_id] ?? null),
+                'followup_situation_id' => $e->followup_situation_id,
+                'followup_situation' => $e->followup_situation_id === null ? null : ($labels[$e->followup_situation_id] ?? null),
+                'followup_on' => $e->followup_on?->toDateString(),
                 'bpf_category_id' => $e->bpf_category_id,
                 'bpf_category' => $e->bpf_category_id === null ? null : ($labels[$e->bpf_category_id] ?? null),
                 'adaptation_needs' => $canUpdate ? $e->adaptation_needs : null,

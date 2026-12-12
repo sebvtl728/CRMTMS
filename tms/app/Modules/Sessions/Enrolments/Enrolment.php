@@ -55,7 +55,7 @@ class Enrolment extends Model
     protected $fillable = [
         'person_id', 'training_session_id', 'dossier_id', 'dossier_line_id', 'status', 'waitlist_position',
         'entered_on', 'left_on', 'abandon_reason_id', 'planned_hours', 'price_share', 'bpf_category_id',
-        'adaptation_needs', 'notes',
+        'adaptation_needs', 'notes', 'exit_situation_id', 'followup_situation_id', 'followup_on',
     ];
 
     /** @var array<string, mixed> */
@@ -70,6 +70,7 @@ class Enrolment extends Model
             'waitlist_position' => 'integer',
             'entered_on' => 'immutable_date',
             'left_on' => 'immutable_date',
+            'followup_on' => 'immutable_date',
             'planned_hours' => 'decimal:2',
             'planned_hours_base' => 'decimal:2',
             'price_share' => 'decimal:2',

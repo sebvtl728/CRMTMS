@@ -43,6 +43,13 @@ export interface EnrolmentRow {
     planned_hours_base: string | null;
     /** « 333,34 € », null: group price, waiting list, cancelled or dossier not visible. */
     price_share: string | null;
+    /** Marchés M5: the trainee left (dated exit, abandon or session ended). */
+    exited: boolean;
+    exit_situation_id: string | null;
+    exit_situation: string | null;
+    followup_situation_id: string | null;
+    followup_situation: string | null;
+    followup_on: string | null;
     bpf_category_id: string | null;
     bpf_category: string | null;
     adaptation_needs: string | null;
@@ -55,6 +62,7 @@ export interface EnrolmentRow {
 export interface EnrolmentReferences {
     bpf_category: Option[];
     abandon_reason: Option[];
+    exit_situation: Option[];
 }
 
 export const textareaClass =
@@ -156,6 +164,70 @@ function LeaveDialog({ row, onClose }: { row: EnrolmentRow; onClose: () => void 
                         <Button type="submit" disabled={processing}>
                             {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
                             Enregistrer la sortie
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+const NONE = '__none__';
+
+function SituationDialog({ row, situations, onClose }: { row: EnrolmentRow; situations: Option[]; onClose: () => void }) {
+    const { data, setData, put, processing, errors } = useForm({
+        exit_situation_id: row.exit_situation_id ?? '',
+        followup_situation_id: row.followup_situation_id ?? '',
+        followup_on: row.followup_on ?? '',
+    });
+
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        put(route('enrolments.situations', row.id), { preserveScroll: true, onSuccess: onClose });
+    };
+
+    const picker = (id: 'exit_situation_id' | 'followup_situation_id', label: string) => (
+        <div className="grid gap-2">
+            <Label htmlFor={id}>{label}</Label>
+            <Select value={data[id] || NONE} onValueChange={(v) => setData(id, v === NONE ? '' : v)}>
+                <SelectTrigger id={id}>
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value={NONE}>Non renseignée</SelectItem>
+                    {situations.map((s) => (
+                        <SelectItem key={s.value} value={s.value}>
+                            {s.label}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+            <InputError message={errors[id]} />
+        </div>
+    );
+
+    return (
+        <Dialog open onOpenChange={(v) => !v && onClose()}>
+            <DialogContent>
+                <form onSubmit={submit} className="grid gap-4">
+                    <DialogHeader>
+                        <DialogTitle>Situation de {row.person.label}</DialogTitle>
+                        <DialogDescription>À la sortie, puis environ six mois après (bilans de la Région et du FSE).</DialogDescription>
+                    </DialogHeader>
+                    {picker('exit_situation_id', 'Situation à la sortie')}
+                    {picker('followup_situation_id', 'Situation à 6 mois')}
+                    <div className="grid gap-2">
+                        <Label htmlFor="followup_on">Date de prise de nouvelles</Label>
+                        <Input id="followup_on" type="date" value={data.followup_on} onChange={(e) => setData('followup_on', e.target.value)} />
+                        <InputError message={errors.followup_on} />
+                    </div>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={onClose}>
+                            Retour
+                        </Button>
+                        <Button type="submit" disabled={processing}>
+                            {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                            Enregistrer
                         </Button>
                     </DialogFooter>
                 </form>
@@ -313,6 +385,7 @@ export function EnrolmentList({
     const [abandoning, setAbandoning] = useState<EnrolmentRow | null>(null);
     const [editing, setEditing] = useState<EnrolmentRow | null>(null);
     const [leaving, setLeaving] = useState<EnrolmentRow | null>(null);
+    const [situating, setSituating] = useState<EnrolmentRow | null>(null);
 
     const unleave = (row: EnrolmentRow) => {
         if (!window.confirm(`Annuler la sortie de ${row.person.label} ? Les séances suivantes comptent à nouveau.`)) return;
@@ -363,6 +436,9 @@ export function EnrolmentList({
                                     row.planned_hours && `${row.planned_hours} h prévues`,
                                     row.left_on && `sortie le ${formatDay(row.left_on)}`,
                                     row.abandon_reason && `motif : ${row.abandon_reason}`,
+                                    row.exit_situation && `à la sortie : ${row.exit_situation}`,
+                                    row.followup_situation &&
+                                        `à 6 mois : ${row.followup_situation}${row.followup_on ? ` (le ${formatDay(row.followup_on)})` : ''}`,
                                     row.bpf_category && `BPF : ${row.bpf_category}`,
                                 ]
                                     .filter(Boolean)
@@ -410,6 +486,11 @@ export function EnrolmentList({
                                                     Sortie
                                                 </Button>
                                             ))}
+                                        {row.exited && row.status !== 'waitlisted' && (
+                                            <Button type="button" size="sm" variant="outline" onClick={() => setSituating(row)}>
+                                                Situation
+                                            </Button>
+                                        )}
                                         <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(row)}>
                                             Modifier
                                         </Button>
@@ -435,6 +516,9 @@ export function EnrolmentList({
                 ))}
             </ul>
             {abandoning && references && <AbandonDialog row={abandoning} reasons={references.abandon_reason} onClose={() => setAbandoning(null)} />}
+            {situating && references && (
+                <SituationDialog row={situating} situations={references.exit_situation} onClose={() => setSituating(null)} />
+            )}
             {leaving && <LeaveDialog row={leaving} onClose={() => setLeaving(null)} />}
             {editing && references && <EditDialog row={editing} categories={references.bpf_category} onClose={() => setEditing(null)} />}
         </>

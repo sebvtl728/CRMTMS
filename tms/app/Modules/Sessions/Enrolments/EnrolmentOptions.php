@@ -120,13 +120,14 @@ final class EnrolmentOptions
     }
 
     /**
-     * @return array{bpf_category: list<array{value: string, label: string}>, abandon_reason: list<array{value: string, label: string}>}
+     * @return array{bpf_category: list<array{value: string, label: string}>, abandon_reason: list<array{value: string, label: string}>, exit_situation: list<array{value: string, label: string}>}
      */
     public static function references(): array
     {
         return [
             'bpf_category' => SessionListQuery::reference(ReferenceList::BpfCategory),
             'abandon_reason' => SessionListQuery::reference(ReferenceList::AbandonReason),
+            'exit_situation' => SessionListQuery::reference(ReferenceList::ExitSituation),
         ];
     }
 }

@@ -627,8 +627,11 @@ Module `Sessions` (`Enrolment`, écrit par `Enrolments` et `PriceShares` seuleme
 | `dossier_id`, `dossier_line_id` | uuid (FK `dossiers`, `dossier_lines`) | Dossier et ligne de formation ; une ligne avec des inscriptions non annulées ne se supprime pas et ne change pas de formation |
 | `status` | string(20) | `enrolled` (Inscrit), `waitlisted` (En attente), `confirmed` (Confirmé), `abandoned` (Abandon), `cancelled` (Annulé) - CHECK. Une session inter complète (inscrits + confirmés ≥ places) met l'inscription suivante en attente ; une annulation ne promeut personne (promotion à la main) |
 | `waitlist_position` | integer, null | Ordre d'arrivée sur la liste d'attente ; renseigné si et seulement si `waitlisted` (CHECK) |
-| `entered_on`, `left_on` | date, null | Entrée (début de la session par défaut) et sortie ; sortie ≥ entrée (CHECK) |
+| `entered_on`, `left_on` | date, null | Entrée (début de la session par défaut) et sortie (abandon, ou sortie normale datée sans changer l'état, Marchés M5) ; sortie ≥ entrée (CHECK) |
 | `abandon_reason_id` | uuid, null (FK `reference_items`, motifs d'abandon) | Obligatoire avec la date de sortie pour un abandon (CHECK) ; gardé si l'abandon est ensuite annulé |
+| `exit_situation_id` | uuid, null (FK `reference_items`, liste `exit_situation`) | Marchés M5 : situation du stagiaire à sa sortie (`meta.family` : `employment`, `training`, `seeking`, `other`) ; saisie une fois sorti (`left_on`, ou session terminée) |
+| `followup_situation_id` | uuid, null (FK `reference_items`, liste `exit_situation`) | Marchés M5 : situation environ six mois après la sortie ; exige `followup_on` (CHECK) |
+| `followup_on` | date, null | Date de la prise de nouvelles (≥ sortie, jamais future) |
 | `planned_hours` | numeric(6,2), null | Heures prévues du stagiaire : celles de la session à l'inscription, modifiables (0 < h ≤ heures de la session) ; journalisées. Avec un planning individuel : calculées (`IndividualPlanning::refresh`) |
 | `planned_hours_base` | numeric(6,2), null | Heures prévues avant le premier écart du planning individuel (null : aucun écart) ; ce que « Heures prévues » modifie alors |
 | `price_share` | numeric(12,2), null | Part d'une ligne « prix par stagiaire » (`PriceShares` : total réparti au centime entre inscrits, confirmés et abandons, reste aux premières inscriptions par `created_at, id`) ; null en prix de groupe, en attente ou annulée |
