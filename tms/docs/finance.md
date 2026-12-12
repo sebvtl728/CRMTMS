@@ -181,8 +181,9 @@ Formevol.
   référence, note), jamais au-delà du reste ; un reversement saisi par erreur se supprime. Export CSV.
 - **Visibilité** : une facture libre n'a pas de dossier ; seuls les utilisateurs dont le périmètre des droits de
   facturation est **« Tout »** la voient, la créent, la valident ou suivent ses reversements.
-- **Plus tard** : préremplissage des lignes depuis les heures réalisées des sessions d'un marché, dépôt automatique sur
-  Chorus Pro (Factur-X), acomptes propres à chaque financeur.
+- **Marché public facturé globalement** : la facture se crée désormais depuis la page de l'engagement (§ 18), lignes
+  préremplies depuis les heures et places réalisées.
+- **Plus tard** : dépôt automatique sur Chorus Pro (Factur-X), acomptes propres à chaque financeur.
 
 ## 17. Les financeurs (Finance › Financeurs)
 
@@ -218,3 +219,21 @@ direction).
     proposée à l'envoi).
 - Une facture validée ne change jamais : une règle modifiée vaut pour les factures suivantes.
 - **Plus tard** : dépôt automatique sur Chorus Pro et EDOF (connecteurs).
+
+## 18. Factures d'un marché public (M4)
+
+Un engagement public (Marchés publics) facturé autrement que « par dossier » se facture depuis **sa page**, section
+**Facturation** (guide `marches.md`, § 11). Les pièces créées sont des factures de Finance d'origine **Marché** :
+
+- **Liste** : filtre **Origine** (Dossier, Facture libre, Marché).
+- **Brouillon** : destinataire = acheteur, société de l'engagement, références Chorus Pro (n° de bon de commande ou de
+  marché, code service du profil financeur), mention « Marché n° … – lot … – période » ; lignes calculées par Marchés
+  (heures × prix, places × prix, échéance, solde), modifiables à la main. Une quantité baissée à la main compte comme
+  facturée en entier : faites plutôt un avoir si besoin.
+- **Validation** : Marchés re-contrôle que les heures ou places n'ont pas été facturées entre-temps par une autre facture
+  (409 : recalculez le brouillon) et qu'une ligne co-traitée désigne un membre du groupement dont l'organisme est
+  mandataire. Le PDF d'une facture à l'heure porte en **annexe** les stagiaires et leurs heures, dans le même PDF archivé.
+- **Avoir** : comme toute facture ; il rend les quantités à facturer.
+- **Dossiers** : un financement rattaché à un lot facturé au marché ne figure plus dans le dû de son dossier ; le bloc
+  Facturation du dossier le liste sous « Facturés au marché ».
+- **Visibilité** : comme une facture libre, périmètre **« Tout »** des droits de facturation.

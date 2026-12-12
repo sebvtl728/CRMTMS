@@ -14,6 +14,14 @@ use App\Modules\Crm\Public\FicheBlocks;
 use App\Modules\Crm\Public\Opportunities;
 use App\Modules\Crm\Public\OpportunityBlocks;
 use App\Modules\Crm\Public\OpportunityKinds;
+use App\Modules\Finance\Public\CommitmentDueCheck;
+use App\Modules\Finance\Public\CommitmentReferences;
+use App\Modules\Finance\Public\InvoiceAnnexes;
+use App\Modules\Finance\Public\InvoicedElsewhere;
+use App\Modules\Marches\Billing\Installment;
+use App\Modules\Marches\Billing\MarchesDueCheck;
+use App\Modules\Marches\Billing\MarketFundings;
+use App\Modules\Marches\Billing\TraineeAnnex;
 use App\Modules\Marches\Blocks\DossierCommitmentBlock;
 use App\Modules\Marches\Blocks\FunderCommitmentsBlock;
 use App\Modules\Marches\Blocks\SessionCommitmentBlock;
@@ -60,6 +68,7 @@ class MarchesServiceProvider extends ServiceProvider
             CommitmentFundingLink::MORPH_ALIAS => CommitmentFundingLink::class,
             CommitmentOrder::MORPH_ALIAS => CommitmentOrder::class,
             CommitmentMember::MORPH_ALIAS => CommitmentMember::class,
+            Installment::MORPH_ALIAS => Installment::class,
             Tender::MORPH_ALIAS => Tender::class,
             TenderLot::MORPH_ALIAS => TenderLot::class,
             TenderMember::MORPH_ALIAS => TenderMember::class,
@@ -76,6 +85,11 @@ class MarchesServiceProvider extends ServiceProvider
         DossierBlocks::register('marches.dossier', fn (string $dossierId, User $viewer) => DossierCommitmentBlock::for($dossierId, $viewer), 5);
         FicheBlocks::register('organisation', 'marches.funder', fn (string $id, User $viewer) => FunderCommitmentsBlock::for($id, $viewer));
         MarchesTodo::register();
+        // Billing (M4): Finance keeps the pieces, Marches tells it what the commitments invoice.
+        InvoicedElsewhere::register('marches', fn (array $fundingIds) => MarketFundings::invoicedElsewhere($fundingIds));
+        CommitmentReferences::register('marches', fn (string $fundingId) => MarketFundings::reference($fundingId));
+        CommitmentDueCheck::register('marches', fn (array $draft) => MarchesDueCheck::check($draft));
+        InvoiceAnnexes::register('marches', fn (array $piece) => TraineeAnnex::of($piece));
         TendersTodo::register();
         // An appel d'offres is an opportunity of its own kind (stages of tender_stage), created from Marchés.
         // The rights of an appel d'offres are those of the opportunities; « Gagné » needs a won lot.

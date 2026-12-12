@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Marches\Http\CommitmentBillingController;
 use App\Modules\Marches\Http\CommitmentController;
 use App\Modules\Marches\Http\CommitmentLinkController;
 use App\Modules\Marches\Http\MarchesSettingsController;
@@ -57,6 +58,8 @@ Route::middleware(['auth', 'can:marches.view'])->prefix('marches')->name('marche
         Route::post('{commitment}/orders', [OrderController::class, 'save'])->name('orders.save');
         Route::delete('{commitment}/orders/{orderId}', [OrderController::class, 'destroy'])->name('orders.destroy');
         Route::delete('{commitment}/fundings/{fundingId}', [CommitmentLinkController::class, 'detachFunding'])->name('fundings.detach');
+        Route::post('{commitment}/billing', [CommitmentBillingController::class, 'store'])->name('billing.store');
+        Route::put('{commitment}/installments', [CommitmentBillingController::class, 'installments'])->name('installments.save');
     });
 
     Route::get('{commitment}', [CommitmentController::class, 'show'])->name('show');

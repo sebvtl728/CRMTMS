@@ -11,6 +11,7 @@ use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Crm\Public\Funders;
 use App\Modules\Crm\Public\Opportunities;
+use App\Modules\Marches\Billing\BillingLocks;
 use App\Modules\Marches\Money;
 use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Marches\Tenders\Tender;
@@ -71,6 +72,12 @@ final class CommitmentWriter
             $commitment = PublicCommitment::query()->lockForUpdate()->findOrFail($commitment->id);
             if ($values['buyer_organisation_id'] !== $commitment->buyer_organisation_id && $this->hasFundingLinks($commitment)) {
                 throw new UserFacingHttpException(422, 'Des financements de cet acheteur sont rattachés à cet engagement.');
+            }
+            if ($values['billing_mode_id'] !== $commitment->billing_mode_id && BillingLocks::commitmentInvoiced($commitment->id)) {
+                throw ValidationException::withMessages(['billing_mode_id' => BillingLocks::MODE_LOCKED]);
+            }
+            if (array_key_exists('company_id', $values) && $values['company_id'] !== $commitment->company_id && BillingLocks::commitmentInvoiced($commitment->id)) {
+                throw ValidationException::withMessages(['company_id' => BillingLocks::COMPANY_LOCKED]);
             }
             $commitment->fill([...$values, 'updated_by' => $by->getKey()])->save();
             if ($members !== null) {
@@ -156,6 +163,7 @@ final class CommitmentWriter
             'billing_mode_id' => ['nullable', ...self::item(ReferenceList::CommitmentBillingMode, $commitment?->billing_mode_id)],
             'own_role_id' => ['nullable', ...self::item(ReferenceList::TenderRole, $commitment?->own_role_id)],
             'responsible_user_id' => ['nullable', 'uuid', Rule::exists('users', 'id')->where('tenant_id', $tenant)],
+            'company_id' => ['nullable', 'uuid', Rule::exists('companies', 'id')->where('tenant_id', $tenant)->whereNull('deleted_at')],
             'notes' => ['nullable', 'string', 'max:5000'],
         ], [
             'type_id.required' => 'Choisissez le type d\'engagement.',
@@ -185,6 +193,7 @@ final class CommitmentWriter
         $values = $validator->validate();
         $values['reference'] = trim((string) ($values['reference'] ?? '')) ?: null;
 
+        // The billing company (M4) is chosen at the first invoice: a form that does not send it keeps it.
         return [...array_fill_keys(['das_id', 'max_amount', 'billing_mode_id', 'own_role_id', 'responsible_user_id', 'notes'], null), ...$values];
     }
 

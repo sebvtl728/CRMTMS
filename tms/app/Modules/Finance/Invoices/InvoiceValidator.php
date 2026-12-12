@@ -8,10 +8,12 @@ use App\Modules\Core\Documents\PdfRenderingFailed;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Finance\Billing\Particulier;
 use App\Modules\Finance\Funders\PaymentTerms;
 use App\Modules\Finance\Integrity;
 use App\Modules\Finance\Plans\BillingPlans;
+use App\Modules\Finance\Public\CommitmentDueCheck;
 use App\Modules\Sessions\Public\Billing;
 use App\Modules\Sessions\Public\DossierStates;
 use Carbon\CarbonImmutable;
@@ -113,6 +115,10 @@ final class InvoiceValidator
             }
             if ($invoice->dossier_id !== null) {
                 $this->plans->lock($invoice->dossier_id);
+            }
+            // A commitment invoice (Marches M4): its quantities still due, re-read by Marches under the lock of the draft.
+            if ($invoice->origin === Invoice::ORIGIN_COMMITMENT && $invoice->kind === Invoice::INVOICE) {
+                CommitmentDueCheck::run($invoice);
             }
 
             $company = Company::withTrashed()->findOrFail($invoice->company_id);
@@ -224,7 +230,7 @@ final class InvoiceValidator
 
             return;
         }
-        $dossier = Billing::dossier($invoice->dossier_id);
+        $dossier = Dossiers::one($invoice->dossier_id);
         if ($dossier === null || $dossier['trashed']) {
             throw new UserFacingHttpException(409, self::TRASHED);
         }
@@ -279,7 +285,7 @@ final class InvoiceValidator
      */
     private function followDossier(string $dossierId): void
     {
-        $dossier = Billing::dossier($dossierId);
+        $dossier = Dossiers::one($dossierId);
         if ($dossier === null) {
             return;
         }
