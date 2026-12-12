@@ -6,6 +6,7 @@ use App\Modules\Admissions\Candidatures\CandidatureTransitions;
 use App\Modules\Admissions\Candidatures\CandidatureWriter;
 use App\Modules\Admissions\Candidatures\DossierCreation;
 use App\Modules\Admissions\Gdpr\CandidatureAnonymisation;
+use App\Modules\Admissions\Gdpr\PersonCandidaturesExport;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Sessions\Dossiers\Dossier;
@@ -122,4 +123,12 @@ it('shows the prescription on the candidature page and in the candidature block 
     $this->get("/dossiers/{$c->dossier_id}")->assertInertia(fn ($p) => $p
         ->where('blocks', fn ($blocks) => collect($blocks)->contains(fn ($b) => $b['title'] === 'Candidature'
             && str_contains($b['rows'][0]['subtitle'], 'orienté(e) par France Travail Lyon, prescription n° PRE-1 du 01/12/2026'))));
+});
+
+it('gives the prescription in the RGPD export of the candidate', function () {
+    $ft = Organisation::query()->create(['name' => 'France Travail Lyon']);
+    $c = prOriented(prSession(), $ft, ['prescription_number' => 'PRE-7', 'prescribed_on' => '2026-12-01']);
+
+    expect(PersonCandidaturesExport::for($c->person_id)['candidatures'][0])
+        ->toMatchArray(['prescripteur' => 'France Travail Lyon', 'numero_prescription' => 'PRE-7', 'date_prescription' => '2026-12-01']);
 });

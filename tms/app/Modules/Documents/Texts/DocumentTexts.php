@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 final class DocumentTexts
 {
     /** The fields a text may hold. */
-    public const FIELDS = ['{stagiaire}', '{stagiaires}', '{formation}', '{dates}', '{duree}', '{lieu}', '{prix}', '{contractant}', '{societe}', '{numero_dossier}', '{heures_realisees}', '{date_entree}', '{date_sortie}', '{apprenti}', '{employeur}', '{tuteur}', '{type_contrat}', '{debut_contrat}', '{fin_contrat}', '{heures_centre}', '{code_rncp}', '{opco}', '{prescripteur}', '{numero_prescription}', '{date_prescription}', '{situation_sortie}'];
+    public const FIELDS = ['{stagiaire}', '{stagiaires}', '{formation}', '{dates}', '{duree}', '{lieu}', '{prix}', '{contractant}', '{societe}', '{numero_dossier}', '{heures_realisees}', '{date_entree}', '{date_sortie}', '{apprenti}', '{employeur}', '{tuteur}', '{type_contrat}', '{debut_contrat}', '{fin_contrat}', '{heures_centre}', '{code_rncp}', '{opco}', '{prescripteur}', '{numero_prescription}', '{date_prescription}', '{reference_prescription}', '{situation_sortie}'];
 
     public const MAX_LENGTH = 5000;
 
@@ -64,7 +64,7 @@ final class DocumentTexts
             // Marchés M5: the « prescription » block is left out for a trainee nobody oriented.
             DocumentType::EntryCertificate => [
                 'attestation' => self::block('Attestation', '{societe} atteste que {stagiaire} est entré(e) en formation « {formation} » le {date_entree}.', true),
-                'prescription' => self::block('Prescription', 'Orienté(e) par {prescripteur}, prescription n° {numero_prescription} du {date_prescription}.'),
+                'prescription' => self::block('Prescription', 'Orienté(e) par {prescripteur}{reference_prescription}.'),
             ],
             // The trainee's forms (spec 2026-11-25): default texts to be checked by the organisme.
             DocumentType::IndividualContract => [

@@ -9,6 +9,7 @@ use App\Modules\Admissions\CustomFields\CustomFieldValues;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\CustomFields\CustomFieldDefinition;
 use App\Modules\Core\References\ReferenceItem;
+use App\Modules\Crm\Public\Fiches;
 
 /**
  * Section « candidatures » of the RGPD export of a person: every candidature
@@ -24,11 +25,12 @@ final class PersonCandidaturesExport
     {
         $candidatures = Candidature::withTrashed()->where('person_id', $personId)->orderBy('created_at')->get();
         $labels = CustomFieldDefinition::query()->where('entity', CustomFieldValues::ENTITY)->pluck('label', 'id');
+        $prescribers = app(Fiches::class)->organisationLabels(array_values(array_unique(array_filter($candidatures->pluck('prescriber_organisation_id')->all()))));
         $reasons = ReferenceItem::withTrashed()->whereKey(array_values(array_filter($candidatures->pluck('decision_reason_id')->all())))->pluck('label', 'id');
         $trainings = app(Trainings::class)->findMany(array_values(array_filter($candidatures->pluck('training_id')->unique()->all())));
         $contracts = AlternanceContract::query()->whereIn('candidature_id', $candidatures->pluck('id'))->get()->keyBy('candidature_id');
 
-        return ['candidatures' => $candidatures->map(function (Candidature $c) use ($labels, $reasons, $trainings, $contracts): array {
+        return ['candidatures' => $candidatures->map(function (Candidature $c) use ($labels, $reasons, $trainings, $contracts, $prescribers): array {
             $custom = [];
             foreach ($c->custom_values ?? [] as $id => $value) {
                 $custom[(string) ($labels[$id] ?? $id)] = $value;
@@ -40,6 +42,9 @@ final class PersonCandidaturesExport
                 'etape' => $c->status->label(),
                 'formation' => $c->training_id !== null ? ($trainings[$c->training_id]->title ?? null) : null,
                 'code_rncp' => $c->rncp_code,
+                'prescripteur' => $c->prescriber_organisation_id === null ? null : ($prescribers[$c->prescriber_organisation_id]['label'] ?? null),
+                'numero_prescription' => $c->prescription_number,
+                'date_prescription' => $c->prescribed_on?->toDateString(),
                 'identifiant_france_travail' => $c->france_travail_id,
                 'dernier_diplome' => $c->last_diploma,
                 'representant_legal' => $c->legal_representative,

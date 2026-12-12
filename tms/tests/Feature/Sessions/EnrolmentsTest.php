@@ -22,6 +22,7 @@ use App\Modules\Sessions\Dossiers\DossierWriter;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Enrolments\Enrolments;
 use App\Modules\Sessions\Enrolments\EnrolmentStatus;
+use App\Modules\Sessions\Gdpr\PersonSessionsExport;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Public\Billing;
 use App\Modules\Sessions\Public\Exits;
@@ -753,6 +754,23 @@ it('refuses a normal exit or its cancelling in a closed month', function () {
         ->toThrow(UserFacingHttpException::class);
 });
 
+it('never moves a normal exit out of a closed month, by a new exit, an abandon or its cancelling', function () {
+    $session = enrSession(null, ['ends_on' => '2027-02-26']);
+    $a = enrol(enrDossier(), $session);
+    $enrolments = app(Enrolments::class);
+    $this->travelTo(CarbonImmutable::parse('2026-12-20 10:00', 'Europe/Paris'));
+    $enrolments->leave($a->fresh(), CarbonImmutable::parse('2026-12-10'));
+    $this->travelTo(CarbonImmutable::parse('2027-01-20 10:00', 'Europe/Paris'));
+    app(Closures::class)->close($session, '2026-12');
+
+    expect(fn () => $enrolments->leave($a->fresh(), CarbonImmutable::parse('2027-01-15')))
+        ->toThrow(UserFacingHttpException::class, Enrolments::ALREADY_LEFT);
+    expect(fn () => $enrolments->abandon($a->fresh(), CarbonImmutable::parse('2027-01-15'), crmItem(ReferenceList::AbandonReason, 'Maladie')->id))
+        ->toThrow(UserFacingHttpException::class);
+    expect(fn () => $enrolments->unleave($a->fresh()))->toThrow(UserFacingHttpException::class);
+    expect($a->fresh()->left_on->toDateString())->toBe('2026-12-10');
+});
+
 // ---------------------------------------------------------------- exit situations (Marchés M5)
 
 function exitItem(string $label): ReferenceItem
@@ -824,4 +842,15 @@ it('keeps a used exit situation in its list', function () {
     app(Enrolments::class)->recordSituations($a, ['exit_situation_id' => exitItem('Emploi')->id]);
 
     expect(ReferenceUsage::isInUse(exitItem('Emploi')))->toBeTrue();
+});
+
+it('gives the exit and six-month situations in the RGPD export of the trainee', function () {
+    $session = enrSession();
+    $a = enrol(enrDossier(), $session);
+    $this->travelTo(CarbonImmutable::parse('2027-07-01 10:00', 'Europe/Paris'));
+    app(Enrolments::class)->recordSituations($a->fresh(), ['exit_situation_id' => exitItem('Emploi')->id,
+        'followup_situation_id' => exitItem('Formation')->id, 'followup_on' => '2027-06-20']);
+
+    expect(PersonSessionsExport::for($a->person_id)['inscriptions'][0])
+        ->toMatchArray(['situation_sortie' => 'Emploi', 'situation_6_mois' => 'Formation', 'nouvelles_le' => '2027-06-20']);
 });

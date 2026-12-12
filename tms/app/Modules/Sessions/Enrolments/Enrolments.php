@@ -66,6 +66,8 @@ final class Enrolments
 
     public const NOT_LEFT = 'Ce stagiaire n\'a pas de sortie normale à annuler.';
 
+    public const ALREADY_LEFT = 'La sortie de ce stagiaire est déjà enregistrée : annulez-la avant d\'en saisir une autre.';
+
     public const FOLLOWUP_RECORDED = 'Une situation à 6 mois est saisie : effacez-la avant d\'annuler la sortie.';
 
     public const ALREADY_CANCELLED = 'Cette inscription est déjà annulée.';
@@ -230,8 +232,9 @@ final class Enrolments
             if ($locked->entered_on !== null && $leftOn->toDateString() < $locked->entered_on->toDateString()) {
                 throw ValidationException::withMessages(['left_on' => 'La date de sortie ne peut pas précéder la date d\'entrée.']);
             }
-            // The days after the leaving day stop counting: no closed month from there on.
-            Closures::assertOpenBetween($locked->training_session_id, $leftOn->toDateString());
+            // The days after the leaving day stop counting: no closed month from there on,
+            // nor from a normal exit already recorded (Marchés M5) when the abandon moves it.
+            Closures::assertOpenBetween($locked->training_session_id, min($leftOn->toDateString(), $locked->left_on?->toDateString() ?? $leftOn->toDateString()));
             $locked->status = EnrolmentStatus::Abandoned;
             $locked->left_on = $leftOn;
             $locked->abandon_reason_id = $reasonId;
@@ -251,6 +254,9 @@ final class Enrolments
         return $this->locked($enrolment, function (Enrolment $locked, TrainingSession $session) use ($leftOn): void {
             if (! in_array($locked->status, EnrolmentStatus::HOLDING_A_PLACE, true)) {
                 throw new UserFacingHttpException(409, self::NOT_LEAVING);
+            }
+            if ($locked->left_on !== null) {
+                throw new UserFacingHttpException(409, self::ALREADY_LEFT);
             }
             $day = $leftOn->toDateString();
             $entered = $locked->entered_on?->toDateString() ?? $session->starts_on->toDateString();

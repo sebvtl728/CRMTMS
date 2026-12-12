@@ -245,6 +245,10 @@ class DocumentPdf
             '{date_prescription}' => ($prescription['prescribed_on'] ?? null) === null ? '' : CarbonImmutable::parse($prescription['prescribed_on'])->format('d/m/Y'),
             '{situation_sortie}' => $exit['exit_situation']['label'] ?? '',
         ];
+        // « , prescription n° X du JJ/MM/AAAA » with only the known parts (nothing without them).
+        $values['{reference_prescription}'] = ($prescription['number'] ?? null) === null && ($prescription['prescribed_on'] ?? null) === null ? ''
+            : ', prescription'.(($prescription['number'] ?? null) !== null ? ' n° '.$values['{numero_prescription}'] : '')
+                .($values['{date_prescription}'] !== '' ? ' du '.$values['{date_prescription}'] : '');
         $texts = $this->texts->resolve($type, $company->id);
         if ($prescription === null) {
             unset($texts['prescription']);

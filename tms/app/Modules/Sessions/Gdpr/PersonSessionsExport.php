@@ -47,6 +47,7 @@ final class PersonSessionsExport
         $trainings = app(Trainings::class)->findMany($trainingIds);
         $labels = ReferenceItem::query()->whereKey($enrolments->pluck('abandon_reason_id')
             ->merge($enrolments->pluck('bpf_category_id'))->merge($fundings->pluck('funding_type_id'))
+            ->merge($enrolments->pluck('exit_situation_id'))->merge($enrolments->pluck('followup_situation_id'))
             ->filter()->unique()->values()->all())->pluck('label', 'id');
 
         $enrolmentIds = $enrolments->pluck('id')->all();
@@ -121,6 +122,9 @@ final class PersonSessionsExport
                     'entree' => $e->entered_on?->toDateString(),
                     'sortie' => $e->left_on?->toDateString(),
                     'motif_abandon' => $e->abandon_reason_id === null ? null : ($labels[$e->abandon_reason_id] ?? null),
+                    'situation_sortie' => $e->exit_situation_id === null ? null : ($labels[$e->exit_situation_id] ?? null),
+                    'situation_6_mois' => $e->followup_situation_id === null ? null : ($labels[$e->followup_situation_id] ?? null),
+                    'nouvelles_le' => $e->followup_on?->toDateString(),
                     'categorie_bpf' => $e->bpf_category_id === null ? null : ($labels[$e->bpf_category_id] ?? null),
                     'part_du_prix' => $e->price_share,
                     'heures_prevues' => $e->planned_hours,

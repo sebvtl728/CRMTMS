@@ -74,3 +74,16 @@ it('issues the entry attestations of a session to the trainees already entered o
 
     expect(app(DocumentBatch::class)->issue(admin(), DocumentType::EntryCertificate, $session->id))->toBe(1);
 });
+
+it('prints only the parts of the prescription that are known', function () {
+    $dossier = l2Dossier();
+    $session = l2Session(null, ['starts_on' => '2026-11-16', 'ends_on' => '2026-12-18', 'planned_hours' => '35']);
+    $lea = l2Enrol($dossier, $session, makePerson('Durand', ['first_name' => 'Léa']));
+    Prescriptions::register(fn (array $dossierIds): array => [$dossier->id => [
+        'person_id' => $lea->person_id, 'prescriber_id' => 'x', 'prescriber_label' => 'Mission locale', 'number' => null, 'prescribed_on' => null,
+    ]]);
+
+    app(DocumentIssuer::class)->issueForEnrolment(admin(), DocumentType::EntryCertificate, $lea->id);
+
+    expect(docSentHtml())->toContain('Orienté(e) par Mission locale.')->not->toContain('n° ');
+});
