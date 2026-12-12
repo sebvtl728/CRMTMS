@@ -1,6 +1,6 @@
 # Marchés M4 : facturation au marché — conception
 
-Date : 2026-12-11. Statut : à valider par l'utilisateur (relu par un constructeur ; réponses du 2026-12-12 intégrées).
+Date : 2026-12-11. Statut : **validé par l'utilisateur le 2026-12-12** (relu par un constructeur ; réponses du 2026-12-12 intégrées).
 
 Cadrage : `2026-12-10-region-marches-publics-cadrage.md` (§ 6 « M4 »). Incréments précédents : M1 `2026-12-10-marches-m1-socle-design.md`, M2 `2026-12-10-marches-m2-bons-de-commande-design.md`, M3 `2026-12-11-marches-m3-appels-d-offres-design.md`.
 
