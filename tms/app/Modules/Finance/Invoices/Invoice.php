@@ -98,7 +98,7 @@ class Invoice extends Model
         'company_id', 'kind', 'dossier_id', 'recipient_type', 'recipient_id', 'funding_id',
         'period_from', 'period_to', 'cut_off', 'rhythm', 'basis', 'vat_mention', 'corrected_invoice_id', 'notes',
         'total_ht_cents', 'total_vat_cents', 'total_ttc_cents', 'created_by', 'updated_by',
-        'origin', 'buyer_reference', 'service_code', 'is_advance', 'commitment_id', 'commitment_label',
+        'origin', 'buyer_reference', 'service_code', 'is_advance', 'commitment_id', 'commitment_label', 'draft_key',
     ];
 
     /** @var array<string, mixed> */

@@ -21,6 +21,8 @@ return new class extends Migration
         Schema::table('invoices', function (Blueprint $table) {
             $table->uuid('commitment_id')->nullable();
             $table->string('commitment_label', 200)->nullable();
+            // What a commitment draft bills (« period:2027-01:2027-02:lot:<id> »…): one open draft per commitment and key.
+            $table->string('draft_key', 120)->nullable();
         });
         DB::statement('alter table invoices drop constraint invoices_origin_check');
         DB::statement('alter table invoices drop constraint invoices_origin_dossier_check');
@@ -28,6 +30,7 @@ return new class extends Migration
         DB::statement("alter table invoices add constraint invoices_origin_dossier_check check ((origin = 'dossier') = (dossier_id is not null))");
         DB::statement("alter table invoices add constraint invoices_commitment_check check ((origin = 'commitment') = (commitment_id is not null))");
         DB::statement('create index invoices_commitment_id_index on invoices (commitment_id) where commitment_id is not null');
+        DB::statement("create unique index invoices_commitment_draft_unique on invoices (tenant_id, commitment_id, draft_key) where status = 'draft' and draft_key is not null");
 
         Schema::table('invoice_lines', function (Blueprint $table) {
             $table->string('match_key', 120)->nullable();
@@ -45,12 +48,13 @@ return new class extends Migration
         Schema::table('invoice_lines', function (Blueprint $table) {
             $table->dropColumn(['match_key', 'match_quantity']);
         });
+        DB::statement('drop index if exists invoices_commitment_draft_unique');
         DB::statement('drop index if exists invoices_commitment_id_index');
         DB::statement('alter table invoices drop constraint if exists invoices_commitment_check');
         DB::statement('alter table invoices drop constraint invoices_origin_check');
         DB::statement("alter table invoices add constraint invoices_origin_check check (origin in ('dossier', 'free'))");
         Schema::table('invoices', function (Blueprint $table) {
-            $table->dropColumn(['commitment_id', 'commitment_label']);
+            $table->dropColumn(['commitment_id', 'commitment_label', 'draft_key']);
         });
     }
 };

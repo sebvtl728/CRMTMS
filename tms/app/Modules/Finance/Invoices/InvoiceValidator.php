@@ -13,6 +13,7 @@ use App\Modules\Finance\Funders\PaymentTerms;
 use App\Modules\Finance\Integrity;
 use App\Modules\Finance\Plans\BillingPlans;
 use App\Modules\Finance\Billing\Dossiers;
+use App\Modules\Finance\Public\CommitmentDueCheck;
 use App\Modules\Sessions\Public\Billing;
 use App\Modules\Sessions\Public\DossierStates;
 use Carbon\CarbonImmutable;
@@ -114,6 +115,10 @@ final class InvoiceValidator
             }
             if ($invoice->dossier_id !== null) {
                 $this->plans->lock($invoice->dossier_id);
+            }
+            // A commitment invoice (Marches M4): its quantities still due, re-read by Marches under the lock of the draft.
+            if ($invoice->origin === Invoice::ORIGIN_COMMITMENT && $invoice->kind === Invoice::INVOICE) {
+                CommitmentDueCheck::run($invoice);
             }
 
             $company = Company::withTrashed()->findOrFail($invoice->company_id);

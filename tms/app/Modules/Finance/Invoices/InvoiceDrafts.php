@@ -10,6 +10,7 @@ use App\Modules\Finance\Funders\FunderProfiles;
 use App\Modules\Finance\Permissions;
 use App\Modules\Finance\Plans\BillingPlans;
 use App\Modules\Finance\Billing\Dossiers;
+use App\Modules\Finance\Public\CommitmentReferences;
 use App\Modules\Sessions\Public\Billing;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Collection;
@@ -328,7 +329,7 @@ final class InvoiceDrafts
      * the contractor or another funder.
      *
      * @param  array<string, mixed>  $dossier
-     * @return array{service_code?: ?string, buyer_reference?: ?string}
+     * @return array{service_code?: ?string, buyer_reference?: ?string, commitment_label?: string}
      */
     private static function chorus(array $dossier, ?string $fundingId): array
     {
@@ -339,12 +340,15 @@ final class InvoiceDrafts
             }
         }
         $profile = $funding === null ? null : FunderProfiles::of((string) $funding['funder']['id']);
+        // A funding attached to a public commitment billed per dossier (Marches M4): the order or market number first.
+        $market = $funding === null ? null : CommitmentReferences::of((string) $funding['id']);
+        $references = $market === null ? [] : ['buyer_reference' => mb_substr($market['buyer_reference'], 0, 60), 'commitment_label' => mb_substr($market['label'], 0, 200)];
         if ($profile === null || ! $profile->chorus_pro) {
-            return [];
+            return $references;
         }
         $agreement = is_string($funding['agreement_number'] ?? null) && $funding['agreement_number'] !== '' ? mb_substr($funding['agreement_number'], 0, 60) : null;
 
-        return ['service_code' => $profile->chorus_service_code, 'buyer_reference' => $agreement];
+        return ['service_code' => $profile->chorus_service_code, 'buyer_reference' => $agreement, ...$references];
     }
 
     /**
