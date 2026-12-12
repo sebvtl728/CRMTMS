@@ -61,6 +61,10 @@ final class Enrolments
 
     public const NOT_ATTENDING = 'Seul un stagiaire inscrit ou confirmé peut abandonner.';
 
+    public const NOT_LEAVING = 'Seul un stagiaire inscrit ou confirmé peut sortir.';
+
+    public const NOT_LEFT = 'Ce stagiaire n\'a pas de sortie normale à annuler.';
+
     public const ALREADY_CANCELLED = 'Cette inscription est déjà annulée.';
 
     public const CANCELLED = 'Une inscription annulée ne se modifie plus.';
@@ -228,6 +232,52 @@ final class Enrolments
             $locked->status = EnrolmentStatus::Abandoned;
             $locked->left_on = $leftOn;
             $locked->abandon_reason_id = $reasonId;
+            $locked->save();
+        });
+    }
+
+    /**
+     * The trainee leaves on $leftOn at the end of his course, before the end
+     * of the session (Marchés M5): no reason, his state kept; no seance
+     * counts after that day, as for an abandon.
+     *
+     * @throws ValidationException
+     */
+    public function leave(Enrolment $enrolment, CarbonImmutable $leftOn): Enrolment
+    {
+        return $this->locked($enrolment, function (Enrolment $locked, TrainingSession $session) use ($leftOn): void {
+            if (! in_array($locked->status, EnrolmentStatus::HOLDING_A_PLACE, true)) {
+                throw new UserFacingHttpException(409, self::NOT_LEAVING);
+            }
+            $day = $leftOn->toDateString();
+            $entered = $locked->entered_on?->toDateString() ?? $session->starts_on->toDateString();
+            if ($day < $entered) {
+                throw ValidationException::withMessages(['left_on' => 'La date de sortie ne peut pas précéder la date d\'entrée.']);
+            }
+            if ($day > $session->ends_on->toDateString()) {
+                throw ValidationException::withMessages(['left_on' => 'La date de sortie ne peut pas suivre la fin de la session.']);
+            }
+            if ($day > CarbonImmutable::now('Europe/Paris')->toDateString()) {
+                throw ValidationException::withMessages(['left_on' => 'La date de sortie ne peut pas être dans le futur.']);
+            }
+            // The days after the leaving day stop counting: no closed month from there on.
+            Closures::assertOpenBetween($locked->training_session_id, $day);
+            $locked->left_on = $leftOn;
+            $locked->save();
+        });
+    }
+
+    /**
+     * The normal exit is cancelled: the days after it count again.
+     */
+    public function unleave(Enrolment $enrolment): Enrolment
+    {
+        return $this->locked($enrolment, function (Enrolment $locked): void {
+            if ($locked->left_on === null || ! in_array($locked->status, EnrolmentStatus::HOLDING_A_PLACE, true)) {
+                throw new UserFacingHttpException(409, self::NOT_LEFT);
+            }
+            Closures::assertOpenBetween($locked->training_session_id, $locked->left_on->toDateString());
+            $locked->left_on = null;
             $locked->save();
         });
     }

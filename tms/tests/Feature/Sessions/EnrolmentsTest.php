@@ -692,3 +692,59 @@ it('refuses to cancel a session when an enrolment of another dossier slipped in 
         ->and($session->refresh()->isCancelled())->toBeFalse()
         ->and($first->refresh()->status)->toBe(EnrolmentStatus::Enrolled);
 });
+
+// ---------------------------------------------------------------- normal exit (Marchés M5)
+
+it('records a dated normal exit, the state kept, and cancels it', function () {
+    $session = enrSession();
+    $a = enrol(enrDossier(), $session);
+    $this->travelTo(CarbonImmutable::parse('2026-12-09 10:00', 'Europe/Paris'));
+    $this->actingAs(admin(true));
+
+    $this->postJson("/enrolments/{$a->id}/leave", [])->assertJsonValidationErrors(['left_on']);
+    $this->post("/enrolments/{$a->id}/leave", ['left_on' => '2026-12-08'])->assertRedirect();
+
+    $fresh = $a->fresh();
+    expect($fresh->left_on->toDateString())->toBe('2026-12-08')
+        ->and($fresh->status)->toBe(EnrolmentStatus::Enrolled)
+        ->and($fresh->abandon_reason_id)->toBeNull();
+
+    // Billing never reads it as an abandon (no dédit).
+    $billed = collect(\App\Modules\Sessions\Public\Billing::dossier($a->dossier_id)['enrolments'])->firstWhere('id', $a->id);
+    expect($billed['abandoned'])->toBeFalse()->and($billed['left_on'])->toBe('2026-12-08');
+
+    $this->delete("/enrolments/{$a->id}/leave")->assertRedirect();
+    expect($a->fresh()->left_on)->toBeNull();
+});
+
+it('refuses a normal exit before the entry, in the future, after the session or on a non attending trainee', function () {
+    $session = enrSession();
+    $a = enrol(enrDossier(), $session);
+    $enrolments = app(Enrolments::class);
+    $this->travelTo(CarbonImmutable::parse('2026-12-20 10:00', 'Europe/Paris'));
+
+    expect(fn () => $enrolments->leave($a, CarbonImmutable::parse('2026-12-06')))
+        ->toThrow(ValidationException::class, 'La date de sortie ne peut pas précéder la date d\'entrée.');
+    expect(fn () => $enrolments->leave($a, CarbonImmutable::parse('2026-12-10')))
+        ->toThrow(ValidationException::class, 'La date de sortie ne peut pas suivre la fin de la session.');
+    $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00', 'Europe/Paris'));
+    expect(fn () => $enrolments->leave($a, CarbonImmutable::parse('2026-12-08')))
+        ->toThrow(ValidationException::class, 'La date de sortie ne peut pas être dans le futur.');
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-09 10:00', 'Europe/Paris'));
+    $enrolments->abandon($a, CarbonImmutable::parse('2026-12-08'), enrReason()->id);
+    expect(fn () => $enrolments->leave($a->fresh(), CarbonImmutable::parse('2026-12-08')))
+        ->toThrow(UserFacingHttpException::class, Enrolments::NOT_LEAVING);
+    // An abandon is not cancelled as a normal exit.
+    expect(fn () => $enrolments->unleave($a->fresh()))->toThrow(UserFacingHttpException::class, Enrolments::NOT_LEFT);
+});
+
+it('refuses a normal exit or its cancelling in a closed month', function () {
+    $session = enrSession();
+    $a = enrol(enrDossier(), $session);
+    $this->travelTo(CarbonImmutable::parse('2027-01-05 10:00', 'Europe/Paris'));
+    app(\App\Modules\Sessions\Attendance\Closures::class)->close($session, '2026-12');
+
+    expect(fn () => app(Enrolments::class)->leave($a, CarbonImmutable::parse('2026-12-08')))
+        ->toThrow(UserFacingHttpException::class);
+});

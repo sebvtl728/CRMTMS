@@ -149,6 +149,29 @@ class EnrolmentController extends Controller
         return back()->with('status', 'Abandon enregistré.');
     }
 
+    /** A normal exit, dated (Marchés M5). */
+    public function leave(Request $request, Enrolment $enrolment): RedirectResponse
+    {
+        Gate::authorize('update', $enrolment);
+        $data = Validator::make($request->all(), [
+            'left_on' => ['bail', 'required', 'date_format:Y-m-d'],
+        ], [
+            'left_on.required' => 'Indiquez la date de sortie.',
+            'left_on.*' => 'Date de sortie invalide.',
+        ])->validate();
+        $this->enrolments->leave($enrolment, CarbonImmutable::parse($data['left_on'], 'Europe/Paris')->startOfDay());
+
+        return back()->with('status', 'Sortie enregistrée.');
+    }
+
+    public function unleave(Enrolment $enrolment): RedirectResponse
+    {
+        Gate::authorize('update', $enrolment);
+        $this->enrolments->unleave($enrolment);
+
+        return back()->with('status', 'Sortie annulée.');
+    }
+
     /**
      * The dossier (one the user sees) and its line named by the request,
      * after the update right on the session.

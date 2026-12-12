@@ -126,6 +126,44 @@ function AbandonDialog({ row, reasons, onClose }: { row: EnrolmentRow; reasons: 
     );
 }
 
+function LeaveDialog({ row, onClose }: { row: EnrolmentRow; onClose: () => void }) {
+    const { data, setData, post, processing, errors } = useForm({ left_on: '' });
+
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        post(route('enrolments.leave', row.id), { preserveScroll: true, onSuccess: onClose });
+    };
+
+    return (
+        <Dialog open onOpenChange={(v) => !v && onClose()}>
+            <DialogContent>
+                <form onSubmit={submit} className="grid gap-4">
+                    <DialogHeader>
+                        <DialogTitle>Sortie de {row.person.label}</DialogTitle>
+                        <DialogDescription>
+                            Fin de parcours avant la fin de la session, sans abandon : aucune séance ne compte après cette date.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-2">
+                        <Label htmlFor="leave_left_on">Date de sortie *</Label>
+                        <Input id="leave_left_on" type="date" value={data.left_on} onChange={(e) => setData('left_on', e.target.value)} />
+                        <InputError message={errors.left_on} />
+                    </div>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={onClose}>
+                            Retour
+                        </Button>
+                        <Button type="submit" disabled={processing}>
+                            {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                            Enregistrer la sortie
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 function EditDialog({ row, categories, onClose }: { row: EnrolmentRow; categories: Option[]; onClose: () => void }) {
     const { data, setData, put, processing, errors } = useForm({
         entered_on: row.entered_on ?? '',
@@ -274,6 +312,12 @@ export function EnrolmentList({
 }) {
     const [abandoning, setAbandoning] = useState<EnrolmentRow | null>(null);
     const [editing, setEditing] = useState<EnrolmentRow | null>(null);
+    const [leaving, setLeaving] = useState<EnrolmentRow | null>(null);
+
+    const unleave = (row: EnrolmentRow) => {
+        if (!window.confirm(`Annuler la sortie de ${row.person.label} ? Les séances suivantes comptent à nouveau.`)) return;
+        router.delete(route('enrolments.unleave', row.id), { preserveScroll: true });
+    };
 
     const act = (row: EnrolmentRow, action: 'promote' | 'cancel') => {
         if (action === 'cancel' && !window.confirm(`Annuler l'inscription de ${row.person.label} ? Personne n'est promu automatiquement.`)) return;
@@ -356,6 +400,16 @@ export function EnrolmentList({
                                                 Abandon
                                             </Button>
                                         )}
+                                        {(row.status === 'enrolled' || row.status === 'confirmed') &&
+                                            (row.left_on ? (
+                                                <Button type="button" size="sm" variant="ghost" onClick={() => unleave(row)}>
+                                                    Annuler la sortie
+                                                </Button>
+                                            ) : (
+                                                <Button type="button" size="sm" variant="outline" onClick={() => setLeaving(row)}>
+                                                    Sortie
+                                                </Button>
+                                            ))}
                                         <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(row)}>
                                             Modifier
                                         </Button>
@@ -381,6 +435,7 @@ export function EnrolmentList({
                 ))}
             </ul>
             {abandoning && references && <AbandonDialog row={abandoning} reasons={references.abandon_reason} onClose={() => setAbandoning(null)} />}
+            {leaving && <LeaveDialog row={leaving} onClose={() => setLeaving(null)} />}
             {editing && references && <EditDialog row={editing} categories={references.bpf_category} onClose={() => setEditing(null)} />}
         </>
     );
