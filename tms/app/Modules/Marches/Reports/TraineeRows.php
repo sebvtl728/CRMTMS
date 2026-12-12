@@ -11,6 +11,7 @@ use App\Modules\Sessions\Public\Prescriptions;
 use App\Modules\Sessions\Public\RealisedHours;
 use App\Modules\Sessions\Public\SessionLookup;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 
 /**
  * The nominative list of a commitment (Marchés M6a): one row per trainee of
@@ -24,6 +25,12 @@ final class TraineeRows
     private const STATUS = [
         'enrolled' => 'Inscrit', 'waitlisted' => 'En attente', 'confirmed' => 'Confirmé', 'abandoned' => 'Abandon', 'cancelled' => 'Annulé',
     ];
+
+    /** A name compared without case nor accents (« de Brito » before « Zola »). */
+    private static function key(string $name): string
+    {
+        return mb_strtolower(Str::ascii($name));
+    }
 
     /** @return list<array<string, mixed>> */
     public static function for(PublicCommitment $c): array
@@ -49,9 +56,11 @@ final class TraineeRows
                 $name = $names[$persons[$enrolmentId] ?? ''] ?? null;
                 $p = $prescriptions[$enrolmentId] ?? null;
                 $x = $exits[$enrolmentId] ?? null;
-                $exitOn = $e['status'] === 'abandoned' ? ($x['left_on'] ?? null) : ($x['exit_on'] ?? null);
+                // Only an entered trainee leaves (as LotOrientation counts them); an abandon on its own date.
+                $exitOn = ! in_array($e['status'], FundedEnrolments::ENTERED, true) ? null
+                    : ($e['status'] === 'abandoned' ? ($x['left_on'] ?? $x['exit_on'] ?? null) : ($x['exit_on'] ?? null));
                 $rows[] = [
-                    'sort' => [$position, $session['starts_on'] ?? '', $session['number'] ?? '', $name['last_name'] ?? '', $name['first_name'] ?? ''],
+                    'sort' => [$position, $session['starts_on'] ?? '', $session['number'] ?? '', self::key($name['last_name'] ?? ''), self::key($name['first_name'] ?? '')],
                     'lot' => $lot->number,
                     'lot_title' => $lot->title,
                     'session_number' => $session['number'] ?? null,

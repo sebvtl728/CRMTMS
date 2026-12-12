@@ -2,9 +2,9 @@
 
 namespace App\Modules\Marches\Reports;
 
-use App\Modules\Core\Users\User;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\References\ReferenceItem;
+use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Funders;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentLotTraining;

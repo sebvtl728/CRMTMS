@@ -69,3 +69,17 @@ it('lists the trainees in a fixed number of queries', function () {
     cnFunded($c, $lot, $other, ['Tom', 'Zoé']);
     expect($count())->toBe($one);
 });
+
+it('writes no exit date for a trainee who never entered, and sorts names whatever their case', function () {
+    $c = mkCommitment();
+    $lot = mkLot($c, 12);
+    [$session] = cnSession();
+    [$zola, $brito] = cnFunded($c, $lot, $session, ['Zola', 'de Brito']);
+    DB::table('enrolments')->where('id', $zola->id)->update(['status' => 'waitlisted', 'waitlist_position' => 1, 'entered_on' => null]);
+
+    $rows = TraineeRows::for($c->fresh());
+
+    expect(array_column($rows, 'last_name'))->toBe(['de Brito', 'Zola'])
+        ->and($rows[1])->toMatchArray(['status' => 'En attente', 'exit_on' => null])
+        ->and($rows[0]['exit_on'])->toBe('2026-09-30');
+});

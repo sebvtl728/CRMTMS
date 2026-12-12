@@ -12,6 +12,8 @@ use App\Modules\Marches\Money;
 use App\Modules\Marches\Permissions;
 use App\Modules\Marches\Reports\CommitmentReport;
 use App\Modules\Marches\Reports\TraineeRows;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -133,7 +135,8 @@ class CommitmentReportController extends Controller
 
     private static function cell(?string $value): string
     {
-        $value = (string) XlsxExporter::neutralise($value);
+        // A plain French number (« -2 », « 1 234,56 ») is no formula: kept as is so spreadsheets read a number.
+        $value = preg_match('/^-?\d[\d ]*(,\d+)?$/', (string) $value) === 1 ? (string) $value : (string) XlsxExporter::neutralise($value);
 
         return preg_match('/[;"\r\n]/', $value) === 1 ? '"'.str_replace('"', '""', $value).'"' : $value;
     }
@@ -143,16 +146,15 @@ class CommitmentReportController extends Controller
         return $n === null ? null : (string) $n;
     }
 
-    /** 750 minutes → « 12,5 ». */
-    private static function hours(?int $minutes): ?string
+    /** 750 minutes → « 12,5 », 40 → « 0,67 » (hours rounded half up to the hundredth). */
+    public static function hours(?int $minutes): ?string
     {
         if ($minutes === null) {
             return null;
         }
-        $h = intdiv($minutes, 60);
-        $rest = $minutes % 60;
+        $hours = BigDecimal::of($minutes)->dividedBy(60, 2, RoundingMode::HALF_UP)->stripTrailingZeros();
 
-        return $rest === 0 ? (string) $h : $h.','.rtrim(str_pad((string) intdiv($rest * 100, 60), 2, '0', STR_PAD_LEFT), '0');
+        return str_replace('.', ',', (string) $hours);
     }
 
     /** 13500 → « 135,00 ». */

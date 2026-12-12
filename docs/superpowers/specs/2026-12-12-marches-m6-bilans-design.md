@@ -56,7 +56,7 @@ L'export au format d'import de la plateforme Région (58 colonnes, FSE) est **M6
   - Bilan PDF et CSV : droit `marches.view` dans son périmètre (le `Route::bind` donne déjà 404 hors périmètre).
   - Liste nominative : droit `marches.manage` dans son périmètre (`CommitmentController::manageable`, 403 sinon) *(délégation : donnée personnelle, même niveau que les écritures)*.
   - Chaque export est journalisé (`marches.report.exported`, format, id de l'engagement ; aucune donnée personnelle dans le journal).
-- Vue Blade `marches/report.blade.php` (design system des PDF existants : logo de la société de l'engagement si connue, sinon de l'organisme ; tableau par lot).
+- Vue Blade `documents/marches-report.blade.php`, sur le modèle du PDF des tableaux de bord (même dossier, mêmes styles), **sans logo** en M6a *(délégation : un bilan n'est pas une pièce émise ; le logo viendra avec l'archivage des bilans si on l'ajoute)*.
 - Page `marches/show.tsx` : menu « Exporter » (Bilan PDF, Bilan CSV, Liste des stagiaires CSV ; la dernière seulement si l'utilisateur peut gérer l'engagement).
 
 **Sessions** : `Sessions\Public\Exits::forEnrolments` gagne `entered_on` (date d'entrée), `left_on` (date brute de sortie ou d'abandon) et `abandon_reason` (libellé) ; même requête, aucun autre changement. *(délégation : c'est le lecteur public des sorties ; un nouveau service ferait doublon)*
@@ -100,3 +100,5 @@ Forme exacte des tableaux du PDF (`DESIGN.md`), découpage interne des deux serv
 7. La liste nominative inclut la liste d'attente (état écrit), le bilan la compte à part comme la page.
 8. `Sessions\Public\Exits` est étendu (date d'entrée, date brute de sortie, motif d'abandon) plutôt qu'un nouveau service.
 9. Un total est « — » dès qu'un lot n'a pas la donnée (pas de somme partielle).
+10. Revue finale : l'engagement sans lot et l'abandon sans date ne peuvent pas exister (dernier lot non supprimable, contrainte `enrolments_abandon_check`) : pas de code pour ces cas.
+11. Les heures du CSV sont arrondies au centième (demi vers le haut) ; un nombre (« -2 », « 1 234,56 ») n'est pas neutralisé comme une formule.

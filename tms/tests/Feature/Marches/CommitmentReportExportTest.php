@@ -3,7 +3,9 @@
 use App\Modules\Core\Access\Role;
 use App\Modules\Core\Audit\AuditLog;
 use App\Modules\Core\Documents\PdfRenderer;
+use App\Modules\Marches\Http\CommitmentReportController;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\RecordingPdfRenderer;
 
 require_once __DIR__.'/Support/marches.php';
@@ -77,4 +79,17 @@ it('lets a reader of the commitment download its report but not its nominative l
 
     $this->actingAs($reader)->get("/marches/{$c->id}/bilan.csv")->assertOk();
     $this->actingAs($reader)->get("/marches/{$c->id}/stagiaires.csv")->assertForbidden();
+});
+
+it('writes numbers as numbers in the CSV: a negative remainder unquoted, hours rounded', function () {
+    $c = rxCommitment();
+    DB::table('commitment_lots')->where('commitment_id', $c->id)->update(['places' => 1]);
+
+    $csv = $this->actingAs(admin(twoFactor: true))->get("/marches/{$c->id}/bilan.csv")->streamedContent();
+
+    expect($csv)->toContain(';-1;')->not->toContain("'-1");
+    expect(CommitmentReportController::hours(40))->toBe('0,67')
+        ->and(CommitmentReportController::hours(5))->toBe('0,08')
+        ->and(CommitmentReportController::hours(750))->toBe('12,5')
+        ->and(CommitmentReportController::hours(600))->toBe('10');
 });
