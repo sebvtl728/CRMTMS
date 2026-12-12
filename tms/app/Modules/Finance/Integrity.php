@@ -76,8 +76,11 @@ final class Integrity
                 'funding_id' => $l->funding_id,
                 // Free invoices (2026-11-20): only when set, so that the hash of the earlier pieces never changes.
                 ...($l->cotraitant_id !== null ? ['cotraitant_id' => $l->cotraitant_id] : []),
+                // Commitment invoices (Marches M4): only when set, the same way.
+                ...($l->match_key !== null ? ['match_key' => $l->match_key, 'match_quantity' => $l->match_quantity] : []),
             ])->values()->all(),
-            ...($invoice->origin === Invoice::ORIGIN_FREE ? ['origin' => Invoice::ORIGIN_FREE] : []),
+            ...($invoice->isWithoutDossier() ? ['origin' => $invoice->origin] : []),
+            ...($invoice->commitment_id !== null ? ['commitment_id' => $invoice->commitment_id, 'commitment_label' => $invoice->commitment_label] : []),
             ...($invoice->buyer_reference !== null ? ['buyer_reference' => $invoice->buyer_reference] : []),
             ...($invoice->is_advance ? ['is_advance' => true] : []),
             ...($invoice->service_code !== null ? ['service_code' => $invoice->service_code] : []),

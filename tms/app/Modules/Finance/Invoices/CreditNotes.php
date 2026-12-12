@@ -73,6 +73,8 @@ final class CreditNotes
                 'origin' => $invoice->origin,
                 'buyer_reference' => $invoice->buyer_reference,
                 'service_code' => $invoice->service_code,
+                'commitment_id' => $invoice->commitment_id,
+                'commitment_label' => $invoice->commitment_label,
                 'created_by' => $user->id,
                 'updated_by' => $user->id,
             ]);
@@ -87,6 +89,9 @@ final class CreditNotes
                     'unit_price_cents' => -$line->unit_price_cents,
                     'total_ht_cents' => -$line->total_ht_cents,
                     'computed_cents' => $line->kind === InvoiceLine::COMPUTED ? -$line->total_ht_cents : null,
+                    // A commitment line (Marches M4): the credit note gives its quantity back.
+                    'match_key' => $line->match_key,
+                    'match_quantity' => $line->match_quantity === null ? null : -$line->match_quantity,
                 ]);
             }
             InvoiceTotals::apply($credit, Company::withTrashed()->findOrFail($credit->company_id));

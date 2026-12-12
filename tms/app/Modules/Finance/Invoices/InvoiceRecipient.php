@@ -3,6 +3,7 @@
 namespace App\Modules\Finance\Invoices;
 
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Finance\Funders\FunderProfiles;
 use App\Modules\Sessions\Public\Billing;
 
@@ -51,7 +52,7 @@ final class InvoiceRecipient
         }
         $agreement = null;
         if ($invoice->funding_id !== null && $invoice->dossier_id !== null) {
-            foreach (Billing::dossier($invoice->dossier_id)['fundings'] ?? [] as $funding) {
+            foreach (Dossiers::one($invoice->dossier_id)['fundings'] ?? [] as $funding) {
                 if ($funding['id'] === $invoice->funding_id) {
                     $agreement = $funding['agreement_number'];
                 }

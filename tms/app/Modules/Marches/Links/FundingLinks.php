@@ -4,6 +4,7 @@ namespace App\Modules\Marches\Links;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Users\User;
+use App\Modules\Marches\Billing\BillingLocks;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\MarchesVisibility;
@@ -58,6 +59,7 @@ final class FundingLinks
         DB::transaction(function () use ($fundings, $lot, $by): void {
             if ($lot === null) {
                 $this->ensureManageable(array_column($fundings, 'id'), $by);
+                BillingLocks::ensureFundingsFree(array_column($fundings, 'id'));
                 CommitmentFundingLink::query()->whereIn('funding_id', array_column($fundings, 'id'))->get()->each->delete();
 
                 return;
@@ -68,6 +70,9 @@ final class FundingLinks
                 throw ValidationException::withMessages(['lot_id' => 'Ajoutez d\'abord au dossier un financement de l\'acheteur de ce marché.']);
             }
             $this->ensureManageable(array_column($mine, 'id'), $by);
+            // Moving to another lot is detaching from the current one.
+            $moving = CommitmentFundingLink::query()->whereIn('funding_id', array_column($mine, 'id'))->where('lot_id', '<>', $lot->id)->pluck('funding_id')->all();
+            BillingLocks::ensureFundingsFree($moving);
             foreach ($mine as $funding) {
                 CommitmentFundingLink::query()->where('funding_id', $funding['id'])->get()->each->delete();
                 $this->attach($lot, $funding['id'], $by);
@@ -92,7 +97,10 @@ final class FundingLinks
 
     public function detach(string $fundingId, User $by): void
     {
-        CommitmentFundingLink::query()->where('funding_id', $fundingId)->get()->each->delete();
+        DB::transaction(function () use ($fundingId): void {
+            BillingLocks::ensureFundingsFree([$fundingId]);
+            CommitmentFundingLink::query()->where('funding_id', $fundingId)->get()->each->delete();
+        });
     }
 
     /**

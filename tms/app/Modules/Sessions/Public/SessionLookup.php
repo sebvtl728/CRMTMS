@@ -39,6 +39,23 @@ final class SessionLookup
     }
 
     /**
+     * The person of each of these enrolments (any state, trashed sessions
+     * included): for a list of trainees printed by another module. One query.
+     *
+     * @param  list<string>  $enrolmentIds
+     * @return array<string, string> enrolment id => person id
+     */
+    public static function enrolmentPersons(array $enrolmentIds): array
+    {
+        $ids = array_values(array_unique(array_filter($enrolmentIds, fn (string $id) => Str::isUuid($id))));
+        if ($ids === []) {
+            return [];
+        }
+
+        return Enrolment::query()->whereKey($ids)->pluck('person_id', 'id')->map(fn ($id) => (string) $id)->all();
+    }
+
+    /**
      * Sessions $viewer may see (sessions.sessions.view and its scope) whose
      * title, number or training matches $q (empty: all), of these trainings
      * only when given, soonest first, at most $limit.

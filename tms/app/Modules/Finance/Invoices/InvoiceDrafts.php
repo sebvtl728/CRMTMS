@@ -6,9 +6,11 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Finance\Funders\FunderProfiles;
 use App\Modules\Finance\Permissions;
 use App\Modules\Finance\Plans\BillingPlans;
+use App\Modules\Finance\Public\CommitmentReferences;
 use App\Modules\Sessions\Public\Billing;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Collection;
@@ -107,7 +109,7 @@ final class InvoiceDrafts
      */
     public function manual(User $user, string $dossierId, string $recipient): Invoice
     {
-        $dossier = Billing::dossier($dossierId) ?? throw new NotFoundHttpException;
+        $dossier = Dossiers::one($dossierId) ?? throw new NotFoundHttpException;
         $who = self::recipientOf($dossier, $recipient)
             ?? throw ValidationException::withMessages(['recipient' => 'Choisissez le destinataire de la facture.']);
 
@@ -153,7 +155,7 @@ final class InvoiceDrafts
             /** @var \Illuminate\Database\Eloquent\Collection<string, InvoiceLine> $current */
             $current = $invoice->lines()->get()->keyBy('id');
             $lines = $this->validated($data, $current, $invoice);
-            if ($invoice->isFree()) {
+            if ($invoice->isWithoutDossier()) {
                 $invoice->forceFill(FreeInvoices::header($data));
             }
 
@@ -213,7 +215,7 @@ final class InvoiceDrafts
     {
         return DB::transaction(function () use ($dossierId, $recipient, $user): ?Invoice {
             self::lockDossier($dossierId);
-            $dossier = Billing::dossier($dossierId) ?? throw new NotFoundHttpException;
+            $dossier = Dossiers::one($dossierId) ?? throw new NotFoundHttpException;
             $row = $this->rowFor($dossier, $recipient);
             if ($row === null || $this->openDraft($dossierId, $recipient, $row['kind']) !== null) {
                 return null;
@@ -246,14 +248,14 @@ final class InvoiceDrafts
      */
     public function recompute(Invoice $draft): Invoice
     {
-        if ($draft->isFree()) {
+        if ($draft->isWithoutDossier()) {
             throw new UserFacingHttpException(409, self::FREE_NO_RECOMPUTE);
         }
 
         return DB::transaction(function () use ($draft): Invoice {
             self::lockDossier((string) $draft->dossier_id);
             $invoice = $this->lockedDraft($draft, self::VALIDATED);
-            $dossier = Billing::dossier((string) $invoice->dossier_id) ?? throw new NotFoundHttpException;
+            $dossier = Dossiers::one((string) $invoice->dossier_id) ?? throw new NotFoundHttpException;
             $row = $this->rowFor($dossier, Ledger::keyOf($invoice));
             if ($row !== null ? $row['kind'] !== $invoice->kind : $invoice->kind === Invoice::CREDIT_NOTE) {
                 throw new UserFacingHttpException(409, self::KIND_CHANGED);
@@ -327,7 +329,7 @@ final class InvoiceDrafts
      * the contractor or another funder.
      *
      * @param  array<string, mixed>  $dossier
-     * @return array{service_code?: ?string, buyer_reference?: ?string}
+     * @return array{service_code?: ?string, buyer_reference?: ?string, commitment_label?: string}
      */
     private static function chorus(array $dossier, ?string $fundingId): array
     {
@@ -338,12 +340,15 @@ final class InvoiceDrafts
             }
         }
         $profile = $funding === null ? null : FunderProfiles::of((string) $funding['funder']['id']);
+        // A funding attached to a public commitment billed per dossier (Marches M4): the order or market number first.
+        $market = $funding === null ? null : CommitmentReferences::of((string) $funding['id']);
+        $references = $market === null ? [] : ['buyer_reference' => mb_substr($market['buyer_reference'], 0, 60), 'commitment_label' => mb_substr($market['label'], 0, 200)];
         if ($profile === null || ! $profile->chorus_pro) {
-            return [];
+            return $references;
         }
         $agreement = is_string($funding['agreement_number'] ?? null) && $funding['agreement_number'] !== '' ? mb_substr($funding['agreement_number'], 0, 60) : null;
 
-        return ['service_code' => $profile->chorus_service_code, 'buyer_reference' => $agreement];
+        return ['service_code' => $profile->chorus_service_code, 'buyer_reference' => $agreement, ...$references];
     }
 
     /**
@@ -489,7 +494,7 @@ final class InvoiceDrafts
                 // A line keeps its co-contractor (a fiche in the trash since stays); a credit note never changes it (update()).
                 $unchanged = $kept !== null && ($kept->cotraitant_id === $cotraitant || $invoice->kind === Invoice::CREDIT_NOTE);
                 if ($cotraitant !== null && $cotraitant !== '' && ! $unchanged) {
-                    if (! $invoice->isFree()) {
+                    if (! $invoice->isWithoutDossier()) {
                         $v->errors()->add("lines.{$i}.cotraitant_id", self::COTRAITANT_FREE_ONLY);
                     } elseif (! is_string($cotraitant) || app(Fiches::class)->organisation($cotraitant) === null) {
                         $v->errors()->add("lines.{$i}.cotraitant_id", self::NO_COTRAITANT);

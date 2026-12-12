@@ -16,6 +16,7 @@ import { useState } from 'react';
 interface Filters {
     status: string | null;
     kind: string | null;
+    origin: string | null;
     company: string | null;
     payment: string | null;
 }
@@ -23,7 +24,7 @@ interface Filters {
 interface InvoicesIndexProps {
     invoices: Paginated<InvoiceRow>;
     filters: Filters;
-    options: { status: Option[]; kind: Option[]; company: Option[]; payment: Option[] };
+    options: { status: Option[]; kind: Option[]; company: Option[]; payment: Option[]; origin: Option[] };
     can: { create_free: boolean; export: boolean; integrity: boolean };
     status?: string;
 }
@@ -42,7 +43,7 @@ export default function InvoicesIndex({ invoices, filters, options, can }: Invoi
         router.get(route('finance.invoices.index'), query, { preserveState: true, replace: true });
     };
     const exportQuery = new URLSearchParams(Object.entries(filters).filter(([, v]) => v) as [string, string][]).toString();
-    const filtered = Boolean(filters.status || filters.kind || filters.company || filters.payment);
+    const filtered = Boolean(filters.status || filters.kind || filters.company || filters.payment || filters.origin);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -93,11 +94,12 @@ export default function InvoicesIndex({ invoices, filters, options, can }: Invoi
                     </div>
                 )}
 
-                <section aria-label="Filtres" className="bg-muted grid gap-3 rounded-lg p-4 sm:grid-cols-2 lg:grid-cols-4">
+                <section aria-label="Filtres" className="bg-muted grid gap-3 rounded-lg p-4 sm:grid-cols-2 lg:grid-cols-3">
                     <FilterSelect label="État" value={filters.status} options={options.status} onChange={(v) => visit({ status: v })} />
                     <FilterSelect label="Type" value={filters.kind} options={options.kind} onChange={(v) => visit({ kind: v })} />
                     <FilterSelect label="Société" value={filters.company} options={options.company} onChange={(v) => visit({ company: v })} />
                     <FilterSelect label="Paiement" value={filters.payment} options={options.payment} onChange={(v) => visit({ payment: v })} />
+                    <FilterSelect label="Origine" value={filters.origin} options={options.origin} onChange={(v) => visit({ origin: v })} />
                     <div className="flex items-end">
                         {filtered && (
                             <Button type="button" variant="ghost" size="sm" onClick={() => router.get(route('finance.invoices.index'))}>

@@ -1,4 +1,5 @@
 import Heading from '@/components/heading';
+import { BillingSection, type Billing } from '@/components/marches/billing-section';
 import { AttachSession, LotDialog, type LotFields } from '@/components/marches/lots-editor';
 import { LotOrders, OrderDialog, type LotConsumption, type Order, type QuantityLabels } from '@/components/marches/orders';
 import { PlacesBadge, PlacesBar, PlacesDetail, type PlaceCounts } from '@/components/marches/places-badge';
@@ -53,8 +54,10 @@ export default function CommitmentShow({
     lots,
     options,
     can,
+    billing,
 }: {
     commitment: Commitment;
+    billing: Billing;
     alerts: { kind: 'overrun' | 'ending'; label: string }[];
     lots: Lot[];
     options: { pricing_units: Option[]; training_choices: Option[] };
@@ -181,6 +184,8 @@ export default function CommitmentShow({
                         {commitment.consumption_label.amount ?? 'montant non calculé'}
                     </p>
                 </section>
+
+                <BillingSection commitmentId={commitment.id} billing={billing} canManage={can.manage} />
 
                 <section className="grid gap-4">
                     <div className="flex items-center justify-between gap-2">

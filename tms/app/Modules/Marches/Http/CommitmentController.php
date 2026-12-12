@@ -12,6 +12,7 @@ use App\Modules\Crm\Public\Fiches;
 use App\Modules\Crm\Public\Funders;
 use App\Modules\Crm\Public\Opportunities;
 use App\Modules\Marches\Alerts\CommitmentAlerts;
+use App\Modules\Marches\Billing\BillingView;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentLotTraining;
@@ -203,6 +204,7 @@ class CommitmentController extends Controller
                 'tender' => ($tender = Tender::query()->where('commitment_id', $commitment->id)->first(['opportunity_id', 'consultation_ref'])) === null
                     ? null : ['opportunity_id' => $tender->opportunity_id, 'reference' => $tender->consultation_ref],
             ],
+            'billing' => BillingView::for($commitment, $user),
             'alerts' => CommitmentAlerts::for(new Collection([$commitment]))[$commitment->id],
             'lots' => $lots->map(fn (CommitmentLot $lot) => [
                 'id' => $lot->id,

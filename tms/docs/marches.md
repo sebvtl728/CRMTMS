@@ -88,4 +88,21 @@ Un **appel d'offres** est une opportunité du pipeline CRM d'un type à part, av
 
 Sur un appel d'offres **gagné**, quiconque gère les marchés publics voit **Créer l'engagement** : le formulaire d'engagement s'ouvre déjà rempli (acheteur, référence, intitulé, DAS, responsable, rôle et membres du groupement, montant maximum = somme des lots gagnés). Complétez le **type** et les **dates**, puis enregistrez : l'engagement reprend les **lots gagnés** (n° et intitulé). Un appel d'offres ne donne qu'**un** engagement ; la page de l'engagement renvoie à l'appel d'offres.
 
-Le **groupement** se modifie ensuite sur l'engagement (bouton **Modifier**), et peut aussi se saisir sur un engagement créé sans appel d'offres. La facturation des marchés (M4) le lira.
+Le **groupement** se modifie ensuite sur l'engagement (bouton **Modifier**), et peut aussi se saisir sur un engagement créé sans appel d'offres. La facturation des marchés (M4) le lit.
+
+## 11. Facturer un engagement (M4)
+
+La section **Facturation** de la page de l'engagement suit le **mode de facturation** de l'engagement :
+
+- **Par dossier** : rien ne change, chaque dossier se facture depuis sa page ; la facture d'un financement rattaché porte le n° du bon de commande du lot (s'il n'en a qu'un) ou du marché, et la mention « Marché n° … – lot … ».
+- **Global par lot** : **Facturer une période** (mois de début et de fin) crée **une facture par lot**, **une ligne par session** : heures réalisées des stagiaires financés (financement **accordé**) sur les **mois clôturés**, moins celles déjà facturées, × prix du lot. Un mois non clôturé est signalé et part sur la facture suivante ; des heures de mois antérieurs restées à facturer sont reprises, et la période de la facture (libellé, annexe) commence alors à leur premier mois. Le PDF porte en **annexe** (même document) les stagiaires et leurs heures sur la période. Un lot à la place ou au forfait se facture par **Facturer les places**.
+- **Forfait par place** : **Facturer les places** : une place est due dès la **première heure réalisée** du stagiaire financé (accordé) ; un abandon ne change rien.
+- **Avance – acomptes – solde** : saisissez l'**échéancier** (libellé, date, montant ou % du montant maximum, qui est exigé ; total ≤ maximum). Une échéance dont la date est passée apparaît dans **À traiter** du responsable ; **Facturer une échéance** crée une facture d'une ligne. **Facturer le solde** : consommé de l'engagement (plafonné au maximum) moins les échéances facturées ; négatif, il crée des **avoirs** sur les dernières échéances.
+
+La **société** qui facture se choisit à la première facture et reste mémorisée. Le destinataire est l'acheteur ; la référence Chorus Pro est le n° du bon de commande quand toutes les lignes relèvent d'une session qui en a un, sinon le n° du marché. Les financements des lots facturés au marché (modes autres que « Par dossier ») **sortent du dû de leur dossier** : le bloc Facturation du dossier les liste comme « Facturés au marché ».
+
+**Groupement** : si l'organisme est **mandataire**, ajoutez à la main sur le brouillon les lignes des co-traitants (membres du groupement seulement, contrôlé à la validation) ; le reversement se suit dans Finance › À reverser.
+
+**Droits** : facturer demande la gestion des marchés sur l'engagement **et** la gestion de toutes les factures (comme une facture libre). Les montants des factures ne s'affichent qu'avec la lecture de toutes les factures. Valider, envoyer et régler se font dans Finance.
+
+**Garde-fous** : une seule facture brouillon par lot et période (ou échéance) ; à la validation, si une autre facture a réglé les mêmes heures entre-temps, la validation est refusée : recalculez le brouillon. Une fois une facture validée, le financement d'un lot facturé ne se détache plus, le mode de facturation et la société ne changent plus : faites d'abord un avoir.

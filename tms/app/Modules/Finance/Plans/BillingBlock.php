@@ -4,6 +4,7 @@ namespace App\Modules\Finance\Plans;
 
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Finance\Invoices\Invoice;
 use App\Modules\Finance\Invoices\InvoiceRows;
 use App\Modules\Finance\Invoices\Money;
@@ -32,7 +33,7 @@ final class BillingBlock
         if (! Billing::allows($viewer, Permissions::VIEW, $dossierId, withTrashed: true)) {
             return null;
         }
-        $dossier = Billing::dossier($dossierId);
+        $dossier = Dossiers::one($dossierId);
         if ($dossier === null) {
             return null;
         }
@@ -42,7 +43,9 @@ final class BillingBlock
         $rows = app(InvoiceRows::class);
         $direct = array_values(array_filter($dossier['fundings'], fn (array $f) => $f['pays_directly'] && ! $f['external_billing']));
         // The contractor and the funders paying directly, named in one read per type.
-        $parties = [$dossier['contractor'], ...array_map(fn (array $f) => $f['funder'], $direct)];
+        // Fundings invoiced from a public commitment (Marches M4): shown, never invoiced here.
+        $market = array_values(array_filter($dossier['fundings'], fn (array $f) => ($f['market_billed'] ?? null) !== null));
+        $parties = [$dossier['contractor'], ...array_map(fn (array $f) => $f['funder'], [...$direct, ...$market])];
         $ids = fn (string $type) => array_values(array_unique(array_map(fn (array $p) => $p['id'], array_filter($parties, fn (array $p) => $p['type'] === $type))));
         $labels = app(Fiches::class)->organisationLabels($ids('organisation')) + app(Fiches::class)->personLabels($ids('person'));
         $label = fn (array $party) => $labels[$party['id']]['label'] ?? '-';
@@ -81,6 +84,7 @@ final class BillingBlock
                 'direct_fundings' => array_map(fn (array $f) => [
                     'id' => $f['id'], 'funder' => $funder($f), 'amount_cents' => $f['amount_cents'], 'status' => $f['status'], 'agreement_number' => $f['agreement_number'],
                 ], $direct),
+                'market_fundings' => array_map(fn (array $f) => ['id' => $f['id'], 'funder' => $funder($f), 'mention' => $f['market_billed']], $market),
                 // What is left to invoice now, read apart (InvoiceController::due).
                 'due_url' => $dossier['trashed'] ? null : route('finance.dossiers.due', $dossierId, absolute: false),
                 // A draft made by hand, for the contractor or a funder paying directly.

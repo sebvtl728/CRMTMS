@@ -38,6 +38,8 @@ export interface BillingBlockProps {
     update_url: string;
     /** Fundings paying directly the organisme, each invoiced on its own. */
     direct_fundings: { id: string; funder: string; amount_cents: number; status: string; agreement_number: string | null }[];
+    /** Fundings invoiced from a public commitment (Marchés): never invoiced on the dossier. */
+    market_fundings?: { id: string; funder: string; mention: string }[];
     /** What is due now (« À facturer »), read apart: { due, soon } (null: a dossier in the trash). */
     due_url: string | null;
     /** What the issued invoices were paid and what is left (0.9.1); null: none issued. */
@@ -91,7 +93,7 @@ interface DueSummary {
     soon: string | null;
 }
 
-function BillingSummary({ direct_fundings, due_url, create_url, recipients, payments }: BillingBlockProps) {
+function BillingSummary({ direct_fundings, market_fundings = [], due_url, create_url, recipients, payments }: BillingBlockProps) {
     const [recipient, setRecipient] = useState(recipients[0]?.value ?? 'contractor');
     const [busy, setBusy] = useState(false);
     const [summary, setSummary] = useState<DueSummary | null>(null);
@@ -129,6 +131,18 @@ function BillingSummary({ direct_fundings, due_url, create_url, recipients, paym
                             <li key={f.id}>
                                 {f.funder} : {formatCents(f.amount_cents)}
                                 {f.agreement_number ? ` · accord ${f.agreement_number}` : " · sans numéro d'accord"}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+            {market_fundings.length > 0 && (
+                <div>
+                    <p className="font-medium">Facturés au marché</p>
+                    <ul className="text-muted-foreground">
+                        {market_fundings.map((f) => (
+                            <li key={f.id}>
+                                {f.funder} : facturé au marché ({f.mention})
                             </li>
                         ))}
                     </ul>
