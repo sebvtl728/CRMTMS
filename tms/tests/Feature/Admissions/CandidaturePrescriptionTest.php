@@ -5,6 +5,7 @@ use App\Modules\Admissions\Candidatures\CandidatureStatus;
 use App\Modules\Admissions\Candidatures\CandidatureTransitions;
 use App\Modules\Admissions\Candidatures\CandidatureWriter;
 use App\Modules\Admissions\Candidatures\DossierCreation;
+use App\Modules\Admissions\Gdpr\CandidatureAnonymisation;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Sessions\Dossiers\Dossier;
@@ -13,7 +14,9 @@ use App\Modules\Sessions\Enrolments\Enrolments;
 use App\Modules\Sessions\Public\Prescriptions;
 use App\Modules\Sessions\Sessions\SessionWriter;
 use App\Modules\Sessions\Sessions\TrainingSession;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 require_once __DIR__.'/Support/admissions.php';
@@ -21,7 +24,7 @@ require_once __DIR__.'/Support/admissions.php';
 beforeEach(function () {
     adSetUp();
     Company::factory()->default()->create();
-    $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-12 10:00', 'Europe/Paris'));
+    $this->travelTo(CarbonImmutable::parse('2026-12-12 10:00', 'Europe/Paris'));
 });
 
 function prSession(): TrainingSession
@@ -36,12 +39,12 @@ function prSession(): TrainingSession
 /** An admitted candidature of $prescriber, its dossier made with an enrolment in $session. */
 function prOriented(TrainingSession $session, ?Organisation $prescriber, array $data = []): Candidature
 {
-    $c = adCandidature(['person_id' => adPerson('Durand '.\Illuminate\Support\Str::random(4), ['is_individual' => true])->id,
+    $c = adCandidature(['person_id' => adPerson('Durand '.Str::random(4), ['is_individual' => true])->id,
         'target_session_id' => $session->id, 'prescriber_organisation_id' => $prescriber?->id, ...$data]);
     app(CandidatureTransitions::class)->move($c, CandidatureStatus::Admitted, admin());
     $c = $c->fresh();
     // A company dossier: it may enrol other trainees.
-    $employer = Organisation::query()->create(['name' => 'Hôtel du Parc '.\Illuminate\Support\Str::random(4)]);
+    $employer = Organisation::query()->create(['name' => 'Hôtel du Parc '.Str::random(4)]);
     app(DossierCreation::class)->create($c, [...app(DossierCreation::class)->defaults($c), 'account' => ['type' => 'organisation', 'id' => $employer->id]], admin());
 
     return $c->fresh();
@@ -103,7 +106,7 @@ it('clears the prescription number and date when the candidature is anonymised',
     $ft = Organisation::query()->create(['name' => 'France Travail Lyon']);
     $c = adCandidature(['person_id' => adPerson()->id, 'prescriber_organisation_id' => $ft->id, 'prescription_number' => 'PRE-1', 'prescribed_on' => '2026-12-01']);
 
-    app(\App\Modules\Admissions\Gdpr\CandidatureAnonymisation::class)->anonymise($c);
+    app(CandidatureAnonymisation::class)->anonymise($c);
 
     expect($c->fresh()->prescription_number)->toBeNull()->and($c->fresh()->prescribed_on)->toBeNull();
 });

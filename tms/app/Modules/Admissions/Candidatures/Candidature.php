@@ -34,7 +34,7 @@ use Illuminate\Support\Facades\Auth;
  * @property string|null $origin_id référentiel contact_origin
  * @property string|null $prescriber_organisation_id
  * @property string|null $prescription_number
- * @property \Carbon\CarbonImmutable|null $prescribed_on
+ * @property CarbonImmutable|null $prescribed_on
  * @property string|null $france_travail_id
  * @property string|null $last_diploma
  * @property array<string, string|null>|null $legal_representative

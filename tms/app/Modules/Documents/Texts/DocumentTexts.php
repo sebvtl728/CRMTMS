@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 final class DocumentTexts
 {
     /** The fields a text may hold. */
-    public const FIELDS = ['{stagiaire}', '{stagiaires}', '{formation}', '{dates}', '{duree}', '{lieu}', '{prix}', '{contractant}', '{societe}', '{numero_dossier}', '{heures_realisees}', '{date_entree}', '{date_sortie}', '{apprenti}', '{employeur}', '{tuteur}', '{type_contrat}', '{debut_contrat}', '{fin_contrat}', '{heures_centre}', '{code_rncp}', '{opco}'];
+    public const FIELDS = ['{stagiaire}', '{stagiaires}', '{formation}', '{dates}', '{duree}', '{lieu}', '{prix}', '{contractant}', '{societe}', '{numero_dossier}', '{heures_realisees}', '{date_entree}', '{date_sortie}', '{apprenti}', '{employeur}', '{tuteur}', '{type_contrat}', '{debut_contrat}', '{fin_contrat}', '{heures_centre}', '{code_rncp}', '{opco}', '{prescripteur}', '{numero_prescription}', '{date_prescription}', '{situation_sortie}'];
 
     public const MAX_LENGTH = 5000;
 
@@ -61,6 +61,11 @@ final class DocumentTexts
                 'assiduite' => self::block('Assiduité', "Présence du {date_entree} au {date_sortie} : {heures_realisees} réalisées sur {duree} prévues. Les objectifs et la nature de l'action figurent au programme de la formation."),
             ],
             DocumentType::RealisationCertificate => [],
+            // Marchés M5: the « prescription » block is left out for a trainee nobody oriented.
+            DocumentType::EntryCertificate => [
+                'attestation' => self::block('Attestation', '{societe} atteste que {stagiaire} est entré(e) en formation « {formation} » le {date_entree}.', true),
+                'prescription' => self::block('Prescription', 'Orienté(e) par {prescripteur}, prescription n° {numero_prescription} du {date_prescription}.'),
+            ],
             // The trainee's forms (spec 2026-11-25): default texts to be checked by the organisme.
             DocumentType::IndividualContract => [
                 'objet' => self::block('Objet', "Le présent contrat est conclu entre {societe}, organisme de formation, et {stagiaire}, stagiaire, en application des articles L6353-3 à L6353-7 du Code du travail. Il a pour objet l'action de formation « {formation} », {dates}.", true),
