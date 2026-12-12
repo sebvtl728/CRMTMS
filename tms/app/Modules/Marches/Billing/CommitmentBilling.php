@@ -94,7 +94,8 @@ final class CommitmentBilling
                 throw ValidationException::withMessages(['company_id' => self::NO_COMPANY]);
             }
             if ($preview['invoices'] === [] && $preview['credits'] === []) {
-                throw ValidationException::withMessages(['kind' => self::NOTHING]);
+                // Say why: the warnings of the computation (pending funding, open month, balance reached…).
+                throw ValidationException::withMessages(['kind' => trim(self::NOTHING.' '.implode(' ', $preview['warnings']))]);
             }
             $made = [];
             foreach ($preview['invoices'] as $invoice) {
@@ -184,7 +185,7 @@ final class CommitmentBilling
             }
             $total = array_sum(array_column($lines, 'total_ht_cents'));
             if ($total <= 0) {
-                $warnings[] = "Lot {$lot->number} : les heures ont baissé depuis la dernière facture, faites un avoir.";
+                $warnings[] = "Lot {$lot->number} : les ".($family === 'hour' ? 'heures' : 'places').' ont baissé depuis la dernière facture, faites un avoir.';
 
                 continue;
             }
@@ -259,6 +260,9 @@ final class CommitmentBilling
                     'match_key' => null, 'match_quantity' => null, 'cotraitant_id' => null, 'total_ht_cents' => $balance]],
             ]], 'credits' => [], 'warnings' => $warnings];
         }
+        if ($balance === 0) {
+            $warnings[] = 'Le solde est nul : tout le consommé est déjà facturé.';
+        }
         $credits = [];
         $left = -$balance;
         foreach (array_reverse($documents) as $d) {
@@ -322,6 +326,9 @@ final class CommitmentBilling
         $to = (string) ($input['to'] ?? '');
         if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $from) !== 1 || preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $to) !== 1 || $from > $to) {
             throw ValidationException::withMessages(['from' => 'Choisissez une période valide (mois de début et de fin).']);
+        }
+        if ($to > CarbonImmutable::now('Europe/Paris')->format('Y-m')) {
+            throw ValidationException::withMessages(['to' => 'La période ne peut pas dépasser le mois en cours.']);
         }
 
         return [$from, $to];

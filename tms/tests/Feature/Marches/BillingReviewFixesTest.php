@@ -3,6 +3,7 @@
 use App\Modules\Finance\Invoices\Invoice;
 use App\Modules\Finance\Invoices\InvoiceLine;
 use App\Modules\Finance\Invoices\InvoiceStatus;
+use App\Modules\Finance\Public\CommitmentInvoices;
 use App\Modules\Marches\Billing\CommitmentBilling;
 use App\Modules\Marches\Billing\InstallmentWriter;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
@@ -123,4 +124,38 @@ it('starts the period at the first month whose hours were left unbilled (M2)', f
         ->and($invoice['period_from'])->toBe('2027-01-01')
         ->and($invoice['draft_key'])->toBe("period:2027-01:2027-02:lot:{$lot->id}")
         ->and($invoice['total_ht_cents'])->toBe(69375);
+});
+
+it('refuses a period ending after the current month (M6)', function () {
+    [$c] = cbSeed();
+
+    expect(fn () => app(CommitmentBilling::class)->preview($c, ['kind' => 'period', 'from' => '2027-03', 'to' => '2027-04']))
+        ->toThrow(ValidationException::class, 'La période ne peut pas dépasser le mois en cours.');
+});
+
+it('bills an instalment again once its invoice is fully credited (M3)', function () {
+    [$c] = cbSeed('Avance – acomptes – solde');
+    $c->forceFill(['max_amount' => '1000.00'])->save();
+    app(InstallmentWriter::class)->save($c, [['label' => 'Avance', 'due_on' => '2027-01-10', 'amount' => '500,00']], admin());
+    $installment = $c->installments()->firstOrFail();
+    $invoice = cbValidate(app(CommitmentBilling::class)->draft($c, ['kind' => 'installment', 'installment_id' => $installment->id], admin())[0]);
+    cbValidate(app(CommitmentInvoices::class)->creditDraft(admin(), $invoice->id, 50000, 'Avoir avance'));
+
+    expect(InstallmentWriter::invoiced($c, [$installment->id => $installment]))->toBe([])
+        ->and(app(CommitmentBilling::class)->draft($c, ['kind' => 'installment', 'installment_id' => $installment->id], admin()))->toHaveCount(1);
+});
+
+it('says why nothing is billed: a lot without pricing unit, a balance already reached (M5)', function () {
+    [$c, $lot] = cbSeed();
+    $lot->forceFill(['pricing_unit_id' => null])->save();
+    expect(implode(' ', app(CommitmentBilling::class)->preview($c, ['kind' => 'period', 'from' => '2027-01', 'to' => '2027-01'])['warnings']))
+        ->toContain('Lot 1 sans unité de prix : non facturé.');
+
+    [$s] = cbSeed('Avance – acomptes – solde', reference: '2026-FOR-099');
+    $s->forceFill(['max_amount' => '1000.00'])->save();
+    app(InstallmentWriter::class)->save($s, [['label' => 'Avance', 'due_on' => '2027-01-10', 'amount' => '693,75']], admin());
+    cbValidate(app(CommitmentBilling::class)->draft($s, ['kind' => 'installment', 'installment_id' => $s->installments()->value('id')], admin())[0]);
+
+    expect(fn () => app(CommitmentBilling::class)->draft($s, ['kind' => 'balance'], admin()))
+        ->toThrow(ValidationException::class, 'Le solde est nul : tout le consommé est déjà facturé.');
 });

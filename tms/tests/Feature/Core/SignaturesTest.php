@@ -51,7 +51,7 @@ it('creates a request: only the hash of the link is kept, valid 30 days, the pre
         ->and($request->expires_at->setTimezone('Europe/Paris')->format('Y-m-d H:i'))->toBe('2026-12-19 23:59')
         ->and($first->fresh()->status)->toBe('cancelled')
         ->and(Signatures::find($token)?->id)->toBe($request->id)
-        ->and(Signatures::find('x'.substr($token, 1)))->toBeNull();
+        ->and(Signatures::find(($token[0] === 'x' ? 'y' : 'x').substr($token, 1)))->toBeNull();
 
     $this->travelTo(CarbonImmutable::parse('2026-12-20 08:00', 'Europe/Paris'));
     expect(Signatures::find($token))->toBeNull();
