@@ -5,7 +5,9 @@
  * Needs Support/marches.php and Finance/Support/free.php.
  */
 
+use App\Modules\Core\References\ReferenceList;
 use App\Modules\Finance\Invoices\Invoice;
+use App\Modules\Finance\Invoices\InvoiceValidator;
 use App\Modules\Finance\Invoices\InvoiceStatus;
 use App\Modules\Finance\Public\CommitmentInvoices;
 use App\Modules\Marches\Commitments\CommitmentLot;
@@ -54,4 +56,32 @@ function bqSettle(PublicCommitment $c, string $key, int $quantity, string $draft
 function bqRow(array $quantities, CommitmentLot $lot, TrainingSession $session, string $unit = 'hours'): ?array
 {
     return collect($quantities['lots'][$lot->id] ?? [])->firstWhere('match_key', "lot:{$lot->id}:session:{$session->id}:{$unit}");
+}
+
+/**
+ * A commitment billed globally per lot (« Global par lot »), invoiced by
+ * CAP FORMATION, its lot at 18,50 € per trainee hour; Léa did 37 h 30 in
+ * January 2027 (three séances of 12 h 30), January closed.
+ *
+ * @return array{0: PublicCommitment, 1: CommitmentLot, 2: TrainingSession, 3: string}
+ */
+function cbSeed(string $mode = 'Global par lot', string $unit = 'Heure stagiaire', string $price = '18,50', string $reference = '2026-FOR-012'): array
+{
+    $c = mkCommitment(['billing_mode_id' => crmItem(ReferenceList::CommitmentBillingMode, $mode)->id, 'reference' => $reference]);
+    $c->forceFill(['company_id' => frCompany()->id])->save();
+    $lot = mkLot($c, 20);
+    $lot->forceFill(['unit_price' => str_replace(',', '.', $price), 'pricing_unit_id' => crmItem(ReferenceList::PricingUnit, $unit)->id])->save();
+    $session = plSession('2027-01-01', '2027-03-31');
+    $module = plModule($session);
+    $seances = array_map(fn (string $d) => plSeance($module, $d, '09:00', '21:30'), ['2027-01-12', '2027-01-13', '2027-01-14']);
+    [$lea] = bqFunded($c, $lot, $session, ['Léa']);
+    cnPresent($seances, $lea);
+    bqClose($session, '2027-01');
+
+    return [$c->fresh(), $lot, $session, $lea->id];
+}
+
+function cbValidate(array $draft): Invoice
+{
+    return app(InvoiceValidator::class)->validate(Invoice::query()->findOrFail($draft['id']), frAccountant());
 }

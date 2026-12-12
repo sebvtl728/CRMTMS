@@ -2,6 +2,7 @@
 
 namespace App\Modules\Marches\Commitments;
 
+use App\Modules\Marches\Billing\BillingLocks;
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\References\ReferenceItem;
@@ -71,6 +72,9 @@ final class CommitmentWriter
             $commitment = PublicCommitment::query()->lockForUpdate()->findOrFail($commitment->id);
             if ($values['buyer_organisation_id'] !== $commitment->buyer_organisation_id && $this->hasFundingLinks($commitment)) {
                 throw new UserFacingHttpException(422, 'Des financements de cet acheteur sont rattachés à cet engagement.');
+            }
+            if ($values['billing_mode_id'] !== $commitment->billing_mode_id && BillingLocks::commitmentInvoiced($commitment->id)) {
+                throw ValidationException::withMessages(['billing_mode_id' => BillingLocks::MODE_LOCKED]);
             }
             $commitment->fill([...$values, 'updated_by' => $by->getKey()])->save();
             if ($members !== null) {
