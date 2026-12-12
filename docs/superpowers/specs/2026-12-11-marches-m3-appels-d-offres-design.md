@@ -91,3 +91,7 @@ CAP FORMATION gagne une part de son activité Région en répondant à des appel
 3. **Groupement sur l'engagement** : copie à la création (table `commitment_members` : organisation, rôle, part ; plus `commitments.own_role_id` pour le rôle de CAP), modifiable ensuite sur l'engagement ; un engagement créé sans AO peut aussi la remplir. M4 lit cette table.
 4. **Fonctions Crm liées à `pipeline_stage`** : la liste « Étapes des appels d'offres » a son propre seuil de lead (réglage à côté de l'actuel, 2ᵉ étape « Go/No-go » par défaut) pour que les AO comptent dans l'indicateur « leads » ; un AO n'a pas de devis (bouton masqué, envoi refusé) : la réponse est la pièce « BPU/DPGF ».
 5. **Transformer une opportunité en AO** : seulement une opportunité ouverte, sans devis, dont le compte est un financeur ; elle arrive à l'étape « Veille » (un changement d'étape est historisé) ; pas de retour arrière vers une opportunité standard.
+
+## 9. Décisions validées (2026-12-12, décidé en délégation)
+
+Validées telles quelles par la session de pilotage, l'utilisateur ayant délégué les décisions : un appel d'offres compte comme piste dès sa 2e étape ; les motifs de perte valent aussi pour les opportunités classiques ; le texte de l'e-mail de date limite est fixe.

@@ -138,3 +138,7 @@ Noms exacts des tables, colonnes et routes ; forme de la clé de rapprochement (
 8. Mode échéancier : **montant maximum obligatoire** ; lot `flat` compté une fois dès la première entrée ; lot sans prix compté 0 et signalé.
 9. Solde négatif : **plusieurs avoirs** si nécessaire, en remontant les échéances.
 10. Montants des factures sur l'engagement visibles seulement avec la lecture des factures « Tout ».
+
+## 9. Décisions validées (2026-12-12, décidé en délégation)
+
+Validées telles quelles par la session de pilotage, l'utilisateur ayant délégué les décisions (« prend les decisions jusqu'a demain n'arret pas le projet ») : part Région retirée du dossier (arbitrage 1) ; n° de bon de commande dans Chorus seulement pour une facture d'une seule session, sinon n° du marché (4) ; seuls les mois d'émargement clôturés sont facturés (7) ; avoir obligatoire quand la facture du dossier est déjà validée ; en forfait par place, la place d'un abandon est due en entier, sans prorata.
