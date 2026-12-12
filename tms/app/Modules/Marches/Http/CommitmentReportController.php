@@ -51,7 +51,7 @@ class CommitmentReportController extends Controller
                 ...array_map(fn (string $f) => self::int($b['exits']['at_six_months'][$f] ?? 0), array_keys($families)),
             ]);
             foreach ($report['lots'] as $lot) {
-                $line($lot['number'], $lot['title'], $lot['trainings'], [...$lot, ...self::orientation($lot['prescribers'])]);
+                $line($lot['number'], $lot['title'], $lot['training_titles'], [...$lot, ...self::orientation($lot['prescribers'])]);
             }
             $line('Total', null, [], [...$report['total'], ...self::orientation(array_merge([], ...array_column($report['lots'], 'prescribers')))]);
         });

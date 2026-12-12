@@ -36,10 +36,10 @@
         @if ($header['responsible'])<dt>Responsable</dt><dd>{{ $header['responsible'] }}</dd>@endif
     </dl>
 
-    @foreach ([...$lots, ['number' => null, 'title' => 'Total de l\'engagement', 'trainings' => [], 'prescribers' => [], ...$total]] as $lot)
+    @foreach ([...$lots, ['number' => null, 'title' => 'Total de l\'engagement', 'training_titles' => [], 'prescribers' => [], ...$total]] as $lot)
         <div class="lot">
             <h2>{{ $lot['number'] === null ? $lot['title'] : 'Lot '.$lot['number'].' : '.$lot['title'] }}</h2>
-            @if ($lot['trainings'])<div class="muted">{{ implode(', ', $lot['trainings']) }}</div>@endif
+            @if ($lot['training_titles'])<div class="muted">{{ implode(', ', $lot['training_titles']) }}</div>@endif
             <table>
                 <tr><th>Places achetées</th><th class="r">Entrées</th><th class="r">Abandons</th><th class="r">Liste d'attente</th><th class="r">Restantes</th><th class="r">Heures commandées</th><th class="r">Heures réalisées</th><th class="r">Montant consommé</th></tr>
                 <tr>

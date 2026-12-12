@@ -40,7 +40,7 @@ final class CommitmentReport
             'id' => $lot->id,
             'number' => $lot->number,
             'title' => $lot->title,
-            'trainings' => ($lotTrainings[$lot->id] ?? collect())->map(fn ($t) => $trainings[$t->training_id]->title ?? null)->filter()->sort()->values()->all(),
+            'training_titles' => ($lotTrainings[$lot->id] ?? collect())->map(fn ($t) => $trainings[$t->training_id]->title ?? null)->filter()->sort()->values()->all(),
             'places' => $counts[$lot->id],
             'ordered' => $consumption['lots'][$lot->id]['ordered'],
             'consumed' => $consumption['lots'][$lot->id]['total'],
