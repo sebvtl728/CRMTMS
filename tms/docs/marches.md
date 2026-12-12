@@ -1,4 +1,4 @@
-# Marchés publics (M1 à M5)
+# Marchés publics (M1 à M6)
 
 Guide de l'utilisateur. Réglages et droits : `admin.md` (§ 28) ; tables : `data-dictionary.md` (« Module Marchés publics »).
 
@@ -118,4 +118,14 @@ La **société** qui facture se choisit à la première facture et reste mémori
 **Attestation d'entrée en formation** : bloc Documents de la session, une fois le stagiaire entré (date d'entrée, sinon début de la session) ; elle reprend le prescripteur, le n° et la date de prescription, et les logos partenaires de la société. **Émettre pour tous** saute les stagiaires pas encore entrés. L'attestation de fin de formation affiche la situation à la sortie quand elle est saisie.
 
 **Suivis à 6 mois** : **À traiter** compte, pour le responsable de l'engagement, les stagiaires financés d'un lot sortis depuis 6 mois sans situation à 6 mois (pendant un an : au-delà, plus de rappel). La page **Marchés › Suivis à 6 mois** (`/marches/suivis`) les liste avec un lien vers leur dossier.
+
+## 13. Bilans d'engagement (M6)
+
+Bouton **Exporter** en haut de la page d'un engagement :
+
+- **Bilan (PDF)** : document à remettre (comité de pilotage, chargé de mission), **arrêté à la date du jour**. En-tête de l'engagement (acheteur, n°, période, mode de facturation), puis un bloc par lot et un bloc **Total de l'engagement** : places achetées, entrées, abandons, liste d'attente, restantes ; heures commandées et réalisées ; montant consommé ; prescripteurs (orientés, entrés, sortis) ; sorties et résultats par situation, à la sortie et à 6 mois. Les chiffres sont ceux de la page.
+- **Bilan (CSV)** : les mêmes chiffres, une ligne par lot et une ligne « Total », pour un tableur (« ; », dates JJ/MM/AAAA, heures décimales « 12,5 »).
+- **Liste des stagiaires (CSV)** : une ligne par stagiaire financé par un lot (liste d'attente comprise) : session, nom, prénom, prescripteur et prescription, état, financement accordé, entrée, sortie (seulement une fois passée ; date et motif d'un abandon), heures prévues et réalisées, situations à la sortie et à 6 mois. **Réservée à qui peut gérer l'engagement** (donnée personnelle).
+
+Un total est « — » dès qu'un lot n'a pas la donnée (par exemple des places achetées non saisies). Les montants facturés n'y figurent pas (section Facturation). Chaque export est inscrit au journal d'audit. Un bilan à une date passée n'est pas possible ; l'export au format d'import de la plateforme Région viendra avec sa notice.
 

@@ -1,18 +1,19 @@
 import Heading from '@/components/heading';
 import { BillingSection, type Billing } from '@/components/marches/billing-section';
-import { AttachSession, LotDialog, type LotFields } from '@/components/marches/lots-editor';
 import { LotOrientationSection, type LotOrientation } from '@/components/marches/lot-orientation';
+import { AttachSession, LotDialog, type LotFields } from '@/components/marches/lots-editor';
 import { LotOrders, OrderDialog, type LotConsumption, type Order, type QuantityLabels } from '@/components/marches/orders';
 import { PlacesBadge, PlacesBar, PlacesDetail, type PlaceCounts } from '@/components/marches/places-badge';
 import { type Option } from '@/components/qualite/register-fields';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/app-layout';
 import { formatDate } from '@/lib/crm';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { AlertTriangle, Pencil, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Download, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 interface Commitment {
@@ -93,20 +94,45 @@ export default function CommitmentShow({
                             </Badge>
                         </div>
                     </div>
-                    {can.manage && (
-                        <div className="flex gap-2">
-                            <Button variant="outline" asChild>
-                                <Link href={`/marches/${commitment.id}/edit`}>
-                                    <Pencil className="h-4 w-4" />
-                                    Modifier
-                                </Link>
-                            </Button>
-                            <Button variant="ghost" onClick={() => remove(`/marches/${commitment.id}`, 'Supprimer cet engagement ?')}>
-                                <Trash2 className="h-4 w-4" />
-                                Supprimer
-                            </Button>
-                        </div>
-                    )}
+                    <div className="flex gap-2">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline">
+                                    <Download className="h-4 w-4" />
+                                    Exporter
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem asChild>
+                                    <a href={`/marches/${commitment.id}/bilan.pdf`} target="_blank" rel="noopener">
+                                        Bilan (PDF)
+                                    </a>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem asChild>
+                                    <a href={`/marches/${commitment.id}/bilan.csv`}>Bilan (CSV)</a>
+                                </DropdownMenuItem>
+                                {can.manage && (
+                                    <DropdownMenuItem asChild>
+                                        <a href={`/marches/${commitment.id}/stagiaires.csv`}>Liste des stagiaires (CSV)</a>
+                                    </DropdownMenuItem>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        {can.manage && (
+                            <>
+                                <Button variant="outline" asChild>
+                                    <Link href={`/marches/${commitment.id}/edit`}>
+                                        <Pencil className="h-4 w-4" />
+                                        Modifier
+                                    </Link>
+                                </Button>
+                                <Button variant="ghost" onClick={() => remove(`/marches/${commitment.id}`, 'Supprimer cet engagement ?')}>
+                                    <Trash2 className="h-4 w-4" />
+                                    Supprimer
+                                </Button>
+                            </>
+                        )}
+                    </div>
                 </div>
 
                 <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">

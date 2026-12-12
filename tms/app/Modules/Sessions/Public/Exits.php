@@ -32,7 +32,7 @@ final class Exits
 
     /**
      * @param  list<string>  $enrolmentIds
-     * @return array<string, array{exit_on: ?string, exit_situation: ?array{id: string, label: string, family: string}, followup_situation: ?array{id: string, label: string, family: string}, followup_on: ?string}>
+     * @return array<string, array{exit_on: ?string, exit_situation: ?array{id: string, label: string, family: string}, followup_situation: ?array{id: string, label: string, family: string}, followup_on: ?string, entered_on: ?string, left_on: ?string, abandon_reason: ?string}>
      */
     public static function forEnrolments(array $enrolmentIds): array
     {
@@ -41,8 +41,8 @@ final class Exits
         }
         $rows = Enrolment::query()->join('training_sessions', 'training_sessions.id', '=', 'enrolments.training_session_id')
             ->whereIn('enrolments.id', array_values(array_unique($enrolmentIds)))
-            ->get(['enrolments.id', 'enrolments.left_on', 'enrolments.exit_situation_id', 'enrolments.followup_situation_id', 'enrolments.followup_on', 'training_sessions.ends_on as session_ends_on']);
-        $itemIds = $rows->pluck('exit_situation_id')->merge($rows->pluck('followup_situation_id'))->filter()->unique()->values()->all();
+            ->get(['enrolments.id', 'enrolments.left_on', 'enrolments.entered_on', 'enrolments.abandon_reason_id', 'enrolments.exit_situation_id', 'enrolments.followup_situation_id', 'enrolments.followup_on', 'training_sessions.ends_on as session_ends_on']);
+        $itemIds = $rows->pluck('exit_situation_id')->merge($rows->pluck('followup_situation_id'))->merge($rows->pluck('abandon_reason_id'))->filter()->unique()->values()->all();
         $items = $itemIds === [] ? collect() : ReferenceItem::query()->withTrashed()->whereIn('id', $itemIds)->get(['id', 'label', 'meta'])->keyBy('id');
         $situation = function (?string $id) use ($items): ?array {
             $item = $id === null ? null : $items->get($id);
@@ -57,6 +57,9 @@ final class Exits
                 'exit_situation' => $situation($row->exit_situation_id),
                 'followup_situation' => $situation($row->followup_situation_id),
                 'followup_on' => $row->followup_on?->toDateString(),
+                'entered_on' => $row->entered_on?->toDateString(),
+                'left_on' => $row->left_on?->toDateString(),
+                'abandon_reason' => $row->abandon_reason_id === null ? null : $items->get($row->abandon_reason_id)?->label,
             ];
         }
 
