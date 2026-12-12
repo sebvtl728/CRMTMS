@@ -116,6 +116,7 @@
     @if ($recipient['agreement_number'])<div><strong>Financement - n° d'accord :</strong> {{ $recipient['agreement_number'] }}</div>@endif
     @if ($invoice['buyer_reference'])<div><strong>N° d'engagement :</strong> {{ $invoice['buyer_reference'] }}</div>@endif
     @if ($invoice['service_code'])<div><strong>Code service :</strong> {{ $invoice['service_code'] }}</div>@endif
+    @if ($invoice['commitment_label'] ?? null)<div>{{ $invoice['commitment_label'] }}</div>@endif
     @if ($invoice['period'])<div><strong>Période de formation :</strong> {{ $invoice['period'] }}</div>@endif
     @if ($invoice['advances'])
         <div><strong>Acomptes déjà facturés :</strong>

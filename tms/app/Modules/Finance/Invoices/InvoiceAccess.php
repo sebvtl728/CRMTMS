@@ -44,6 +44,6 @@ final class InvoiceAccess
 
         return $query->where(fn (Builder $q) => $q
             ->whereIn('dossier_id', Billing::dossiersFor($user, ['with_trashed' => $options['with_trashed'] ?? false], $permission))
-            ->when($free, fn (Builder $q) => $q->orWhere('origin', Invoice::ORIGIN_FREE)));
+            ->when($free, fn (Builder $q) => $q->orWhereIn('origin', Invoice::WITHOUT_DOSSIER)));
     }
 }

@@ -139,6 +139,7 @@ class InvoicePdf
                 // Free invoices (2026-11-20): the buyer's references (Chorus Pro), the grouping.
                 'buyer_reference' => $invoice->buyer_reference,
                 'service_code' => $invoice->service_code,
+                'commitment_label' => $invoice->commitment_label,
                 'grouping' => $lines->contains(fn (InvoiceLine $l) => $l->cotraitant_id !== null),
             ],
             'recipient' => InvoiceRecipient::of($invoice),

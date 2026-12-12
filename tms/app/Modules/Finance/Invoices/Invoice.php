@@ -74,6 +74,12 @@ class Invoice extends Model
     /** An invoice created by hand, without dossier (free lines only). */
     public const ORIGIN_FREE = 'free';
 
+    /** An invoice of a public commitment (Marches M4), issued from the commitment page, without dossier. */
+    public const ORIGIN_COMMITMENT = 'commitment';
+
+    /** Origins without dossier. */
+    public const WITHOUT_DOSSIER = [self::ORIGIN_FREE, self::ORIGIN_COMMITMENT];
+
     /** recipient_key of the contractor of the dossier. */
     public const CONTRACTOR = 'contractor';
 
@@ -92,7 +98,7 @@ class Invoice extends Model
         'company_id', 'kind', 'dossier_id', 'recipient_type', 'recipient_id', 'funding_id',
         'period_from', 'period_to', 'cut_off', 'rhythm', 'basis', 'vat_mention', 'corrected_invoice_id', 'notes',
         'total_ht_cents', 'total_vat_cents', 'total_ttc_cents', 'created_by', 'updated_by',
-        'origin', 'buyer_reference', 'service_code', 'is_advance',
+        'origin', 'buyer_reference', 'service_code', 'is_advance', 'commitment_id', 'commitment_label',
     ];
 
     /** @var array<string, mixed> */
@@ -125,6 +131,12 @@ class Invoice extends Model
     public function isFree(): bool
     {
         return $this->origin === self::ORIGIN_FREE;
+    }
+
+    /** Free or commitment invoice: no dossier, free lines only (no recomputation, no dossier check). */
+    public function isWithoutDossier(): bool
+    {
+        return in_array($this->origin, self::WITHOUT_DOSSIER, true);
     }
 
     public function isDraft(): bool

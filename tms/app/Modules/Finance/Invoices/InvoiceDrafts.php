@@ -153,7 +153,7 @@ final class InvoiceDrafts
             /** @var \Illuminate\Database\Eloquent\Collection<string, InvoiceLine> $current */
             $current = $invoice->lines()->get()->keyBy('id');
             $lines = $this->validated($data, $current, $invoice);
-            if ($invoice->isFree()) {
+            if ($invoice->isWithoutDossier()) {
                 $invoice->forceFill(FreeInvoices::header($data));
             }
 
@@ -246,7 +246,7 @@ final class InvoiceDrafts
      */
     public function recompute(Invoice $draft): Invoice
     {
-        if ($draft->isFree()) {
+        if ($draft->isWithoutDossier()) {
             throw new UserFacingHttpException(409, self::FREE_NO_RECOMPUTE);
         }
 
@@ -489,7 +489,7 @@ final class InvoiceDrafts
                 // A line keeps its co-contractor (a fiche in the trash since stays); a credit note never changes it (update()).
                 $unchanged = $kept !== null && ($kept->cotraitant_id === $cotraitant || $invoice->kind === Invoice::CREDIT_NOTE);
                 if ($cotraitant !== null && $cotraitant !== '' && ! $unchanged) {
-                    if (! $invoice->isFree()) {
+                    if (! $invoice->isWithoutDossier()) {
                         $v->errors()->add("lines.{$i}.cotraitant_id", self::COTRAITANT_FREE_ONLY);
                     } elseif (! is_string($cotraitant) || app(Fiches::class)->organisation($cotraitant) === null) {
                         $v->errors()->add("lines.{$i}.cotraitant_id", self::NO_COTRAITANT);
