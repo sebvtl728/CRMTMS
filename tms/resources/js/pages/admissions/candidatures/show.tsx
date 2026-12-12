@@ -1,3 +1,4 @@
+import { FichePicker, type Picked } from '@/components/sessions/fiche-picker';
 import { CandidatureSteps } from '@/components/admissions/candidature-steps';
 import { DossierDialog } from '@/components/admissions/dossier-dialog';
 import { CandidatureFiles, OptionSelect, TextField, textareaClass } from '@/components/admissions/fields';
@@ -171,12 +172,16 @@ export default function CandidatureShow({
         responsible_user_id: c.responsible_user_id,
         origin_id: c.origin_id,
         pathway: c.pathway,
+        prescriber_organisation_id: c.prescriber?.id ?? null,
+        prescription_number: c.prescription_number,
+        prescribed_on: c.prescribed_on,
         france_travail_id: c.france_travail_id,
         last_diploma: c.last_diploma,
         education_level_id: c.person.education_level_id,
         professional_situation_id: c.person.professional_situation_id,
         legal_representative: c.legal_representative ?? {},
     });
+    const [prescriber, setPrescriber] = useState<Picked | null>(c.prescriber);
     const positioning = useCard(c.id, {
         positioning_sent_on: c.positioning_sent_on,
         positioning_received_on: c.positioning_received_on,
@@ -393,6 +398,42 @@ export default function CandidatureShow({
                                     value={orientation.str('origin_id') || null}
                                     options={options.origins}
                                     onChange={(v) => orientation.set('origin_id', v)}
+                                    disabled={disabled}
+                                />
+                                <div className="grid gap-1">
+                                    <span className="text-sm">Prescripteur</span>
+                                    {disabled ? (
+                                        <span className="text-sm">{prescriber?.label ?? '-'}</span>
+                                    ) : (
+                                        <FichePicker
+                                            id="prescriber_organisation_id"
+                                            kind="organisation"
+                                            searchUrl="/admissions/candidatures/lookup/organisations"
+                                            value={prescriber}
+                                            onPick={(p) => {
+                                                setPrescriber(p);
+                                                orientation.set('prescriber_organisation_id', p?.id ?? null);
+                                            }}
+                                            placeholder="France Travail, Mission locale…"
+                                        />
+                                    )}
+                                    {errors.prescriber_organisation_id && <p className="text-destructive text-sm">{errors.prescriber_organisation_id}</p>}
+                                </div>
+                                <TextField
+                                    id="prescription_number"
+                                    label="N° de prescription"
+                                    value={orientation.str('prescription_number')}
+                                    onChange={(v) => orientation.set('prescription_number', v)}
+                                    error={errors.prescription_number}
+                                    disabled={disabled}
+                                />
+                                <TextField
+                                    id="prescribed_on"
+                                    type="date"
+                                    label="Date de prescription"
+                                    value={orientation.str('prescribed_on')}
+                                    onChange={(v) => orientation.set('prescribed_on', v)}
+                                    error={errors.prescribed_on}
                                     disabled={disabled}
                                 />
                                 <TextField

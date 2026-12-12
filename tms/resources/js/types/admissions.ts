@@ -62,6 +62,9 @@ export interface Candidature {
     das: { id: string; label: string | null };
     responsible_user_id: string | null;
     origin_id: string | null;
+    prescriber: { id: string; label: string } | null;
+    prescription_number: string | null;
+    prescribed_on: string | null;
     france_travail_id: string | null;
     last_diploma: string | null;
     legal_representative: Partial<Record<'last_name' | 'first_name' | 'relationship' | 'phone' | 'email', string>> | null;
