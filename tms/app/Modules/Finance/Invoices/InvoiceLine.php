@@ -34,6 +34,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $enrolment_id
  * @property string|null $funding_id
  * @property string|null $cotraitant_id the co-contractor (organisation fiche) who delivered the line
+ * @property string|null $match_key what a commitment line settles (Marches M4: lot, session, unit)
+ * @property int|null $match_quantity the minutes or places it settles (computed, never the quantity changed by hand)
  */
 class InvoiceLine extends Model
 {
@@ -67,7 +69,7 @@ class InvoiceLine extends Model
     protected $fillable = [
         'invoice_id', 'position', 'kind', 'component', 'label', 'description', 'quantity', 'unit', 'unit_price_cents',
         'vat_rate', 'total_ht_cents', 'computed_cents', 'planned_minutes', 'realised_minutes', 'dossier_line_id', 'enrolment_id', 'funding_id',
-        'cotraitant_id',
+        'cotraitant_id', 'match_key', 'match_quantity',
     ];
 
     protected function casts(): array
@@ -76,6 +78,7 @@ class InvoiceLine extends Model
             'position' => 'integer',
             'quantity' => 'decimal:2',
             'unit_price_cents' => 'integer',
+            'match_quantity' => 'integer',
             'vat_rate' => 'decimal:2',
             'total_ht_cents' => 'integer',
             'computed_cents' => 'integer',

@@ -14,6 +14,7 @@ use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Crm\Public\Trainees;
+use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Finance\Billing\Particulier;
 use App\Modules\Finance\Funders\FunderProfiles;
 use App\Modules\Finance\Integrity;
@@ -46,6 +47,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class InvoiceController extends Controller
 {
+    private const ORIGINS = [Invoice::ORIGIN_DOSSIER, Invoice::ORIGIN_FREE, Invoice::ORIGIN_COMMITMENT];
+
     public const ARCHIVE_LOST = 'Le PDF archivé de cette pièce est introuvable : contactez l\'administrateur.';
 
     public const NOTHING_DUE = 'Rien n\'est encore dû sur ce dossier (%s) : ajoutez des lignes libres, ou revenez quand la facturation sera possible et cliquez « Recalculer ».';
@@ -71,6 +74,7 @@ class InvoiceController extends Controller
             'options' => [
                 'status' => InvoiceStatus::options(),
                 'kind' => [['value' => Invoice::INVOICE, 'label' => 'Facture'], ['value' => Invoice::CREDIT_NOTE, 'label' => 'Avoir']],
+                'origin' => [['value' => Invoice::ORIGIN_DOSSIER, 'label' => 'Dossier'], ['value' => Invoice::ORIGIN_FREE, 'label' => 'Facture libre'], ['value' => Invoice::ORIGIN_COMMITMENT, 'label' => 'Marché']],
                 'company' => Company::query()->orderBy('name')->get(['id', 'name'])->map(fn (Company $c) => ['value' => $c->id, 'label' => $c->name])->values()->all(),
                 'payment' => [['value' => 'open', 'label' => 'Non soldées'], ['value' => 'overdue', 'label' => 'En retard']],
             ],
@@ -117,7 +121,7 @@ class InvoiceController extends Controller
     }
 
     /**
-     * @return array{status: string|null, kind: string|null, company: string|null, payment: string|null}
+     * @return array{status: string|null, kind: string|null, company: string|null, payment: string|null, origin: string|null}
      */
     private function filters(Request $request): array
     {
@@ -126,6 +130,7 @@ class InvoiceController extends Controller
             'status' => in_array($s = $request->query('status'), InvoiceStatus::values(InvoiceStatus::cases()), true) ? $s : null,
             'kind' => in_array($k = $request->query('kind'), [Invoice::INVOICE, Invoice::CREDIT_NOTE], true) ? $k : null,
             'company' => is_string($c = $request->query('company')) && Str::isUuid($c) ? $c : null,
+            'origin' => in_array($o = $request->query('origin'), self::ORIGINS, true) ? $o : null,
         ];
     }
 
@@ -133,7 +138,7 @@ class InvoiceController extends Controller
      * The invoices of the list: the dossiers of the scope of finance.invoices.view
      * (in the trash too: their validated invoices stay findable), newest first.
      *
-     * @param  array{status: string|null, kind: string|null, company: string|null, payment: string|null}  $filters
+     * @param  array{status: string|null, kind: string|null, company: string|null, payment: string|null, origin: string|null}  $filters
      * @return Builder<Invoice>
      */
     private function listQuery(User $user, array $filters): Builder
@@ -142,6 +147,7 @@ class InvoiceController extends Controller
             ->when($filters['status'], fn ($q, string $s) => $q->where('status', $s))
             ->when($filters['kind'], fn ($q, string $k) => $q->where('kind', $k))
             ->when($filters['company'], fn ($q, string $id) => $q->where('company_id', $id))
+            ->when($filters['origin'], fn ($q, string $o) => $q->where('origin', $o))
             // « Non soldées » / « En retard »: issued invoices with something left to pay (0.9.1).
             ->when($filters['payment'], fn ($q) => $q->where('kind', Invoice::INVOICE)
                 ->whereIn('status', InvoiceStatus::values(InvoiceStatus::ISSUED))
@@ -202,7 +208,7 @@ class InvoiceController extends Controller
             return [];
         }
         $warnings = [];
-        $dossier = Billing::dossier($invoice->dossier_id);
+        $dossier = Dossiers::one($invoice->dossier_id);
         if ($invoice->funding_id === null && $dossier !== null && Particulier::is($dossier) && ($dossier['convention_signed_on'] ?? null) === null) {
             $warnings[] = Particulier::NO_SIGNATURE;
         }

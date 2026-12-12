@@ -88,6 +88,60 @@ final class RealisedHours
     }
 
     /**
+     * The realised minutes of each enrolment from its start up to the end
+     * of $month (« 2027-02 ») included, within the trainee's days (as
+     * realised_minutes); $closedOnly: only the months closed for his
+     * session (what a market invoices, Marches M4). Keyed by enrolment id,
+     * only those with minutes; two queries whatever their number.
+     *
+     * @param  list<string>  $enrolmentIds
+     * @return array<string, int>
+     */
+    public static function cumulativeUntil(array $enrolmentIds, string $month, bool $closedOnly): array
+    {
+        $ids = array_values(array_filter($enrolmentIds, fn (string $id) => Str::isUuid($id)));
+        if ($ids === []) {
+            return [];
+        }
+        $last = self::month($month)->endOfMonth()->toDateString();
+        $closed = fn (string $sessionColumn, string $monthSql) => fn ($q) => $q->selectRaw('1')->from('attendance_closures')
+            ->whereColumn('attendance_closures.training_session_id', $sessionColumn)
+            ->whereRaw("attendance_closures.month = {$monthSql}")->whereNotNull('attendance_closures.closed_at');
+
+        $attendance = Attendance::query()
+            ->join('seances', 'seances.id', '=', 'attendances.seance_id')
+            ->join('enrolments', 'enrolments.id', '=', 'attendances.enrolment_id')
+            ->whereIn('attendances.enrolment_id', $ids)
+            ->whereNull('seances.deleted_at')
+            ->where('seances.status', '<>', 'cancelled')
+            ->where(fn ($q) => $q->whereNull('enrolments.entered_on')->orWhereColumn('seances.date', '>=', 'enrolments.entered_on'))
+            ->where(fn ($q) => $q->whereNull('enrolments.left_on')->orWhereColumn('seances.date', '<=', 'enrolments.left_on'))
+            ->where('seances.date', '<=', $last)
+            ->when($closedOnly, fn ($q) => $q->whereExists($closed('enrolments.training_session_id', "date_trunc('month', seances.date)::date")))
+            ->groupBy('attendances.enrolment_id')
+            ->selectRaw('attendances.enrolment_id as enrolment_id, sum(attendances.minutes)::bigint as minutes')
+            ->toBase()->get();
+
+        $monthly = MonthlyHour::query()
+            ->join('enrolments', 'enrolments.id', '=', 'monthly_hours.enrolment_id')
+            ->whereIn('monthly_hours.enrolment_id', $ids)
+            ->where(fn ($q) => $q->whereNull('enrolments.entered_on')->orWhereRaw("monthly_hours.month >= date_trunc('month', enrolments.entered_on)::date"))
+            ->where(fn ($q) => $q->whereNull('enrolments.left_on')->orWhereRaw("monthly_hours.month <= date_trunc('month', enrolments.left_on)::date"))
+            ->where('monthly_hours.month', '<=', $last)
+            ->when($closedOnly, fn ($q) => $q->whereExists($closed('enrolments.training_session_id', 'monthly_hours.month')))
+            ->groupBy('monthly_hours.enrolment_id')
+            ->selectRaw('monthly_hours.enrolment_id as enrolment_id, sum(monthly_hours.minutes)::bigint as minutes')
+            ->toBase()->get();
+
+        $minutes = [];
+        foreach ([...$attendance->all(), ...$monthly->all()] as $row) {
+            $minutes[(string) $row->enrolment_id] = ($minutes[(string) $row->enrolment_id] ?? 0) + (int) $row->minutes;
+        }
+
+        return $minutes;
+    }
+
+    /**
      * @param  Collection<int, Enrolment>  $enrolments
      * @return array<string, Hours>
      */

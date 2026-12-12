@@ -17,7 +17,7 @@ export interface InvoiceRow {
     recipient: string;
     recipient_role: 'contractor' | 'funder';
     /** dossier | free (a free invoice has no dossier) */
-    origin: 'dossier' | 'free';
+    origin: 'dossier' | 'free' | 'commitment';
     dossier: { id: string; number: string; url: string } | null;
     total_ht_cents: number;
     total_ttc_cents: number;

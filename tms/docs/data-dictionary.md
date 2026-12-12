@@ -719,9 +719,12 @@ Une ligne par organisme (`tenant_id` unique), créée au premier changement : `u
 | `kind` | string(12) | `invoice` / `credit_note` (CHECK) |
 | `number` | string(30), null | `<préfixe>-<AAAA>-<NNNNN>` ; nul **exactement** tant que `status = draft` (CHECK) ; unique (`company_id`, `number`) |
 | `status` | string(10) | `draft`, `validated`, `sent` (CHECK) |
-| `origin` | string(10) | `dossier` (calculée depuis un dossier) / `free` (facture libre) ; CHECK `invoices_origin_check` |
+| `origin` | string(10) | `dossier` (calculée depuis un dossier) / `free` (facture libre) / `commitment` (facture d'un engagement public, M4) ; CHECK `invoices_origin_check` |
 | `is_advance` | bool, défaut faux | « Facture d'acompte » : échéance avant la dernière, ou acompte d'un financeur ; haché par `Integrity::canonical` seulement s'il est vrai |
-| `dossier_id` | uuid, null (FK `dossiers`) | Dossier ; nul **exactement** pour une facture libre (CHECK `invoices_origin_dossier_check`) |
+| `dossier_id` | uuid, null (FK `dossiers`) | Dossier ; nul **exactement** pour une pièce sans dossier (`free`, `commitment` ; CHECK `invoices_origin_dossier_check`) |
+| `commitment_id` | uuid, null (**sans FK**) | Engagement public facturé (M4) ; renseigné **exactement** pour `origin = commitment` (CHECK `invoices_commitment_check`) ; dans le contenu haché quand renseigné |
+| `commitment_label` | string(200), null | Mention « Marché n° … – lot … – période » imprimée sur le PDF ; dans le contenu haché quand renseignée |
+| `draft_key` | string(120), null | Clé du brouillon d'engagement (`period:<de>:<à>:lot:<id>`, `places:<jour>:lot:<id>`, `installment:<id>`, `balance`) ; un seul brouillon ouvert par (`tenant_id`, `commitment_id`, `draft_key`) (index unique partiel `invoices_commitment_draft_unique`) |
 | `buyer_reference`, `service_code` | string(60), null | Facture libre : n° d'engagement et code service de l'acheteur (Chorus Pro), dans le contenu haché quand renseignés |
 | `recipient_type`, `recipient_id` | string(12), uuid | `organisation` / `person` et fiche du destinataire |
 | `funding_id` | uuid, null, **sans FK** | Financement d'un financeur payant directement ; nul = le contractant |
@@ -740,7 +743,7 @@ Une ligne par organisme (`tenant_id` unique), créée au premier changement : `u
 | `created_by`, `updated_by`, `validated_by`, `validated_at` | | |
 
 ### `invoice_lines` - lignes
-`invoice_id` (FK, cascade, index) · `position` · `kind` (`computed` / `free`, CHECK) · `component` (`training`, `dedit`, `absences`, `mention`; **nul exactement pour une ligne libre**, CHECK) · `label`, `description` (`$auditPersonal`) · `quantity` numeric(10,2) · `unit` · `unit_price_cents` · `vat_rate` numeric(4,2) · `total_ht_cents` · `computed_cents` (montant proposé par le calcul : l'écart avec le total montre une modification à la main) · `planned_minutes`, `realised_minutes` · `dossier_line_id`, `enrolment_id`, `funding_id` (uuid sans FK). Les lignes libres et les mentions ne comptent jamais dans le « déjà facturé » (`Ledger`). · `cotraitant_id` (uuid, null, **sans FK** : fiche entreprise du co-traitant qui a réalisé la ligne d'une facture libre ; dans le contenu haché quand renseigné)
+`invoice_id` (FK, cascade, index) · `position` · `kind` (`computed` / `free`, CHECK) · `component` (`training`, `dedit`, `absences`, `mention`; **nul exactement pour une ligne libre**, CHECK) · `label`, `description` (`$auditPersonal`) · `quantity` numeric(10,2) · `unit` · `unit_price_cents` · `vat_rate` numeric(4,2) · `total_ht_cents` · `computed_cents` (montant proposé par le calcul : l'écart avec le total montre une modification à la main) · `planned_minutes`, `realised_minutes` · `dossier_line_id`, `enrolment_id`, `funding_id` (uuid sans FK). Les lignes libres et les mentions ne comptent jamais dans le « déjà facturé » (`Ledger`). · `cotraitant_id` (uuid, null, **sans FK** : fiche entreprise du co-traitant qui a réalisé la ligne d'une facture libre ; dans le contenu haché quand renseigné) · `match_key` string(120), null (clé de rapprochement d'une facture d'engagement : `lot:<id>:session:<id>:hours|places`, `lot:<id>:flat`) · `match_quantity` bigint, null (quantité calculée réglée par la ligne : minutes ou places ; négative sur un avoir). Les deux dans le contenu haché quand renseignés ; le « déjà facturé » d'un engagement = somme des `match_quantity` des pièces émises par clé (`CommitmentInvoices::settled`).
 
 ### `cotraitant_payouts` - reversements aux co-traitants
 Un virement du mandataire à un co-traitant pour ses lignes d'une facture : `invoice_id` (FK `invoices`), `cotraitant_id` (uuid, **sans FK**, fiche entreprise), `amount_cents` (> 0, CHECK), `paid_on`, `reference` (string(100), null), `notes` (text, null, `$auditPersonal`), `created_by`. Jamais écrit sur la facture figée ; le reste à reverser est calculé par `Finance\Payouts\CotraitantPayouts` (TTC des lignes co-traitées de la facture et de ses avoirs validés, moins les reversements), sous verrou de la facture.
@@ -920,6 +923,10 @@ Module `Marches` (spec `docs/superpowers/specs/2026-12-10-marches-m1-socle-desig
 ### `commitment_members` - membres du groupement d'un engagement (M3)
 
 `CommitmentMember`, journalisée. `id`, `tenant_id`, `commitment_id` (FK, cascade), `organisation_id` (FK `organisations`), `role_id` (FK `reference_items`, « Rôles en groupement »), `share` numeric(5,2), null (CHECK 0 à 100), horodatages ; unique (`commitment_id`, `organisation_id`). Les autres membres (l'organisme a son rôle dans `public_commitments.own_role_id`) ; copiés depuis l'appel d'offres gagné, modifiables ensuite. Lus par la facturation (M4).
+
+### `commitment_installments` - échéancier d'un engagement (M4)
+
+`Installment`, journalisée (`commitment_installment`). `id`, `tenant_id`, `commitment_id` (FK, cascade), `label` string(120), `due_on` date (jour de Paris), `amount` bigint, null (centimes HT) **ou** `percent` numeric(5,2), null (du montant maximum ; CHECK : exactement l'un des deux, > 0, pourcentage ≤ 100), `position`, horodatages. Mode « Avance – acomptes – solde » ; somme ≤ montant maximum (exigé). Facturée = une pièce émise de clé `installment:<id>` (pas de colonne `invoice_id`) ; une échéance facturée ne change plus de montant ni de date. `public_commitments.company_id` (FK `companies`, null) : société qui facture le marché, choisie à la première facture.
 
 ### `tenders` - appels d'offres (M3)
 

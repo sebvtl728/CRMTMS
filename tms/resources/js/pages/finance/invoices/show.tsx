@@ -144,7 +144,7 @@ function LinesTable({ invoice }: { invoice: InvoicePage }) {
 
 /** The lines of a draft: computed lines kept (label and amount editable), free lines added and removed. */
 function DraftEditor({ invoice, options }: { invoice: InvoicePage; options: ShowProps['options'] }) {
-    const free = invoice.origin === 'free';
+    const free = invoice.origin === 'free' || invoice.origin === 'commitment';
     const { data, setData, put, processing, errors, isDirty, transform } = useForm<{
         notes: string;
         buyer_reference: string;
