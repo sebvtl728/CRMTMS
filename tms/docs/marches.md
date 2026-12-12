@@ -1,4 +1,4 @@
-# Marchés publics (M1, M2, M3)
+# Marchés publics (M1 à M5)
 
 Guide de l'utilisateur. Réglages et droits : `admin.md` (§ 28) ; tables : `data-dictionary.md` (« Module Marchés publics »).
 
@@ -106,3 +106,16 @@ La **société** qui facture se choisit à la première facture et reste mémori
 **Droits** : facturer demande la gestion des marchés sur l'engagement **et** la gestion de toutes les factures (comme une facture libre). Les montants des factures ne s'affichent qu'avec la lecture de toutes les factures. Valider, envoyer et régler se font dans Finance.
 
 **Garde-fous** : une seule facture brouillon par lot et période (ou échéance) ; à la validation, si une autre facture a réglé les mêmes heures entre-temps, la validation est refusée : recalculez le brouillon. Une fois une facture validée, le financement d'un lot facturé ne se détache plus, le mode de facturation et la société ne changent plus : faites d'abord un avoir. Une échéance dont la facture est entièrement annulée par un avoir redevient facturable. Une période ne peut pas dépasser le mois en cours.
+
+## 12. Stagiaires orientés et sorties (M5)
+
+**Qui a orienté le stagiaire** : la candidature porte le **prescripteur** et le **n° / la date de prescription** (`admissions.md` § 3). Ils valent pour le seul candidat de la candidature, pas pour les autres stagiaires de son dossier. Un stagiaire inscrit sans candidature n'a pas de prescription.
+
+**Carte du lot › Prescripteurs** : une ligne par prescripteur (puis « Sans prescription ») avec les stagiaires **orientés** (financés par le lot, hors liste d'attente), **entrés** (inscrits, confirmés ou sortis en abandon) et **sortis**. Il n'y a pas de quota par prescripteur : c'est un décompte. Dessous, les **sorties** par situation (Emploi, Formation, Recherche d'emploi, Autre, Non renseignée), à la sortie et à 6 mois (sorties d'il y a 6 mois au moins).
+
+**Sortie d'un stagiaire** (page du dossier, liste des stagiaires) : **Sortie** enregistre une sortie normale datée (avant la fin de la session) ; sans elle, la sortie est la fin de la session une fois passée ; un abandon est aussi une sortie. **Situation** saisit la situation à la sortie, puis la situation à 6 mois et la date de prise de nouvelles (liste *Situations de sortie des stagiaires*).
+
+**Attestation d'entrée en formation** : bloc Documents de la session, une fois le stagiaire entré (date d'entrée, sinon début de la session) ; elle reprend le prescripteur, le n° et la date de prescription, et les logos partenaires de la société. **Émettre pour tous** saute les stagiaires pas encore entrés. L'attestation de fin de formation affiche la situation à la sortie quand elle est saisie.
+
+**Suivis à 6 mois** : **À traiter** compte, pour le responsable de l'engagement, les stagiaires financés d'un lot sortis depuis 6 mois sans situation à 6 mois (pendant un an : au-delà, plus de rappel). La page **Marchés › Suivis à 6 mois** (`/marches/suivis`) les liste avec un lien vers leur dossier.
+

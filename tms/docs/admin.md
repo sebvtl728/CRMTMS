@@ -564,7 +564,7 @@ Le contenu lui-même est livré avec l'application (une section par fonction, sa
 Technique : registre `Core\Trash\TrashSources` (chaque module déclare ses types dans son `boot()`), voir `tms/app/Modules/Core/CLAUDE.md`.
 
 
-## 28. Marchés publics (M1, M2, M3)
+## 28. Marchés publics (M1 à M5)
 
 Module **Marchés publics** (menu du même nom, guide utilisateur : `marches.md`) : marchés, accords-cadres, conventions et aides individuelles d'un acheteur public, leurs lots et leurs places.
 
@@ -573,4 +573,5 @@ Module **Marchés publics** (menu du même nom, guide utilisateur : `marches.md`
 - **Acheteur** : toujours un financeur de l'annuaire (Finance › Financeurs). Créez-le d'abord s'il manque.
 - **Préavis des fins de marché (M2)** : Administration › **Réglages des marchés publics** (droit « Gérer les réglages », 2FA) : nombre de jours (1 à 365, 30 par défaut) avant la fin d'un marché ou d'un bon de commande à partir duquel son responsable est prévenu dans « À traiter » (groupe **Marchés**). Les dépassements (places, heures, montant) restent signalés 90 jours après la fin du marché.
 - **Appels d'offres (M3)** : référentiels « Étapes des appels d'offres » (Veille, Go/No-go, En rédaction, Déposé, Gagné, Perdu, Infructueux ; `meta.outcome` `won` / `lost`, Infructueux porte `meta.tender` = `unsuccessful`), « Rôles en groupement » (`meta.role` : `solo`, `lead`, `member`, `subcontractor`), « Résultats des lots d'appel d'offres » (`meta.outcome` : `won`, `lost`, `unsuccessful` ; En attente sans clé) et « Pièces des appels d'offres » (liste cochée à la création d'un appel d'offres). Trois motifs de perte sont ajoutés : « Non répondu » (no-go), « Lots non retenus », « Infructueux » (`meta.tender`). Le seuil « lead » des tableaux de bord est, pour les appels d'offres, la 2e étape de leur liste (Go/No-go). **Préavis de la date limite** : Administration › Réglages des marchés publics, 1 à 60 jours (7 par défaut), pour « À traiter » ; les e-mails partent toujours 7 puis 2 jours avant (`tms:marches:tender-deadlines`, 7 h Paris).
+- **Stagiaires orientés (M5)** : référentiel « Situations de sortie des stagiaires » (Emploi, Formation, Recherche d'emploi, Autre ; `meta.family` : `employment`, `training`, `seeking`, `other`, lue par les décomptes des sorties des lots ; une valeur ajoutée à la main compte en « Autre »). Modèle d'e-mail « Envoi d'une attestation d'entrée en formation » et textes de l'attestation d'entrée (Administration › Modèles de documents ; champs `{prescripteur}`, `{numero_prescription}`, `{date_prescription}`, `{situation_sortie}`). Pas de réglage : les suivis à 6 mois sont rappelés au responsable de l'engagement de 6 à 18 mois après la sortie.
 - **Limite connue** : un engagement supprimé ne passe pas encore par Administration › Corbeille ; il reste en base (suppression logique) et se restaure par l'équipe technique.

@@ -200,6 +200,8 @@ Sur une ligne au prix par stagiaire, chaque inscription porte sa **part** : le m
 
 ## 4. Abandon et règle d'abandon
 
+**Sortie** (sortie normale, avant la fin de la session) : date de sortie, au plus tôt l'entrée, au plus tard la fin de la session et aujourd'hui, dans un mois non clôturé ; l'état et le prix ne changent pas (ce n'est pas un abandon). **Annuler la sortie** l'efface tant que la situation à 6 mois n'est pas saisie. **Situation** (stagiaire sorti, y compris en fin de session ou en abandon) : situation à la sortie, situation à 6 mois et date de prise de nouvelles (liste *Situations de sortie des stagiaires*, famille Emploi, Formation, Recherche d'emploi ou Autre). Utilisé par les marchés publics (`marches.md` § 12).
+
 **Abandon** sur une inscription (**Enregistrer l'abandon**) : la **date de sortie** et le **motif** (liste *Motifs d'abandon*). Un motif peut porter le drapeau **Force majeure** (par défaut : Maladie, Accident).
 
 La **règle d'abandon** de l'organisme (*Administration › Règle d'abandon*) est *prorata seulement* (par défaut) ou *prorata et dédit de X %* ; un dossier peut la remplacer par la sienne (formulaire du dossier). La page du dossier affiche la règle qui s'applique. **Force majeure : jamais de dédit.** Le lot 2a enregistre et affiche la règle ; les heures réalisées (émargement) et la facturation l'appliqueront.
