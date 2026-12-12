@@ -85,8 +85,8 @@ class MarchesServiceProvider extends ServiceProvider
         MarchesTodo::register();
         // Billing (M4): Finance keeps the pieces, Marches tells it what the commitments invoice.
         InvoicedElsewhere::register('marches', fn (array $fundingIds) => MarketFundings::invoicedElsewhere($fundingIds));
-        CommitmentReferences::register(fn (string $fundingId) => MarketFundings::reference($fundingId));
-        CommitmentDueCheck::register(fn (array $draft) => MarchesDueCheck::check($draft));
+        CommitmentReferences::register('marches', fn (string $fundingId) => MarketFundings::reference($fundingId));
+        CommitmentDueCheck::register('marches', fn (array $draft) => MarchesDueCheck::check($draft));
         TendersTodo::register();
         // An appel d'offres is an opportunity of its own kind (stages of tender_stage), created from Marchés.
         // The rights of an appel d'offres are those of the opportunities; « Gagné » needs a won lot.

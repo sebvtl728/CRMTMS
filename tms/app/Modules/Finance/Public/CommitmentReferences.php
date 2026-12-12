@@ -12,13 +12,13 @@ use Closure;
  */
 final class CommitmentReferences
 {
-    /** @var list<Closure(string): (array{buyer_reference: string, label: string}|null)> */
+    /** @var array<string, Closure(string): (array{buyer_reference: string, label: string}|null)> */
     private static array $resolvers = [];
 
     /** @param  Closure(string): (array{buyer_reference: string, label: string}|null)  $resolver */
-    public static function register(Closure $resolver): void
+    public static function register(string $name, Closure $resolver): void
     {
-        self::$resolvers[] = $resolver;
+        self::$resolvers[$name] = $resolver;
     }
 
     /** @return array{buyer_reference: string, label: string}|null */

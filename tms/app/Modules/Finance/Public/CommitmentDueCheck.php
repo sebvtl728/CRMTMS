@@ -14,13 +14,13 @@ use Closure;
  */
 final class CommitmentDueCheck
 {
-    /** @var list<Closure(array{id: string, commitment_id: string, period_to: ?string, lines: list<array{match_key: ?string, match_quantity: ?int, cotraitant_id: ?string}>}): void> */
+    /** @var array<string, Closure(array{id: string, commitment_id: string, period_to: ?string, lines: list<array{match_key: ?string, match_quantity: ?int, cotraitant_id: ?string}>}): void> */
     private static array $checks = [];
 
     /** @param  Closure(array{id: string, commitment_id: string, period_to: ?string, lines: list<array{match_key: ?string, match_quantity: ?int, cotraitant_id: ?string}>}): void  $check */
-    public static function register(Closure $check): void
+    public static function register(string $name, Closure $check): void
     {
-        self::$checks[] = $check;
+        self::$checks[$name] = $check;
     }
 
     /** The draft is handed over as plain values: the module checking it never names Finance's models. */

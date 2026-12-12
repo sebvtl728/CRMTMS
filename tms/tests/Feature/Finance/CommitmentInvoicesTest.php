@@ -22,6 +22,9 @@ beforeEach(function () {
     fakeImportDisk();
     frGotenberg();
     $this->travelTo(CarbonImmutable::parse('2027-02-10 10:00', 'Europe/Paris'));
+    // Finance alone: random commitment ids, no check of Marches.
+    CommitmentDueCheck::flush();
+    CommitmentReferences::flush();
 });
 
 afterEach(function () {
@@ -102,7 +105,7 @@ it('makes a credit-note draft of an amount, within what is left of the invoice',
 
 it('runs the registered check at validation: refused, no number used', function () {
     [$draft] = ciDraft();
-    CommitmentDueCheck::register(fn (array $draft) => throw new UserFacingHttpException(409, 'Ces quantités viennent d\'être facturées.'));
+    CommitmentDueCheck::register('test', fn (array $draft) => throw new UserFacingHttpException(409, 'Ces quantités viennent d\'être facturées.'));
 
     expect(fn () => app(InvoiceValidator::class)->validate(Invoice::query()->findOrFail($draft['id']), frAccountant()))
         ->toThrow(fn (UserFacingHttpException $e) => expect($e->getStatusCode())->toBe(409));
@@ -111,7 +114,7 @@ it('runs the registered check at validation: refused, no number used', function 
 
 it('puts the market reference on a dossier invoice of a funding attached to a commitment', function () {
     $x = fiSeed();
-    CommitmentReferences::register(fn (string $fundingId) => $fundingId === $x['funding']->id
+    CommitmentReferences::register('test', fn (string $fundingId) => $fundingId === $x['funding']->id
         ? ['buyer_reference' => 'BC-2027-04', 'label' => 'Marché n° 2026-12 – lot 1'] : null);
 
     $draft = fiDrafts()->manual(fiManager(), $x['dossier']->id, 'funding:'.$x['funding']->id);
