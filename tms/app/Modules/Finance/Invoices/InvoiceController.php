@@ -22,6 +22,7 @@ use App\Modules\Finance\Payments\Payment;
 use App\Modules\Finance\Payments\PaymentAllocation;
 use App\Modules\Finance\Permissions;
 use App\Modules\Finance\Reminders\ReminderController;
+use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Sessions\Public\Billing;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -202,7 +203,7 @@ class InvoiceController extends Controller
             return [];
         }
         $warnings = [];
-        $dossier = Billing::dossier($invoice->dossier_id);
+        $dossier = Dossiers::one($invoice->dossier_id);
         if ($invoice->funding_id === null && $dossier !== null && Particulier::is($dossier) && ($dossier['convention_signed_on'] ?? null) === null) {
             $warnings[] = Particulier::NO_SIGNATURE;
         }

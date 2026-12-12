@@ -137,6 +137,14 @@ final class Due
         }
         $cuts = $cancelled ? [self::cancelledCut($dossier, $today)] : self::cuts($dossier, $plan, $today);
 
+        // A funding invoiced from a public commitment (Marches M4): out of the dossier, never a credit note.
+        $market = [];
+        foreach ($dossier['fundings'] as $f) {
+            if (($f['market_billed'] ?? null) !== null) {
+                $market['funding:'.$f['id']] = (string) $f['market_billed'];
+            }
+        }
+
         $found = [];
         $reason = null;
         if ($cuts === [] && $plan['rhythm'] === BillingPlans::SCHEDULE) {
@@ -153,7 +161,7 @@ final class Due
                 break;
             }
             foreach ($this->recipientsAt($shares, $ledger) as $key => $recipient) {
-                if (isset($found[$key]) || ($ledger->lastCut[$key] ?? '') > $cut['key']) {
+                if (isset($market[$key]) || isset($found[$key]) || ($ledger->lastCut[$key] ?? '') > $cut['key']) {
                     continue;
                 }
                 $components = [];
@@ -178,7 +186,7 @@ final class Due
         ];
         $rows = [];
         foreach ($found as $key => [$recipient, $cut, $shares, $components]) {
-            $rows[] = $this->row($dossier, $plan, $head, $key, $recipient, $cut, $shares, $components, $ledger, $labels);
+            $rows[] = $this->row($dossier, $plan, $head, $key, $recipient, $cut, $shares, $components, $ledger, $labels, $market);
         }
         usort($rows, fn (array $a, array $b) => [$a['recipient']['role'] === 'funder', $a['cut_off']] <=> [$b['recipient']['role'] === 'funder', $b['cut_off']]);
 
@@ -221,9 +229,10 @@ final class Due
      * @param  Cut  $cut
      * @param  array<string, array{share: int, invoiced: int, due: int}>  $components
      * @param  array<string, string>  $labels
+     * @param  array<string, string>  $market  recipient key => mention, the fundings invoiced from a commitment
      * @return array<string, mixed>
      */
-    private function row(array $dossier, array $plan, array $head, string $key, array $recipient, array $cut, Shares $shares, array $components, Ledger $ledger, array $labels): array
+    private function row(array $dossier, array $plan, array $head, string $key, array $recipient, array $cut, Shares $shares, array $components, Ledger $ledger, array $labels, array $market = []): array
     {
         $total = array_sum(array_column($components, 'due'));
         $kind = $total < 0 ? Invoice::CREDIT_NOTE : Invoice::INVOICE;
@@ -238,10 +247,11 @@ final class Due
             $lines[] = self::line(InvoiceLine::ABSENCES, self::ABSENCES_LABEL, $components[InvoiceLine::ABSENCES]['due']);
         }
         if ($key === Invoice::CONTRACTOR) {
-            foreach ($shares->byRecipient as $share) {
+            foreach ($shares->byRecipient as $shareKey => $share) {
                 if ($share['external'] && $share['training_cents'] > 0) {
                     $funder = $labels[$share['recipient']['fiche_type'].':'.$share['recipient']['id']] ?? '-';
-                    $lines[] = [...self::line(InvoiceLine::MENTION, 'Part réglée par '.$funder, 0), 'funding_id' => $share['recipient']['funding_id'] ?? null];
+                    $mention = isset($market[$shareKey]) ? 'Facturé au marché : '.$market[$shareKey].' ('.$funder.')' : 'Part réglée par '.$funder;
+                    $lines[] = [...self::line(InvoiceLine::MENTION, $mention, 0), 'funding_id' => $share['recipient']['funding_id'] ?? null];
                 }
             }
         }
@@ -281,12 +291,13 @@ final class Due
             'total_cents' => $total,
             'components' => $components,
             'lines' => $lines,
-            'split' => array_values(array_map(fn (array $s) => [
+            'split' => array_values(array_map(fn (array $s, string $k) => [
                 'label' => $labels[$s['recipient']['fiche_type'].':'.$s['recipient']['id']] ?? '-',
                 'role' => $s['recipient']['type'],
                 'training_cents' => $s['training_cents'],
                 'external' => $s['external'],
-            ], $shares->byRecipient)),
+                'market_billed' => $market[$k] ?? null,
+            ], $shares->byRecipient, array_keys($shares->byRecipient))),
             'detail' => array_map(fn (array $d) => [
                 ...$d,
                 'line_label' => $linesById[$d['line_id']]['label'] ?? '-',

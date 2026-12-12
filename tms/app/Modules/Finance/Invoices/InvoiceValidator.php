@@ -12,6 +12,7 @@ use App\Modules\Finance\Billing\Particulier;
 use App\Modules\Finance\Funders\PaymentTerms;
 use App\Modules\Finance\Integrity;
 use App\Modules\Finance\Plans\BillingPlans;
+use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Sessions\Public\Billing;
 use App\Modules\Sessions\Public\DossierStates;
 use Carbon\CarbonImmutable;
@@ -224,7 +225,7 @@ final class InvoiceValidator
 
             return;
         }
-        $dossier = Billing::dossier($invoice->dossier_id);
+        $dossier = Dossiers::one($invoice->dossier_id);
         if ($dossier === null || $dossier['trashed']) {
             throw new UserFacingHttpException(409, self::TRASHED);
         }
@@ -279,7 +280,7 @@ final class InvoiceValidator
      */
     private function followDossier(string $dossierId): void
     {
-        $dossier = Billing::dossier($dossierId);
+        $dossier = Dossiers::one($dossierId);
         if ($dossier === null) {
             return;
         }

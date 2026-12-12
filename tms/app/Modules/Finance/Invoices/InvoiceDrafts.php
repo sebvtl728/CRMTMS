@@ -9,6 +9,7 @@ use App\Modules\Crm\Public\Fiches;
 use App\Modules\Finance\Funders\FunderProfiles;
 use App\Modules\Finance\Permissions;
 use App\Modules\Finance\Plans\BillingPlans;
+use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Sessions\Public\Billing;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Collection;
@@ -107,7 +108,7 @@ final class InvoiceDrafts
      */
     public function manual(User $user, string $dossierId, string $recipient): Invoice
     {
-        $dossier = Billing::dossier($dossierId) ?? throw new NotFoundHttpException;
+        $dossier = Dossiers::one($dossierId) ?? throw new NotFoundHttpException;
         $who = self::recipientOf($dossier, $recipient)
             ?? throw ValidationException::withMessages(['recipient' => 'Choisissez le destinataire de la facture.']);
 
@@ -213,7 +214,7 @@ final class InvoiceDrafts
     {
         return DB::transaction(function () use ($dossierId, $recipient, $user): ?Invoice {
             self::lockDossier($dossierId);
-            $dossier = Billing::dossier($dossierId) ?? throw new NotFoundHttpException;
+            $dossier = Dossiers::one($dossierId) ?? throw new NotFoundHttpException;
             $row = $this->rowFor($dossier, $recipient);
             if ($row === null || $this->openDraft($dossierId, $recipient, $row['kind']) !== null) {
                 return null;
@@ -253,7 +254,7 @@ final class InvoiceDrafts
         return DB::transaction(function () use ($draft): Invoice {
             self::lockDossier((string) $draft->dossier_id);
             $invoice = $this->lockedDraft($draft, self::VALIDATED);
-            $dossier = Billing::dossier((string) $invoice->dossier_id) ?? throw new NotFoundHttpException;
+            $dossier = Dossiers::one((string) $invoice->dossier_id) ?? throw new NotFoundHttpException;
             $row = $this->rowFor($dossier, Ledger::keyOf($invoice));
             if ($row !== null ? $row['kind'] !== $invoice->kind : $invoice->kind === Invoice::CREDIT_NOTE) {
                 throw new UserFacingHttpException(409, self::KIND_CHANGED);

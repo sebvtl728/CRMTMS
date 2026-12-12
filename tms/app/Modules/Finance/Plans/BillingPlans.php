@@ -6,6 +6,7 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Finance\Billing\Particulier;
 use App\Modules\Finance\Settings\FinanceSettings;
+use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Sessions\Public\Billing;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
@@ -121,7 +122,7 @@ final class BillingPlans
      */
     public function save(string $dossierId, array $data): array
     {
-        $dossier = Billing::dossier($dossierId);
+        $dossier = Dossiers::one($dossierId);
         if ($dossier === null) {
             throw new NotFoundHttpException;
         }
