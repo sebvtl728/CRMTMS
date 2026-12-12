@@ -5,6 +5,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Marchés publics (M4) : facturation au marché** : la page d'un engagement a une section **Facturation** selon son mode. « Global par lot » : **Facturer une période** crée une facture par lot, une ligne par session (heures réalisées des stagiaires financés sur les mois clôturés, moins celles déjà facturées, × prix du lot), avec en annexe du PDF les stagiaires et leurs heures. « Forfait par place » : une place est due dès la première heure réalisée. « Avance – acomptes – solde » : échéancier en montants ou en % du montant maximum, échéances dues dans **À traiter**, solde sur le consommé (avoirs s'il est négatif). « Par dossier » : la facture du dossier porte le n° du bon de commande ou du marché. Société choisie à la première facture ; référence Chorus Pro = bon de commande de la session, sinon n° du marché. Les financements facturés au marché sortent du dû de leur dossier (« Facturés au marché »). Mandataire d'un groupement : lignes des co-traitants ajoutées à la main, membres seulement. Une facture validée verrouille le rattachement des financements, le mode et la société ; la validation refuse des heures déjà facturées entre-temps.
+- Finance : filtre **Origine** (Dossier, Facture libre, Marché) de la liste des factures.
+
 ## [0.15.73] - 2026-12-11
 
 ### Ajouté
