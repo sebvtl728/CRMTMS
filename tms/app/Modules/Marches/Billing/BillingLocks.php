@@ -5,6 +5,7 @@ namespace App\Modules\Marches\Billing;
 use App\Modules\Finance\Public\CommitmentInvoices;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
 use App\Modules\Marches\Commitments\CommitmentLot;
+use App\Modules\Marches\Commitments\PublicCommitment;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -41,6 +42,9 @@ final class BillingLocks
             return;
         }
         $lotIds = CommitmentFundingLink::query()->whereIn('funding_id', $fundingIds)->distinct()->pluck('lot_id')->all();
+        $lots = CommitmentLot::query()->whereKey($lotIds)->get(['id', 'commitment_id']);
+        // Same lock as the billing and the validation check (MarchesDueCheck): no invoice validated while the link goes.
+        PublicCommitment::query()->whereKey($lots->pluck('commitment_id')->unique()->values()->all())->orderBy('id')->lockForUpdate()->get(['id']);
         foreach (CommitmentLot::query()->with('commitment')->whereKey($lotIds)->get() as $lot) {
             if (self::lotInvoiced($lot)) {
                 throw ValidationException::withMessages(['funding_id' => self::FUNDING_LOCKED]);

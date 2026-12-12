@@ -98,9 +98,18 @@ final class InstallmentWriter
     public static function invoiced(PublicCommitment $commitment, array $installments): array
     {
         $documents = CommitmentInvoices::documents([$commitment->id])[$commitment->id] ?? [];
+        // Net of the credit notes correcting it: an instalment whose invoice is fully credited is due again.
+        $issued = array_filter($documents, fn (array $d) => $d['status'] !== 'draft');
+        $credited = [];
+        foreach ($issued as $d) {
+            if ($d['kind'] === 'credit_note' && $d['corrected_invoice_id'] !== null) {
+                $credited[$d['corrected_invoice_id']] = ($credited[$d['corrected_invoice_id']] ?? 0) + $d['total_ht_cents'];
+            }
+        }
         $billed = [];
-        foreach ($documents as $d) {
-            if ($d['kind'] === 'invoice' && $d['status'] !== 'draft' && is_string($d['draft_key']) && str_starts_with($d['draft_key'], 'installment:')) {
+        foreach ($issued as $d) {
+            if ($d['kind'] === 'invoice' && is_string($d['draft_key']) && str_starts_with($d['draft_key'], 'installment:')
+                && $d['total_ht_cents'] + ($credited[$d['id']] ?? 0) > 0) {
                 $billed[substr($d['draft_key'], 12)] = true;
             }
         }

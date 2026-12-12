@@ -91,7 +91,7 @@ final class BillableQuantities
             $mine = $agreed[$lot->id] ?? [];
             if ($lot->unit_price === null || ! in_array($unit, ['hour', 'place', 'flat'], true)) {
                 if ($mine !== []) {
-                    $warnings[] = "Lot {$lot->number} sans prix unitaire : non facturé.";
+                    $warnings[] = $lot->unit_price === null ? "Lot {$lot->number} sans prix unitaire : non facturé." : "Lot {$lot->number} sans unité de prix : non facturé.";
                 }
 
                 continue;
