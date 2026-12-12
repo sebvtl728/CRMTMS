@@ -14,6 +14,9 @@ use Carbon\CarbonImmutable;
  */
 final class Exits
 {
+    /** The families of the exit situations (`meta.family`); a situation without one reads as `other`. */
+    public const FAMILIES = ['employment', 'training', 'seeking', 'other'];
+
     /**
      * The exit day of an enrolment: its leaving day, otherwise the end of its
      * session once passed (Paris); null while the trainee is still in.

@@ -27,6 +27,7 @@ use App\Modules\Marches\MarchesVisibility;
 use App\Modules\Marches\Money;
 use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Marches\Permissions;
+use App\Modules\Marches\Orientation\LotOrientation;
 use App\Modules\Marches\Places\PlaceCounts;
 use App\Modules\Marches\Tenders\Tender;
 use App\Modules\Marches\Tenders\TenderLot;
@@ -179,6 +180,7 @@ class CommitmentController extends Controller
             ...$orders->flatten()->pluck('training_session_id')->filter()->all(),
         ])));
         $consumption = Consumption::forCommitments([$commitment->id])[$commitment->id];
+        $orientation = LotOrientation::forLots($lotIds);
         $fundingLinks = CommitmentFundingLink::query()->whereIn('lot_id', $lotIds)->get(['lot_id', 'funding_id'])->groupBy('lot_id');
         $coverage = Billing::fundingCoverage($fundingLinks->flatten()->pluck('funding_id')->all());
         $numbers = Billing::numbers(array_values(array_unique(array_column($coverage, 'dossier_id'))));
@@ -235,6 +237,7 @@ class CommitmentController extends Controller
                     'ordered_label' => Labels::of(['places' => $o->places, 'minutes' => $o->orderedMinutes(), 'amount_cents' => $o->amount === null ? null : Money::cents($o->amount)]),
                     'consumed_label' => Labels::of($consumption['orders'][$o->id]),
                 ])->values()->all(),
+                'orientation' => $orientation[$lot->id],
                 'consumption' => [
                     'total_label' => Labels::of($consumption['lots'][$lot->id]['total']),
                     'under_orders_label' => Labels::of($consumption['lots'][$lot->id]['under_orders']),
