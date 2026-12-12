@@ -1,4 +1,3 @@
-import { FichePicker, type Picked } from '@/components/sessions/fiche-picker';
 import { CandidatureSteps } from '@/components/admissions/candidature-steps';
 import { DossierDialog } from '@/components/admissions/dossier-dialog';
 import { CandidatureFiles, OptionSelect, TextField, textareaClass } from '@/components/admissions/fields';
