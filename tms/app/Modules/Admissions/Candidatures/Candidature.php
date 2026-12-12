@@ -33,6 +33,8 @@ use Illuminate\Support\Facades\Auth;
  * @property string|null $created_by
  * @property string|null $origin_id référentiel contact_origin
  * @property string|null $prescriber_organisation_id
+ * @property string|null $prescription_number
+ * @property CarbonImmutable|null $prescribed_on
  * @property string|null $france_travail_id
  * @property string|null $last_diploma
  * @property array<string, string|null>|null $legal_representative
@@ -70,7 +72,7 @@ class Candidature extends Model
      */
     protected array $auditPersonal = [
         'legal_representative', 'rqth', 'adaptation_needs', 'interview_report', 'positioning_result',
-        'france_travail_id', 'last_diploma', 'custom_values',
+        'france_travail_id', 'last_diploma', 'custom_values', 'prescription_number',
     ];
 
     /** @var list<string> */
@@ -79,7 +81,7 @@ class Candidature extends Model
     /** @var list<string> */
     protected $fillable = [
         'person_id', 'number', 'training_id', 'rncp_code', 'target_session_id', 'das_id', 'responsible_user_id',
-        'origin_id', 'prescriber_organisation_id', 'france_travail_id', 'last_diploma', 'legal_representative', 'rqth',
+        'origin_id', 'prescriber_organisation_id', 'prescription_number', 'prescribed_on', 'france_travail_id', 'last_diploma', 'legal_representative', 'rqth',
         'adaptation_needs', 'positioning_sent_on', 'positioning_received_on', 'positioning_result', 'positioning_required', 'interview_at',
         'interviewer_user_id', 'interview_report', 'decision_reason_id', 'custom_values', 'pathway',
     ];
@@ -105,6 +107,7 @@ class Candidature extends Model
             'pathway' => Pathway::class,
             'legal_representative' => 'array',
             'rqth' => 'boolean',
+            'prescribed_on' => 'immutable_date',
             'positioning_sent_on' => 'immutable_date',
             'positioning_received_on' => 'immutable_date',
             'positioning_required' => 'boolean',

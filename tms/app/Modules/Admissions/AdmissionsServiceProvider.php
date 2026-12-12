@@ -9,6 +9,7 @@ use App\Modules\Admissions\Booklet\BookletMonth;
 use App\Modules\Admissions\Booklet\BookletVisit;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureFile;
+use App\Modules\Admissions\Candidatures\CandidaturePrescriptions;
 use App\Modules\Admissions\Crm\CandidatureLinks;
 use App\Modules\Admissions\Crm\CandidaturesBlock;
 use App\Modules\Admissions\CustomFields\CustomFieldValues;
@@ -39,6 +40,7 @@ use App\Modules\Crm\Public\FicheLinks;
 use App\Modules\Sessions\Public\DossierBlocks;
 use App\Modules\Sessions\Public\FollowUpBooklets;
 use App\Modules\Sessions\Public\Paperwork;
+use App\Modules\Sessions\Public\Prescriptions;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -100,6 +102,8 @@ class AdmissionsServiceProvider extends ServiceProvider
         self::registerCrm();
         Quality\AdmissionsMeasures::register();
         // The documents of a dossier know its alternance contract (convention d'apprentissage / de professionnalisation).
+        // Marchés M5: the prescription of a candidature, read by Marches and Documents through Sessions.
+        Prescriptions::register(fn (array $dossierIds): array => CandidaturePrescriptions::forDossiers($dossierIds));
         Paperwork::registerAlternance(fn (string $dossierId): ?array => AlternanceFacts::forDossier($dossierId));
         Paperwork::registerAlternanceMany(fn (array $dossierIds): array => AlternanceFacts::forDossiers($dossierIds));
         Paperwork::registerAlternanceApprentices(fn (array $dossierIds): array => AlternanceFacts::apprentices($dossierIds));
@@ -119,7 +123,15 @@ class AdmissionsServiceProvider extends ServiceProvider
             }
             $rows = Candidature::query()->where('dossier_id', $dossierId)->get()
                 ->filter(fn (Candidature $c) => AdmissionsVisibility::allows($viewer, Permissions::CANDIDATURES_VIEW, $c))
-                ->map(fn (Candidature $c) => ['id' => $c->id, 'title' => $c->number, 'subtitle' => $c->status->label(), 'href' => "/admissions/candidatures/{$c->id}"])
+                ->map(function (Candidature $c): array {
+                    // Marchés M5: who oriented the candidate, read on the dossier.
+                    $p = CandidaturePrescriptions::forDossiers([(string) $c->dossier_id])[(string) $c->dossier_id] ?? null;
+                    $prescription = $p === null ? null : 'orienté(e) par '.$p['prescriber_label']
+                        .($p['number'] !== null ? ', prescription n° '.$p['number'] : '')
+                        .($p['prescribed_on'] !== null ? ' du '.CarbonImmutable::parse($p['prescribed_on'])->format('d/m/Y') : '');
+
+                    return ['id' => $c->id, 'title' => $c->number, 'subtitle' => implode(' · ', array_filter([$c->status->label(), $prescription])), 'href' => "/admissions/candidatures/{$c->id}"];
+                })
                 ->values()->all();
 
             return $rows === [] ? null : ['title' => 'Candidature', 'empty' => 'Aucune candidature.', 'rows' => $rows];

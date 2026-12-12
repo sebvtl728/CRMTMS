@@ -409,6 +409,8 @@ class SessionsServiceProvider extends ServiceProvider
         ReferenceUsage::register(ReferenceList::CancelReason, 'dossiers', 'cancelled_reason_id');
         ReferenceUsage::register(ReferenceList::AbandonReason, 'enrolments', 'abandon_reason_id');
         ReferenceUsage::register(ReferenceList::BpfCategory, 'enrolments', 'bpf_category_id');
+        ReferenceUsage::register(ReferenceList::ExitSituation, 'enrolments', 'exit_situation_id');
+        ReferenceUsage::register(ReferenceList::ExitSituation, 'enrolments', 'followup_situation_id');
         ReferenceUsage::register(ReferenceList::FundingType, 'fundings', 'funding_type_id');
     }
 

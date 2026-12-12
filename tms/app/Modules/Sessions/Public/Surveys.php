@@ -14,8 +14,8 @@ use Illuminate\Support\Str;
 
 /**
  * What the satisfaction questionnaires (module Questionnaires) read of the
- * sessions: a session, its followed trainees (enrolled or confirmed, not
- * left), the contact person of its entreprise dossiers, the sessions ended
+ * sessions: a session, its followed trainees (enrolled or confirmed: an
+ * abandon is left out, a normal exit of Marchés M5 is asked), the contact person of its entreprise dossiers, the sessions ended
  * between two days, and the viewer's rights on a session.
  */
 final class Surveys
@@ -67,7 +67,7 @@ final class Surveys
     public static function trainees(string $sessionId): array
     {
         return Enrolment::query()->where('training_session_id', $sessionId)
-            ->whereIn('status', EnrolmentStatus::values(EnrolmentStatus::HOLDING_A_PLACE))->whereNull('left_on')
+            ->whereIn('status', EnrolmentStatus::values(EnrolmentStatus::HOLDING_A_PLACE))
             ->orderByRaw('entered_on asc nulls first')->orderBy('created_at')->orderBy('id')
             ->get(['id', 'person_id', 'dossier_id'])
             ->map(fn (Enrolment $e) => ['enrolment_id' => (string) $e->id, 'person_id' => (string) $e->person_id, 'dossier_id' => (string) $e->dossier_id])
@@ -100,7 +100,7 @@ final class Surveys
     public static function traineeCounts(array $sessionIds): array
     {
         return Enrolment::query()->whereIn('training_session_id', $sessionIds)
-            ->whereIn('status', EnrolmentStatus::values(EnrolmentStatus::HOLDING_A_PLACE))->whereNull('left_on')
+            ->whereIn('status', EnrolmentStatus::values(EnrolmentStatus::HOLDING_A_PLACE))
             ->groupBy('training_session_id')->selectRaw('training_session_id, count(*) as n')->toBase()->get()
             ->mapWithKeys(fn (object $r) => [(string) $r->training_session_id => (int) $r->n])->all();
     }

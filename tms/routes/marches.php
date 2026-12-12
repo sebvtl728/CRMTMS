@@ -3,6 +3,7 @@
 use App\Modules\Marches\Http\CommitmentBillingController;
 use App\Modules\Marches\Http\CommitmentController;
 use App\Modules\Marches\Http\CommitmentLinkController;
+use App\Modules\Marches\Http\FollowupController;
 use App\Modules\Marches\Http\MarchesSettingsController;
 use App\Modules\Marches\Http\OrderController;
 use App\Modules\Marches\Http\TenderController;
@@ -41,6 +42,7 @@ Route::middleware('auth')->get('marches/organisations/search', [TenderController
  */
 Route::middleware(['auth', 'can:marches.view'])->prefix('marches')->name('marches.')->group(function () {
     Route::get('/', [CommitmentController::class, 'index'])->name('index');
+    Route::get('suivis', [FollowupController::class, 'index'])->name('followups');
 
     Route::middleware('can:marches.manage')->group(function () {
         Route::put('dossiers/{dossierId}/lot', [CommitmentLinkController::class, 'setDossierLot'])->name('dossiers.lot');

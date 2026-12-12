@@ -22,6 +22,7 @@ enum DocumentType: string
     case IndividualContract = 'individual_contract';
     case InternalRules = 'internal_rules';
     case ImageRights = 'image_rights';
+    case EntryCertificate = 'entry_certificate';
 
     public const UNKNOWN_LABEL = 'Type de document inconnu';
 
@@ -48,13 +49,14 @@ enum DocumentType: string
             self::IndividualContract => 'Contrat individuel de formation',
             self::InternalRules => 'Règlement intérieur et charte du stagiaire',
             self::ImageRights => 'Autorisation de droit à l\'image',
+            self::EntryCertificate => 'Attestation d\'entrée en formation',
         };
     }
 
     /** One per trainee (an enrolment), not per dossier. */
     public function perEnrolment(): bool
     {
-        return in_array($this, [self::Convocation, self::CompletionCertificate, self::RealisationCertificate, ...self::fromDossier()], true);
+        return in_array($this, [self::Convocation, self::EntryCertificate, self::CompletionCertificate, self::RealisationCertificate, ...self::fromDossier()], true);
     }
 
     /**
@@ -81,7 +83,7 @@ enum DocumentType: string
      */
     public function showsPartnerLogos(): bool
     {
-        return in_array($this, [self::Convention, self::Contract, self::ApprenticeshipConvention, self::ProfessionalisationConvention, self::IndividualContract], true);
+        return in_array($this, [self::Convention, self::Contract, self::ApprenticeshipConvention, self::ProfessionalisationConvention, self::IndividualContract, self::EntryCertificate], true);
     }
 
     /** Signed by its recipient, online too (conventions, contracts, the trainee's forms). */
