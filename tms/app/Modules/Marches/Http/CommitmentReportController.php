@@ -102,7 +102,10 @@ class CommitmentReportController extends Controller
         });
     }
 
-    /** @param  list<array{oriented: int, entered: int, exited: int}>  $prescribers */
+    /**
+     * @param  list<array{oriented: int, entered: int, exited: int}>  $prescribers
+     * @return array{oriented: int, entered: int, exited: int}
+     */
     private static function orientation(array $prescribers): array
     {
         return [

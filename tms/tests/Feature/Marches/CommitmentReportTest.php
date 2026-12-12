@@ -1,6 +1,5 @@
 <?php
 
-use App\Modules\Core\References\ReferenceList;
 use App\Modules\Marches\Commitments\CommitmentWriter;
 use App\Modules\Marches\Places\PlaceCounts;
 use App\Modules\Marches\Reports\CommitmentReport;

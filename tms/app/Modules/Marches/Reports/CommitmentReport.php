@@ -2,7 +2,7 @@
 
 namespace App\Modules\Marches\Reports;
 
-use App\Models\User;
+use App\Modules\Core\Users\User;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Crm\Public\Funders;
@@ -12,7 +12,6 @@ use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Consumption\Consumption;
 use App\Modules\Marches\Orientation\LotOrientation;
 use App\Modules\Marches\Places\PlaceCounts;
-use App\Modules\Sessions\Public\Exits;
 use Carbon\CarbonImmutable;
 
 /**
@@ -69,7 +68,7 @@ final class CommitmentReport
     {
         $labels = ReferenceItem::withTrashed()->whereIn('id', array_values(array_filter([$c->type_id, $c->billing_mode_id, $c->das_id])))->pluck('label', 'id')->all();
 
-    return [
+        return [
             'reference' => $c->reference,
             'title' => $c->title,
             'buyer' => app(Funders::class)->find($c->buyer_organisation_id)['name'] ?? null,
@@ -77,13 +76,18 @@ final class CommitmentReport
             'das' => $c->das_id === null ? null : ($labels[$c->das_id] ?? null),
             'billing_mode' => $c->billing_mode_id === null ? null : ($labels[$c->billing_mode_id] ?? null),
             'starts_on' => $c->starts_on->toDateString(),
-            'ends_on' => $c->ends_on?->toDateString(),
+            'ends_on' => $c->ends_on->toDateString(),
             'responsible' => $c->responsible_user_id === null ? null : User::query()->whereKey($c->responsible_user_id)->value('name'),
             'as_of' => CarbonImmutable::now('Europe/Paris')->toDateString(),
-    ];
+        ];
     }
 
-    /** The key-by-key sum of $rows; null for a key as soon as one row lacks it. */
+    /**
+     * The key-by-key sum of $rows; null for a key as soon as one row lacks it.
+     *
+     * @param  list<array<string, ?int>>  $rows
+     * @return array<string, ?int>
+     */
     private static function sum(array $rows): array
     {
         $out = [];
@@ -97,11 +101,5 @@ final class CommitmentReport
         }
 
         return $out;
-    }
-
-    /** The families of exit situations, in report order. */
-    public static function families(): array
-    {
-        return [...Exits::FAMILIES, 'none'];
     }
 }

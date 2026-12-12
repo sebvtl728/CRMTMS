@@ -1,8 +1,8 @@
 <?php
 
+use App\Modules\Core\Access\Role;
 use App\Modules\Core\Audit\AuditLog;
 use App\Modules\Core\Documents\PdfRenderer;
-use App\Modules\Core\Access\Role;
 use Carbon\CarbonImmutable;
 use Tests\Support\RecordingPdfRenderer;
 
