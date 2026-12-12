@@ -103,11 +103,6 @@ final class DocumentBatch
         return ['queued' => $queued, 'without_email' => $withoutEmail];
     }
 
-    /**
-     * The trainees of the session whose dossier $user may manage the documents of.
-     *
-     * @return list<string>
-     */
     /** Marchés M5: the entry attestation of a session skips the trainees not entered yet. */
     private function notEnteredYet(DocumentType $type, string $enrolmentId): bool
     {
@@ -119,6 +114,11 @@ final class DocumentBatch
         return $enrolment !== null && ($enrolment['entered_on'] ?? $enrolment['session']['starts_on']) > CarbonImmutable::now('Europe/Paris')->toDateString();
     }
 
+    /**
+     * The trainees of the session whose dossier $user may manage the documents of.
+     *
+     * @return list<string>
+     */
     private function enrolments(User $user, string $sessionId): array
     {
         $allowed = [];

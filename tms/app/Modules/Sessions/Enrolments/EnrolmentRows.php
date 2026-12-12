@@ -12,6 +12,7 @@ use App\Modules\Sessions\Dossiers\DossierLine;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Planning\TraineePlanning;
 use App\Modules\Sessions\Public\EnrolmentSatisfaction;
+use App\Modules\Sessions\Public\Exits;
 use App\Modules\Sessions\Sessions\SessionRows;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use App\Modules\Sessions\SessionsVisibility;
@@ -99,7 +100,7 @@ final class EnrolmentRows
                 'planned_hours_base' => SessionRows::hours($e->planned_hours_base),
                 'price_share' => $seesDossier && $e->price_share !== null ? Amounts::display(Amounts::cents((string) $e->price_share)) : null,
                 // Marchés M5: once the trainee left (dated exit, abandon or session ended), his situations.
-                'exited' => $session !== null && \App\Modules\Sessions\Public\Exits::exitOn($e->left_on?->toDateString(), $session->ends_on->toDateString()) !== null,
+                'exited' => $session !== null && Exits::exitOn($e->left_on?->toDateString(), $session->ends_on->toDateString()) !== null,
                 'exit_situation_id' => $e->exit_situation_id,
                 'exit_situation' => $e->exit_situation_id === null ? null : ($labels[$e->exit_situation_id] ?? null),
                 'followup_situation_id' => $e->followup_situation_id,

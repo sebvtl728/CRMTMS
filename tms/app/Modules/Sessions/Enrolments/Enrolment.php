@@ -28,6 +28,9 @@ use Illuminate\Support\Carbon;
  * @property int|null $waitlist_position order of arrival on the waiting list
  * @property CarbonImmutable|null $entered_on
  * @property CarbonImmutable|null $left_on
+ * @property string|null $exit_situation_id
+ * @property string|null $followup_situation_id
+ * @property CarbonImmutable|null $followup_on
  * @property string|null $abandon_reason_id
  * @property string|null $planned_hours numeric(6,2), the session's (computed from his individual planning when he has one)
  * @property string|null $planned_hours_base numeric(6,2), his planned hours before his first adjustment (IndividualPlanning), null: none

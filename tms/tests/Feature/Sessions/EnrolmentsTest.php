@@ -9,10 +9,12 @@ use App\Modules\Core\Companies\Company;
 use App\Modules\Core\References\CapFormationReferenceSeeder;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
+use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\CrmServiceProvider;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
+use App\Modules\Sessions\Attendance\Closures;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Dossiers\DossierLine;
 use App\Modules\Sessions\Dossiers\DossierSchedule;
@@ -21,6 +23,8 @@ use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Enrolments\Enrolments;
 use App\Modules\Sessions\Enrolments\EnrolmentStatus;
 use App\Modules\Sessions\Permissions;
+use App\Modules\Sessions\Public\Billing;
+use App\Modules\Sessions\Public\Exits;
 use App\Modules\Sessions\Sessions\SessionWriter;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use App\Modules\Sessions\SessionsServiceProvider;
@@ -710,7 +714,7 @@ it('records a dated normal exit, the state kept, and cancels it', function () {
         ->and($fresh->abandon_reason_id)->toBeNull();
 
     // Billing never reads it as an abandon (no dédit).
-    $billed = collect(\App\Modules\Sessions\Public\Billing::dossier($a->dossier_id)['enrolments'])->firstWhere('id', $a->id);
+    $billed = collect(Billing::dossier($a->dossier_id)['enrolments'])->firstWhere('id', $a->id);
     expect($billed['abandoned'])->toBeFalse()->and($billed['left_on'])->toBe('2026-12-08');
 
     $this->delete("/enrolments/{$a->id}/leave")->assertRedirect();
@@ -743,7 +747,7 @@ it('refuses a normal exit or its cancelling in a closed month', function () {
     $session = enrSession();
     $a = enrol(enrDossier(), $session);
     $this->travelTo(CarbonImmutable::parse('2027-01-05 10:00', 'Europe/Paris'));
-    app(\App\Modules\Sessions\Attendance\Closures::class)->close($session, '2026-12');
+    app(Closures::class)->close($session, '2026-12');
 
     expect(fn () => app(Enrolments::class)->leave($a, CarbonImmutable::parse('2026-12-08')))
         ->toThrow(UserFacingHttpException::class);
@@ -777,7 +781,7 @@ it('records the exit and six-month situations of a trainee who left, and reads t
     $this->travelTo(CarbonImmutable::parse('2026-12-08 10:00', 'Europe/Paris'));
     $enrolments->leave($a, CarbonImmutable::parse('2026-12-08'));
     $this->actingAs(admin(true));
-    $this->put("/enrolments/{$a->id}/situations", ["exit_situation_id" => exitItem("Emploi")->id])->assertRedirect()->assertSessionHasNoErrors();
+    $this->put("/enrolments/{$a->id}/situations", ['exit_situation_id' => exitItem('Emploi')->id])->assertRedirect()->assertSessionHasNoErrors();
     // Another list refused.
     expect(fn () => $enrolments->recordSituations($a->fresh(), ['exit_situation_id' => enrReason()->id]))->toThrow(ValidationException::class);
 
@@ -795,7 +799,7 @@ it('records the exit and six-month situations of a trainee who left, and reads t
         ->toThrow(UserFacingHttpException::class, 'Une situation à 6 mois est saisie : effacez-la avant d\'annuler la sortie.');
 
     DB::enableQueryLog();
-    $exits = \App\Modules\Sessions\Public\Exits::forEnrolments([$a->id, $b->id, $waiting->id]);
+    $exits = Exits::forEnrolments([$a->id, $b->id, $waiting->id]);
     expect(count(DB::getQueryLog()))->toBeLessThanOrEqual(2);
     DB::disableQueryLog();
 
@@ -819,5 +823,5 @@ it('keeps a used exit situation in its list', function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-10 10:00', 'Europe/Paris'));
     app(Enrolments::class)->recordSituations($a, ['exit_situation_id' => exitItem('Emploi')->id]);
 
-    expect(\App\Modules\Core\References\ReferenceUsage::isInUse(exitItem('Emploi')))->toBeTrue();
+    expect(ReferenceUsage::isInUse(exitItem('Emploi')))->toBeTrue();
 });
