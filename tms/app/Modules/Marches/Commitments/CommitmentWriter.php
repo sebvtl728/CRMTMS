@@ -76,6 +76,9 @@ final class CommitmentWriter
             if ($values['billing_mode_id'] !== $commitment->billing_mode_id && BillingLocks::commitmentInvoiced($commitment->id)) {
                 throw ValidationException::withMessages(['billing_mode_id' => BillingLocks::MODE_LOCKED]);
             }
+            if (array_key_exists('company_id', $values) && $values['company_id'] !== $commitment->company_id && BillingLocks::commitmentInvoiced($commitment->id)) {
+                throw ValidationException::withMessages(['company_id' => BillingLocks::COMPANY_LOCKED]);
+            }
             $commitment->fill([...$values, 'updated_by' => $by->getKey()])->save();
             if ($members !== null) {
                 $this->syncMembers($commitment, $members);
@@ -190,7 +193,8 @@ final class CommitmentWriter
         $values = $validator->validate();
         $values['reference'] = trim((string) ($values['reference'] ?? '')) ?: null;
 
-        return [...array_fill_keys(['das_id', 'max_amount', 'billing_mode_id', 'own_role_id', 'responsible_user_id', 'notes', 'company_id'], null), ...$values];
+        // The billing company (M4) is chosen at the first invoice: a form that does not send it keeps it.
+        return [...array_fill_keys(['das_id', 'max_amount', 'billing_mode_id', 'own_role_id', 'responsible_user_id', 'notes'], null), ...$values];
     }
 
     /**

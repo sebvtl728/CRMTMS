@@ -50,13 +50,19 @@ final class BillableQuantities
 
         $warnings = [];
         $pending = 0;
+        $onDossier = 0;
         $agreed = [];
+        // A funding already invoiced on its dossier is not billed again at the market until credited (§ 5.2).
+        $dossierBilled = CommitmentInvoices::dossierBilled(array_values(array_unique(array_merge([], ...array_map(
+            fn (array $enrolments) => array_column($enrolments, 'funding_id'), array_values($funded))))));
         foreach ($funded as $lotId => $enrolments) {
             foreach ($enrolments as $id => $e) {
                 if (! in_array($e['status'], FundedEnrolments::ENTERED, true)) {
                     continue;
                 }
-                if ($e['agreed']) {
+                if (isset($dossierBilled[$e['funding_id']])) {
+                    $onDossier++;
+                } elseif ($e['agreed']) {
                     $agreed[$lotId][$id] = $e['session_id'];
                 } else {
                     $pending++;
@@ -70,6 +76,11 @@ final class BillableQuantities
         $sessions = SessionLookup::many(array_values(array_unique(array_merge([], ...array_map('array_values', array_values($agreed))))));
         $label = fn (string $sessionId) => $sessions[$sessionId]['label'] ?? 'Session';
 
+        if ($onDossier > 0) {
+            $warnings[] = $onDossier === 1
+                ? '1 stagiaire non facturé : financement déjà facturé sur son dossier (faites un avoir sur la facture du dossier).'
+                : "{$onDossier} stagiaires non facturés : financement déjà facturé sur son dossier (faites un avoir sur la facture du dossier).";
+        }
         if ($pending > 0) {
             $warnings[] = $pending === 1 ? '1 stagiaire non facturé : financement en attente.' : "{$pending} stagiaires non facturés : financement en attente.";
         }

@@ -18,6 +18,8 @@ final class BillingLocks
 {
     public const FUNDING_LOCKED = 'Ce financement figure sur une facture de marché validée : faites d\'abord un avoir.';
 
+    public const COMPANY_LOCKED = 'Cet engagement a des factures validées : sa société ne change plus.';
+
     public const MODE_LOCKED = 'Cet engagement a des factures validées : son mode de facturation ne change plus.';
 
     /** Whether validated pieces of the commitment still invoice something (net of their credit notes). */

@@ -7,7 +7,6 @@ use App\Modules\Core\Users\User;
 use App\Modules\Finance\Public\CommitmentInvoices;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\PublicCommitment;
-use App\Modules\Marches\Consumption\Consumption;
 use App\Modules\Marches\Orders\CommitmentOrder;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -33,6 +32,10 @@ final class CommitmentBilling
     public const NO_COMPANY = 'Choisissez la société qui facture ce marché.';
 
     public const NOTHING = 'Rien à facturer pour le moment.';
+
+    public const DRAFTS_OPEN = 'Des brouillons de cet engagement sont ouverts : validez-les ou supprimez-les avant de facturer le solde.';
+
+    public const BALANCE_OPEN = 'Un brouillon de solde est ouvert pour cet engagement : validez-le ou supprimez-le d\'abord.';
 
     private const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
@@ -85,6 +88,7 @@ final class CommitmentBilling
     {
         return DB::transaction(function () use ($commitment, $input, $by): array {
             $commitment = PublicCommitment::query()->lockForUpdate()->findOrFail($commitment->id);
+            self::ensureNoConflictingDraft($commitment, (string) ($input['kind'] ?? ''));
             $preview = $this->preview($commitment, $input);
             if ($commitment->company_id === null) {
                 throw ValidationException::withMessages(['company_id' => self::NO_COMPANY]);
@@ -106,6 +110,29 @@ final class CommitmentBilling
 
             return $made;
         });
+    }
+
+    /**
+     * The balance reads what is issued: it waits for every open draft, and no
+     * instalment is drafted while a balance (or its credit notes) is open, so
+     * two drafts never both count the same money (under the commitment lock).
+     *
+     * @throws ValidationException
+     */
+    private static function ensureNoConflictingDraft(PublicCommitment $commitment, string $kind): void
+    {
+        if (! in_array($kind, ['balance', 'installment'], true)) {
+            return;
+        }
+        $drafts = array_filter(CommitmentInvoices::documents([$commitment->id])[$commitment->id] ?? [], fn (array $d) => $d['status'] === 'draft');
+        if ($kind === 'balance' && $drafts !== []) {
+            throw ValidationException::withMessages(['kind' => self::DRAFTS_OPEN]);
+        }
+        foreach ($drafts as $d) {
+            if ($d['draft_key'] === 'balance' || $d['kind'] === 'credit_note') {
+                throw ValidationException::withMessages(['kind' => self::BALANCE_OPEN]);
+            }
+        }
     }
 
     /**
@@ -132,7 +159,10 @@ final class CommitmentBilling
                 if (($family === 'hour') !== $hours || $row['due_quantity'] === 0) {
                     continue;
                 }
-                $quantity = $hours ? (string) BigDecimal::of($row['due_quantity'])->dividedBy(60, 2, RoundingMode::HalfUp) : $row['due_quantity'].'.00';
+                // Hours or places gone down since the last invoice: a positive quantity at a negative price (Finance takes positive quantities only).
+                $sign = $row['due_quantity'] < 0 ? -1 : 1;
+                $magnitude = abs($row['due_quantity']);
+                $quantity = $hours ? (string) BigDecimal::of($magnitude)->dividedBy(60, 2, RoundingMode::HalfUp) : $magnitude.'.00';
                 $lines[] = [
                     'label' => 'Lot '.$lot->number.' – '.$row['session_label'],
                     'description' => count($row['trainees']).' stagiaire'.(count($row['trainees']) > 1 ? 's' : ''),
@@ -140,11 +170,11 @@ final class CommitmentBilling
                     'unit' => match ($row['unit']) {
                         'hour' => 'heure', 'place' => 'place', default => 'forfait'
                     },
-                    'unit_price_cents' => $price,
+                    'unit_price_cents' => $sign * $price,
                     'match_key' => $row['match_key'],
                     'match_quantity' => $row['due_quantity'],
                     'cotraitant_id' => null,
-                    'total_ht_cents' => BigDecimal::of($quantity)->multipliedBy($price)->toScale(0, RoundingMode::HalfUp)->toInt(),
+                    'total_ht_cents' => $sign * BigDecimal::of($quantity)->multipliedBy($price)->toScale(0, RoundingMode::HalfUp)->toInt(),
                 ];
                 $sessions[] = $row['session_id'];
             }
@@ -205,7 +235,7 @@ final class CommitmentBilling
      */
     private function balance(PublicCommitment $commitment): array
     {
-        $consumed = (int) (Consumption::forCommitments([$commitment->id])[$commitment->id]['commitment']['amount_cents'] ?? 0);
+        ['amount' => $consumed, 'warnings' => $warnings] = self::consumed($commitment);
         $max = $commitment->maxAmountCents();
         if ($max !== null) {
             $consumed = min($consumed, $max);
@@ -224,7 +254,7 @@ final class CommitmentBilling
                 'total_ht_cents' => $balance,
                 'lines' => [['label' => 'Solde du marché', 'description' => null, 'quantity' => '1', 'unit' => 'forfait', 'unit_price_cents' => $balance,
                     'match_key' => null, 'match_quantity' => null, 'cotraitant_id' => null, 'total_ht_cents' => $balance]],
-            ]], 'credits' => [], 'warnings' => []];
+            ]], 'credits' => [], 'warnings' => $warnings];
         }
         $credits = [];
         $left = -$balance;
@@ -240,7 +270,38 @@ final class CommitmentBilling
             }
         }
 
-        return ['invoices' => [], 'credits' => $credits, 'warnings' => []];
+        return ['invoices' => [], 'credits' => $credits, 'warnings' => $warnings];
+    }
+
+    /**
+     * What the commitment consumed, by the rules of M4 (§ 5.6): the hours of
+     * the closed months and the places entered (first realised hour) of the
+     * agreed fundings not invoiced on their dossier, a flat lot once, each
+     * at the price of its lot; a lot without price counts 0 and is signalled.
+     *
+     * @return array{amount: int, warnings: list<string>}
+     */
+    private static function consumed(PublicCommitment $commitment): array
+    {
+        $due = BillableQuantities::forCommitment($commitment, null);
+        $prices = CommitmentLot::query()->where('commitment_id', $commitment->id)->get()->mapWithKeys(fn (CommitmentLot $l) => [$l->id => (int) $l->unitPriceCents()])->all();
+        $amount = 0;
+        foreach ($due['lots'] as $lotId => $rows) {
+            $minutes = 0;
+            $units = 0;
+            foreach ($rows as $row) {
+                $quantity = $row['due_quantity'] + $row['settled'];
+                match ($row['unit']) {
+                    'hour' => $minutes += $quantity,
+                    'flat' => $units += min(1, max(0, $quantity)),
+                    default => $units += $quantity,
+                };
+            }
+            $price = $prices[$lotId] ?? 0;
+            $amount += $units * $price + BigDecimal::of($minutes)->multipliedBy($price)->dividedBy(60, 0, RoundingMode::HalfUp)->toInt();
+        }
+
+        return ['amount' => $amount, 'warnings' => $due['warnings']];
     }
 
     private static function creditedOn(string $invoiceId): int

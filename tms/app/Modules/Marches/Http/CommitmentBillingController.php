@@ -55,7 +55,7 @@ final class CommitmentBillingController extends Controller
         DB::transaction(function () use ($commitment, $companyId): void {
             $locked = PublicCommitment::query()->lockForUpdate()->findOrFail($commitment->id);
             if ($locked->company_id !== null && BillingLocks::commitmentInvoiced($locked->id)) {
-                throw ValidationException::withMessages(['company_id' => 'Cet engagement a des factures validées : sa société ne change plus.']);
+                throw ValidationException::withMessages(['company_id' => BillingLocks::COMPANY_LOCKED]);
             }
             $locked->forceFill(['company_id' => $companyId])->save();
         });

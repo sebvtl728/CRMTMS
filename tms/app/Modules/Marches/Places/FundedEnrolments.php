@@ -21,7 +21,7 @@ final class FundedEnrolments
     /**
      * @param  list<string>  $lotIds
      * @param  Collection<int, CommitmentLot>|null  $lots  the lotsWithBuyer() of $lotIds, when already read
-     * @return array<string, array<string, array{status: string, session_id: string, agreed: bool}>> lot id => enrolment id => state, session and whether a funding covering it is agreed (M4: only those are invoiced)
+     * @return array<string, array<string, array{status: string, session_id: string, agreed: bool, funding_id: string}>> lot id => enrolment id => state, session and whether a funding covering it is agreed (M4: only those are invoiced)
      */
     public static function forLots(array $lotIds, ?Collection $lots = null): array
     {
@@ -42,7 +42,7 @@ final class FundedEnrolments
             }
             foreach ($funding['enrolments'] as $enrolment) {
                 $agreed = $funding['status'] === 'agreed' || ($funded[$link->lot_id][$enrolment['id']]['agreed'] ?? false);
-                $funded[$link->lot_id][$enrolment['id']] = ['status' => $enrolment['status'], 'session_id' => $enrolment['training_session_id'], 'agreed' => $agreed];
+                $funded[$link->lot_id][$enrolment['id']] = ['status' => $enrolment['status'], 'session_id' => $enrolment['training_session_id'], 'agreed' => $agreed, 'funding_id' => (string) $link->funding_id];
             }
         }
 

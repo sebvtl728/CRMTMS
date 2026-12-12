@@ -178,6 +178,29 @@ final class CommitmentInvoices
         return $settled;
     }
 
+    /**
+     * The fundings already invoiced on their dossier (issued dossier pieces to
+     * the funder, net of their credit notes, above zero): a market must not
+     * bill them again until the dossier invoice is credited (spec M4 § 5.2).
+     * One query.
+     *
+     * @param  list<string>  $fundingIds
+     * @return array<string, int> funding id => net HT cents
+     */
+    public static function dossierBilled(array $fundingIds): array
+    {
+        $ids = array_values(array_unique(array_filter($fundingIds, fn (string $id) => Str::isUuid($id))));
+        if ($ids === []) {
+            return [];
+        }
+
+        return Invoice::query()->where('origin', Invoice::ORIGIN_DOSSIER)->whereIn('funding_id', $ids)
+            ->whereIn('status', InvoiceStatus::values(InvoiceStatus::ISSUED))
+            ->groupBy('funding_id')->havingRaw('sum(total_ht_cents) > 0')
+            ->selectRaw('funding_id, sum(total_ht_cents) as net')->pluck('net', 'funding_id')
+            ->map(fn ($net) => (int) $net)->all();
+    }
+
     /** $user may read the amounts of every invoice (lecture « Tout »). */
     public static function canRead(User $user): bool
     {
