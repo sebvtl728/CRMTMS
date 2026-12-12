@@ -8,6 +8,7 @@ use App\Modules\Finance\Public\CommitmentInvoices;
 use App\Modules\Marches\Alerts\CommitmentAlerts;
 use App\Modules\Marches\Billing\Installment;
 use App\Modules\Marches\Commitments\PublicCommitment;
+use App\Modules\Marches\Orientation\Followups;
 use App\Modules\Marches\Permissions;
 use Carbon\CarbonImmutable;
 
@@ -27,6 +28,9 @@ final class MarchesTodo
         TodoSources::register('marches.installments', 'Marchés', 'Échéances de marché à facturer (marchés dont vous êtes responsable)', Permissions::VIEW,
             fn (User $u): int => self::installmentsDue($u),
             fn (User $u): string => '/marches?miens=1');
+        TodoSources::register('marches.followups', 'Marchés', 'Suivis à 6 mois de stagiaires de marché à renseigner', Permissions::VIEW,
+            fn (User $u): int => count(Followups::pending($u)),
+            fn (User $u): string => '/marches/suivis');
     }
 
     /** The instalments due (today or before, Paris) and not invoiced yet, of the commitments $user is responsible for. */

@@ -44,6 +44,8 @@ final class CandidatureAnonymisation
                 'interview_report' => null,
                 'positioning_result' => null,
                 'france_travail_id' => null,
+                'prescription_number' => null,
+                'prescribed_on' => null,
                 'last_diploma' => null,
                 'custom_values' => [],
                 'anonymised_at' => now(),

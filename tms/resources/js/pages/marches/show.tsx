@@ -1,6 +1,7 @@
 import Heading from '@/components/heading';
 import { BillingSection, type Billing } from '@/components/marches/billing-section';
 import { AttachSession, LotDialog, type LotFields } from '@/components/marches/lots-editor';
+import { LotOrientationSection, type LotOrientation } from '@/components/marches/lot-orientation';
 import { LotOrders, OrderDialog, type LotConsumption, type Order, type QuantityLabels } from '@/components/marches/orders';
 import { PlacesBadge, PlacesBar, PlacesDetail, type PlaceCounts } from '@/components/marches/places-badge';
 import { type Option } from '@/components/qualite/register-fields';
@@ -45,6 +46,7 @@ interface Lot extends LotFields {
     fundings: { id: string; dossier_id: string; dossier_number: string | null; status: string; trainees: number; funder_changed: boolean }[];
     orders: Order[];
     consumption: LotConsumption;
+    orientation: LotOrientation;
 }
 
 /** Marchés publics › a commitment: its lots, their places, sessions and fundings. */
@@ -286,6 +288,8 @@ export default function CommitmentShow({
                                     onDelete={remove}
                                 />
                             </section>
+
+                            <LotOrientationSection lotNumber={lot.number} orientation={lot.orientation} />
 
                             <section className="grid gap-2 border-t pt-4" aria-label={`Sessions du lot ${lot.number}`}>
                                 <div className="flex items-center justify-between gap-2">

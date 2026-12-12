@@ -24,7 +24,7 @@ it('shows the documents block of the session and its summary cards', function ()
         ->where('blocks', fn ($blocks) => ($b = collect($blocks)->firstWhere('key', 'documents.session')) !== null
             && $b['component'] === 'documents.session'
             && $b['props']['can_manage'] === true
-            && collect($b['props']['types'])->pluck('value')->all() === ['convocation', 'completion_certificate', 'realisation_certificate']
+            && collect($b['props']['types'])->pluck('value')->all() === ['convocation', 'entry_certificate', 'completion_certificate', 'realisation_certificate']
             && count($b['props']['trainees']) === 2)
         ->where('checklist', fn ($cards) => ($c = collect($cards)->firstWhere('key', 'documents.convocations')) !== null
             && $c['value'] === '0 / 2' && $c['state'] === 'todo'

@@ -53,6 +53,14 @@ final class DocumentMailTemplates
             variables: $trainee,
         ));
         MailTemplateRegistry::register(new MailTemplateDefinition(
+            key: self::key(DocumentType::EntryCertificate),
+            label: "Envoi d'une attestation d'entrée en formation",
+            description: 'Proposé dans la fenêtre « Envoyer » et pour l\'envoi groupé depuis la session. Le PDF est joint automatiquement.',
+            subject: 'Attestation d\'entrée en formation - {formation}',
+            body: "Bonjour {destinataire},\n\nVous trouverez ci-jointe votre attestation d'entrée en formation « {formation} » ({dates}).\n\nCordialement,\n{societe}",
+            variables: $trainee,
+        ));
+        MailTemplateRegistry::register(new MailTemplateDefinition(
             key: self::key(DocumentType::CompletionCertificate),
             label: "Envoi d'une attestation de fin de formation",
             description: 'Proposé dans la fenêtre « Envoyer » et pour l\'envoi groupé depuis la session. Le PDF est joint automatiquement.',

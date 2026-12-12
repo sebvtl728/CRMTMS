@@ -9,10 +9,12 @@ use App\Modules\Core\Companies\Company;
 use App\Modules\Core\References\CapFormationReferenceSeeder;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
+use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\CrmServiceProvider;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
+use App\Modules\Sessions\Attendance\Closures;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Dossiers\DossierLine;
 use App\Modules\Sessions\Dossiers\DossierSchedule;
@@ -20,7 +22,10 @@ use App\Modules\Sessions\Dossiers\DossierWriter;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Enrolments\Enrolments;
 use App\Modules\Sessions\Enrolments\EnrolmentStatus;
+use App\Modules\Sessions\Gdpr\PersonSessionsExport;
 use App\Modules\Sessions\Permissions;
+use App\Modules\Sessions\Public\Billing;
+use App\Modules\Sessions\Public\Exits;
 use App\Modules\Sessions\Sessions\SessionWriter;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use App\Modules\Sessions\SessionsServiceProvider;
@@ -691,4 +696,161 @@ it('refuses to cancel a session when an enrolment of another dossier slipped in 
     expect($slipped)->toBeTrue()
         ->and($session->refresh()->isCancelled())->toBeFalse()
         ->and($first->refresh()->status)->toBe(EnrolmentStatus::Enrolled);
+});
+
+// ---------------------------------------------------------------- normal exit (Marchés M5)
+
+it('records a dated normal exit, the state kept, and cancels it', function () {
+    $session = enrSession();
+    $a = enrol(enrDossier(), $session);
+    $this->travelTo(CarbonImmutable::parse('2026-12-09 10:00', 'Europe/Paris'));
+    $this->actingAs(admin(true));
+
+    $this->postJson("/enrolments/{$a->id}/leave", [])->assertJsonValidationErrors(['left_on']);
+    $this->post("/enrolments/{$a->id}/leave", ['left_on' => '2026-12-08'])->assertRedirect();
+
+    $fresh = $a->fresh();
+    expect($fresh->left_on->toDateString())->toBe('2026-12-08')
+        ->and($fresh->status)->toBe(EnrolmentStatus::Enrolled)
+        ->and($fresh->abandon_reason_id)->toBeNull();
+
+    // Billing never reads it as an abandon (no dédit).
+    $billed = collect(Billing::dossier($a->dossier_id)['enrolments'])->firstWhere('id', $a->id);
+    expect($billed['abandoned'])->toBeFalse()->and($billed['left_on'])->toBe('2026-12-08');
+
+    $this->delete("/enrolments/{$a->id}/leave")->assertRedirect();
+    expect($a->fresh()->left_on)->toBeNull();
+});
+
+it('refuses a normal exit before the entry, in the future, after the session or on a non attending trainee', function () {
+    $session = enrSession();
+    $a = enrol(enrDossier(), $session);
+    $enrolments = app(Enrolments::class);
+    $this->travelTo(CarbonImmutable::parse('2026-12-20 10:00', 'Europe/Paris'));
+
+    expect(fn () => $enrolments->leave($a, CarbonImmutable::parse('2026-12-06')))
+        ->toThrow(ValidationException::class, 'La date de sortie ne peut pas précéder la date d\'entrée.');
+    expect(fn () => $enrolments->leave($a, CarbonImmutable::parse('2026-12-10')))
+        ->toThrow(ValidationException::class, 'La date de sortie ne peut pas suivre la fin de la session.');
+    $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00', 'Europe/Paris'));
+    expect(fn () => $enrolments->leave($a, CarbonImmutable::parse('2026-12-08')))
+        ->toThrow(ValidationException::class, 'La date de sortie ne peut pas être dans le futur.');
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-09 10:00', 'Europe/Paris'));
+    $enrolments->abandon($a, CarbonImmutable::parse('2026-12-08'), enrReason()->id);
+    expect(fn () => $enrolments->leave($a->fresh(), CarbonImmutable::parse('2026-12-08')))
+        ->toThrow(UserFacingHttpException::class, Enrolments::NOT_LEAVING);
+    // An abandon is not cancelled as a normal exit.
+    expect(fn () => $enrolments->unleave($a->fresh()))->toThrow(UserFacingHttpException::class, Enrolments::NOT_LEFT);
+});
+
+it('refuses a normal exit or its cancelling in a closed month', function () {
+    $session = enrSession();
+    $a = enrol(enrDossier(), $session);
+    $this->travelTo(CarbonImmutable::parse('2027-01-05 10:00', 'Europe/Paris'));
+    app(Closures::class)->close($session, '2026-12');
+
+    expect(fn () => app(Enrolments::class)->leave($a, CarbonImmutable::parse('2026-12-08')))
+        ->toThrow(UserFacingHttpException::class);
+});
+
+it('never moves a normal exit out of a closed month, by a new exit, an abandon or its cancelling', function () {
+    $session = enrSession(null, ['ends_on' => '2027-02-26']);
+    $a = enrol(enrDossier(), $session);
+    $enrolments = app(Enrolments::class);
+    $this->travelTo(CarbonImmutable::parse('2026-12-20 10:00', 'Europe/Paris'));
+    $enrolments->leave($a->fresh(), CarbonImmutable::parse('2026-12-10'));
+    $this->travelTo(CarbonImmutable::parse('2027-01-20 10:00', 'Europe/Paris'));
+    app(Closures::class)->close($session, '2026-12');
+
+    expect(fn () => $enrolments->leave($a->fresh(), CarbonImmutable::parse('2027-01-15')))
+        ->toThrow(UserFacingHttpException::class, Enrolments::ALREADY_LEFT);
+    expect(fn () => $enrolments->abandon($a->fresh(), CarbonImmutable::parse('2027-01-15'), crmItem(ReferenceList::AbandonReason, 'Maladie')->id))
+        ->toThrow(UserFacingHttpException::class);
+    expect(fn () => $enrolments->unleave($a->fresh()))->toThrow(UserFacingHttpException::class);
+    expect($a->fresh()->left_on->toDateString())->toBe('2026-12-10');
+});
+
+// ---------------------------------------------------------------- exit situations (Marchés M5)
+
+function exitItem(string $label): ReferenceItem
+{
+    return crmItem(ReferenceList::ExitSituation, $label);
+}
+
+it('seeds the exit situations with their family', function () {
+    expect(exitItem('Emploi')->meta['family'])->toBe('employment')
+        ->and(exitItem('Formation')->meta['family'])->toBe('training')
+        ->and(exitItem('Recherche d\'emploi')->meta['family'])->toBe('seeking')
+        ->and(exitItem('Autre')->meta['family'])->toBe('other');
+});
+
+it('records the exit and six-month situations of a trainee who left, and reads them back', function () {
+    $session = enrSession();
+    $a = enrol(enrDossier(), $session);
+    $b = enrol(enrDossier(), $session);
+    $waiting = enrol(enrDossier(), enrSession(null, ['starts_on' => '2027-01-04', 'ends_on' => '2027-01-08']));
+    $enrolments = app(Enrolments::class);
+
+    // Not left yet: refused.
+    expect(fn () => $enrolments->recordSituations($a, ['exit_situation_id' => exitItem('Emploi')->id]))
+        ->toThrow(ValidationException::class, 'La situation de sortie se saisit à la sortie du stagiaire.');
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 10:00', 'Europe/Paris'));
+    $enrolments->leave($a, CarbonImmutable::parse('2026-12-08'));
+    $this->actingAs(admin(true));
+    $this->put("/enrolments/{$a->id}/situations", ['exit_situation_id' => exitItem('Emploi')->id])->assertRedirect()->assertSessionHasNoErrors();
+    // Another list refused.
+    expect(fn () => $enrolments->recordSituations($a->fresh(), ['exit_situation_id' => enrReason()->id]))->toThrow(ValidationException::class);
+
+    $this->travelTo(CarbonImmutable::parse('2027-06-10 10:00', 'Europe/Paris'));
+    expect(fn () => $enrolments->recordSituations($a->fresh(), ['followup_situation_id' => exitItem('Formation')->id]))
+        ->toThrow(ValidationException::class, 'Indiquez la date de prise de nouvelles.');
+    expect(fn () => $enrolments->recordSituations($a->fresh(), ['followup_situation_id' => exitItem('Formation')->id, 'followup_on' => '2026-12-01']))
+        ->toThrow(ValidationException::class, 'La date de prise de nouvelles ne peut pas précéder la sortie.');
+    expect(fn () => $enrolments->recordSituations($a->fresh(), ['followup_situation_id' => exitItem('Formation')->id, 'followup_on' => '2027-06-11']))
+        ->toThrow(ValidationException::class, 'La date de prise de nouvelles ne peut pas être dans le futur.');
+    $enrolments->recordSituations($a->fresh(), ['followup_situation_id' => exitItem('Formation')->id, 'followup_on' => '2027-06-09']);
+
+    // A six-month situation keeps the exit.
+    expect(fn () => $enrolments->unleave($a->fresh()))
+        ->toThrow(UserFacingHttpException::class, 'Une situation à 6 mois est saisie : effacez-la avant d\'annuler la sortie.');
+
+    DB::enableQueryLog();
+    $exits = Exits::forEnrolments([$a->id, $b->id, $waiting->id]);
+    expect(count(DB::getQueryLog()))->toBeLessThanOrEqual(2);
+    DB::disableQueryLog();
+
+    expect($exits[$a->id]['exit_on'])->toBe('2026-12-08')
+        ->and($exits[$a->id]['exit_situation'])->toMatchArray(['label' => 'Emploi', 'family' => 'employment'])
+        ->and($exits[$a->id]['followup_situation'])->toMatchArray(['label' => 'Formation', 'family' => 'training'])
+        ->and($exits[$a->id]['followup_on'])->toBe('2027-06-09')
+        // The session ended: he left at its end.
+        ->and($exits[$b->id]['exit_on'])->toBe('2026-12-09')
+        ->and($exits[$b->id]['exit_situation'])->toBeNull()
+        ->and($exits[$waiting->id]['exit_on'])->toBe('2027-01-08');
+
+    // Emptied: accepted.
+    $enrolments->recordSituations($a->fresh(), ['followup_situation_id' => null, 'followup_on' => null]);
+    expect($a->fresh()->followup_situation_id)->toBeNull();
+});
+
+it('keeps a used exit situation in its list', function () {
+    $session = enrSession();
+    $a = enrol(enrDossier(), $session);
+    $this->travelTo(CarbonImmutable::parse('2026-12-10 10:00', 'Europe/Paris'));
+    app(Enrolments::class)->recordSituations($a, ['exit_situation_id' => exitItem('Emploi')->id]);
+
+    expect(ReferenceUsage::isInUse(exitItem('Emploi')))->toBeTrue();
+});
+
+it('gives the exit and six-month situations in the RGPD export of the trainee', function () {
+    $session = enrSession();
+    $a = enrol(enrDossier(), $session);
+    $this->travelTo(CarbonImmutable::parse('2027-07-01 10:00', 'Europe/Paris'));
+    app(Enrolments::class)->recordSituations($a->fresh(), ['exit_situation_id' => exitItem('Emploi')->id,
+        'followup_situation_id' => exitItem('Formation')->id, 'followup_on' => '2027-06-20']);
+
+    expect(PersonSessionsExport::for($a->person_id)['inscriptions'][0])
+        ->toMatchArray(['situation_sortie' => 'Emploi', 'situation_6_mois' => 'Formation', 'nouvelles_le' => '2027-06-20']);
 });

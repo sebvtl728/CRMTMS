@@ -92,6 +92,9 @@ final class CapFormationReferenceSeeder
     /** meta.unit of the pricing units, in the order of VALUES. */
     private const PRICING_UNITS = ['hour', 'place', 'flat'];
 
+    /** meta.family of the exit situations, in the order of VALUES (Marches and the Région export read it, never the code). */
+    private const EXIT_FAMILIES = ['employment', 'training', 'seeking', 'other'];
+
     /** @var array<string, list<string>> */
     private const VALUES = [
         'das' => ['Métiers supports', 'Compétences transversales', 'Hôtellerie-restauration', 'Mobilités professionnelles'],
@@ -122,6 +125,7 @@ final class CapFormationReferenceSeeder
         'tender_role' => ['Seul', 'Mandataire', 'Co-traitant', 'Sous-traitant'],
         'tender_lot_result' => ['En attente', 'Gagné', 'Perdu', 'Infructueux'],
         'tender_document_type' => ['DC1', 'DC2', 'Mémoire technique', 'BPU / DPGF', 'Attestations fiscales et sociales', 'Kbis', 'Références'],
+        'exit_situation' => ['Emploi', 'Formation', 'Recherche d\'emploi', 'Autre'],
         'sector' => ['Hôtellerie-restauration', 'Commerce', 'Industrie', 'Services', 'Santé-social', 'Collectivité', 'Autre'],
     ];
 
@@ -159,6 +163,9 @@ final class CapFormationReferenceSeeder
                     }
                     if ($list === ReferenceList::PricingUnit->value) {
                         $meta = ['unit' => self::PRICING_UNITS[$i]];
+                    }
+                    if ($list === ReferenceList::ExitSituation->value) {
+                        $meta = ['family' => self::EXIT_FAMILIES[$i]];
                     }
                     $meta = self::TENDER_META[$list][$label] ?? $meta;
                     self::ensure(ReferenceList::from($list), $code, $label, $i + 1, $meta);

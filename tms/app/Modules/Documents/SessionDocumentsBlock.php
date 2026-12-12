@@ -18,7 +18,7 @@ use Carbon\CarbonImmutable;
 final class SessionDocumentsBlock
 {
     /** @var list<DocumentType> */
-    public const TYPES = [DocumentType::Convocation, DocumentType::CompletionCertificate, DocumentType::RealisationCertificate];
+    public const TYPES = [DocumentType::Convocation, DocumentType::EntryCertificate, DocumentType::CompletionCertificate, DocumentType::RealisationCertificate];
 
     /**
      * @return array{title: string, component: string, props: array<string, mixed>}|null

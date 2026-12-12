@@ -24,11 +24,15 @@ it('lists the followed trainees of a session, never the waiting list, the cancel
     $lea = l2Enrol($dossier, $session, makePerson('Durand', ['first_name' => 'Léa']));
     $tom = l2Enrol($dossier, $session, makePerson('Petit', ['first_name' => 'Tom']));
     $gone = l2Enrol($dossier, $session, makePerson('Roux'));
-    $gone->update(['left_on' => '2026-06-03']);
+    $gone->update(['left_on' => '2026-06-03', 'status' => EnrolmentStatus::Abandoned, 'abandon_reason_id' => crmItem(ReferenceList::AbandonReason, 'Maladie')->id]);
+    // A normal exit (Marchés M5) finished his course: still asked.
+    $done = l2Enrol($dossier, $session, makePerson('Martin'));
+    $done->update(['left_on' => '2026-06-04']);
     $cancelled = l2Enrol($dossier, $session, makePerson('Blanc'));
     $cancelled->update(['status' => EnrolmentStatus::Cancelled]);
 
-    expect(array_column(Surveys::trainees($session->id), 'enrolment_id'))->toEqualCanonicalizing([$lea->id, $tom->id])
+    expect(array_column(Surveys::trainees($session->id), 'enrolment_id'))->toEqualCanonicalizing([$lea->id, $tom->id, $done->id])
+        ->and(Surveys::traineeCounts([$session->id]))->toBe([$session->id => 3])
         ->and(Surveys::trainees($session->id)[0])->toHaveKeys(['enrolment_id', 'person_id', 'dossier_id']);
 });
 

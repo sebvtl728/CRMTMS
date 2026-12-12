@@ -9,6 +9,7 @@
             @if ($employer)<tr><td class="muted">Entreprise</td><td>{{ $employer }}</td></tr>@endif
             <tr><td class="muted">Formation</td><td>{{ $training }}</td></tr>
             <tr><td class="muted">Période</td><td>{{ $period }}</td></tr>
+            @if ($exit_situation ?? null)<tr><td class="muted">Situation à la sortie</td><td>{{ $exit_situation }}</td></tr>@endif
             <tr><td class="muted">Heures réalisées</td><td>{{ $realised }}@if ($planned) sur {{ $planned }} prévues @endif</td></tr>
         </tbody>
     </table>

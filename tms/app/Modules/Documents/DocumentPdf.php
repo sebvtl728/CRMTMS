@@ -14,6 +14,8 @@ use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Documents\Texts\DocumentTexts;
 use App\Modules\Documents\Texts\DocumentType;
+use App\Modules\Sessions\Public\Exits;
+use App\Modules\Sessions\Public\Prescriptions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
 
@@ -234,6 +236,23 @@ class DocumentPdf
             '{date_entree}' => CarbonImmutable::parse($from)->format('d/m/Y'),
             '{date_sortie}' => CarbonImmutable::parse($to)->format('d/m/Y'),
         ];
+        // Marchés M5: who oriented the trainee, and his situation at his exit.
+        $prescription = Prescriptions::forEnrolments([$enrolment['id']])[$enrolment['id']] ?? null;
+        $exit = Exits::forEnrolments([$enrolment['id']])[$enrolment['id']] ?? null;
+        $values += [
+            '{prescripteur}' => $prescription['prescriber_label'] ?? '',
+            '{numero_prescription}' => $prescription['number'] ?? '',
+            '{date_prescription}' => ($prescription['prescribed_on'] ?? null) === null ? '' : CarbonImmutable::parse($prescription['prescribed_on'])->format('d/m/Y'),
+            '{situation_sortie}' => $exit['exit_situation']['label'] ?? '',
+        ];
+        // « , prescription n° X du JJ/MM/AAAA » with only the known parts (nothing without them).
+        $values['{reference_prescription}'] = ($prescription['number'] ?? null) === null && ($prescription['prescribed_on'] ?? null) === null ? ''
+            : ', prescription'.(($prescription['number'] ?? null) !== null ? ' n° '.$values['{numero_prescription}'] : '')
+                .($values['{date_prescription}'] !== '' ? ' du '.$values['{date_prescription}'] : '');
+        $texts = $this->texts->resolve($type, $company->id);
+        if ($prescription === null) {
+            unset($texts['prescription']);
+        }
 
         return view('documents.training-'.$type->value, [
             'title' => $type->label(),
@@ -258,7 +277,8 @@ class DocumentPdf
                 'place' => $s['place'],
             ], $enrolment['schedule']),
             'city' => $company->address_city,
-            'blocks' => collect($this->texts->resolve($type, $company->id))->map(fn (string $text, string $key) => [
+            'exit_situation' => $values['{situation_sortie}'] ?: null,
+            'blocks' => collect($texts)->map(fn (string $text, string $key) => [
                 'title' => DocumentTexts::blocks($type)[$key]['label'],
                 'text' => DocumentTexts::fill($text, $values),
             ])->values()->all(),

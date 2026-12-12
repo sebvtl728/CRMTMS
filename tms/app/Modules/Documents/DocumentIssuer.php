@@ -156,11 +156,16 @@ class DocumentIssuer
         if ($type->afterTraining() && ! $ended && $enrolment['left_on'] === null) {
             throw new UserFacingHttpException(409, 'L\'attestation et le certificat s\'émettent à la fin de la formation ou à la sortie du stagiaire.');
         }
+        $entered = $enrolment['entered_on'] ?? $enrolment['session']['starts_on'];
+        if ($type === DocumentType::EntryCertificate && $entered > CarbonImmutable::now('Europe/Paris')->toDateString()) {
+            throw new UserFacingHttpException(409, 'L\'attestation d\'entrée s\'émet une fois le stagiaire entré.');
+        }
         $living = Document::query()->where('enrolment_id', $enrolment['id'])->where('type', $type->value)
             ->where('status', '!=', DocumentStatus::Cancelled->value)->exists();
         if ($living) {
             throw new UserFacingHttpException(409, match ($type) {
                 DocumentType::Convocation => 'Une convocation est déjà émise pour ce stagiaire : annulez-la avant d\'en émettre une nouvelle.',
+                DocumentType::EntryCertificate => 'Une attestation d\'entrée est déjà émise pour ce stagiaire : annulez-la avant d\'en émettre une nouvelle.',
                 DocumentType::CompletionCertificate => 'Une attestation est déjà émise pour ce stagiaire : annulez-la avant d\'en émettre une nouvelle.',
                 DocumentType::IndividualContract => 'Un contrat individuel est déjà émis pour ce stagiaire : annulez-le avant d\'en émettre un nouveau.',
                 DocumentType::InternalRules => 'Un règlement intérieur est déjà émis pour ce stagiaire : annulez-le avant d\'en émettre un nouveau.',

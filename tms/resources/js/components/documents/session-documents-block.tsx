@@ -40,7 +40,9 @@ export function SessionDocumentsBlock({ session_id, can_manage, types, trainees,
     // A planned automatic sending: « Émettre pour tous » asks first, so the two never collide.
     const planned = auto_convocation !== null && auto_convocation.startsWith('Envoi automatique');
     // The documents that leave by themselves (Administration › Automatismes).
-    const isAuto = (type: string) => (type === 'convocation' ? auto_convocation !== null && !auto_convocation.startsWith('Trop tard') : auto_certificates);
+    // The entry attestation (Marchés M5) is never automatic.
+    const isAuto = (type: string) =>
+        type === 'convocation' ? auto_convocation !== null && !auto_convocation.startsWith('Trop tard') : type !== 'entry_certificate' && auto_certificates;
     const waitingConfirmation = auto_convocation !== null && auto_convocation.includes('une fois la session confirmée');
     const issue = (type: string) => {
         if (type === 'convocation' && planned) {
@@ -106,7 +108,9 @@ export function SessionDocumentsBlock({ session_id, can_manage, types, trainees,
                                         : "Émis et envoyés tout seuls le dernier jour à 13 h 30 (après-midi comptée), sinon après la clôture du mois de fin. Vous n'avez rien à faire."
                                     : t.value === 'convocation'
                                       ? (auto_convocation ?? 'Émettez puis envoyez les convocations avant le début de la formation.')
-                                      : 'À la fin de la formation (mois clôturé) : émettez puis envoyez.'}
+                                      : t.value === 'entry_certificate'
+                                        ? "Une fois le stagiaire entré (stagiaires orientés d'un marché) : émettez puis envoyez."
+                                        : 'À la fin de la formation (mois clôturé) : émettez puis envoyez.'}
                             </p>
                             {can_manage &&
                                 (auto ? (

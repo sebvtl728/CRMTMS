@@ -7,6 +7,7 @@ use App\Modules\Core\Users\User;
 use App\Modules\Documents\Texts\DocumentType;
 use App\Modules\Sessions\Public\Billing;
 use App\Modules\Sessions\Public\Paperwork;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -27,7 +28,7 @@ final class DocumentBatch
             foreach ($this->enrolments($by, $sessionId) as $enrolmentId) {
                 $living = Document::query()->where('enrolment_id', $enrolmentId)->where('type', $type->value)
                     ->where('status', '!=', DocumentStatus::Cancelled->value)->exists();
-                if (! $living) {
+                if (! $living && ! $this->notEnteredYet($type, $enrolmentId)) {
                     $this->issuer->issueForEnrolment($by, $type, $enrolmentId);
                     $issued++;
                 }
@@ -100,6 +101,17 @@ final class DocumentBatch
         }
 
         return ['queued' => $queued, 'without_email' => $withoutEmail];
+    }
+
+    /** Marchés M5: the entry attestation of a session skips the trainees not entered yet. */
+    private function notEnteredYet(DocumentType $type, string $enrolmentId): bool
+    {
+        if ($type !== DocumentType::EntryCertificate) {
+            return false;
+        }
+        $enrolment = Paperwork::enrolment($enrolmentId);
+
+        return $enrolment !== null && ($enrolment['entered_on'] ?? $enrolment['session']['starts_on']) > CarbonImmutable::now('Europe/Paris')->toDateString();
     }
 
     /**

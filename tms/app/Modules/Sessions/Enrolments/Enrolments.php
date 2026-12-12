@@ -11,6 +11,7 @@ use App\Modules\Sessions\Attendance\Closures;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Dossiers\DossierLine;
 use App\Modules\Sessions\Planning\IndividualPlanning;
+use App\Modules\Sessions\Public\Exits;
 use App\Modules\Sessions\Sessions\SessionKind;
 use App\Modules\Sessions\Sessions\SessionRows;
 use App\Modules\Sessions\Sessions\SessionWriter;
@@ -60,6 +61,14 @@ final class Enrolments
     public const NOT_ENROLLED = 'Seule une inscription « Inscrit » peut être confirmée.';
 
     public const NOT_ATTENDING = 'Seul un stagiaire inscrit ou confirmé peut abandonner.';
+
+    public const NOT_LEAVING = 'Seul un stagiaire inscrit ou confirmé peut sortir.';
+
+    public const NOT_LEFT = 'Ce stagiaire n\'a pas de sortie normale à annuler.';
+
+    public const ALREADY_LEFT = 'La sortie de ce stagiaire est déjà enregistrée : annulez-la avant d\'en saisir une autre.';
+
+    public const FOLLOWUP_RECORDED = 'Une situation à 6 mois est saisie : effacez-la avant d\'annuler la sortie.';
 
     public const ALREADY_CANCELLED = 'Cette inscription est déjà annulée.';
 
@@ -223,11 +232,109 @@ final class Enrolments
             if ($locked->entered_on !== null && $leftOn->toDateString() < $locked->entered_on->toDateString()) {
                 throw ValidationException::withMessages(['left_on' => 'La date de sortie ne peut pas précéder la date d\'entrée.']);
             }
-            // The days after the leaving day stop counting: no closed month from there on.
-            Closures::assertOpenBetween($locked->training_session_id, $leftOn->toDateString());
+            // The days after the leaving day stop counting: no closed month from there on,
+            // nor from a normal exit already recorded (Marchés M5) when the abandon moves it.
+            Closures::assertOpenBetween($locked->training_session_id, min($leftOn->toDateString(), $locked->left_on?->toDateString() ?? $leftOn->toDateString()));
             $locked->status = EnrolmentStatus::Abandoned;
             $locked->left_on = $leftOn;
             $locked->abandon_reason_id = $reasonId;
+            $locked->save();
+        });
+    }
+
+    /**
+     * The trainee leaves on $leftOn at the end of his course, before the end
+     * of the session (Marchés M5): no reason, his state kept; no seance
+     * counts after that day, as for an abandon.
+     *
+     * @throws ValidationException
+     */
+    public function leave(Enrolment $enrolment, CarbonImmutable $leftOn): Enrolment
+    {
+        return $this->locked($enrolment, function (Enrolment $locked, TrainingSession $session) use ($leftOn): void {
+            if (! in_array($locked->status, EnrolmentStatus::HOLDING_A_PLACE, true)) {
+                throw new UserFacingHttpException(409, self::NOT_LEAVING);
+            }
+            if ($locked->left_on !== null) {
+                throw new UserFacingHttpException(409, self::ALREADY_LEFT);
+            }
+            $day = $leftOn->toDateString();
+            $entered = $locked->entered_on?->toDateString() ?? $session->starts_on->toDateString();
+            if ($day < $entered) {
+                throw ValidationException::withMessages(['left_on' => 'La date de sortie ne peut pas précéder la date d\'entrée.']);
+            }
+            if ($day > $session->ends_on->toDateString()) {
+                throw ValidationException::withMessages(['left_on' => 'La date de sortie ne peut pas suivre la fin de la session.']);
+            }
+            if ($day > CarbonImmutable::now('Europe/Paris')->toDateString()) {
+                throw ValidationException::withMessages(['left_on' => 'La date de sortie ne peut pas être dans le futur.']);
+            }
+            // The days after the leaving day stop counting: no closed month from there on.
+            Closures::assertOpenBetween($locked->training_session_id, $day);
+            $locked->left_on = $leftOn;
+            $locked->save();
+        });
+    }
+
+    /**
+     * The normal exit is cancelled: the days after it count again.
+     */
+    public function unleave(Enrolment $enrolment): Enrolment
+    {
+        return $this->locked($enrolment, function (Enrolment $locked): void {
+            if ($locked->left_on === null || ! in_array($locked->status, EnrolmentStatus::HOLDING_A_PLACE, true)) {
+                throw new UserFacingHttpException(409, self::NOT_LEFT);
+            }
+            if ($locked->followup_situation_id !== null) {
+                throw new UserFacingHttpException(409, self::FOLLOWUP_RECORDED);
+            }
+            Closures::assertOpenBetween($locked->training_session_id, $locked->left_on->toDateString());
+            $locked->left_on = null;
+            $locked->save();
+        });
+    }
+
+    /**
+     * The situation of the trainee at his exit and six months later (Marchés
+     * M5): only the keys sent change; refused before his exit (left_on, or
+     * the end of his session passed).
+     *
+     * @param  array<string, mixed>  $data  exit_situation_id, followup_situation_id, followup_on
+     *
+     * @throws ValidationException
+     */
+    public function recordSituations(Enrolment $enrolment, array $data): Enrolment
+    {
+        $values = array_intersect_key(Validator::make($data, [
+            'exit_situation_id' => ['bail', 'nullable', 'uuid', self::referenceRule(ReferenceList::ExitSituation, $enrolment->exit_situation_id)],
+            'followup_situation_id' => ['bail', 'nullable', 'uuid', self::referenceRule(ReferenceList::ExitSituation, $enrolment->followup_situation_id)],
+            'followup_on' => ['bail', 'nullable', 'date_format:Y-m-d'],
+        ], [
+            '*_situation_id.*' => 'Situation inconnue.',
+            'followup_on.*' => 'Date de prise de nouvelles invalide.',
+        ])->validate(), $data);
+
+        return $this->locked($enrolment, function (Enrolment $locked, TrainingSession $session) use ($values): void {
+            if ($locked->isCancelled()) {
+                throw new UserFacingHttpException(409, self::CANCELLED);
+            }
+            $exitOn = Exits::exitOn($locked->left_on?->toDateString(), $session->ends_on->toDateString());
+            if ($exitOn === null) {
+                throw ValidationException::withMessages(['exit_situation_id' => 'La situation de sortie se saisit à la sortie du stagiaire.']);
+            }
+            $locked->fill($values);
+            if ($locked->followup_situation_id !== null && $locked->followup_on === null) {
+                throw ValidationException::withMessages(['followup_on' => 'Indiquez la date de prise de nouvelles.']);
+            }
+            if ($locked->followup_on !== null) {
+                $day = $locked->followup_on->toDateString();
+                if ($day < $exitOn) {
+                    throw ValidationException::withMessages(['followup_on' => 'La date de prise de nouvelles ne peut pas précéder la sortie.']);
+                }
+                if ($day > CarbonImmutable::now('Europe/Paris')->toDateString()) {
+                    throw ValidationException::withMessages(['followup_on' => 'La date de prise de nouvelles ne peut pas être dans le futur.']);
+                }
+            }
             $locked->save();
         });
     }

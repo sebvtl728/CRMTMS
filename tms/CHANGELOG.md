@@ -5,6 +5,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.75] - 2026-12-12
+
+### Ajouté
+
+- **Marchés publics (M5) : stagiaires orientés** : la candidature porte le **prescripteur** (saisissable sur la fiche), le **n° et la date de prescription**. Sur la page d'un engagement, chaque lot affiche ses **prescripteurs** (stagiaires orientés, entrés, sortis ; « Sans prescription ») et ses **sorties** par situation, à la sortie et à 6 mois. Une inscription a une **sortie normale datée** (**Sortie** / **Annuler la sortie**, sans changer l'état ni le prix) et une **situation** à la sortie et à 6 mois (nouvelle liste « Situations de sortie des stagiaires »). Nouveau document **Attestation d'entrée en formation** (une fois le stagiaire entré, avec la prescription et les logos partenaires) ; l'attestation de fin de formation affiche la situation à la sortie. **À traiter** et la page **Marchés › Suivis à 6 mois** rappellent au responsable de l'engagement les stagiaires sortis depuis 6 mois sans situation à 6 mois.
+
+## [0.15.74] - 2026-12-12
+
 ### Ajouté
 
 - **Marchés publics (M4) : facturation au marché** : la page d'un engagement a une section **Facturation** selon son mode. « Global par lot » : **Facturer une période** crée une facture par lot, une ligne par session (heures réalisées des stagiaires financés sur les mois clôturés, moins celles déjà facturées, × prix du lot), avec en annexe du PDF les stagiaires et leurs heures. « Forfait par place » : une place est due dès la première heure réalisée. « Avance – acomptes – solde » : échéancier en montants ou en % du montant maximum, échéances dues dans **À traiter**, solde sur le consommé (avoirs s'il est négatif). « Par dossier » : la facture du dossier porte le n° du bon de commande ou du marché. Société choisie à la première facture ; référence Chorus Pro = bon de commande de la session, sinon n° du marché. Les financements facturés au marché sortent du dû de leur dossier (« Facturés au marché »). Mandataire d'un groupement : lignes des co-traitants ajoutées à la main, membres seulement. Une facture validée verrouille le rattachement des financements, le mode et la société ; la validation refuse des heures déjà facturées entre-temps.

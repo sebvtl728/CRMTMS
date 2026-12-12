@@ -32,7 +32,7 @@ final class CandidatureWriter
     /** Keys a candidature stores, sensitive ones included. */
     private const FIELDS = [
         'training_id', 'rncp_code', 'target_session_id', 'das_id', 'responsible_user_id', 'origin_id',
-        'prescriber_organisation_id', 'france_travail_id', 'last_diploma', 'legal_representative', 'rqth',
+        'prescriber_organisation_id', 'prescription_number', 'prescribed_on', 'france_travail_id', 'last_diploma', 'legal_representative', 'rqth',
         'adaptation_needs', 'positioning_sent_on', 'positioning_received_on', 'positioning_result', 'positioning_required', 'interview_at',
         'interviewer_user_id', 'interview_report', 'pathway',
     ];
@@ -107,6 +107,8 @@ final class CandidatureWriter
             'responsible_user_id' => ['nullable', ...Rules::user($current?->responsible_user_id)],
             'origin_id' => ['nullable', ...Rules::item(ReferenceList::ContactOrigin, $current?->origin_id)],
             'prescriber_organisation_id' => ['nullable', 'uuid'],
+            'prescription_number' => ['nullable', 'string', 'max:50'],
+            'prescribed_on' => ['nullable', 'date_format:Y-m-d'],
             'france_travail_id' => ['nullable', 'string', 'max:30'],
             'last_diploma' => ['nullable', 'string', 'max:255'],
             'legal_representative' => ['nullable', 'array:last_name,first_name,relationship,phone,email'],
@@ -151,6 +153,17 @@ final class CandidatureWriter
             }
             if (($present['prescriber_organisation_id'] ?? null) !== null && app(Fiches::class)->organisation($present['prescriber_organisation_id']) === null) {
                 $v->errors()->add('prescriber_organisation_id', 'Cette entreprise n\'existe pas.');
+            }
+            // Marchés M5: a prescription belongs to its prescriber.
+            $prescriber = array_key_exists('prescriber_organisation_id', $present) ? $present['prescriber_organisation_id'] : $current?->prescriber_organisation_id;
+            foreach (['prescription_number', 'prescribed_on'] as $key) {
+                $value = array_key_exists($key, $present) ? $present[$key] : ($key === 'prescribed_on' ? $current?->prescribed_on?->toDateString() : $current?->prescription_number);
+                if ($value !== null && $prescriber === null) {
+                    $v->errors()->add($key, 'Choisissez d\'abord le prescripteur.');
+                }
+            }
+            if (is_string($present['prescribed_on'] ?? null) && $present['prescribed_on'] > now('Europe/Paris')->toDateString()) {
+                $v->errors()->add('prescribed_on', 'La date de prescription ne peut pas être dans le futur.');
             }
             $dasId = array_key_exists('das_id', $present) ? $present['das_id'] : $current?->das_id;
             $trainingId = array_key_exists('training_id', $present) ? $present['training_id'] : $current?->training_id;
