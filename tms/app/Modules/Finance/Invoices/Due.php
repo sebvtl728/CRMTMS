@@ -291,13 +291,13 @@ final class Due
             'total_cents' => $total,
             'components' => $components,
             'lines' => $lines,
-            'split' => array_values(array_map(fn (array $s, string $k) => [
+            'split' => array_map(fn (array $s, string $k) => [
                 'label' => $labels[$s['recipient']['fiche_type'].':'.$s['recipient']['id']] ?? '-',
                 'role' => $s['recipient']['type'],
                 'training_cents' => $s['training_cents'],
                 'external' => $s['external'],
                 'market_billed' => $market[$k] ?? null,
-            ], $shares->byRecipient, array_keys($shares->byRecipient))),
+            ], $shares->byRecipient, array_keys($shares->byRecipient)),
             'detail' => array_map(fn (array $d) => [
                 ...$d,
                 'line_label' => $linesById[$d['line_id']]['label'] ?? '-',

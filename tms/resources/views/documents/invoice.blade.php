@@ -212,5 +212,19 @@
         </div>
     @endif
 </footer>
+
+@foreach ($annexes ?? [] as $annex)
+    <section class="block" style="page-break-before: always;">
+        <h2>Annexe – {{ $annex['title'] }}</h2>
+        <table class="lines">
+            <thead><tr>@foreach ($annex['columns'] as $column)<th>{{ $column }}</th>@endforeach</tr></thead>
+            <tbody>
+            @foreach ($annex['rows'] as $row)
+                <tr>@foreach ($row as $cell)<td>{{ $cell }}</td>@endforeach</tr>
+            @endforeach
+            </tbody>
+        </table>
+    </section>
+@endforeach
 </body>
 </html>

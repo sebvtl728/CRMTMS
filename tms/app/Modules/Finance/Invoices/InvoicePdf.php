@@ -9,6 +9,7 @@ use App\Modules\Core\Documents\PdfRenderer;
 use App\Modules\Core\Documents\PdfRenderingFailed;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Finance\Funders\PaymentTerms;
+use App\Modules\Finance\Public\InvoiceAnnexes;
 use App\Rules\Iban;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -143,6 +144,14 @@ class InvoicePdf
                 'grouping' => $lines->contains(fn (InvoiceLine $l) => $l->cotraitant_id !== null),
             ],
             'recipient' => InvoiceRecipient::of($invoice),
+            // Marches M4: the trainees and hours of a commitment invoice, after the invoice (same PDF, same pdf_sha256).
+            'annexes' => $invoice->commitment_id === null ? [] : InvoiceAnnexes::of([
+                'id' => $invoice->id,
+                'commitment_id' => (string) $invoice->commitment_id,
+                'period_from' => $invoice->period_from?->toDateString(),
+                'period_to' => $invoice->period_to?->toDateString(),
+                'lines' => $lines->map(fn (InvoiceLine $l) => ['label' => $l->label, 'match_key' => $l->match_key, 'match_quantity' => $l->match_quantity])->values()->all(),
+            ]),
             'lines' => $lines->map(fn (InvoiceLine $l) => [
                 'cotraitant' => $l->cotraitant_id === null ? null : ($cotraitants[$l->cotraitant_id] ?? '-'),
                 'label' => $l->label,

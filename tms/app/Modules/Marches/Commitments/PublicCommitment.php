@@ -2,9 +2,9 @@
 
 namespace App\Modules\Marches\Commitments;
 
-use App\Modules\Marches\Billing\Installment;
 use App\Modules\Core\Audit\Auditable;
 use App\Modules\Core\Tenancy\BelongsToTenant;
+use App\Modules\Marches\Billing\Installment;
 use App\Modules\Marches\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;

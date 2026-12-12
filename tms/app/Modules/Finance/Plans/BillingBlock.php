@@ -4,13 +4,13 @@ namespace App\Modules\Finance\Plans;
 
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Finance\Invoices\Invoice;
 use App\Modules\Finance\Invoices\InvoiceRows;
 use App\Modules\Finance\Invoices\Money;
 use App\Modules\Finance\Payments\Balances;
 use App\Modules\Finance\Permissions;
 use App\Modules\Finance\Settings\FinanceSettings;
-use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Sessions\Public\Billing;
 
 /**

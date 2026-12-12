@@ -7,8 +7,8 @@
 
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Finance\Invoices\Invoice;
-use App\Modules\Finance\Invoices\InvoiceValidator;
 use App\Modules\Finance\Invoices\InvoiceStatus;
+use App\Modules\Finance\Invoices\InvoiceValidator;
 use App\Modules\Finance\Public\CommitmentInvoices;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\PublicCommitment;

@@ -1,17 +1,10 @@
 <?php
 
 use App\Modules\Core\References\ReferenceList;
-use App\Modules\Finance\Invoices\Invoice;
-use App\Modules\Finance\Invoices\InvoiceStatus;
-use App\Modules\Finance\Public\CommitmentInvoices;
 use App\Modules\Marches\Billing\BillableQuantities;
-use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentWriter;
-use App\Modules\Marches\Commitments\PublicCommitment;
-use App\Modules\Marches\Links\FundingLinks;
 use App\Modules\Sessions\Attendance\Attendances;
 use App\Modules\Sessions\Attendance\Closures;
-use App\Modules\Sessions\Sessions\TrainingSession;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 

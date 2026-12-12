@@ -178,11 +178,23 @@ final class CommitmentInvoices
         return $settled;
     }
 
+    /** $user may read the amounts of every invoice (lecture « Tout »). */
+    public static function canRead(User $user): bool
+    {
+        return InvoiceAccess::all($user, Permissions::VIEW);
+    }
+
+    /** $user may draft a commitment invoice (gestion « Tout », comme une facture libre). */
+    public static function canDraft(User $user): bool
+    {
+        return InvoiceAccess::all($user, Permissions::MANAGE);
+    }
+
     /**
      * The pieces of the commitments, oldest first (two queries).
      *
      * @param  list<string>  $commitmentIds
-     * @return array<string, list<array{id: string, number: ?string, kind: string, status: string, total_ht_cents: int, total_ttc_cents: int, issued_on: ?string, period_from: ?string, period_to: ?string, draft_key: ?string, remaining_cents: ?int, url: string}>>
+     * @return array<string, list<array{id: string, number: ?string, kind: string, status: string, total_ht_cents: int, total_ttc_cents: int, issued_on: ?string, period_from: ?string, period_to: ?string, draft_key: ?string, label: ?string, remaining_cents: ?int, url: string}>>
      */
     public static function documents(array $commitmentIds): array
     {
@@ -201,6 +213,7 @@ final class CommitmentInvoices
                 'total_ht_cents' => $invoice->total_ht_cents,
                 'total_ttc_cents' => $invoice->total_ttc_cents,
                 'issued_on' => $invoice->issued_on?->toDateString(),
+                'label' => $invoice->commitment_label,
                 'period_from' => $invoice->period_from?->toDateString(),
                 'period_to' => $invoice->period_to?->toDateString(),
                 'draft_key' => $invoice->draft_key,

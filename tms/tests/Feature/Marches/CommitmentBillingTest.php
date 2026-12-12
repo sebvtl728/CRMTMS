@@ -5,13 +5,11 @@ use App\Modules\Core\References\ReferenceList;
 use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Finance\Invoices\Invoice;
 use App\Modules\Finance\Invoices\InvoiceLine;
-use App\Modules\Finance\Invoices\InvoiceValidator;
+use App\Modules\Finance\Public\CommitmentReferences;
 use App\Modules\Marches\Billing\CommitmentBilling;
 use App\Modules\Marches\Billing\InstallmentWriter;
-use App\Modules\Marches\Commitments\CommitmentLot;
-use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Todo\MarchesTodo;
-use App\Modules\Sessions\Sessions\TrainingSession;
+use App\Modules\Sessions\Enrolments\Enrolment;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -150,12 +148,12 @@ it('credits the instalments back, the most recent first, when the balance is neg
 
 it('declares the market fundings invoiced elsewhere and the market reference of a dossier funding', function () {
     [$c, $lot, , $lea] = cbSeed();
-    $dossierId = App\Modules\Sessions\Enrolments\Enrolment::query()->findOrFail($lea)->dossier_id;
+    $dossierId = Enrolment::query()->findOrFail($lea)->dossier_id;
 
     $funding = Dossiers::one($dossierId)['fundings'][0];
     expect($funding['external_billing'])->toBeTrue()->and($funding['market_billed'])->toBe('Marché n° 2026-FOR-012 – lot 1');
 
     $c->forceFill(['billing_mode_id' => crmItem(ReferenceList::CommitmentBillingMode, 'Par dossier')->id])->save();
     expect(Dossiers::one($dossierId)['fundings'][0]['market_billed'])->toBeNull()
-        ->and(App\Modules\Finance\Public\CommitmentReferences::of($funding['id']))->toBe(['buyer_reference' => '2026-FOR-012', 'label' => 'Marché n° 2026-FOR-012 – lot 1']);
+        ->and(CommitmentReferences::of($funding['id']))->toBe(['buyer_reference' => '2026-FOR-012', 'label' => 'Marché n° 2026-FOR-012 – lot 1']);
 });

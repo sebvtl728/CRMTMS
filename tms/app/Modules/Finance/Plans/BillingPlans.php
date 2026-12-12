@@ -4,9 +4,9 @@ namespace App\Modules\Finance\Plans;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Tenancy\TenantContext;
+use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Finance\Billing\Particulier;
 use App\Modules\Finance\Settings\FinanceSettings;
-use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Sessions\Public\Billing;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;

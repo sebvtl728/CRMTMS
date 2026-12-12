@@ -137,7 +137,9 @@ final class CommitmentBilling
                     'label' => 'Lot '.$lot->number.' – '.$row['session_label'],
                     'description' => count($row['trainees']).' stagiaire'.(count($row['trainees']) > 1 ? 's' : ''),
                     'quantity' => $quantity,
-                    'unit' => match ($row['unit']) { 'hour' => 'heure', 'place' => 'place', default => 'forfait' },
+                    'unit' => match ($row['unit']) {
+                        'hour' => 'heure', 'place' => 'place', default => 'forfait'
+                    },
                     'unit_price_cents' => $price,
                     'match_key' => $row['match_key'],
                     'match_quantity' => $row['due_quantity'],
@@ -246,7 +248,10 @@ final class CommitmentBilling
         return -(int) DB::table('invoices')->where('corrected_invoice_id', $invoiceId)->whereIn('status', ['validated', 'sent'])->sum('total_ht_cents');
     }
 
-    /** @return array{0: string, 1: string} */
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array{0: string, 1: string}
+     */
     private static function period(array $input): array
     {
         $from = (string) ($input['from'] ?? '');

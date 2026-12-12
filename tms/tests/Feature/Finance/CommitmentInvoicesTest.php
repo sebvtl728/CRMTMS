@@ -1,6 +1,8 @@
 <?php
 
 use App\Exceptions\UserFacingHttpException;
+use App\Modules\Core\Access\AccessScope;
+use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Finance\Invoices\CreditNotes;
 use App\Modules\Finance\Invoices\Invoice;
 use App\Modules\Finance\Invoices\InvoiceLine;
@@ -36,7 +38,7 @@ afterEach(function () {
 function ciDraft(?string $commitment = null, string $key = 'period:2027-01:2027-01:lot:1'): array
 {
     $commitment ??= (string) Str::uuid7();
-    $region = App\Modules\Crm\Organisations\Organisation::query()->firstWhere('name', 'Région Pays de la Loire') ?? frRegion();
+    $region = Organisation::query()->firstWhere('name', 'Région Pays de la Loire') ?? frRegion();
     $draft = app(CommitmentInvoices::class)->draft(frAccountant(), [
         'commitment_id' => $commitment, 'company_id' => frCompany()->id, 'recipient_id' => $region->id,
         'buyer_reference' => 'BC-2027-04', 'service_code' => 'FORMATION', 'commitment_label' => 'Marché n° 2026-12 – lot 1 – janvier 2027',
@@ -70,7 +72,7 @@ it('refuses a second open draft with the same key', function () {
 });
 
 it('refuses a commitment draft without the scope « Tout »', function () {
-    expect(fn () => app(CommitmentInvoices::class)->draft(frAccountant(App\Modules\Core\Access\AccessScope::Das), [], []))
+    expect(fn () => app(CommitmentInvoices::class)->draft(frAccountant(AccessScope::Das), [], []))
         ->toThrow(fn (UserFacingHttpException $e) => expect($e->getStatusCode())->toBe(403));
 });
 

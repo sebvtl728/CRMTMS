@@ -2,7 +2,6 @@
 
 namespace App\Modules\Marches\Commitments;
 
-use App\Modules\Marches\Billing\BillingLocks;
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\References\ReferenceItem;
@@ -12,6 +11,7 @@ use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Crm\Public\Funders;
 use App\Modules\Crm\Public\Opportunities;
+use App\Modules\Marches\Billing\BillingLocks;
 use App\Modules\Marches\Money;
 use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Marches\Tenders\Tender;

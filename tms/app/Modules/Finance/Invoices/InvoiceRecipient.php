@@ -3,8 +3,8 @@
 namespace App\Modules\Finance\Invoices;
 
 use App\Modules\Crm\Public\Fiches;
-use App\Modules\Finance\Funders\FunderProfiles;
 use App\Modules\Finance\Billing\Dossiers;
+use App\Modules\Finance\Funders\FunderProfiles;
 use App\Modules\Sessions\Public\Billing;
 
 /**

@@ -36,7 +36,7 @@ final class InstallmentWriter
             throw ValidationException::withMessages(['installments' => self::NO_MAX]);
         }
         $clean = [];
-        foreach (array_values($rows) as $i => $row) {
+        foreach ($rows as $i => $row) {
             $amount = ($row['amount'] ?? null) === null || $row['amount'] === '' ? null : Money::normalise($row['amount']);
             $percent = ($row['percent'] ?? null) === null || $row['percent'] === '' ? null : str_replace(',', '.', (string) $row['percent']);
             Validator::make(['label' => $row['label'] ?? null, 'due_on' => $row['due_on'] ?? null, 'amount' => $amount, 'percent' => $percent], [

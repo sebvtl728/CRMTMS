@@ -3,6 +3,7 @@
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Finance\Invoices\Invoice;
 use App\Modules\Finance\Invoices\InvoiceValidator;
+use App\Modules\Finance\Plans\BillingBlock;
 use App\Modules\Finance\Public\InvoicedElsewhere;
 use Carbon\CarbonImmutable;
 
@@ -71,7 +72,7 @@ it('shows the market funding on the dossier billing block, not as a direct fundi
     $x = fiSeed();
     ieMarket($x['funding']->id);
 
-    $props = App\Modules\Finance\Plans\BillingBlock::for($x['dossier']->id, fiManager())['props'];
+    $props = BillingBlock::for($x['dossier']->id, fiManager())['props'];
     expect($props['direct_fundings'])->toBe([])
         ->and($props['market_fundings'][0]['mention'])->toBe('Marché n° 2026-12 – lot 1');
 });

@@ -2,9 +2,9 @@
 
 namespace App\Modules\Marches\Links;
 
-use App\Modules\Marches\Billing\BillingLocks;
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Users\User;
+use App\Modules\Marches\Billing\BillingLocks;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\MarchesVisibility;
