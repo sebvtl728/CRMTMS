@@ -94,6 +94,8 @@ class OrganisationController extends Controller
 
         return Inertia::render('crm/organisations/form', [
             'organisation' => null,
+            // Like a new opportunity: the user who creates it is its responsible (editable).
+            'defaults' => ['responsible_user_id' => $this->user($request)->id],
             'options' => $this->formOptions(null),
             'official_opcos' => self::officialOpcos(),
             'duplicates' => DuplicateGuard::flashed($request),

@@ -46,6 +46,8 @@ interface OrganisationData extends Record<string, string | string[] | null> {
 
 interface FormProps {
     organisation: OrganisationData | null;
+    /** A new entreprise: its responsible (the current user). */
+    defaults?: { responsible_user_id: string | null };
     official_opcos: { key: string; label: string; idcc: string }[];
     options: {
         status: Option[];
@@ -121,7 +123,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     );
 }
 
-export default function OrganisationFormPage({ organisation, options, official_opcos, duplicates, canMerge }: FormProps) {
+export default function OrganisationFormPage({ organisation, defaults, options, official_opcos, duplicates, canMerge }: FormProps) {
     const editing = organisation !== null;
     const str = (key: string, fallback = '') => (organisation?.[key] as string | null | undefined) ?? fallback;
 
@@ -137,7 +139,7 @@ export default function OrganisationFormPage({ organisation, options, official_o
         establishment_type_id: str('establishment_type_id'),
         company_size_id: str('company_size_id'),
         origin_id: str('origin_id'),
-        responsible_user_id: str('responsible_user_id'),
+        responsible_user_id: editing ? str('responsible_user_id') : (defaults?.responsible_user_id ?? ''),
         das_ids: organisation?.das_ids ?? [],
         type_ids: (organisation?.type_ids as string[] | undefined) ?? [],
         email: str('email'),
