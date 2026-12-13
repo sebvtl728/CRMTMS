@@ -65,7 +65,8 @@ it('prefills the commitment form from a won appel d\'offres', function () {
 it('creates one commitment from the won lots of the appel d\'offres, never two', function () {
     $tender = tcWon();
 
-    $this->post('/marches', tcPayload($tender))->assertSessionHasNoErrors();
+    // The first lot asked by the form gives way to the won lots.
+    $this->post('/marches', tcPayload($tender, ['first_lot_number' => '9', 'first_lot_title' => 'Restauration']))->assertSessionHasNoErrors();
     $this->post('/marches', tcPayload($tender))->assertSessionHasErrors(['tender_id' => 'Cet appel d\'offres a déjà son engagement.']);
 
     $commitment = PublicCommitment::query()->sole();

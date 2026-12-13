@@ -16,14 +16,15 @@ use Brick\Math\RoundingMode;
  * realised minutes of the trainees funded by each lot (FundedEnrolments,
  * only the states that hold a place), priced by the unit of the lot
  * (meta.unit: hour → minutes × price / 60, place → places × price, else no
- * amount). Per order (its session), per lot (whole lot, under orders,
+ * amount). Per order (its session), per lot (whole lot, planned: the same
+ * trainees on their planned minutes, under orders,
  * ordered, sessions with funded trainees but no order) and per
  * commitment. A fixed number of queries whatever the number of lots,
  * orders or trainees.
  *
  * @phpstan-type Quantity array{places: int, minutes: int, amount_cents: ?int}
  * @phpstan-type Ordered array{places: ?int, minutes: ?int, amount_cents: ?int}
- * @phpstan-type LotConsumption array{total: Quantity, under_orders: Quantity, ordered: Ordered, without_order: array<string, int>}
+ * @phpstan-type LotConsumption array{total: Quantity, planned: Quantity, under_orders: Quantity, ordered: Ordered, without_order: array<string, int>}
  * @phpstan-type CommitmentConsumption array{orders: array<string, Quantity>, lots: array<string, LotConsumption>, commitment: Quantity}
  */
 final class Consumption
@@ -48,7 +49,10 @@ final class Consumption
             $entered[$lotId] = array_filter($enrolments, fn (array $e) => in_array($e['status'], FundedEnrolments::ENTERED, true));
         }
         $ids = array_values(array_unique(array_merge([], ...array_map('array_keys', array_values($entered)))));
-        $minutes = array_map(fn (array $h) => $h['realised_minutes'], RealisedHours::forEnrolments($ids));
+        $hours = RealisedHours::forEnrolments($ids);
+        $minutes = array_map(fn (array $h) => $h['realised_minutes'], $hours);
+        // What the trainees are due (their planned hours, else the session's): shown beside the realised ones.
+        $plannedMinutes = array_map(fn (array $h) => $h['enrolment_planned_minutes'], $hours);
 
         /** @var array<string, CommitmentConsumption> $result */
         $result = [];
@@ -85,6 +89,7 @@ final class Consumption
 
             $result[$lot->commitment_id]['lots'][$lot->id] = [
                 'total' => $total,
+                'planned' => self::quantity($mine, $plannedMinutes, $unit, $price),
                 'under_orders' => $under,
                 'ordered' => self::ordered($lotOrders->all()),
                 'without_order' => $without,

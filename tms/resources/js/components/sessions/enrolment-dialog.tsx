@@ -58,7 +58,7 @@ let nextKey = 1;
  * Search among every person of the organisme (identity only, the employees
  * of the contractant first): a click adds the person to the group.
  */
-function TraineeSearch({
+export function TraineeSearch({
     sessionId,
     organisationId,
     onPick,

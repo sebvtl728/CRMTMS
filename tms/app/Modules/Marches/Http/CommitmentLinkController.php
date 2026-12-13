@@ -8,6 +8,7 @@ use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Links\FundingLinks;
+use App\Modules\Marches\Links\SessionFunding;
 use App\Modules\Marches\Links\SessionLinks;
 use App\Modules\Marches\MarchesVisibility;
 use App\Modules\Marches\Permissions;
@@ -51,6 +52,16 @@ class CommitmentLinkController extends Controller
         $rows = SessionLookup::search(CommitmentController::user($request), (string) $request->query('q', ''), $trainings === [] ? null : $trainings);
 
         return response()->json(array_map(fn (array $s) => ['id' => $s['id'], 'label' => $s['label'], 'starts_on' => $s['starts_on'], 'ends_on' => $s['ends_on']], $rows));
+    }
+
+    /** « Financer les stagiaires par ce marché »: an agreed funding of the buyer, linked to the lot, for each unfunded trainee of the session. */
+    public function fundSession(Request $request, PublicCommitment $commitment, string $lotId, string $sessionId): RedirectResponse
+    {
+        CommitmentController::manageable($request, $commitment);
+        abort_unless(Str::isUuid($sessionId), 404);
+        $count = app(SessionFunding::class)->fund(CommitmentController::lot($commitment, $lotId), $sessionId, $request->all(), CommitmentController::user($request));
+
+        return back()->with('status', $count > 1 ? "{$count} financements créés et rattachés au lot." : 'Financement créé et rattaché au lot.');
     }
 
     public function attachSession(Request $request, PublicCommitment $commitment, string $lotId): RedirectResponse

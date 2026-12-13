@@ -162,6 +162,18 @@ Une personne n'est inscrite qu'**une fois** sur une même session (sauf inscript
 
 Sur l'inscription : dates d'entrée (début de la session par défaut) et de sortie, **heures prévues** (celles de la session par défaut ; modifiables par **Modifier**, plus de zéro et jamais au-delà des heures de la session - si les modules de la session font baisser ses heures sous celles d'un stagiaire, un avertissement le signale sans modifier l'inscription ; vide : celles de la session ; chaque changement figure dans l'historique du dossier, « Heures prévues modifiées », avec l'ancienne et la nouvelle valeur ; elles serviront aux attestations et au prorata, sans effet sur la facturation dans ce lot), catégorie de stagiaire (BPF), **besoins d'adaptation / situation de handicap** et notes. Ces deux derniers champs sont des **données personnelles** : ils ne sont visibles que de qui peut modifier l'inscription, ne figurent jamais en clair dans le journal et sont effacés par l'anonymisation.
 
+### Inscrire des particuliers (demandeurs d'emploi)
+
+Pour une action France Travail, Région ou tout groupe de **particuliers** (chacun est le contractant de son propre dossier), la page de la session propose **Inscrire des particuliers** (droits « Créer et modifier les sessions et inscriptions » sur la session et « Créer et modifier les dossiers ») :
+
+1. **Société émettrice**, **prix par stagiaire HT** (proposé : le tarif particulier de la formation, sinon son tarif entreprise) et **date d'entrée** (vide : début de la session) ;
+2. **Financement** (facultatif) : le **financeur** (une fiche financeur du CRM, par exemple France Travail ou la Région), son **type** et l'**état** (« Demandé » par défaut) ;
+3. les **personnes** : recherche dans le CRM, ou **Saisir une personne** (nom, prénom, e-mail, date de naissance ; « Créer quand même » si des personnes similaires existent).
+
+**Créer les dossiers et inscrire** fait tout d'un coup, pour chaque personne : sa fiche est créée « Particulier » (ou une fiche existante devient « Particulier »), avec le DAS de la formation ; **un dossier** à son nom (contractant = la personne, une ligne de la formation au prix indiqué, vous en responsable) ; son **inscription** à la session (liste d'attente si la session inter est complète) ; avec un financeur, **un financement** de tout le dossier, du prix indiqué, « paie directement l'organisme » selon la fiche du financeur (oui par défaut). Si une personne est refusée (déjà inscrite, deux fois dans la liste, personnes similaires, nom manquant), **rien n'est créé** : l'erreur s'affiche sous la personne. 50 personnes au plus à la fois.
+
+Pourquoi un dossier par personne plutôt qu'un dossier unique au nom du financeur : chaque financement se rattache au lot d'un marché public (une place = une inscription couverte par un financement du lot), le BPF classe le produit par type de financeur, et la facture du financeur (ou la facture d'engagement du marché) reprend chaque stagiaire. Le rattachement au lot du marché se fait ensuite depuis le marché.
+
 ### Liste d'attente
 
 Quand une session inter est complète (inscrits et confirmés au nombre de places), l'inscription suivante passe **En attente**, avec son rang d'arrivée. Une désinscription ne fait monter **personne** automatiquement : **Passer en inscrit** fait passer un stagiaire en attente sur une place libre (refusé si la session est complète).

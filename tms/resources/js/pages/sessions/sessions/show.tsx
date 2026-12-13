@@ -2,6 +2,7 @@ import InputError from '@/components/input-error';
 import { SessionBlocks, type SessionBlock } from '@/components/session-blocks';
 import { EnrolDialog, type EnrolDossierOption } from '@/components/sessions/enrolment-dialog';
 import { EnrolmentList, type EnrolmentReferences, type EnrolmentRow } from '@/components/sessions/enrolment-list';
+import { IndividualDossiersDialog, type IndividualDossiersOptions } from '@/components/sessions/individual-dossiers-dialog';
 import { SessionAttendance } from '@/components/sessions/session-attendance';
 import { SessionColorDot } from '@/components/sessions/session-color-dot';
 import { SessionModules, type SessionPlanning } from '@/components/sessions/session-modules';
@@ -39,6 +40,8 @@ interface ShowProps {
     places: { capacity: number | null; taken: number; free: number | null };
     /** Null without sessions.sessions.update on the session, or once cancelled. */
     enrol: { dossiers: EnrolDossierOption[] } | null;
+    /** « Inscrire des particuliers » (one dossier per person); null without the right on dossiers. */
+    individuals: IndividualDossiersOptions | null;
     enrolment_references: EnrolmentReferences | null;
     planning: SessionPlanning;
     /** The « Suivi » step: attendance managed or closed on the session. */
@@ -116,6 +119,7 @@ export default function SessionShow({
     enrolments,
     places,
     enrol,
+    individuals,
     enrolment_references,
     planning,
     attendance_tab,
@@ -128,6 +132,7 @@ export default function SessionShow({
     const [step, setStep] = useStep(steps);
     const [cancelling, setCancelling] = useState(false);
     const [enrolling, setEnrolling] = useState(false);
+    const [individualsOpen, setIndividualsOpen] = useState(false);
     const waiting = enrolments.filter((e) => e.status === 'waitlisted');
     const others = enrolments.filter((e) => e.status !== 'waitlisted');
     const breadcrumbs: BreadcrumbItem[] = [
@@ -293,12 +298,20 @@ export default function SessionShow({
                                     {places.capacity !== null &&
                                         ` / ${places.capacity} places (${places.free} libre${(places.free ?? 0) > 1 ? 's' : ''})`}
                                 </h2>
-                                {enrol && (
-                                    <Button type="button" size="sm" onClick={() => setEnrolling(true)}>
-                                        <UserPlus className="h-4 w-4" />
-                                        Inscrire des stagiaires
-                                    </Button>
-                                )}
+                                <div className="flex flex-wrap gap-2">
+                                    {individuals && (
+                                        <Button type="button" size="sm" variant="outline" onClick={() => setIndividualsOpen(true)}>
+                                            <UserPlus className="h-4 w-4" />
+                                            Inscrire des particuliers
+                                        </Button>
+                                    )}
+                                    {enrol && (
+                                        <Button type="button" size="sm" onClick={() => setEnrolling(true)}>
+                                            <UserPlus className="h-4 w-4" />
+                                            Inscrire des stagiaires
+                                        </Button>
+                                    )}
+                                </div>
                             </div>
                             <EnrolmentList rows={others} context="session" references={enrolment_references} />
                         </section>
@@ -328,6 +341,14 @@ export default function SessionShow({
                         dossiers: enrol.dossiers,
                     }}
                     onClose={() => setEnrolling(false)}
+                />
+            )}
+            {individualsOpen && individuals && (
+                <IndividualDossiersDialog
+                    sessionId={session.id}
+                    sessionStart={session.starts_on}
+                    options={individuals}
+                    onClose={() => setIndividualsOpen(false)}
                 />
             )}
             {can.cancel && <CancelDialog sessionId={session.id} reasons={cancel_reasons} open={cancelling} onClose={() => setCancelling(false)} />}

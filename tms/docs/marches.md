@@ -9,7 +9,7 @@ Le module décrit ce qu'un acheteur public (la Région, France Travail…) achè
 Menu **Marchés publics** › **Nouvel engagement** (droit « Gérer les marchés publics »).
 
 - **Type**, **Acheteur** (un financeur de l'annuaire), **Intitulé**, **N°** du marché ou de la convention (unique pour un même acheteur), **DAS**, **Début** et **Fin**, **Montant maximum HT**, **Mode de facturation**, **Responsable**, **Notes**.
-- À l'enregistrement, un premier lot « Lot unique » est créé. Un engagement garde toujours au moins un lot.
+- **Premier lot** : numéro et intitulé du premier lot (« 1 » / « Lot unique » par défaut, par exemple « 9 » / « Restauration »). Les autres lots s'ajoutent ensuite sur la fiche. Un engagement créé depuis un appel d'offres gagné reprend ses lots gagnés à la place. Un engagement garde toujours au moins un lot.
 - L'acheteur ne se change plus une fois des financements rattachés.
 - L'**état** se calcule chaque jour : *À venir*, *En cours*, *Terminé*.
 
@@ -26,7 +26,17 @@ Sur la fiche de l'engagement, **Ajouter un lot** ou le crayon d'un lot : numéro
 Depuis la fiche de l'engagement (**Rattacher une session** sous le lot, recherche par intitulé, numéro ou formation) ou depuis la page de la session (bloc **Marché public**).
 
 - La formation de la session doit être couverte par le lot ; une session ne relève que d'un lot.
-- Ce rattachement **ne compte aucune place** : il range la session sous le marché et fait **proposer** le lot sur le dossier de ses stagiaires.
+- Ce rattachement **ne compte aucune place** : il range la session sous le marché et fait **proposer** le lot sur le dossier de ses stagiaires. Pour que les stagiaires comptent, financez-les par le marché (ci-dessous) ou rattachez leurs dossiers (§ 4).
+
+### Financer les stagiaires par ce marché
+
+Sur la page d'une session rattachée à un lot, le bloc **Marché public** propose **Financer les stagiaires par ce marché** (droit « Gérer les marchés publics » sur l'engagement, et droit de modifier les dossiers concernés).
+
+- Chaque stagiaire **inscrit ou confirmé** de la session qu'aucun financement de l'acheteur ne couvre encore (un financement refusé ne compte pas) reçoit un financement **accordé** de l'acheteur, **payé directement à l'organisme**, relié au lot. Liste d'attente, annulés, abandons et dossiers annulés sont laissés de côté.
+- Un stagiaire sur une ligne au **prix par stagiaire** reçoit son propre financement ; une ligne au **prix de groupe** reçoit un seul financement pour toute la ligne.
+- **Montant** repris du lot : « Heure stagiaire » → heures prévues du stagiaire (les siennes, sinon celles de la session) × prix ; « Place » → prix du lot par stagiaire ; au forfait ou sans prix, saisissez le montant de chaque financement.
+- Choisissez le **type de financement** et, si vous l'avez, le **n° de convention**. La boîte de dialogue dit avant validation combien de stagiaires seront financés et pour quel montant total.
+- Tout est créé en une fois, ou rien en cas d'erreur. Les dossiers que vous ne pouvez pas modifier sont laissés de côté et signalés sous le bloc.
 
 ## 4. Rattacher un dossier (ses financements)
 
@@ -62,6 +72,7 @@ Sur un marché à bons de commande, l'acheteur lance chaque action par un **bon 
 Pour chaque bon de commande, le tableau montre le **consommé / commandé** : places, heures réalisées (émargement et heures saisies) et montant. Seuls comptent les stagiaires **financés par le lot** (même règle que les places) ; leurs heures ne comptent que s'ils sont inscrits, confirmés ou ont abandonné.
 
 - **Montant consommé** : selon l'unité du lot, heures réalisées × prix unitaire (« Heure stagiaire ») ou places × prix (« Place ») ; un lot au forfait ou sans unité n'a pas de montant calculé.
+- **Prévu** : sous chaque lot, les **heures prévues** et le **montant prévu** des stagiaires financés (leurs heures prévues, au prix du lot) s'affichent à côté des heures réalisées et du montant consommé. Les heures réalisées ne comptent qu'une fois l'émargement saisi : en début de session, le prévu montre ce que le lot va consommer.
 - Sous le tableau, deux totaux : **consommé sous bons de commande / commandé**, puis **consommé sur tout le lot / places et heures du lot**. Une session avec des stagiaires financés mais **sans bon de commande** est signalée.
 
 ## 8. Alertes

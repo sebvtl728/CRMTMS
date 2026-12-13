@@ -240,6 +240,7 @@ class CommitmentController extends Controller
                 'orientation' => $orientation[$lot->id],
                 'consumption' => [
                     'total_label' => Labels::of($consumption['lots'][$lot->id]['total']),
+                    'planned_label' => Labels::of($consumption['lots'][$lot->id]['planned']),
                     'under_orders_label' => Labels::of($consumption['lots'][$lot->id]['under_orders']),
                     'ordered_label' => Labels::of($consumption['lots'][$lot->id]['ordered']),
                     'without_order' => collect($consumption['lots'][$lot->id]['without_order'])
