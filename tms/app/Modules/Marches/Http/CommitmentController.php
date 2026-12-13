@@ -351,6 +351,7 @@ class CommitmentController extends Controller
             'das' => self::options(ReferenceList::Das),
             'billing_modes' => self::options(ReferenceList::CommitmentBillingMode),
             'roles' => self::options(ReferenceList::TenderRole),
+            'pricing_units' => self::options(ReferenceList::PricingUnit),
             'users' => User::query()->whereNull('deactivated_at')->orderBy('name')->get(['id', 'name'])
                 ->map(fn (User $u) => ['value' => $u->id, 'label' => $u->name])->all(),
         ];
