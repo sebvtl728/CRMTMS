@@ -2,6 +2,7 @@
 
 namespace App\Modules\Crm\Quotes;
 
+use App\Modules\Core\Documents\Quantities;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Companies\CompanyBranding;
 use App\Modules\Core\Companies\LegalMentions;
@@ -183,7 +184,7 @@ class QuotePdf
                 ], $l->modules ?? []),
                 'hours_total' => self::hours(QuoteLineModules::total($l->modules)),
                 'quantity' => self::number($l->quantity),
-                'unit' => QuoteLine::UNITS[$l->unit] ?? $l->unit,
+                'unit' => Quantities::unit(QuoteLine::UNITS[$l->unit] ?? $l->unit, (string) $l->quantity),
                 'unit_price' => self::money($l->unit_price),
                 'discount' => (float) $l->discount_percent > 0 ? self::percent($l->discount_percent) : '',
                 'vat_rate' => self::percent($l->vat_rate),

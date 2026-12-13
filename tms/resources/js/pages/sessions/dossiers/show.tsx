@@ -29,6 +29,7 @@ interface Line {
     label: string;
     quantity: string;
     unit: string;
+    unit_label: string;
     unit_price: string;
     discount_percent: string;
     total_ht: string;
@@ -380,7 +381,7 @@ export default function DossierShow({
                                             {l.pricing_mode_label && <div className="text-muted-foreground text-xs">{l.pricing_mode_label}</div>}
                                         </td>
                                         <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                                            {l.quantity} {l.unit}
+                                            {l.quantity} {l.unit_label}
                                         </td>
                                         <td className="px-3 py-2.5 text-right whitespace-nowrap">{l.unit_price}</td>
                                         <td className="px-3 py-2.5 text-right whitespace-nowrap">

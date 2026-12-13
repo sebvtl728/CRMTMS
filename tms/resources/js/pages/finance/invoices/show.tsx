@@ -26,6 +26,8 @@ interface InvoiceLine {
     description: string | null;
     quantity: string;
     unit: string;
+    quantity_label: string;
+    unit_label: string;
     unit_price: string;
     unit_price_cents: number;
     vat_rate: string;
@@ -129,7 +131,7 @@ function LinesTable({ invoice }: { invoice: InvoicePage }) {
                                 )}
                             </td>
                             <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                                {line.quantity} {line.unit}
+                                {line.quantity_label} {line.unit_label}
                             </td>
                             <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">{formatCents(line.unit_price_cents)}</td>
                             <td className="px-3 py-2.5 text-right whitespace-nowrap">{line.vat_rate.replace('.', ',')} %</td>

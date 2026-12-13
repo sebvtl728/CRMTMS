@@ -2,6 +2,7 @@
 
 namespace App\Modules\Finance\Invoices;
 
+use App\Modules\Core\Documents\Quantities;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Finance\Payments\Balances;
 use App\Modules\Sessions\Public\Billing;
@@ -109,6 +110,8 @@ final class InvoiceRows
                 'description' => $l->description,
                 'quantity' => str_replace('.', ',', (string) $l->quantity),
                 'unit' => $l->unit,
+                'quantity_label' => Quantities::number((string) $l->quantity),
+                'unit_label' => Quantities::unit($l->unit, (string) $l->quantity),
                 'unit_price' => Money::input($l->unit_price_cents),
                 'unit_price_cents' => $l->unit_price_cents,
                 'vat_rate' => (string) $l->vat_rate,

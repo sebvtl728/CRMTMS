@@ -2,6 +2,7 @@
 
 namespace App\Modules\Crm\Quotes;
 
+use App\Modules\Core\Documents\Quantities;
 use App\Exceptions\UserFacingHttpException;
 use App\Http\Controllers\Controller;
 use App\Modules\Catalogue\Brochures;
@@ -137,7 +138,7 @@ class QuoteController extends Controller
                     'hours_total' => QuoteLineModules::total($l->modules),
                     'quantity' => $l->quantity,
                     'unit' => $l->unit,
-                    'unit_label' => QuoteLine::UNITS[$l->unit] ?? $l->unit,
+                    'unit_label' => Quantities::unit(QuoteLine::UNITS[$l->unit] ?? $l->unit, (string) $l->quantity),
                     'unit_price' => $l->unit_price,
                     'discount_percent' => $l->discount_percent,
                     'vat_rate' => $l->vat_rate,
