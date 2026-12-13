@@ -74,7 +74,7 @@ test('dossier from an accepted quote: summary, new intra session, trainees found
     await mail.getByLabel('Destinataire *').fill(RECIPIENT);
     await mail.getByRole('button', { name: 'Envoyer', exact: true }).click();
     await expect(page.getByText(`Devis ${number} envoyé.`)).toBeVisible();
-    await page.getByRole('button', { name: 'Accepté', exact: true }).click();
+    await page.getByRole('button', { name: 'Marquer accepté', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByText(`Devis ${number} accepté.`)).toBeVisible();
     const outcome = page.getByRole('dialog');

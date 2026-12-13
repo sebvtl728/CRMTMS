@@ -72,7 +72,7 @@ test('revenue: a target of 10 000 € and an accepted quote of 2 500 € HT make
     await sending.getByRole('button', { name: 'Envoyer', exact: true }).click();
     await expect(page.getByText(`Devis ${number} envoyé.`)).toBeVisible();
 
-    await page.getByRole('button', { name: 'Accepté', exact: true }).click();
+    await page.getByRole('button', { name: 'Marquer accepté', exact: true }).click();
     const answer = page.getByRole('dialog');
     await answer.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByText(`Devis ${number} accepté.`)).toBeVisible();
