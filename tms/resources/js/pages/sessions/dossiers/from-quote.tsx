@@ -37,6 +37,9 @@ interface PlanLine {
     discount_percent: string;
     total_ht: string;
     pricing_mode: string | null;
+    /** Session dates planned on the quote line (Y-m-d), proposed for a new session. */
+    starts_on: string | null;
+    ends_on: string | null;
     sessions: SessionOption[];
 }
 
@@ -147,8 +150,8 @@ export default function DossierFromQuote({ existing, plan, options, can }: Props
             new_session: {
                 title: '',
                 kind: account?.type === 'organisation' ? 'intra' : 'individual',
-                starts_on: '',
-                ends_on: '',
+                starts_on: l.starts_on ?? '',
+                ends_on: l.ends_on ?? '',
                 modality_id: options.default_modality ?? '',
                 location_kind: 'client',
                 location_text: '',

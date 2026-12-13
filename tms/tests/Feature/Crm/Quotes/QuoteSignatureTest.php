@@ -47,7 +47,7 @@ function quoteSign(SignatureRequest $request): void
     app(Signatures::class)->sign($request->fresh(), $m[1], sigDrawing(), '203.0.113.7', 'Firefox');
 }
 
-it('sends a « Bon pour accord » link; once signed the quote is accepted with its signed copy, no dossier created', function () {
+it('sends a « Bon pour accord » link; once signed the quote is accepted with its signed copy, opportunity won, no dossier created', function () {
     $quote = signatureQuote();
 
     $this->post("/crm/quotes/{$quote->id}/signature", ['email' => 'lea.durand@example.test'])->assertSessionHasNoErrors()->assertSessionHas('status');
@@ -60,7 +60,10 @@ it('sends a « Bon pour accord » link; once signed the quote is accepted with i
     expect($quote->status)->toBe(QuoteStatus::Accepted)
         ->and($quote->accepted_on->toDateString())->toBe('2026-11-14')
         ->and($quote->signed_path)->not->toBeNull()
-        ->and($quote->signed_name)->toBe($quote->number.'-signe.pdf');
+        ->and($quote->signed_name)->toBe($quote->number.'-signe.pdf')
+        ->and($quote->opportunity->stage_id)->toBe(pipelineStage('Gagné')->id)
+        ->and($quote->opportunity->won_on->toDateString())->toBe('2026-11-14')
+        ->and($quote->opportunity->amount)->toBe($quote->total_ht);
     $this->get("/crm/quotes/{$quote->id}")->assertInertia(fn (Assert $p) => $p
         ->where('quote.signature.status', 'signed')->where('can.sign', false));
 });

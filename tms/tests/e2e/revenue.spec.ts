@@ -72,13 +72,11 @@ test('revenue: a target of 10 000 € and an accepted quote of 2 500 € HT make
     await sending.getByRole('button', { name: 'Envoyer', exact: true }).click();
     await expect(page.getByText(`Devis ${number} envoyé.`)).toBeVisible();
 
-    await page.getByRole('button', { name: 'Accepté', exact: true }).click();
+    await page.getByRole('button', { name: 'Marquer accepté', exact: true }).click();
     const answer = page.getByRole('dialog');
     await answer.getByRole('button', { name: 'Enregistrer' }).click();
-    await expect(page.getByText(`Devis ${number} accepté.`)).toBeVisible();
     // The opportunity becomes « Gagné » too: the quote alone counts, never twice.
-    await page.getByRole('dialog').getByRole('button', { name: 'Passer en « Gagné »' }).click();
-    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(page.getByText(`Devis ${number} accepté, opportunité passée en « Gagné ».`)).toBeVisible();
 
     // 3. The dashboard of the month: 2 500 € reached, 25 % of the target.
     await page.goto('/crm/revenue');
