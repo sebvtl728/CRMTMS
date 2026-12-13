@@ -42,7 +42,9 @@ export function SessionDocumentsBlock({ session_id, can_manage, types, trainees,
     // The documents that leave by themselves (Administration › Automatismes).
     // The entry attestation (Marchés M5) is never automatic.
     const isAuto = (type: string) =>
-        type === 'convocation' ? auto_convocation !== null && !auto_convocation.startsWith('Trop tard') : type !== 'entry_certificate' && auto_certificates;
+        type === 'convocation'
+            ? auto_convocation !== null && !auto_convocation.startsWith('Trop tard')
+            : type !== 'entry_certificate' && auto_certificates;
     const waitingConfirmation = auto_convocation !== null && auto_convocation.includes('une fois la session confirmée');
     const issue = (type: string) => {
         if (type === 'convocation' && planned) {
@@ -65,6 +67,23 @@ export function SessionDocumentsBlock({ session_id, can_manage, types, trainees,
             post(`/sessions/${session_id}/documents/send`, type, `send-${type}`);
         }
     };
+    // « Émettre et envoyer à tous »: one click (and one confirmation) instead of two buttons.
+    const issueAndSendAll = (type: string, label: string) => {
+        if (type === 'convocation' && planned) {
+            setAsking(true);
+            return;
+        }
+        const n = trainees.filter((tr) => tr.documents[type]?.email_status !== 'sent').length;
+        if (n === 0) {
+            window.alert(`« ${label} » : tous les stagiaires l'ont déjà reçu.`);
+            return;
+        }
+        if (window.confirm(`Émettre « ${label} » et l'envoyer par e-mail à ${n} stagiaire${n > 1 ? 's' : ''} ?`)) {
+            post(`/sessions/${session_id}/documents`, type, `issue-${type}`, () =>
+                post(`/sessions/${session_id}/documents/send`, type, `send-${type}`),
+            );
+        }
+    };
     const issueAndSendNow = () => {
         setAsking(false);
         post(`/sessions/${session_id}/documents`, 'convocation', 'issue-convocation', () =>
@@ -81,14 +100,24 @@ export function SessionDocumentsBlock({ session_id, can_manage, types, trainees,
                     const sent = docs.filter((d) => d.email_status === 'sent').length;
                     const buttons = (
                         <div className="flex flex-wrap gap-1">
-                            <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => issue(t.value)}>
-                                {busy === `issue-${t.value}` ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-                                Émettre pour tous
+                            <Button size="sm" disabled={busy !== null} onClick={() => issueAndSendAll(t.value, t.label)}>
+                                {busy !== null && busy.endsWith(`-${t.value}`) ? (
+                                    <LoaderCircle className="h-4 w-4 animate-spin" />
+                                ) : (
+                                    <Send className="h-4 w-4" />
+                                )}
+                                Émettre et envoyer à tous
                             </Button>
-                            <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => sendAll(t.value, t.label)}>
-                                {busy === `send-${t.value}` ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                                Envoyer à tous
+                            <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => issue(t.value)}>
+                                <FileText className="h-4 w-4" />
+                                Émettre sans envoyer
                             </Button>
+                            {docs.length > sent && (
+                                <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => sendAll(t.value, t.label)}>
+                                    <Send className="h-4 w-4" />
+                                    Envoyer les émis
+                                </Button>
+                            )}
                         </div>
                     );
                     return (
@@ -131,7 +160,7 @@ export function SessionDocumentsBlock({ session_id, can_manage, types, trainees,
             {can_manage && (
                 <p className="text-muted-foreground text-xs">
                     <strong>Émettre</strong> crée le document avec son numéro définitif (il ne se modifie plus : une erreur se corrige en l'annulant)
-                    ; <strong>Envoyer</strong> l'adresse par e-mail à chaque stagiaire.
+                    ; <strong>Émettre et envoyer</strong> l'adresse aussitôt par e-mail à chaque stagiaire.
                 </p>
             )}
             <div className="overflow-x-auto rounded-md border">
@@ -197,8 +226,8 @@ export function SessionDocumentsBlock({ session_id, can_manage, types, trainees,
                 </table>
             </div>
             <p className="text-muted-foreground text-xs">
-                L’attestation et le certificat s’émettent à la fin de la formation (ou à la sortie du stagiaire) ; « Envoyer à tous » n’envoie que les
-                documents émis et pas encore envoyés, aux stagiaires qui ont une adresse e-mail.
+                L’attestation et le certificat s’émettent à la fin de la formation (ou à la sortie du stagiaire) ; « Émettre et envoyer à tous »
+                n’envoie que les documents émis et pas encore envoyés, aux stagiaires qui ont une adresse e-mail.
             </p>
             <Dialog open={asking} onOpenChange={setAsking}>
                 <DialogContent>

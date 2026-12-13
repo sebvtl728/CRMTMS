@@ -57,6 +57,7 @@ it('reads an accepted quote with its lines in cents', function () {
         ->and($data->lines[0])->toBe([
             'training_id' => null, 'das_id' => $quote->lines[0]->das_id, 'label' => 'Formation HACCP', 'quantity' => '3.00', 'unit' => 'stagiaire',
             'unit_price_cents' => 33333, 'discount_percent' => '10.00', 'total_ht_cents' => 89999,
+            'session_start_on' => null, 'session_end_on' => null,
         ])
         ->and($data->lines[1]['unit_price_cents'])->toBe(12050)
         ->and($data->lines[1]['total_ht_cents'])->toBe(12050);

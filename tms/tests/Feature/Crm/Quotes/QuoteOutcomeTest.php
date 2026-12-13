@@ -4,6 +4,7 @@ use App\Modules\Core\References\CapFormationReferenceSeeder;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Crm\CrmServiceProvider;
+use App\Modules\Crm\Public\OpportunityKinds;
 use App\Modules\Crm\Quotes\Quote;
 use App\Modules\Crm\Quotes\QuoteMail;
 use App\Modules\Crm\Quotes\QuoteStatus;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -67,30 +69,21 @@ it('reminds a sent quote with the same pdf, as a contact', function () {
     $this->post("/crm/quotes/{$draft->id}/remind", quoteMessage())->assertStatus(409)->assertSee('Seul un devis envoyé ou relancé se relance.');
 });
 
-it('accepts a quote and proposes to win the opportunity with its amount', function () {
+it('accepts a quote and wins the opportunity with its amount, without a window', function () {
     $quote = outcomeQuote();
     $opportunity = $quote->opportunity;
+    $opportunity->forceFill(['amount' => '750.00'])->save();
     $this->travelTo(CarbonImmutable::parse('2026-11-20 09:00', 'Europe/Paris'));
     $this->flushSession();
 
     $this->post("/crm/quotes/{$quote->id}/accept", ['accepted_on' => '2026-11-19'])
         ->assertSessionHasNoErrors()
-        ->assertSessionHas('proposeWon', ['amount_ht' => '1000.00', 'amount_display' => '1 000,00 €', 'won_on' => '2026-11-19']);
+        ->assertSessionHas('status', "Devis {$quote->number} accepté, opportunité passée en « Gagné ».")
+        ->assertSessionMissing('proposeWon');
 
     $quote->refresh();
     expect($quote->status)->toBe(QuoteStatus::Accepted)
         ->and($quote->accepted_on->toDateString())->toBe('2026-11-19');
-
-    $this->get("/crm/quotes/{$quote->id}")->assertInertia(fn (Assert $page) => $page
-        ->where('pipeline.opportunity_id', $opportunity->id)
-        ->where('pipeline.won_stage_id', pipelineStage('Gagné')->id)
-        ->where('pipeline.lost_stage_id', pipelineStage('Perdu')->id)
-        ->has('pipeline.loss_reasons'));
-
-    // The window calls the stage endpoint, with the quote to take the amount from.
-    $this->post("/crm/opportunities/{$opportunity->id}/stage", [
-        'stage_id' => pipelineStage('Gagné')->id, 'won_on' => '2026-11-19', 'quote_id' => $quote->id,
-    ])->assertSessionHasNoErrors();
 
     $opportunity->refresh();
     expect($opportunity->stage_id)->toBe(pipelineStage('Gagné')->id)
@@ -100,16 +93,18 @@ it('accepts a quote and proposes to win the opportunity with its amount', functi
     expect(Timeline::for($quote->organisation)->where('type', 'quote')->pluck('title')->first())->toBe('Devis CF-2026-0001 accepté');
 });
 
-it('wins without touching the amount when the box is unticked', function () {
+it('still proposes « Gagné » when the opportunity refuses the move', function () {
     $quote = outcomeQuote();
     $opportunity = $quote->opportunity;
-    $opportunity->forceFill(['amount' => '750.00'])->save();
-    $this->post("/crm/quotes/{$quote->id}/accept", [])->assertSessionHasNoErrors()
-        ->assertSessionHas('proposeWon', fn (array $p) => $p['won_on'] === '2026-11-14');
-    expect($quote->refresh()->accepted_on->toDateString())->toBe('2026-11-14');
+    OpportunityKinds::register($opportunity->kind, 'Test', ReferenceList::PipelineStage,
+        beforeMove: fn () => throw ValidationException::withMessages(['stage_id' => 'Refusé.']));
 
-    $this->post("/crm/opportunities/{$opportunity->id}/stage", ['stage_id' => pipelineStage('Gagné')->id, 'won_on' => '2026-11-14'])->assertSessionHasNoErrors();
-    expect($opportunity->refresh()->amount)->toBe('750.00');
+    $this->post("/crm/quotes/{$quote->id}/accept", [])->assertSessionHasNoErrors()
+        ->assertSessionHas('status', "Devis {$quote->number} accepté.")
+        ->assertSessionHas('proposeWon', fn (array $p) => $p['won_on'] === '2026-11-14' && $p['amount_ht'] === '1000.00');
+
+    expect($quote->refresh()->status)->toBe(QuoteStatus::Accepted)
+        ->and($opportunity->refresh()->won_on)->toBeNull();
 });
 
 it('takes the amount only from an accepted quote of the same opportunity, when winning', function () {
@@ -126,7 +121,8 @@ it('takes the amount only from an accepted quote of the same opportunity, when w
     $this->postJson("/crm/opportunities/{$opportunity->id}/stage", ['stage_id' => pipelineStage('Négociation')->id, 'quote_id' => $quote->id])
         ->assertStatus(422)->assertJsonValidationErrors(['quote_id' => 'Le montant d\'un devis ne s\'applique qu\'en passant l\'opportunité en gagnée.']);
 
-    expect($opportunity->refresh()->stage_id)->toBe(pipelineStage('Proposition')->id)
+    // The acceptance itself won the opportunity.
+    expect($opportunity->refresh()->stage_id)->toBe(pipelineStage('Gagné')->id)
         ->and($other->refresh()->stage_id)->toBe(pipelineStage('Nouveau')->id);
 });
 

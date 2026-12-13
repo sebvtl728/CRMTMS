@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\Validator;
 /**
  * « Bon pour accord » of a sent quote (Core\Signatures): the archived PDF
  * is signed online; once signed, the quote is accepted (date of Paris) and
- * the signed PDF becomes its signed copy. The opportunity stays as it is
- * (the « Accepté » button only proposes « Gagné ») and no dossier is created.
+ * the signed PDF becomes its signed copy, and the opportunity is won
+ * (QuoteWin). No dossier is created.
  * A quote that no longer awaits an answer invalidates its link.
  */
 final class QuoteSignatures
@@ -70,7 +70,7 @@ final class QuoteSignatures
     }
 
     /** SignatureCompleted of a quote: accepted, signed copy stored. */
-    public static function completed(SignatureCompleted $event, QuoteTransitions $transitions, QuoteSignedCopy $copies): void
+    public static function completed(SignatureCompleted $event, QuoteTransitions $transitions, QuoteSignedCopy $copies, QuoteWin $wins): void
     {
         if ($event->subjectType !== self::SUBJECT) {
             return;
@@ -81,10 +81,12 @@ final class QuoteSignatures
         if ($request === null || $quote === null || ! $quote->isAwaitingAnswer()) {
             return;
         }
-        DB::transaction(function () use ($quote, $request, $event, $transitions, $copies): void {
-            $transitions->accept($quote, $event->signedAt->setTimezone('Europe/Paris'));
+        $on = $event->signedAt->setTimezone('Europe/Paris');
+        DB::transaction(function () use ($quote, $request, $on, $transitions, $copies): void {
+            $transitions->accept($quote, $on);
             $copies->storePdf($quote->fresh() ?? $quote, Signatures::signedPdf($request));
         });
+        $wins->win($quote, $on);
     }
 
     /**

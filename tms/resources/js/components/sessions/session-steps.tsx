@@ -7,7 +7,7 @@ export const STEP_LABELS: Record<string, string> = {
     configuration: 'Configuration',
     planning: 'Planning',
     stagiaires: 'Stagiaires',
-    suivi: 'Suivi',
+    suivi: 'Présences et émargement',
 };
 
 export const DEFAULT_STEP = 'synthese';

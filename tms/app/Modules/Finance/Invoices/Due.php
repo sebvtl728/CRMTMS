@@ -196,6 +196,11 @@ final class Due
             'rhythm' => $plan['rhythm'],
             'rhythm_label' => self::RHYTHMS[$plan['rhythm']],
             'reason' => $reason,
+            // A month to close: the sessions where it is closed (« Présences et émargement »).
+            'sessions' => $reason === BillingCalculator::MONTH_NOT_CLOSED ? array_map(fn (array $s) => [
+                'label' => $s['label'],
+                'url' => '/sessions/'.$s['id'].'?etape=suivi',
+            ], $dossier['sessions']) : [],
         ]] : [];
 
         return ['rows' => $rows, 'soon' => $soon];

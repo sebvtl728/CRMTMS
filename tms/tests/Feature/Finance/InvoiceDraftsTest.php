@@ -60,6 +60,18 @@ it('computes what is due to the contractor and to the direct funder, with labell
         ->and($rows['contractor']['detail'][0])->toMatchArray(['planned' => 1260, 'realised' => 540, 'ratio' => '0.4286', 'amount_cents' => 42857]);
 });
 
+it('links a dossier waiting for a month closure to its sessions', function () {
+    $x = fiSeed(close: false);
+    app(BillingPlans::class)->save($x['dossier']->id, ['rhythm' => 'monthly', 'basis' => 'realised']);
+
+    $due = app(Due::class)->forDossier($x['dossier']->id);
+
+    expect($due['soon'][0]['reason'])->toBe('Mois non clôturé')
+        ->and($due['soon'][0]['sessions'])->toHaveCount(1)
+        ->and($due['soon'][0]['sessions'][0]['url'])->toBe('/sessions/'.$x['session']->id.'?etape=suivi')
+        ->and($due['soon'][0]['sessions'][0]['label'])->toContain($x['session']->refresh()->number);
+});
+
 it('shows a dossier not ready yet only as « bientôt à facturer », with its reason', function () {
     $x = fiSeed(close: false);
 
@@ -67,7 +79,7 @@ it('shows a dossier not ready yet only as « bientôt à facturer », with its r
 
     expect($due['rows'])->toBe([])
         ->and($due['soon'])->toHaveCount(1)
-        ->and($due['soon'][0])->toMatchArray(['reason' => 'Formation non terminée', 'rhythm' => 'end']);
+        ->and($due['soon'][0])->toMatchArray(['reason' => 'Formation non terminée', 'rhythm' => 'end', 'sessions' => []]);
 });
 
 it('bills each closed month of a monthly plan, oldest first, one draft per month', function () {

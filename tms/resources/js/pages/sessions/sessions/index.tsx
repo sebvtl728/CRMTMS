@@ -12,7 +12,7 @@ import { type Option, type Paginated } from '@/lib/crm';
 import { sessionDates, sessionLocation, sessionStatusVariant, type SessionRow } from '@/lib/sessions';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, CalendarDays, ChevronLeft, ChevronRight, Columns3, List, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Columns3, List, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 interface Filters {
@@ -98,6 +98,9 @@ function places(row: SessionRow): string {
 
 export default function SessionsIndex({ view, sessions, board, with_cancelled, filters, options, can }: IndexProps) {
     const [search, setSearch] = useState(filters.q);
+    // Search, state, DAS and training stay in view; the others fold under « Plus de filtres ».
+    const more = [filters.kind, filters.modality, filters.responsible, filters.from, filters.to].filter(Boolean).length;
+    const [moreOpen, setMoreOpen] = useState(more > 0);
     const first = useRef(true);
 
     const visit = (changes: Partial<Filters>) =>
@@ -206,45 +209,36 @@ export default function SessionsIndex({ view, sessions, board, with_cancelled, f
                     </div>
                 </div>
 
-                <section aria-label="Filtres" className="bg-muted grid gap-3 rounded-lg p-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="grid gap-1 sm:col-span-2 lg:col-span-4">
-                        <Label htmlFor="q" className="text-xs">
-                            Recherche (numéro, formation, lieu)
-                        </Label>
-                        <Input
-                            id="q"
-                            type="search"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Ex. S-2026-0012, HACCP ou un intitulé"
+                <section aria-label="Filtres" className="bg-muted grid gap-3 rounded-lg p-4">
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid gap-1 sm:col-span-2 lg:col-span-1">
+                            <Label htmlFor="q" className="text-xs">
+                                Recherche (numéro, formation, lieu)
+                            </Label>
+                            <Input
+                                id="q"
+                                type="search"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder="Ex. S-2026-0012, HACCP ou un intitulé"
+                            />
+                        </div>
+                        {view === 'liste' && (
+                            <FilterSelect label="État" value={filters.status} options={options.status} onChange={(v) => visit({ status: v })} />
+                        )}
+                        <FilterSelect label="DAS" value={filters.das} options={options.das} onChange={(v) => visit({ das: v })} />
+                        <FilterSelect
+                            label="Formation"
+                            value={filters.training}
+                            options={options.training}
+                            onChange={(v) => visit({ training: v })}
                         />
                     </div>
-                    {view === 'liste' && (
-                        <FilterSelect label="État" value={filters.status} options={options.status} onChange={(v) => visit({ status: v })} />
-                    )}
-                    <FilterSelect label="Type" value={filters.kind} options={options.kind} onChange={(v) => visit({ kind: v })} />
-                    <FilterSelect label="Modalité" value={filters.modality} options={options.modality} onChange={(v) => visit({ modality: v })} />
-                    <FilterSelect label="DAS" value={filters.das} options={options.das} onChange={(v) => visit({ das: v })} />
-                    <FilterSelect label="Formation" value={filters.training} options={options.training} onChange={(v) => visit({ training: v })} />
-                    <FilterSelect
-                        label="Responsable"
-                        value={filters.responsible}
-                        options={options.responsible}
-                        onChange={(v) => visit({ responsible: v })}
-                    />
-                    <div className="grid gap-1">
-                        <Label htmlFor="from" className="text-xs">
-                            Du
-                        </Label>
-                        <Input id="from" type="date" value={filters.from ?? ''} onChange={(e) => visit({ from: e.target.value || null })} />
-                    </div>
-                    <div className="grid gap-1">
-                        <Label htmlFor="to" className="text-xs">
-                            Au
-                        </Label>
-                        <Input id="to" type="date" value={filters.to ?? ''} onChange={(e) => visit({ to: e.target.value || null })} />
-                    </div>
-                    <div className="flex items-end gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Button type="button" variant="ghost" size="sm" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
+                            <ChevronDown className={`h-4 w-4 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
+                            {moreOpen ? 'Moins de filtres' : more > 0 ? `Plus de filtres (${more})` : 'Plus de filtres'}
+                        </Button>
                         {view === 'colonnes' && (
                             <Label className="flex items-center gap-2 text-sm font-normal">
                                 <Checkbox checked={with_cancelled} onCheckedChange={(v) => switchView('colonnes', v === true)} />
@@ -263,6 +257,35 @@ export default function SessionsIndex({ view, sessions, board, with_cancelled, f
                             </Button>
                         )}
                     </div>
+                    {moreOpen && (
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            <FilterSelect label="Type" value={filters.kind} options={options.kind} onChange={(v) => visit({ kind: v })} />
+                            <FilterSelect
+                                label="Modalité"
+                                value={filters.modality}
+                                options={options.modality}
+                                onChange={(v) => visit({ modality: v })}
+                            />
+                            <FilterSelect
+                                label="Responsable"
+                                value={filters.responsible}
+                                options={options.responsible}
+                                onChange={(v) => visit({ responsible: v })}
+                            />
+                            <div className="grid gap-1">
+                                <Label htmlFor="from" className="text-xs">
+                                    Du
+                                </Label>
+                                <Input id="from" type="date" value={filters.from ?? ''} onChange={(e) => visit({ from: e.target.value || null })} />
+                            </div>
+                            <div className="grid gap-1">
+                                <Label htmlFor="to" className="text-xs">
+                                    Au
+                                </Label>
+                                <Input id="to" type="date" value={filters.to ?? ''} onChange={(e) => visit({ to: e.target.value || null })} />
+                            </div>
+                        </div>
+                    )}
                 </section>
 
                 {board && <SessionBoard columns={board} listHref={listHref} />}

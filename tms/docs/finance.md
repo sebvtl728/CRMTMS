@@ -45,7 +45,7 @@ Elle liste, par dossier et par destinataire, ce qui est **dû à ce jour** : le 
 
 - Le dû = la part cumulée du destinataire moins ce qui lui a **déjà été facturé** (factures validées moins avoirs). Rien n'est oublié, rien n'est facturé deux fois.
 - **Cases à cocher + « Préparer les brouillons »** : un brouillon par destinataire.
-- **Bientôt à facturer** : les dossiers pas encore prêts, avec la raison en français (une séance pas terminée, un mois à clôturer…). Ils ne sont jamais proposés comme dus.
+- **Bientôt à facturer** : les dossiers pas encore prêts, avec la raison en français (une séance pas terminée, un mois à clôturer…) ; un mois à clôturer mène à chaque session du dossier par **Clôturer le mois**. Ils ne sont jamais proposés comme dus.
 - **Brouillon en cours** : la ligne a déjà un brouillon (lien direct) ; « Préparer » n'en crée pas un deuxième.
 - **À régulariser** : un montant négatif (heures finalement non faites) propose un **avoir** ; quand aucune facture n'est là à corriger, la ligne l'indique (« À régulariser : aucune facture à corriger ») et n'est pas cochable. Quand un avoir ne couvre pas tout, « Reste à régulariser ensuite » affiche ce qui reste, pour un deuxième avoir.
 - Quand une ligne calculée a été modifiée à la main sur une facture, l'écart est affiché.

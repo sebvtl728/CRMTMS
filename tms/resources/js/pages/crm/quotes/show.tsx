@@ -204,11 +204,11 @@ export default function QuoteShow({
                             <>
                                 <Button variant="outline" onClick={() => setAnswer('accept')}>
                                     <Check className="h-4 w-4" />
-                                    Accepté
+                                    Marquer accepté
                                 </Button>
                                 <Button variant="outline" onClick={() => setAnswer('refuse')}>
                                     <X className="h-4 w-4" />
-                                    Refusé
+                                    Marquer refusé
                                 </Button>
                             </>
                         )}

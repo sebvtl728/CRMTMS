@@ -64,6 +64,8 @@ interface SoonRow {
     dossier: { id: string; number: string; url: string; contractor: string };
     rhythm_label: string;
     reason: string;
+    /** A month to close: the dossier's sessions, where the closure is made. */
+    sessions: { label: string; url: string }[];
 }
 
 interface Filters {
@@ -368,6 +370,11 @@ export default function ToInvoice({ rows, soon, filters, options, can }: ToInvoi
                                     <span className="text-muted-foreground">
                                         · {s.rhythm_label} · {s.reason}
                                     </span>
+                                    {s.sessions.map((session) => (
+                                        <Link key={session.url} href={session.url} className="underline">
+                                            Clôturer le mois : {session.label}
+                                        </Link>
+                                    ))}
                                 </li>
                             ))}
                         </ul>

@@ -59,6 +59,7 @@ use App\Modules\Crm\Quotes\QuoteSignatures;
 use App\Modules\Crm\Quotes\QuoteSignedCopy;
 use App\Modules\Crm\Quotes\QuotesProvider;
 use App\Modules\Crm\Quotes\QuoteTransitions;
+use App\Modules\Crm\Quotes\QuoteWin;
 use App\Modules\Crm\Revenue\RevenueTarget;
 use App\Modules\Crm\Search\SavedFilter;
 use App\Modules\Crm\Support\CrmMailTemplates;
@@ -165,7 +166,7 @@ class CrmServiceProvider extends ServiceProvider
         FollowedDas::registerOnUsersPage();
         Event::listen(PrimaryRoleChanged::class, FollowedDas::onRoleChanged(...));
         // « Bon pour accord » signed online: the quote is accepted (Core\Signatures).
-        Event::listen(SignatureCompleted::class, fn (SignatureCompleted $e) => QuoteSignatures::completed($e, app(QuoteTransitions::class), app(QuoteSignedCopy::class)));
+        Event::listen(SignatureCompleted::class, fn (SignatureCompleted $e) => QuoteSignatures::completed($e, app(QuoteTransitions::class), app(QuoteSignedCopy::class), app(QuoteWin::class)));
         Signatures::registerGuard(QuoteSignatures::SUBJECT, fn (string $quoteId): ?string => QuoteSignatures::refusal($quoteId));
         Event::listen(RoleScopesChanged::class, FollowedDas::onRoleScopesChanged(...));
         // « Confier à… »: the new responsible is told by e-mail (queued, after commit).
