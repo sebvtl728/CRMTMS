@@ -495,8 +495,14 @@ export function AttendanceDialog({ seanceId, open, onClose }: { seanceId: string
                                                             key={s.value}
                                                             type="button"
                                                             size="sm"
-                                                            variant={row.status === s.value ? 'default' : 'outline'}
-                                                            aria-pressed={row.status === s.value}
+                                                            variant={
+                                                                row.status === s.value || (s.value === 'partial' && partialFor === row.enrolment_id)
+                                                                    ? 'default'
+                                                                    : 'outline'
+                                                            }
+                                                            aria-pressed={
+                                                                row.status === s.value || (s.value === 'partial' && partialFor === row.enrolment_id)
+                                                            }
                                                             disabled={!editable}
                                                             onClick={() =>
                                                                 s.value === 'partial' && draft.minutes === ''
