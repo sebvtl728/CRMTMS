@@ -74,6 +74,8 @@ export default function CommitmentForm({
         own_role_id: source?.own_role_id ?? '',
         members: source?.members ?? ([] as GroupMember[]),
         tender_id: prefill?.tender_id ?? '',
+        first_lot_number: '1',
+        first_lot_title: 'Lot unique',
     });
     const errors = form.errors as Record<string, string | undefined>;
     const title = commitment ? 'Modifier l’engagement' : 'Nouvel engagement';
@@ -83,6 +85,7 @@ export default function CommitmentForm({
     ];
     const submit = (e: FormEvent) => {
         e.preventDefault();
+        // The first lot is read only at the creation without appel d'offres (its won lots otherwise).
         if (commitment) form.put(`/marches/${commitment.id}`);
         else form.post('/marches');
     };
@@ -96,7 +99,7 @@ export default function CommitmentForm({
                     description={
                         prefill
                             ? 'Repris de l’appel d’offres gagné : complétez le type et les dates. L’engagement reprend ses lots gagnés.'
-                            : 'L’acheteur est un financeur de l’annuaire. Un engagement commence avec un « Lot unique » ; ses lots se gèrent ensuite sur sa fiche.'
+                            : 'L’acheteur est un financeur de l’annuaire. Nommez son premier lot ici ; les autres lots se gèrent ensuite sur sa fiche.'
                     }
                 />
                 <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
@@ -154,6 +157,28 @@ export default function CommitmentForm({
                             error={form.errors.das_id}
                         />
                     </fieldset>
+
+                    {!commitment && !prefill && (
+                        <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-[10rem_1fr]">
+                            <legend className="px-2 text-sm font-semibold">Premier lot</legend>
+                            <Field
+                                id="first_lot_number"
+                                label="N° du lot *"
+                                value={form.data.first_lot_number}
+                                maxLength={20}
+                                onChange={(v) => form.setData('first_lot_number', v)}
+                                error={errors.first_lot_number}
+                            />
+                            <Field
+                                id="first_lot_title"
+                                label="Intitulé du lot *"
+                                value={form.data.first_lot_title}
+                                maxLength={200}
+                                onChange={(v) => form.setData('first_lot_title', v)}
+                                error={errors.first_lot_title}
+                            />
+                        </fieldset>
+                    )}
 
                     <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
                         <legend className="px-2 text-sm font-semibold">Période et facturation</legend>
