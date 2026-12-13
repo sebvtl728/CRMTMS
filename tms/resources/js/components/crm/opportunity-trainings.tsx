@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { type Option } from '@/lib/crm';
 import { Trash2 } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 
 export interface TrainingOption extends Option {
     das_id: string;
@@ -65,6 +66,7 @@ export function OpportunityTrainingsField({
     onChange,
     onAdded,
     onApplyAmount,
+    amount,
 }: {
     lines: TrainingLineInput[];
     options: TrainingOption[];
@@ -75,6 +77,8 @@ export function OpportunityTrainingsField({
     /** A training was added (prefills the DAS when none is chosen). */
     onAdded: (option: TrainingOption) => void;
     onApplyAmount: (amount: string) => void;
+    /** The estimated amount of the form: filled with the proposed one while empty or still the proposed one. */
+    amount?: string;
 }) {
     const byId = new Map(options.map((o) => [o.value, o]));
     const available = options.filter((o) => !lines.some((l) => l.training_id === o.value) && o.is_active);
@@ -94,6 +98,17 @@ export function OpportunityTrainingsField({
 
         return sum + Math.round(quantity * option.price_cents);
     }, 0);
+    const proposed = (total / 100).toFixed(2).replace('.', ',');
+    // The proposed amount follows the trainings while the user has not typed another one.
+    const lastAuto = useRef<string | null>(null);
+    useEffect(() => {
+        if (amount === undefined || lines.length === 0 || total === 0) return;
+        if (amount.trim() === '' || amount === lastAuto.current) {
+            lastAuto.current = proposed;
+            if (amount !== proposed) onApplyAmount(proposed);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [proposed]);
     const add = (id: string) => {
         const option = byId.get(id);
         if (!option) return;
@@ -176,14 +191,29 @@ export function OpportunityTrainingsField({
                     <span>
                         Montant proposé : <strong>{formatCents(total)}</strong> HT
                     </span>
-                    <Button type="button" variant="secondary" size="sm" onClick={() => onApplyAmount((total / 100).toFixed(2).replace('.', ','))}>
-                        Reporter dans le montant estimé
-                    </Button>
+                    {(amount === undefined || toNumber(amount) !== total / 100) && (
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => {
+                                lastAuto.current = proposed;
+                                onApplyAmount(proposed);
+                            }}
+                        >
+                            Reporter dans le montant estimé
+                        </Button>
+                    )}
                     {missing.length > 0 && <MissingPrices titles={missing} />}
                 </div>
             )}
         </fieldset>
     );
+}
+
+/** « 1 200,50 » → 1200.5 (NaN when not a number). */
+function toNumber(value: string): number {
+    return Number(value.replace(/[\s\u00a0\u202f]/g, '').replace(',', '.'));
 }
 
 function MissingPrices({ titles }: { titles: string[] }) {

@@ -346,6 +346,7 @@ export default function OpportunityFormPage({ opportunity, account, defaults, co
                             // No DAS chosen yet: the DAS of the first training (the server does the same).
                             onAdded={(option) => setData((d) => (d.das_id ? d : { ...d, das_id: option.das_id }))}
                             onApplyAmount={(amount) => setData('amount', amount)}
+                            amount={data.amount}
                         />
 
                         {contactOptions.length > 0 && (
