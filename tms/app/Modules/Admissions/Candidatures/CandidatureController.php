@@ -134,9 +134,13 @@ class CandidatureController extends Controller
     {
         $user = self::user($request);
         $bookletUrl = $candidature->dossier_id === null ? null : FollowUpBooklets::url($user, $candidature->dossier_id, $candidature->person_id);
+        // Admitted without a live dossier: shown to all (« Dossier à créer »), created by who holds the right.
+        $toCreate = $candidature->status === CandidatureStatus::Admitted && ! $candidature->trashed()
+            && ($candidature->dossier_id === null || Admission::dossierState($candidature->dossier_id) !== 'live');
 
         return Inertia::render('admissions/candidatures/show', [
             'status' => $request->session()->get('status'),
+            'dossier_to_create' => $toCreate,
             'candidature' => CandidaturePresenter::show($candidature, $user),
             'custom_fields' => CustomFieldValues::forPage($candidature, AdmissionsVisibility::sensitive($user)),
             'history' => CandidatureHistory::forCandidature($candidature),
@@ -150,8 +154,7 @@ class CandidatureController extends Controller
                 'sensitive' => AdmissionsVisibility::sensitive($user),
                 // « Suivi du livret » (carte Alternance): the « Entreprise » part of the apprentice's follow-up booklet.
                 'booklet' => $bookletUrl !== null,
-                'create_dossier' => $candidature->status === CandidatureStatus::Admitted && ! $candidature->trashed()
-                    && ($candidature->dossier_id === null || Admission::dossierState($candidature->dossier_id) !== 'live')
+                'create_dossier' => $toCreate
                     && AdmissionsVisibility::allows($user, Permissions::CANDIDATURES_UPDATE, $candidature)
                     && Admission::mayCreateDossier($user, $candidature->das_id),
             ],

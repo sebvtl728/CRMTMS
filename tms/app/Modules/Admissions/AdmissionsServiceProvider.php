@@ -37,7 +37,9 @@ use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\FicheBlocks;
 use App\Modules\Crm\Public\FicheLinks;
+use App\Modules\Sessions\Public\Admission;
 use App\Modules\Sessions\Public\DossierBlocks;
+use App\Modules\Sessions\Public\DossierListNotices;
 use App\Modules\Sessions\Public\FollowUpBooklets;
 use App\Modules\Sessions\Public\Paperwork;
 use App\Modules\Sessions\Public\Prescriptions;
@@ -92,6 +94,14 @@ class AdmissionsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         AdmissionsTodo::register();
+        DossierListNotices::register('admissions.dossier_to_create', function (User $viewer): ?array {
+            if (! $viewer->can(Permissions::CANDIDATURES_UPDATE) || Admission::dossierCreationDasIds($viewer) === []) {
+                return null;
+            }
+            $n = AdmissionsTodo::dossiersToCreate($viewer);
+
+            return $n === 0 ? null : ['text' => $n.' '.($n > 1 ? 'candidats admis' : 'candidat admis').' : dossier à créer', 'href' => AdmissionsTodo::DOSSIER_TO_CREATE_URL];
+        });
         Trash\AdmissionsTrash::register();
         foreach (self::guideSections() as $section) {
             UserGuide::register($section);

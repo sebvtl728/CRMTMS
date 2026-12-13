@@ -7,6 +7,7 @@ import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { FichePicker, type Picked } from '@/components/sessions/fiche-picker';
 import { HistoryList } from '@/components/sessions/history-list';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -26,6 +27,8 @@ interface ShowProps {
     history: { at: string; title: string; author: string | null }[];
     options: AdmissionOptions;
     can: { update: boolean; delete: boolean; sensitive: boolean; create_dossier: boolean; booklet: boolean };
+    /** Admitted without a live dossier: « Dossier à créer », by who holds the right (can.create_dossier). */
+    dossier_to_create: boolean;
     positioning: PositioningProps;
     /** Planning, attendance and signatures of the trainee (null: no dossier, or no right on the session). */
     follow_up: TrainingFollowUpProps | null;
@@ -140,6 +143,7 @@ export default function CandidatureShow({
     positioning: positioningTests,
     follow_up: followUp,
     booklet_url: bookletUrl,
+    dossier_to_create: dossierToCreate,
 }: ShowProps) {
     const errors = usePage().props.errors as Record<string, string | undefined>;
     const [stage, setStage] = useState<string | null>(null);
@@ -259,6 +263,7 @@ export default function CandidatureShow({
                         <div className="flex flex-wrap items-center gap-2">
                             <Badge variant={stageVariant(c.status)}>{c.status_label}</Badge>
                             {c.dossier && !c.dossier.trashed && <Badge variant="secondary">{c.alternance ? 'Alternant' : 'Stagiaire'}</Badge>}
+                            {dossierToCreate && <Badge variant="outline">Dossier à créer</Badge>}
                             {c.decision_reason_label && <span className="text-muted-foreground text-sm">Motif : {c.decision_reason_label}</span>}
                             {c.deleted_at && <Badge variant="outline">Corbeille</Badge>}
                         </div>
@@ -303,6 +308,16 @@ export default function CandidatureShow({
                                 errors.pathway}
                         </div>
                     )}
+
+                {dossierToCreate && !can.create_dossier && (
+                    <Alert>
+                        <AlertTriangle className="h-4 w-4" aria-hidden />
+                        <AlertTitle>Dossier à créer</AlertTitle>
+                        <AlertDescription>
+                            Dossier à créer par une personne habilitée : la création des dossiers demande un droit que vous n'avez pas dans ce DAS.
+                        </AlertDescription>
+                    </Alert>
+                )}
 
                 <CandidatureSteps c={c} onCreateDossier={can.create_dossier ? () => setDossierOpen(true) : undefined} />
 
@@ -416,7 +431,9 @@ export default function CandidatureShow({
                                             placeholder="France Travail, Mission locale…"
                                         />
                                     )}
-                                    {errors.prescriber_organisation_id && <p className="text-destructive text-sm">{errors.prescriber_organisation_id}</p>}
+                                    {errors.prescriber_organisation_id && (
+                                        <p className="text-destructive text-sm">{errors.prescriber_organisation_id}</p>
+                                    )}
                                 </div>
                                 <TextField
                                     id="prescription_number"
@@ -797,7 +814,9 @@ export default function CandidatureShow({
                                             ? 'Le dossier se crée une fois le candidat admis.'
                                             : c.pathway === 'alternance' && c.alternance === null
                                               ? 'Candidat admis en alternance sans contrat : saisissez le contrat avant de créer son dossier.'
-                                              : `Candidat admis : créez son dossier pour qu'il devienne ${c.alternance ? 'alternant' : 'stagiaire'}.`}
+                                              : can.create_dossier
+                                                ? `Candidat admis : créez son dossier pour qu'il devienne ${c.alternance ? 'alternant' : 'stagiaire'}.`
+                                                : 'Candidat admis : dossier à créer par une personne habilitée.'}
                                     </p>
                                 )}
                                 {!c.dossier && can.create_dossier && (
