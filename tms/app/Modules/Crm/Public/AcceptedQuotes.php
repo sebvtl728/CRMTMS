@@ -61,6 +61,8 @@ final class AcceptedQuotes
                 'unit_price_cents' => QuoteTotals::cents((string) $line->unit_price),
                 'discount_percent' => (string) $line->discount_percent,
                 'total_ht_cents' => QuoteTotals::cents((string) $line->total_ht),
+                'session_start_on' => $line->session_start_on?->toDateString(),
+                'session_end_on' => $line->session_end_on?->toDateString(),
             ])->values()->all(),
             funding_mode_id: $quote->funding_mode_id ?? $opportunity->funding_mode_id,
         );
