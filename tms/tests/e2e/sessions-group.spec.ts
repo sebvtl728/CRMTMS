@@ -98,7 +98,8 @@ test('sessions: a titled inter session, a group of four enrolled at once (one cr
     await expect(page.getByRole('region', { name: 'Avancement' }).getByRole('heading', { name: 'Inscriptions' })).toBeVisible();
     await page.getByRole('navigation', { name: 'Étapes de la session' }).getByRole('link', { name: 'Stagiaires' }).click();
     await expect(page).toHaveURL(/etape=stagiaires/);
-    await page.getByRole('button', { name: 'Inscrire des stagiaires' }).click();
+    await page.getByRole('button', { name: 'Inscrire', exact: true }).click();
+    await page.getByRole('button', { name: /Dans un dossier existant/ }).click();
     const dialog = page.getByRole('dialog');
     await choose(page, dialog.getByLabel('Dossier *'), new RegExp(CLIENT));
     await dialog.getByLabel("Date d'entrée commune").fill('2027-01-11');
@@ -130,7 +131,8 @@ test('sessions: a titled inter session, a group of four enrolled at once (one cr
 
     // A second wave a week later: the session is full, the newcomer waits.
     await send(context, page.request, '/crm/people', { first_name: 'Zoé', last_name: 'E2E Perrin' });
-    await page.getByRole('button', { name: 'Inscrire des stagiaires' }).click();
+    await page.getByRole('button', { name: 'Inscrire', exact: true }).click();
+    await page.getByRole('button', { name: /Dans un dossier existant/ }).click();
     await choose(page, dialog.getByLabel('Dossier *'), new RegExp(CLIENT));
     await dialog.getByLabel("Date d'entrée commune").fill('2027-01-18');
     // One already enrolled: the batch is refused, the error under her; removed, the error goes with her.

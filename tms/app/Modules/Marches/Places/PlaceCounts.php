@@ -87,6 +87,27 @@ final class PlaceCounts
      */
     public static function unfundedInSessions(array $lotIds): array
     {
+        $result = [];
+        foreach (self::inSessions($lotIds) as $lotId => $sessions) {
+            foreach ($sessions as $sessionId => $state) {
+                if ($state['held'] > $state['funded']) {
+                    $result[$lotId][$sessionId] = $state['held'] - $state['funded'];
+                }
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Per lot, each session filed under it: its trainees holding a place
+     * (held) and those of them a funding linked to the lot covers (funded).
+     *
+     * @param  list<string>  $lotIds
+     * @return array<string, array<string, array{held: int, funded: int}>>
+     */
+    public static function inSessions(array $lotIds): array
+    {
         if ($lotIds === []) {
             return [];
         }
@@ -99,10 +120,11 @@ final class PlaceCounts
 
         $result = [];
         foreach ($sessionLinks as $link) {
-            $missing = count(array_filter($held[$link->training_session_id] ?? [], fn (string $id) => ! isset($funded[$link->lot_id][$id])));
-            if ($missing > 0) {
-                $result[$link->lot_id][$link->training_session_id] = $missing;
-            }
+            $mine = $held[$link->training_session_id] ?? [];
+            $result[$link->lot_id][$link->training_session_id] = [
+                'held' => count($mine),
+                'funded' => count(array_filter($mine, fn (string $id) => isset($funded[$link->lot_id][$id]))),
+            ];
         }
 
         return $result;

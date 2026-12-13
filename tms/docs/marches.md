@@ -37,6 +37,11 @@ Sur la page d'une session rattachée à un lot, le bloc **Marché public** propo
 - **Montant** repris du lot : « Heure stagiaire » → heures prévues du stagiaire (les siennes, sinon celles de la session) × prix ; « Place » → prix du lot par stagiaire ; au forfait ou sans prix, saisissez le montant de chaque financement.
 - Choisissez le **type de financement** et, si vous l'avez, le **n° de convention**. La boîte de dialogue dit avant validation combien de stagiaires seront financés et pour quel montant total.
 - Tout est créé en une fois, ou rien en cas d'erreur. Les dossiers que vous ne pouvez pas modifier sont laissés de côté et signalés sous le bloc.
+- Le bloc dit toujours où en est le financement : « 2/2 stagiaires financés par le marché » (coche) quand tout est financé, « 1/3 stagiaires financés par le marché » (alerte) sinon, « Aucun stagiaire inscrit pour l'instant » sans inscrit. Le bouton n'apparaît que s'il reste des stagiaires à financer.
+
+### Inscrire des particuliers financés par le marché
+
+Sur une session rattachée à un lot, **Inscrire** › **Des particuliers (un dossier chacun)** (voir `sessions.md` § 3) propose d'office **Financé par le marché** : financeur = acheteur, état **Accordé**, prix par stagiaire du lot (même règle que ci-dessus, heures de la session pour un nouveau stagiaire ; au forfait, saisi). Chaque financement créé est relié au lot dans la même opération : un seul geste inscrit et finance. Décocher la case ou changer de financeur garde le comportement habituel. Proposé seulement avec le droit « Gérer les marchés publics » sur l'engagement.
 
 ## 4. Rattacher un dossier (ses financements)
 

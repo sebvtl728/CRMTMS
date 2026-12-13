@@ -149,7 +149,9 @@ La page du dossier montre l'en-tête (état et actions), les étapes, les lignes
 
 ## 3. Inscrire des stagiaires
 
-**Inscrire des stagiaires** (page du dossier ou de la session ; droit « Créer et modifier les sessions et inscriptions » sur la session et droit de consulter le dossier) inscrit **un ou plusieurs** stagiaires d'un même dossier en une fois (un dossier de **particulier** n'inscrit que ce particulier : il est présélectionné, sans recherche ni création ; toute autre personne est refusée, « Un dossier de particulier n'inscrit que ce particulier. », y compris à la création d'un dossier depuis un devis) - tout un groupe, ou une vague arrivée plus tard :
+Sur la page d'une session, un seul bouton **Inscrire** demande d'abord comment inscrire : **Dans un dossier existant (entreprise)** ouvre *Inscrire des stagiaires* ci-dessous, **Des particuliers (un dossier chacun)** ouvre *Inscrire des particuliers*. Chaque choix garde ses droits ; un choix pour lequel vous n'avez pas le droit n'est pas proposé, et avec un seul droit le bouton ouvre directement la fenêtre permise.
+
+**Inscrire des stagiaires** (page du dossier, ou **Inscrire** › *Dans un dossier existant* sur la session ; droit « Créer et modifier les sessions et inscriptions » sur la session et droit de consulter le dossier) inscrit **un ou plusieurs** stagiaires d'un même dossier en une fois (un dossier de **particulier** n'inscrit que ce particulier : il est présélectionné, sans recherche ni création ; toute autre personne est refusée, « Un dossier de particulier n'inscrit que ce particulier. », y compris à la création d'un dossier depuis un devis) - tout un groupe, ou une vague arrivée plus tard :
 
 1. choisissez le dossier (depuis la session) ou la ligne de formation et la session (depuis le dossier ; seules les sessions de cette formation ouvertes au dossier sont proposées, avec leur intitulé) ;
 2. **Date d'entrée commune** : vide, le début de la session ; chaque stagiaire peut avoir la sienne (un stagiaire arrivé une semaine après) et ses **heures prévues** ;
@@ -164,7 +166,7 @@ Sur l'inscription : dates d'entrée (début de la session par défaut) et de sor
 
 ### Inscrire des particuliers (demandeurs d'emploi)
 
-Pour une action France Travail, Région ou tout groupe de **particuliers** (chacun est le contractant de son propre dossier), la page de la session propose **Inscrire des particuliers** (droits « Créer et modifier les sessions et inscriptions » sur la session et « Créer et modifier les dossiers ») :
+Pour une action France Travail, Région ou tout groupe de **particuliers** (chacun est le contractant de son propre dossier), la page de la session propose **Inscrire** › **Des particuliers (un dossier chacun)** (droits « Créer et modifier les sessions et inscriptions » sur la session et « Créer et modifier les dossiers ») :
 
 1. **Société émettrice**, **prix par stagiaire HT** (proposé : le tarif particulier de la formation, sinon son tarif entreprise) et **date d'entrée** (vide : début de la session) ;
 2. **Financement** (facultatif) : le **financeur** (une fiche financeur du CRM, par exemple France Travail ou la Région), son **type** et l'**état** (« Demandé » par défaut) ;
@@ -172,7 +174,7 @@ Pour une action France Travail, Région ou tout groupe de **particuliers** (chac
 
 **Créer les dossiers et inscrire** fait tout d'un coup, pour chaque personne : sa fiche est créée « Particulier » (ou une fiche existante devient « Particulier »), avec le DAS de la formation ; **un dossier** à son nom (contractant = la personne, une ligne de la formation au prix indiqué, vous en responsable) ; son **inscription** à la session (liste d'attente si la session inter est complète) ; avec un financeur, **un financement** de tout le dossier, du prix indiqué, « paie directement l'organisme » selon la fiche du financeur (oui par défaut). Si une personne est refusée (déjà inscrite, deux fois dans la liste, personnes similaires, nom manquant), **rien n'est créé** : l'erreur s'affiche sous la personne. 50 personnes au plus à la fois.
 
-Pourquoi un dossier par personne plutôt qu'un dossier unique au nom du financeur : chaque financement se rattache au lot d'un marché public (une place = une inscription couverte par un financement du lot), le BPF classe le produit par type de financeur, et la facture du financeur (ou la facture d'engagement du marché) reprend chaque stagiaire. Le rattachement au lot du marché se fait ensuite depuis le marché.
+Pourquoi un dossier par personne plutôt qu'un dossier unique au nom du financeur : chaque financement se rattache au lot d'un marché public (une place = une inscription couverte par un financement du lot), le BPF classe le produit par type de financeur, et la facture du financeur (ou la facture d'engagement du marché) reprend chaque stagiaire. **Session rattachée à un lot d'un marché public** (et droit « Gérer les marchés publics » sur l'engagement) : la case **Financé par le marché** est cochée d'office ; le financeur est l'**acheteur** du marché, l'état **Accordé** et le prix par stagiaire celui du lot (« Heure stagiaire » : heures de la session × prix ; « Place » : prix du lot ; au forfait, saisissez-le). À la validation, chaque financement créé est **relié au lot** dans la même opération : les stagiaires occupent aussitôt leur place. Tout reste modifiable : décocher la case (ou choisir un autre financeur) crée des financements hors marché. Sans lot, rien ne change : le rattachement au lot se fait ensuite depuis le marché.
 
 ### Liste d'attente
 

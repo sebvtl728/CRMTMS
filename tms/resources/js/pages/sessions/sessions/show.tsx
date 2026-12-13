@@ -133,6 +133,9 @@ export default function SessionShow({
     const [cancelling, setCancelling] = useState(false);
     const [enrolling, setEnrolling] = useState(false);
     const [individualsOpen, setIndividualsOpen] = useState(false);
+    const [choosing, setChoosing] = useState(false);
+    // « Inscrire »: asks which way when both are allowed, else opens the only one.
+    const startEnrolling = () => (enrol && individuals ? setChoosing(true) : enrol ? setEnrolling(true) : setIndividualsOpen(true));
     const waiting = enrolments.filter((e) => e.status === 'waitlisted');
     const others = enrolments.filter((e) => e.status !== 'waitlisted');
     const breadcrumbs: BreadcrumbItem[] = [
@@ -298,20 +301,12 @@ export default function SessionShow({
                                     {places.capacity !== null &&
                                         ` / ${places.capacity} places (${places.free} libre${(places.free ?? 0) > 1 ? 's' : ''})`}
                                 </h2>
-                                <div className="flex flex-wrap gap-2">
-                                    {individuals && (
-                                        <Button type="button" size="sm" variant="outline" onClick={() => setIndividualsOpen(true)}>
-                                            <UserPlus className="h-4 w-4" />
-                                            Inscrire des particuliers
-                                        </Button>
-                                    )}
-                                    {enrol && (
-                                        <Button type="button" size="sm" onClick={() => setEnrolling(true)}>
-                                            <UserPlus className="h-4 w-4" />
-                                            Inscrire des stagiaires
-                                        </Button>
-                                    )}
-                                </div>
+                                {(enrol || individuals) && (
+                                    <Button type="button" size="sm" onClick={startEnrolling}>
+                                        <UserPlus className="h-4 w-4" />
+                                        Inscrire
+                                    </Button>
+                                )}
                             </div>
                             <EnrolmentList rows={others} context="session" references={enrolment_references} />
                         </section>
@@ -331,6 +326,42 @@ export default function SessionShow({
                 )}
             </div>
 
+            <Dialog open={choosing} onOpenChange={setChoosing}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Inscrire</DialogTitle>
+                        <DialogDescription>Où inscrire les stagiaires ?</DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="h-auto flex-col items-start gap-0.5 py-3 text-left whitespace-normal"
+                            onClick={() => {
+                                setChoosing(false);
+                                setEnrolling(true);
+                            }}
+                        >
+                            <span className="font-medium">Dans un dossier existant (entreprise)</span>
+                            <span className="text-muted-foreground text-xs font-normal">Les salariés d'un client, sur un dossier déjà ouvert.</span>
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="h-auto flex-col items-start gap-0.5 py-3 text-left whitespace-normal"
+                            onClick={() => {
+                                setChoosing(false);
+                                setIndividualsOpen(true);
+                            }}
+                        >
+                            <span className="font-medium">Des particuliers (un dossier chacun)</span>
+                            <span className="text-muted-foreground text-xs font-normal">
+                                Demandeurs d'emploi, particuliers : un dossier est créé pour chaque personne.
+                            </span>
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
             {enrolling && enrol && (
                 <EnrolDialog
                     source={{

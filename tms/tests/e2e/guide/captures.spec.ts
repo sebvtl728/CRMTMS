@@ -585,7 +585,8 @@ const CAPTURES: Capture[] = [
         account: 'charge',
         url: () => `/sessions/${session('inter')}?etape=stagiaires`,
         prepare: async (page) => {
-            await click(page, 'Inscrire des stagiaires');
+            await page.getByRole('button', { name: 'Inscrire', exact: true }).click();
+            await page.getByRole('button', { name: /Dans un dossier existant/ }).click();
             await dialog(page);
         },
     },
