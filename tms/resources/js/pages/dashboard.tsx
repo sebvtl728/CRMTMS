@@ -54,6 +54,8 @@ interface Commercial {
         rate: number | null;
         month: string;
         own: boolean;
+        /** Totals of the month of other modules' revenue columns (Finance: « Facturé »), each behind its own right. */
+        columns: { label: string; total: number; url: string | null }[];
     } | null;
     /** Actions created and done, meetings fixed, per Paris month; null without the right to see the actions. */
     activity_stats: ActivityStats | null;
@@ -344,6 +346,26 @@ export default function Dashboard({ recent_views, counters, commercial, sessions
                                 </Link>
                             </section>
                         )}
+                        {commercial?.revenue?.columns.map((column) => (
+                            <section key={column.label} aria-label={`CA ${column.label.toLowerCase()} du mois`}>
+                                <Link
+                                    href={column.url ?? route('crm.revenue.index')}
+                                    className="focus-visible:ring-ring block h-full rounded-lg focus-visible:ring-2 focus-visible:outline-none"
+                                >
+                                    <Card className="bg-muted hover:bg-accent h-full border-transparent transition-colors">
+                                        <CardHeader>
+                                            <CardDescription>
+                                                CA {column.label.toLowerCase()} · {commercial.revenue?.month}
+                                            </CardDescription>
+                                            <CardTitle className="text-[40px] leading-[1.1] tracking-tight">
+                                                {formatCentsWhole(column.total)}
+                                            </CardTitle>
+                                            <CardDescription>Factures validées ou envoyées moins les avoirs, HT</CardDescription>
+                                        </CardHeader>
+                                    </Card>
+                                </Link>
+                            </section>
+                        ))}
                     </section>
                 )}
 

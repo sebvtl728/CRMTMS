@@ -31,12 +31,22 @@ interface Source {
     url: string;
 }
 
+/** A column of another module (Finance: « Facturé »), cents by DAS id ('' = without DAS). */
+interface ExtraColumn {
+    key: string;
+    label: string;
+    url: string | null;
+    values: Record<string, number>;
+    total: number;
+}
+
 interface Props {
     period: RevenuePeriod;
     rows: RevenueRow[];
     totals: Totals;
     /** « Ses fiches »: only the user's own quotes and opportunities, no targets. */
     own: boolean;
+    columns: ExtraColumn[];
     can: { manage: boolean };
     status?: string;
 }
@@ -134,7 +144,7 @@ function SourcesPanel({ row, period, onClose }: { row: RevenueRow | null; period
     );
 }
 
-export default function RevenueIndex({ period, rows, totals, own, can }: Props) {
+export default function RevenueIndex({ period, rows, totals, own, columns, can }: Props) {
     const [detail, setDetail] = useState<RevenueRow | null>(null);
     const [targetsOpen, setTargetsOpen] = useState(false);
 
@@ -193,7 +203,18 @@ export default function RevenueIndex({ period, rows, totals, own, can }: Props) 
                                 <th className="px-4 py-2 font-medium">DAS</th>
                                 <th className="px-4 py-2 text-right font-medium">CA devis acceptés</th>
                                 <th className="px-4 py-2 text-right font-medium">CA opportunités gagnées sans devis</th>
-                                <th className="px-4 py-2 text-right font-medium">Total</th>
+                                <th className="px-4 py-2 text-right font-medium">Total signé</th>
+                                {columns.map((column) => (
+                                    <th key={column.key} className="px-4 py-2 text-right font-medium">
+                                        {column.url ? (
+                                            <Link href={column.url} className="text-primary hover:underline">
+                                                {column.label}
+                                            </Link>
+                                        ) : (
+                                            column.label
+                                        )}
+                                    </th>
+                                ))}
                                 {!own && <th className="px-4 py-2 text-right font-medium">Objectif</th>}
                                 {!own && <th className="px-4 py-2 font-medium">Atteint</th>}
                             </tr>
@@ -201,7 +222,7 @@ export default function RevenueIndex({ period, rows, totals, own, can }: Props) 
                         <tbody>
                             {rows.length === 0 && (
                                 <tr>
-                                    <td colSpan={own ? 4 : 6} className="text-muted-foreground px-4 py-6 text-center">
+                                    <td colSpan={(own ? 4 : 6) + columns.length} className="text-muted-foreground px-4 py-6 text-center">
                                         Aucun DAS à afficher.
                                     </td>
                                 </tr>
@@ -216,6 +237,11 @@ export default function RevenueIndex({ period, rows, totals, own, can }: Props) 
                                     <td className="px-4 py-2 text-right tabular-nums">{formatCentsWhole(row.quotes_cents)}</td>
                                     <td className="px-4 py-2 text-right tabular-nums">{formatCentsWhole(row.opportunities_cents)}</td>
                                     <td className="px-4 py-2 text-right font-medium tabular-nums">{formatCentsWhole(row.total_cents)}</td>
+                                    {columns.map((column) => (
+                                        <td key={column.key} className="px-4 py-2 text-right tabular-nums">
+                                            {formatCentsWhole(column.values[row.das_id] ?? 0)}
+                                        </td>
+                                    ))}
                                     {!own && <td className="px-4 py-2 text-right tabular-nums">{formatCentsWhole(row.target_cents)}</td>}
                                     {!own && (
                                         <td className="px-4 py-2">
@@ -233,6 +259,11 @@ export default function RevenueIndex({ period, rows, totals, own, can }: Props) 
                                 <td className="px-4 py-2 text-right tabular-nums">{formatCentsWhole(totals.quotes_cents)}</td>
                                 <td className="px-4 py-2 text-right tabular-nums">{formatCentsWhole(totals.opportunities_cents)}</td>
                                 <td className="px-4 py-2 text-right tabular-nums">{formatCentsWhole(totals.total_cents)}</td>
+                                {columns.map((column) => (
+                                    <td key={column.key} className="px-4 py-2 text-right tabular-nums">
+                                        {formatCentsWhole(column.total)}
+                                    </td>
+                                ))}
                                 {!own && <td className="px-4 py-2 text-right tabular-nums">{formatCentsWhole(totals.target_cents)}</td>}
                                 {!own && (
                                     <td className="px-4 py-2">
@@ -243,6 +274,19 @@ export default function RevenueIndex({ period, rows, totals, own, can }: Props) 
                         </tfoot>
                     </table>
                 </div>
+                {columns.map(
+                    (column) =>
+                        (column.values[''] ?? 0) !== 0 && (
+                            <p key={column.key} className="text-muted-foreground text-sm">
+                                « {column.label} » du total : dont {formatCentsWhole(column.values[''])} sans DAS (factures libres, marchés).
+                            </p>
+                        ),
+                )}
+                {columns.length > 0 && (
+                    <p className="text-muted-foreground text-sm">
+                        « Facturé » : factures validées ou envoyées moins les avoirs, HT, par date d'émission, selon vos droits sur les factures.
+                    </p>
+                )}
                 {!own && partialTarget && (
                     <p className="text-muted-foreground text-sm">
                         « Atteint » du total : calculé sur les seuls DAS ayant un objectif ({formatCentsWhole(totals.targeted_total_cents)} signés sur{' '}

@@ -26,9 +26,12 @@ final class DashboardIndicators
     }
 
     /**
+     * $detailUrl: a fixed link, or built from the filters (a link to the period).
+     *
      * @param  Closure(array<string, string|null>, User): array{value: int|float|null, unit: string, breakdown?: list<array{label: string, value: int|float|null}>|null, note?: string|null}  $compute
+     * @param  string|(Closure(array<string, string|null>): ?string)|null  $detailUrl
      */
-    public static function define(string $key, string $tab, string $label, string $formula, string $permission, Closure $compute, ?string $detailUrl = null): void
+    public static function define(string $key, string $tab, string $label, string $formula, string $permission, Closure $compute, string|Closure|null $detailUrl = null): void
     {
         Indicators::register(new CallableIndicator($key, $tab, $label, $formula, $permission, $compute, $detailUrl));
     }
