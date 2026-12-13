@@ -219,7 +219,10 @@ export function AttachSession({
             )}
             <p className="text-muted-foreground border-t pt-3 text-sm">
                 La session n’existe pas encore ?{' '}
-                <Link href={trainingIds[0] ? `/sessions/create?training=${trainingIds[0]}` : '/sessions/create'} className="text-primary font-medium underline-offset-4 hover:underline">
+                <Link
+                    href={trainingIds[0] ? `/sessions/create?training=${trainingIds[0]}` : '/sessions/create'}
+                    className="text-primary font-medium underline-offset-4 hover:underline"
+                >
                     Nouvelle session
                 </Link>
                 , puis rattachez-la depuis la carte « Marché public » de sa page.

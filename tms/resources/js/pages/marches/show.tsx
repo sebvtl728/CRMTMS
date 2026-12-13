@@ -406,7 +406,8 @@ export default function CommitmentShow({
                                 </h4>
                                 {lot.fundings.length === 0 ? (
                                     <p className="text-muted-foreground text-sm">
-                                        Aucun financement rattaché. Inscrivez les stagiaires par « Inscrire » sur une session du lot : ils sont financés par le marché ; pour les inscrits d’avant, « Financer les stagiaires par ce marché » sur la session.
+                                        Aucun financement rattaché. Inscrivez les stagiaires par « Inscrire » sur une session du lot : ils sont
+                                        financés par le marché ; pour les inscrits d’avant, « Financer les stagiaires par ce marché » sur la session.
                                     </p>
                                 ) : (
                                     <ul className="grid gap-1 text-sm">

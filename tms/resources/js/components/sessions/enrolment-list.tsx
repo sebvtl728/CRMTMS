@@ -517,9 +517,7 @@ export function EnrolmentList({
                 ))}
             </ul>
             {abandoning && references && <AbandonDialog row={abandoning} reasons={references.abandon_reason} onClose={() => setAbandoning(null)} />}
-            {situating && references && (
-                <SituationDialog row={situating} situations={references.exit_situation} onClose={() => setSituating(null)} />
-            )}
+            {situating && references && <SituationDialog row={situating} situations={references.exit_situation} onClose={() => setSituating(null)} />}
             {leaving && <LeaveDialog row={leaving} onClose={() => setLeaving(null)} />}
             {editing && references && <EditDialog row={editing} categories={references.bpf_category} onClose={() => setEditing(null)} />}
         </>
