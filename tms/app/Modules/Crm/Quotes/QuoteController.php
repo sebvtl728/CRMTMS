@@ -2,12 +2,12 @@
 
 namespace App\Modules\Crm\Quotes;
 
-use App\Modules\Core\Documents\Quantities;
 use App\Exceptions\UserFacingHttpException;
 use App\Http\Controllers\Controller;
 use App\Modules\Catalogue\Brochures;
 use App\Modules\Connectors\Smtp\TenantMailer;
 use App\Modules\Core\Companies\LegalMentions;
+use App\Modules\Core\Documents\Quantities;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;

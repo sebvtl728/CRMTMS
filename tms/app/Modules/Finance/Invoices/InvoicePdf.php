@@ -2,12 +2,12 @@
 
 namespace App\Modules\Finance\Invoices;
 
-use App\Modules\Core\Documents\Quantities;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Core\Companies\CompanyBranding;
 use App\Modules\Core\Companies\LegalMentions;
 use App\Modules\Core\Documents\PdfRenderer;
 use App\Modules\Core\Documents\PdfRenderingFailed;
+use App\Modules\Core\Documents\Quantities;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Finance\Funders\PaymentTerms;
 use App\Modules\Finance\Public\InvoiceAnnexes;

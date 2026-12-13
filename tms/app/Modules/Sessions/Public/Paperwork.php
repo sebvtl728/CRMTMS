@@ -2,9 +2,9 @@
 
 namespace App\Modules\Sessions\Public;
 
-use App\Modules\Crm\Public\AcceptedQuotes;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\AcceptedQuotes;
 use App\Modules\Sessions\Attendance\Attendance;
 use App\Modules\Sessions\Attendance\AttendanceClosure;
 use App\Modules\Sessions\Attendance\Months;

@@ -2,12 +2,12 @@
 
 namespace App\Modules\Sessions\Dossiers;
 
-use App\Modules\Core\Documents\Quantities;
 use App\Http\Controllers\Controller;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Audit\AuditRecorder;
 use App\Modules\Core\Automation\AutomationSettings;
 use App\Modules\Core\Companies\Company;
+use App\Modules\Core\Documents\Quantities;
 use App\Modules\Core\Exports\CsvExporter;
 use App\Modules\Core\Exports\XlsxExporter;
 use App\Modules\Core\References\ReferenceItem;

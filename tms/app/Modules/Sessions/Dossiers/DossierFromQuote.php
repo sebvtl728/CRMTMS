@@ -2,10 +2,10 @@
 
 namespace App\Modules\Sessions\Dossiers;
 
-use App\Modules\Core\Documents\Quantities;
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Catalogue\TrainingData;
 use App\Modules\Catalogue\Trainings;
+use App\Modules\Core\Documents\Quantities;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;

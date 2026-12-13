@@ -2,13 +2,13 @@
 
 namespace App\Modules\Crm\Quotes;
 
-use App\Modules\Core\Documents\Quantities;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Companies\CompanyBranding;
 use App\Modules\Core\Companies\LegalMentions;
 use App\Modules\Core\Documents\PdfRenderer;
 use App\Modules\Core\Documents\PdfRenderingFailed;
 use App\Modules\Core\Documents\PdfSource;
+use App\Modules\Core\Documents\Quantities;
 use App\Modules\Core\Tenancy\TenantStorage;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;

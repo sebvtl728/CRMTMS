@@ -2,12 +2,12 @@
 
 use App\Modules\Core\Automation\AutomationSettings;
 use App\Modules\Core\Signatures\SignatureRequest;
-use App\Modules\Documents\Document;
-use App\Modules\Documents\DocumentStatus;
-use App\Modules\Sessions\Public\DossierHooks;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\Quotes\QuoteStatus;
+use App\Modules\Documents\Document;
+use App\Modules\Documents\DocumentStatus;
 use App\Modules\Documents\DossierDocumentsBlock;
+use App\Modules\Sessions\Public\DossierHooks;
 use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
