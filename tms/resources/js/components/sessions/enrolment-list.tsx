@@ -403,10 +403,11 @@ export function EnrolmentList({
 
     return (
         <>
-            <ul className="divide-y rounded-lg border">
+            {/* Side by side only when the list itself is wide (container query): otherwise the actions go under the name. */}
+            <ul className="@container divide-y rounded-lg border">
                 {rows.map((row) => (
-                    <li key={row.id} className="grid gap-2 p-3 sm:grid-cols-[1fr_auto] sm:items-center">
-                        <div className="grid gap-1">
+                    <li key={row.id} className="grid gap-2 p-3 @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-center">
+                        <div className="grid min-w-0 gap-1">
                             <div className="flex flex-wrap items-center gap-2">
                                 {row.person.can_open ? (
                                     <Link href={route('crm.people.show', row.person.id)} className="font-medium hover:underline">
@@ -452,7 +453,7 @@ export function EnrolmentList({
                             {row.adaptation_needs && <p className="text-sm">Besoins d'adaptation : {row.adaptation_needs}</p>}
                         </div>
                         {((row.can_update && references && row.status !== 'cancelled') || row.follow_up_url) && (
-                            <div className="flex flex-wrap gap-1">
+                            <div className="flex flex-wrap gap-1 @3xl:max-w-md @3xl:justify-end">
                                 {row.follow_up_url && (
                                     <Button asChild size="sm" variant="outline">
                                         <Link href={row.follow_up_url}>Suivi individuel</Link>
