@@ -66,7 +66,8 @@ class CommitmentLinkController extends Controller
         };
 
         return response()->json(array_map(fn (array $s) => [
-            'id' => $s['id'], 'label' => $s['label'], 'starts_on' => $s['starts_on'], 'ends_on' => $s['ends_on'], 'linked_lot' => $linked($s['id']),
+            'id' => $s['id'], 'label' => $s['label'], 'starts_on' => $s['starts_on'], 'ends_on' => $s['ends_on'],
+            'capacity' => $s['capacity'], 'planned_hours' => $s['planned_hours'], 'linked_lot' => $linked($s['id']),
         ], $rows));
     }
 

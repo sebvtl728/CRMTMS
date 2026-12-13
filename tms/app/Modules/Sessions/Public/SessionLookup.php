@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
  * plain arrays, Paris days; sessions in the trash are never given. The
  * caller never names a table of Sessions.
  *
- * @phpstan-type SessionRow array{id: string, label: string, number: string, training_id: string, das_id: string, starts_on: string, ends_on: string, status: string}
+ * @phpstan-type SessionRow array{id: string, label: string, number: string, training_id: string, das_id: string, starts_on: string, ends_on: string, status: string, capacity: ?int, planned_hours: ?string}
  */
 final class SessionLookup
 {
@@ -137,6 +137,8 @@ final class SessionLookup
             'starts_on' => $s->starts_on->toDateString(),
             'ends_on' => $s->ends_on->toDateString(),
             'status' => $s->status->value,
+            'capacity' => $s->capacity,
+            'planned_hours' => $s->planned_hours === null ? null : (string) $s->planned_hours,
         ]])->all();
     }
 }
