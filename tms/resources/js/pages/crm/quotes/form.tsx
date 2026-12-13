@@ -113,9 +113,9 @@ export default function QuoteFormPage({
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         if (editing && quote.id) {
-            put(route('crm.quotes.update', quote.id), { preserveScroll: true });
+            put(route('crm.quotes.update', quote.id), { preserveScroll: 'errors' });
         } else {
-            post(route('crm.quotes.store'), { preserveScroll: true });
+            post(route('crm.quotes.store'), { preserveScroll: 'errors' });
         }
     };
 

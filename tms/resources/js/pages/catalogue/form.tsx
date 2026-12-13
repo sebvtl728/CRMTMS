@@ -180,9 +180,9 @@ export default function TrainingFormPage({ training, options, assistant, brochur
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         if (editing) {
-            put(route('catalogue.update', training.id), { preserveScroll: true });
+            put(route('catalogue.update', training.id), { preserveScroll: 'errors' });
         } else {
-            post(route('catalogue.store'), { preserveScroll: true });
+            post(route('catalogue.store'), { preserveScroll: 'errors' });
         }
     };
 

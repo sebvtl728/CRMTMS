@@ -212,9 +212,9 @@ export default function SessionFormPage({ session, defaults, options }: FormProp
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         if (editing) {
-            put(route('sessions.update', session.id), { preserveScroll: true });
+            put(route('sessions.update', session.id), { preserveScroll: 'errors' });
         } else {
-            post(route('sessions.store'), { preserveScroll: true });
+            post(route('sessions.store'), { preserveScroll: 'errors' });
         }
     };
 

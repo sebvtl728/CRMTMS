@@ -7,6 +7,27 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Modifié
 
+- **Marchés publics : engagement complet dès sa création** : la section « Premier lot » du nouvel engagement demande aussi les places achetées, le prix unitaire HT, les heures achetées et l'unité de prix (facultatifs), comme la fenêtre d'un lot.
+- **Marchés publics : rattacher une session** : une session déjà rangée sous un autre lot apparaît grisée avec son lot (« Déjà rattachée : … ») au lieu d'être proposée ; un lien **Nouvelle session** ouvre la création d'une session de la formation du lot, à rattacher ensuite depuis la carte « Marché public » de sa page.
+- **Marchés publics : bon de commande pré-rempli** : avec une seule session au lot, elle est choisie d'office ; choisir une session reprend sa capacité (places), capacité × heures prévues (heures), le montant selon l'unité du lot (heures × prix, places × prix) et ses dates, tout restant modifiable. Un avertissement (non bloquant) signale un montant au-delà de ce qui reste du montant maximum de l'engagement.
+- **Heures en français** sur la fiche engagement (« 6 400 h », plus de « 6400,00 h »).
+- **Convention automatique sans contact** : la convention d'un dossier créé depuis un devis signé part en signature à l'adresse du contact du dossier, sinon à celle du signataire du devis (ou à l'adresse à laquelle le devis a été envoyé). Sans aucune adresse, le bloc Documents du dossier le signale et dit quoi faire.
+- **Faire signer un document** : l'adresse du signataire est proposée (contact du dossier, sinon signataire ou destinataire du devis).
+- **Devis envoyé sans contact** : la fiche du devis affiche « Envoyé à <adresse> » au lieu de « - ».
+- **Unités au pluriel** : « 2 stagiaires × 2 400,00 € », « 2,5 jours », « 1 forfait » sur les devis, dossiers, factures et leurs PDF ; plus de « 2,00 » pour une quantité entière.
+- **Nouvelle entreprise** : le responsable proposé est l'utilisateur qui la crée (comme pour une opportunité).
+- **Après « Enregistrer »** (entreprise, personne, opportunité, devis, dossier, session, formation, plaquette, règlement), la fiche s'ouvre en haut de page ; la position n'est gardée qu'en cas d'erreur de saisie.
+- **Stagiaires d'une session** : sur un écran étroit, les boutons d'une inscription passent sous le nom, qui reste lisible.
+
+### Corrigé
+
+- **Inscrire des particuliers sur un marché** : le **type de financeur** est pré-rempli (celui du dernier financement de l'acheteur, sinon celui que son nom indique, « Région », « France Travail »…) ; l'inscription ne bloque plus sur « Choisissez le type de financeur. ». Même pré-remplissage dans **Financer les stagiaires par ce marché**.
+- **Fiche engagement** : le texte « Aucun financement rattaché » indique désormais **Inscrire** sur une session du lot (ou « Financer les stagiaires par ce marché »).
+
+## [0.15.80] - 2026-12-13
+
+### Modifié
+
 - **Marchés publics : inscrire et financer un stagiaire en un geste** : sur une session rattachée à un lot, **Inscrire des particuliers** coche d'office « Financé par le marché » : financeur = acheteur, état « Accordé », prix par stagiaire du lot (heures de la session × prix, prix par place, saisi au forfait). Chaque financement créé est relié au lot dans la même opération. Tout reste modifiable (décocher, autre financeur).
 - **Bloc Marché public toujours lisible** : la page de la session dit toujours combien de stagiaires le marché finance (« 2/2 stagiaires financés par le marché », « 1/3 … » en alerte) ; le bouton **Financer les stagiaires par ce marché** n'apparaît que s'il en reste à financer.
 - **Un seul bouton « Inscrire »** à l'étape Stagiaires d'une session : il demande « Dans un dossier existant (entreprise) » ou « Des particuliers (un dossier chacun) », chaque choix selon vos droits.

@@ -148,27 +148,50 @@ final class CommitmentWriter
     }
 
     /**
-     * Number and title of the first lot (first_lot_number, first_lot_title).
+     * The first lot (first_lot_number, first_lot_title, and optional
+     * first_lot_places, first_lot_unit_price, first_lot_hours,
+     * first_lot_pricing_unit_id: the fields of the lot dialog).
      *
      * @param  array<string, mixed>  $data
-     * @return array{number: string, title: string}
+     * @return array{number: string, title: string, places: ?int, unit_price: ?string, hours: ?string, pricing_unit_id: ?string}
      */
     private static function validateFirstLot(array $data): array
     {
+        $optional = fn (string $key) => is_string($data[$key] ?? null) ? (trim($data[$key]) === '' ? null : trim($data[$key])) : ($data[$key] ?? null);
+        $decimal = fn (string $key) => ($v = $optional($key)) === null ? null : (Money::normalise($v) ?? 'invalide');
         $lot = [
             'first_lot_number' => array_key_exists('first_lot_number', $data) ? trim((string) $data['first_lot_number']) : self::FIRST_LOT['number'],
             'first_lot_title' => array_key_exists('first_lot_title', $data) ? trim((string) $data['first_lot_title']) : self::FIRST_LOT['title'],
+            'first_lot_places' => $optional('first_lot_places'),
+            'first_lot_unit_price' => $decimal('first_lot_unit_price'),
+            'first_lot_hours' => $decimal('first_lot_hours'),
+            'first_lot_pricing_unit_id' => $optional('first_lot_pricing_unit_id'),
         ];
         Validator::make($lot, [
             'first_lot_number' => ['required', 'string', 'max:20'],
             'first_lot_title' => ['required', 'string', 'max:200'],
+            'first_lot_places' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'first_lot_unit_price' => ['nullable', 'numeric', 'min:0'],
+            'first_lot_hours' => ['nullable', 'numeric', 'min:0', 'max:999999'],
+            'first_lot_pricing_unit_id' => ['nullable', ...self::item(ReferenceList::PricingUnit, null)],
         ], [
             'first_lot_number.required' => 'Indiquez le numéro du lot.',
             'first_lot_title.required' => 'Indiquez l\'intitulé du lot.',
+            'first_lot_places.*' => 'Nombre de places invalide.',
+            'first_lot_unit_price.*' => 'Prix invalide.',
+            'first_lot_hours.*' => 'Nombre d\'heures invalide.',
+            'first_lot_pricing_unit_id.*' => 'Valeur inconnue.',
             'max' => 'Valeur trop longue.',
         ])->validate();
 
-        return ['number' => $lot['first_lot_number'], 'title' => $lot['first_lot_title']];
+        return [
+            'number' => $lot['first_lot_number'],
+            'title' => $lot['first_lot_title'],
+            'places' => $lot['first_lot_places'] === null ? null : (int) $lot['first_lot_places'],
+            'unit_price' => $lot['first_lot_unit_price'],
+            'hours' => $lot['first_lot_hours'],
+            'pricing_unit_id' => $lot['first_lot_pricing_unit_id'],
+        ];
     }
 
     /**

@@ -35,6 +35,7 @@ use App\Modules\Marches\Tenders\TenderMember;
 use App\Modules\Sessions\Public\Billing;
 use App\Modules\Sessions\Public\SessionLookup;
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -187,6 +188,9 @@ class CommitmentController extends Controller
         $counts = PlaceCounts::forLots($lotIds);
         $unfunded = PlaceCounts::unfundedInSessions($lotIds);
         $labels = self::labels([ReferenceList::CommitmentType, ReferenceList::Das, ReferenceList::CommitmentBillingMode, ReferenceList::PricingUnit, ReferenceList::TenderRole]);
+        // meta.unit of the pricing units of the lots (hour, place, flat): the order dialog computes its amount from it.
+        $units = ReferenceItem::query()->whereKey($lots->pluck('pricing_unit_id')->filter()->unique()->values()->all())->get(['id', 'meta'])
+            ->mapWithKeys(fn (ReferenceItem $i) => [$i->id => is_string(data_get($i->meta, 'unit')) ? data_get($i->meta, 'unit') : null])->all();
 
         return Inertia::render('marches/show', [
             'commitment' => [
@@ -197,6 +201,9 @@ class CommitmentController extends Controller
                 'billing_mode' => $commitment->billing_mode_id === null ? null : ($labels[$commitment->billing_mode_id] ?? null),
                 'responsible' => $commitment->responsible_user_id === null ? null : User::query()->whereKey($commitment->responsible_user_id)->value('name'),
                 'max_amount' => $commitment->maxAmountCents() === null ? null : Money::display($commitment->maxAmountCents()),
+                'max_amount_cents' => $commitment->maxAmountCents(),
+                // What the orders already commit (the order dialog warns beyond the maximum).
+                'ordered_amount_cents' => $orders->flatten()->sum(fn (CommitmentOrder $o) => $o->amount === null ? 0 : Money::cents($o->amount)),
                 'state' => $commitment->state($today)->value,
                 'state_label' => $commitment->state($today)->label(),
                 'places' => PlaceCounts::forCommitments([$commitment->id])[$commitment->id],
@@ -217,7 +224,9 @@ class CommitmentController extends Controller
                 'unit_price_label' => $lot->unitPriceCents() === null ? null : Money::display($lot->unitPriceCents()),
                 'pricing_unit_id' => $lot->pricing_unit_id,
                 'pricing_unit' => $lot->pricing_unit_id === null ? null : ($labels[$lot->pricing_unit_id] ?? null),
+                'unit' => $lot->pricing_unit_id === null ? null : ($units[$lot->pricing_unit_id] ?? null),
                 'hours' => $lot->hours === null ? null : str_replace('.', ',', (string) $lot->hours),
+                'hours_label' => $lot->hours === null ? null : CommitmentAlerts::hours(BigDecimal::of((string) $lot->hours)->multipliedBy(60)->toScale(0, RoundingMode::HALF_UP)->toInt()),
                 'training_ids' => ($lotTrainings[$lot->id] ?? collect())->pluck('training_id')->values()->all(),
                 'covered_trainings' => ($lotTrainings[$lot->id] ?? collect())->map(fn ($t) => $trainings[$t->training_id] ?? null)->filter()
                     ->map(fn ($t) => ['id' => $t->id, 'title' => $t->title])->sortBy('title')->values()->all(),
@@ -249,6 +258,7 @@ class CommitmentController extends Controller
                 'sessions' => ($sessionLinks[$lot->id] ?? collect())->map(fn ($l) => $sessions[$l->training_session_id] ?? null)->filter()
                     ->map(fn (array $s) => [
                         'id' => $s['id'], 'label' => $s['label'], 'starts_on' => $s['starts_on'], 'ends_on' => $s['ends_on'],
+                        'capacity' => $s['capacity'], 'planned_hours' => $s['planned_hours'],
                         'unfunded' => $unfunded[$lot->id][$s['id']] ?? 0,
                     ])->sortBy('starts_on')->values()->all(),
                 'fundings' => ($fundingLinks[$lot->id] ?? collect())->map(fn ($l) => isset($coverage[$l->funding_id]) ? [
@@ -351,6 +361,7 @@ class CommitmentController extends Controller
             'das' => self::options(ReferenceList::Das),
             'billing_modes' => self::options(ReferenceList::CommitmentBillingMode),
             'roles' => self::options(ReferenceList::TenderRole),
+            'pricing_units' => self::options(ReferenceList::PricingUnit),
             'users' => User::query()->whereNull('deactivated_at')->orderBy('name')->get(['id', 'name'])
                 ->map(fn (User $u) => ['value' => $u->id, 'label' => $u->name])->all(),
         ];

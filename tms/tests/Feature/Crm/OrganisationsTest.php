@@ -402,3 +402,9 @@ it('also hides the notes of a trashed person from who may not delete', function 
 
     $this->actingAs(assistant())->delete("/crm/notes/{$note->id}")->assertNotFound();
 });
+
+it('proposes the current user as responsible of a new entreprise', function () {
+    $user = chargeRelations();
+    $this->actingAs($user)->get('/crm/organisations/create')->assertInertia(fn (Assert $page) => $page
+        ->where('defaults.responsible_user_id', $user->id));
+});

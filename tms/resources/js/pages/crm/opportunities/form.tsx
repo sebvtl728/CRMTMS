@@ -190,9 +190,9 @@ export default function OpportunityFormPage({ opportunity, account, defaults, co
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         if (editing) {
-            put(route('crm.opportunities.update', opportunity.id), { preserveScroll: true });
+            put(route('crm.opportunities.update', opportunity.id), { preserveScroll: 'errors' });
         } else {
-            post(route('crm.opportunities.store'), { preserveScroll: true });
+            post(route('crm.opportunities.store'), { preserveScroll: 'errors' });
         }
     };
 

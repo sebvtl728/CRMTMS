@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatDate } from '@/lib/crm';
 import { Link, useForm } from '@inertiajs/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 
 /** French labels of places, hours and amount (null: not applicable). */
@@ -185,6 +185,44 @@ export function LotOrders({
 interface SessionHit {
     id: string;
     label: string;
+    starts_on?: string;
+    ends_on?: string;
+    capacity?: number | null;
+    planned_hours?: string | null;
+}
+
+/** « 6 300,50 » or « 6300.50 » → 630050 cents; null when not a number. */
+function cents(value: string): number | null {
+    const v = value.replace(/[\s\u00A0\u202F]/g, '').replace(',', '.');
+    if (v === '' || !/^\d+(\.\d{1,2})?$/.test(v)) return null;
+    return Math.round(Number(v) * 100);
+}
+
+const quantity = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+const money = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/**
+ * What a session gives a new order: places = its capacity, hours =
+ * capacity × its planned hours, amount from the lot (hour → hours × price,
+ * place → places × price), its dates. Fields it cannot tell stay as typed.
+ */
+function prefill(session: SessionHit, unit: string | null, unitPrice: string | null) {
+    const places = session.capacity ?? null;
+    // Hundredths of hours, integer arithmetic.
+    const planned = session.planned_hours ? Math.round(Number(session.planned_hours) * 100) : null;
+    const hundredths = places !== null && planned !== null ? places * planned : null;
+    const price = unitPrice ? cents(unitPrice) : null;
+    let amount: number | null = null;
+    if (price !== null && unit === 'hour' && hundredths !== null) amount = Math.round((hundredths * price) / 100);
+    if (price !== null && unit === 'place' && places !== null) amount = places * price;
+
+    return {
+        places: places === null ? null : String(places),
+        hours: hundredths === null ? null : quantity.format(hundredths / 100),
+        amount: amount === null ? null : money.format(amount / 100),
+        starts_on: session.starts_on ?? null,
+        ends_on: session.ends_on ?? null,
+    };
 }
 
 /** The dialog creating (order null) or editing an order of a lot. */
@@ -195,6 +233,9 @@ export function OrderDialog({
     open,
     onClose,
     sessions,
+    unit = null,
+    unitPrice = null,
+    remainingCents = null,
 }: {
     commitmentId: string;
     lotId: string | null;
@@ -202,6 +243,12 @@ export function OrderDialog({
     open: boolean;
     onClose: () => void;
     sessions: SessionHit[];
+    /** meta.unit of the pricing unit of the lot (hour, place, flat). */
+    unit?: string | null;
+    /** Unit price of the lot, French (« 15,00 »). */
+    unitPrice?: string | null;
+    /** What remains of the maximum of the commitment for this order (null: no maximum). */
+    remainingCents?: number | null;
 }) {
     const form = useForm({
         id: '',
@@ -224,17 +271,20 @@ export function OrderDialog({
         form.clearErrors();
         setQ('');
         setHits([]);
+        // A new order of a lot with a single session: that session, its figures prefilled.
+        const only = !order && sessions.length === 1 ? sessions[0] : null;
+        const filled = only ? prefill(only, unit, unitPrice) : null;
         form.setData({
             id: order?.id ?? '',
             lot_id: lotId ?? '',
             number: order?.number ?? '',
             ordered_on: order?.ordered_on ?? '',
-            session_id: order?.session_id ?? '',
-            places: order?.places === null || order?.places === undefined ? '' : String(order.places),
-            hours: order?.hours ?? '',
-            amount: order?.amount ?? '',
-            starts_on: order?.starts_on ?? '',
-            ends_on: order?.ends_on ?? '',
+            session_id: order?.session_id ?? only?.id ?? '',
+            places: order?.places === null || order?.places === undefined ? (filled?.places ?? '') : String(order.places),
+            hours: order?.hours ?? filled?.hours ?? '',
+            amount: order?.amount ?? filled?.amount ?? '',
+            starts_on: order?.starts_on ?? filled?.starts_on ?? '',
+            ends_on: order?.ends_on ?? filled?.ends_on ?? '',
             notes: order?.notes ?? '',
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -257,6 +307,23 @@ export function OrderDialog({
         const seen = new Set<string>();
         return all.filter((s) => !seen.has(s.id) && seen.add(s.id)).map((s) => ({ value: s.id, label: s.label }));
     }, [sessions, hits, order]);
+
+    // Choosing a session prefills its figures, all still editable.
+    const pickSession = (id: string) => {
+        const session = [...sessions, ...hits].find((s) => s.id === id);
+        const filled = session ? prefill(session, unit, unitPrice) : null;
+        form.setData((d) => ({
+            ...d,
+            session_id: id,
+            places: filled?.places ?? d.places,
+            hours: filled?.hours ?? d.hours,
+            amount: filled?.amount ?? d.amount,
+            starts_on: filled?.starts_on ?? d.starts_on,
+            ends_on: filled?.ends_on ?? d.ends_on,
+        }));
+    };
+    const amountCents = cents(form.data.amount);
+    const beyond = remainingCents !== null && amountCents !== null && amountCents > remainingCents;
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
@@ -309,7 +376,7 @@ export function OrderDialog({
                             value={form.data.session_id}
                             options={choices}
                             none="À préciser"
-                            onChange={(v) => form.setData('session_id', v)}
+                            onChange={pickSession}
                             error={form.errors.session_id}
                         />
                         <div className="grid gap-3 sm:grid-cols-3">
@@ -336,6 +403,13 @@ export function OrderDialog({
                                 error={form.errors.amount}
                             />
                         </div>
+                        {beyond && (
+                            <p className="flex items-start gap-2 text-sm text-amber-600" role="status">
+                                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                                Ce montant dépasse ce qui reste du montant maximum de l’engagement (
+                                {money.format(Math.max(remainingCents ?? 0, 0) / 100)} €). Vous pouvez l’enregistrer quand même.
+                            </p>
+                        )}
                         <div className="grid gap-3 sm:grid-cols-2">
                             <Field
                                 id="order-starts"

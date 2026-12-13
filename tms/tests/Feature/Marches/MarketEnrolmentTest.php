@@ -33,9 +33,9 @@ beforeEach(function () {
 });
 
 /** @return array{0: PublicCommitment, 1: CommitmentLot, 2: TrainingSession} a lot priced $price per $unit, a 35 h session filed under it */
-function meSeed(string $unit = 'Heure stagiaire', ?string $price = '15.00', string $reference = '2026-FOR-012'): array
+function meSeed(string $unit = 'Heure stagiaire', ?string $price = '15.00', string $reference = '2026-FOR-012', ?string $buyer = null): array
 {
-    $c = mkCommitment(['reference' => $reference]);
+    $c = mkCommitment(['reference' => $reference, ...($buyer === null ? [] : ['buyer_organisation_id' => $buyer])]);
     $lot = mkLot($c, 20);
     $lot->forceFill(['unit_price' => $price, 'pricing_unit_id' => crmItem(ReferenceList::PricingUnit, $unit)->id])->save();
     $session = plSession('2027-02-01', '2027-03-31', ['planned_hours' => '35']);
@@ -93,6 +93,31 @@ it('proposes the buyer, agreed, at the price of the lot in « Inscrire des parti
     expect(app(IndividualDossiers::class)->options($place, admin())['proposal']['unit_price'])->toBe('1 200,00');
     [, , $flat] = meSeed('Forfait', null, 'F-1');
     expect(app(IndividualDossiers::class)->options($flat, admin())['proposal']['unit_price'])->toBeNull();
+});
+
+it('proposes the funding type of the buyer and enrols with the defaults of the dialog', function () {
+    [$c, $lot, $session] = meSeed();
+
+    // No funding of the buyer yet: the type its name tells (« Région Grand Est »).
+    $proposal = app(IndividualDossiers::class)->options($session, admin())['proposal'];
+    expect($proposal['funding_type_id'])->toBe(crmItem(ReferenceList::FundingType, 'Région')->id);
+
+    $result = app(IndividualDossiers::class)->create(admin(), $session, mePayload([['person_id' => cnPerson('Léa')->id]], [
+        'funder_organisation_id' => $proposal['funder_organisation_id'], 'funding_type_id' => $proposal['funding_type_id'],
+        'status' => $proposal['status'], 'proposal' => $proposal['name'],
+    ]));
+    expect($result['dossiers'])->toBe(1)
+        ->and(Funding::query()->sole()->funding_type_id)->toBe(crmItem(ReferenceList::FundingType, 'Région')->id)
+        ->and(CommitmentFundingLink::query()->where('lot_id', $lot->id)->count())->toBe(1);
+
+    // The type already used for the buyer wins over its name.
+    Funding::query()->update(['funding_type_id' => crmItem(ReferenceList::FundingType, 'France Travail')->id]);
+    expect(app(IndividualDossiers::class)->options($session, admin())['proposal']['funding_type_id'])
+        ->toBe(crmItem(ReferenceList::FundingType, 'France Travail')->id);
+
+    // A buyer whose name tells nothing and never funded: no type, chosen in the dialog.
+    [, , $other] = meSeed(reference: 'X-1', buyer: mkBuyer('Conseil départemental'));
+    expect(app(IndividualDossiers::class)->options($other, admin())['proposal']['funding_type_id'])->toBeNull();
 });
 
 it('links the fundings of the particuliers to the lot in the same transaction', function () {

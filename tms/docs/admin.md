@@ -493,7 +493,8 @@ Réglages dans `tenants.settings.admissions.booklet`.
     jamais refait ; un stagiaire sans e-mail : émis, non envoyé.
   - **Convention de formation** (désactivé par défaut) : à la création d'un dossier depuis un devis signé, pour une
     entreprise, la convention est émise au nom de qui crée le dossier puis envoyée en **signature en ligne** au contact
-    du dossier (sans e-mail valide : émise seulement). Les financements y figurent « sous réserve des accords en
+    du dossier, sinon à l'adresse du signataire du devis (ou celle à laquelle le devis a été envoyé) ; sans aucune
+    adresse valide : émise seulement, et le bloc Documents du dossier le signale. Les financements y figurent « sous réserve des accords en
     cours ». Jamais de seconde convention (une annulée compte) ; le contrat d'un particulier reste émis à la main.
     Immédiat (pas à 7 h 15) : crochet `Sessions\Public\DossierHooks::onCreatedFromQuote`, une erreur journalisée
     n'annule jamais le dossier.

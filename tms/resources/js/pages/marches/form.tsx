@@ -46,6 +46,7 @@ interface Options {
     billing_modes: Option[];
     users: Option[];
     roles: Option[];
+    pricing_units: Option[];
 }
 
 /** Marchés publics › creating or editing a commitment (its lots are kept on its page). */
@@ -76,6 +77,10 @@ export default function CommitmentForm({
         tender_id: prefill?.tender_id ?? '',
         first_lot_number: '1',
         first_lot_title: 'Lot unique',
+        first_lot_places: '',
+        first_lot_unit_price: '',
+        first_lot_hours: '',
+        first_lot_pricing_unit_id: '',
     });
     const errors = form.errors as Record<string, string | undefined>;
     const title = commitment ? 'Modifier l’engagement' : 'Nouvel engagement';
@@ -177,6 +182,41 @@ export default function CommitmentForm({
                                 onChange={(v) => form.setData('first_lot_title', v)}
                                 error={errors.first_lot_title}
                             />
+                            <div className="grid gap-4 sm:grid-cols-3 md:col-span-2">
+                                <Field
+                                    id="first_lot_places"
+                                    label="Places achetées"
+                                    type="number"
+                                    value={form.data.first_lot_places}
+                                    onChange={(v) => form.setData('first_lot_places', v)}
+                                    error={errors.first_lot_places}
+                                />
+                                <Field
+                                    id="first_lot_unit_price"
+                                    label="Prix unitaire HT (€)"
+                                    value={form.data.first_lot_unit_price}
+                                    onChange={(v) => form.setData('first_lot_unit_price', v)}
+                                    error={errors.first_lot_unit_price}
+                                />
+                                <Field
+                                    id="first_lot_hours"
+                                    label="Heures achetées"
+                                    value={form.data.first_lot_hours}
+                                    onChange={(v) => form.setData('first_lot_hours', v)}
+                                    error={errors.first_lot_hours}
+                                />
+                            </div>
+                            <div className="md:col-span-2">
+                                <Choice
+                                    id="first_lot_pricing_unit_id"
+                                    label="Unité de prix"
+                                    value={form.data.first_lot_pricing_unit_id}
+                                    options={options.pricing_units}
+                                    none="Non précisée"
+                                    onChange={(v) => form.setData('first_lot_pricing_unit_id', v)}
+                                    error={errors.first_lot_pricing_unit_id}
+                                />
+                            </div>
                         </fieldset>
                     )}
 

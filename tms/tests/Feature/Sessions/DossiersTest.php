@@ -230,7 +230,8 @@ it('computes the price exactly in cents from three lines', function () {
         ->where('dossier.price', '4 031,92 €')
         ->where('dossier.price_cents', 403192)
         ->where('dossier.lines.0.total_ht', '899,99 €')
-        ->where('dossier.lines.2.quantity', '2,50')
+        ->where('dossier.lines.2.quantity', '2,5')
+        ->where('dossier.lines.2.unit_label', 'jours')
         ->where('dossier.lines.1.kind_label', 'Frais'));
 });
 
