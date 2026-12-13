@@ -33,6 +33,7 @@ export interface Order {
 
 export interface LotConsumption {
     total_label: QuantityLabels;
+    planned_label: QuantityLabels;
     under_orders_label: QuantityLabels;
     ordered_label: QuantityLabels;
     without_order: { session_id: string; label: string | null; trainees: number }[];

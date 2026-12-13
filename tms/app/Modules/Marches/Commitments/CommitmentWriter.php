@@ -34,6 +34,9 @@ final class CommitmentWriter
 {
     public const TENDER_TAKEN = 'Cet appel d\'offres a déjà son engagement.';
 
+    /** The lot of a new commitment when the form names none. */
+    public const FIRST_LOT = ['number' => '1', 'title' => 'Lot unique'];
+
     public const TENDER_NOT_WON = 'Cet appel d\'offres n\'est pas gagné.';
 
     /** @param array<string, mixed> $data */
@@ -46,13 +49,15 @@ final class CommitmentWriter
         }
         $values = $this->validate($data, null);
         $members = $this->validateMembers($data, null) ?? [];
+        // The first lot is named by the form (« 1 » / « Lot unique » when not sent); a won appel d'offres gives its won lots instead.
+        $first = $tenderId === null ? self::validateFirstLot($data) : null;
 
-        return DB::transaction(function () use ($values, $members, $tenderId, $by): PublicCommitment {
+        return DB::transaction(function () use ($values, $members, $tenderId, $first, $by): PublicCommitment {
             // One commitment per won appel d'offres, its won lots as lots (spec M3 § 3).
             $tender = $tenderId === null ? null : self::wonTender($tenderId, $by);
             $commitment = PublicCommitment::query()->create([...$values, 'created_by' => $by->getKey(), 'updated_by' => $by->getKey()]);
             $lots = $tender === null ? [] : self::wonLots($tender);
-            foreach ($lots === [] ? [['number' => '1', 'title' => 'Lot unique']] : $lots as $i => $lot) {
+            foreach ($lots === [] ? [$first ?? self::FIRST_LOT] : $lots as $i => $lot) {
                 $commitment->lots()->create([...$lot, 'position' => $i + 1]);
             }
             $this->syncMembers($commitment, $members);
@@ -140,6 +145,30 @@ final class CommitmentWriter
             }
             $lot->delete();
         });
+    }
+
+    /**
+     * Number and title of the first lot (first_lot_number, first_lot_title).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{number: string, title: string}
+     */
+    private static function validateFirstLot(array $data): array
+    {
+        $lot = [
+            'first_lot_number' => array_key_exists('first_lot_number', $data) ? trim((string) $data['first_lot_number']) : self::FIRST_LOT['number'],
+            'first_lot_title' => array_key_exists('first_lot_title', $data) ? trim((string) $data['first_lot_title']) : self::FIRST_LOT['title'],
+        ];
+        Validator::make($lot, [
+            'first_lot_number' => ['required', 'string', 'max:20'],
+            'first_lot_title' => ['required', 'string', 'max:200'],
+        ], [
+            'first_lot_number.required' => 'Indiquez le numéro du lot.',
+            'first_lot_title.required' => 'Indiquez l\'intitulé du lot.',
+            'max' => 'Valeur trop longue.',
+        ])->validate();
+
+        return ['number' => $lot['first_lot_number'], 'title' => $lot['first_lot_title']];
     }
 
     /**
