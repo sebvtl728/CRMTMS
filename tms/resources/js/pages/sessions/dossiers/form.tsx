@@ -123,9 +123,9 @@ export default function DossierFormPage({ dossier, defaults, options }: FormProp
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         if (editing) {
-            put(route('dossiers.update', dossier.id), { preserveScroll: true });
+            put(route('dossiers.update', dossier.id), { preserveScroll: 'errors' });
         } else {
-            post(route('dossiers.store'), { preserveScroll: true });
+            post(route('dossiers.store'), { preserveScroll: 'errors' });
         }
     };
 

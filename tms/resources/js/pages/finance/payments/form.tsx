@@ -128,7 +128,7 @@ export default function PaymentFormPage({ payment, open_invoices, options }: Pay
             payer_id: form.payer?.id ?? null,
             allocations: invoices.filter((i) => allocated(i.id) !== '').map((i) => ({ invoice_id: i.id, amount: allocated(i.id) })),
         };
-        const options = { preserveScroll: true, onStart: () => setSaving(true), onFinish: () => setSaving(false) };
+        const options = { preserveScroll: 'errors' as const, onStart: () => setSaving(true), onFinish: () => setSaving(false) };
         if (payment.id) router.put(`/finance/payments/${payment.id}`, data, options);
         else router.post('/finance/payments', data, options);
     };

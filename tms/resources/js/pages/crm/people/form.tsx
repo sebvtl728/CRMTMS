@@ -136,9 +136,9 @@ export default function PersonFormPage({ person, options, duplicates, canMerge }
     const send = (extra: Record<string, string> = {}) => {
         transform((d) => ({ ...d, ...extra }));
         if (editing) {
-            put(route('crm.people.update', person.id), { preserveScroll: true });
+            put(route('crm.people.update', person.id), { preserveScroll: 'errors' });
         } else {
-            post(route('crm.people.store'), { preserveScroll: true });
+            post(route('crm.people.store'), { preserveScroll: 'errors' });
         }
     };
 

@@ -65,9 +65,9 @@ export default function BrochureFormPage({ brochure, options, kinds, default_kin
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         if (editing) {
-            post(route('catalogue.brochures.update', brochure.id), { preserveScroll: true, forceFormData: true });
+            post(route('catalogue.brochures.update', brochure.id), { preserveScroll: 'errors', forceFormData: true });
         } else {
-            post(route('catalogue.brochures.store'), { preserveScroll: true, forceFormData: true });
+            post(route('catalogue.brochures.store'), { preserveScroll: 'errors', forceFormData: true });
         }
     };
 

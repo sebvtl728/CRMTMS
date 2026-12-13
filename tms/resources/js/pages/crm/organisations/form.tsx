@@ -213,9 +213,9 @@ export default function OrganisationFormPage({ organisation, defaults, options, 
     const send = (extra: Record<string, string> = {}) => {
         transform((d) => ({ ...d, ...extra }));
         if (editing) {
-            put(route('crm.organisations.update', organisation.id), { preserveScroll: true });
+            put(route('crm.organisations.update', organisation.id), { preserveScroll: 'errors' });
         } else {
-            post(route('crm.organisations.store'), { preserveScroll: true });
+            post(route('crm.organisations.store'), { preserveScroll: 'errors' });
         }
     };
 
