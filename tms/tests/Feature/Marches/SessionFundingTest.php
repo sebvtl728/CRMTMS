@@ -105,7 +105,8 @@ it('previews the trainees and the amount on the session block, leaving out the d
 
     $block = SessionCommitmentBlock::for($session->id, admin());
     expect($block['props']['linked']['funding_plan'])->toMatchArray(['trainees' => 2, 'amount' => '1 050,00 €', 'needs_amount' => false, 'out_of_reach' => 0])
-        ->and($block['props']['linked']['funding_plan']['types'])->not->toBeEmpty();
+        ->and($block['props']['linked']['funding_plan']['types'])->not->toBeEmpty()
+        ->and($block['props']['linked']['funding_plan']['funding_type_id'])->toBe(crmItem(ReferenceList::FundingType, 'Région')->id);
 
     // A user who updates only his own dossiers sees them out of reach, and they are not funded.
     $own = l2User([MarchesPermissions::VIEW => null, MarchesPermissions::MANAGE => null, SessionsPermissions::SESSIONS_VIEW => null,

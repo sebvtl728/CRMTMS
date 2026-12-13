@@ -5,6 +5,7 @@ namespace App\Modules\Marches\Blocks;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\Funders;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Consumption\Consumption;
@@ -73,11 +74,12 @@ final class SessionCommitmentBlock
     /**
      * What « Financer les stagiaires par ce marché » would do (SessionFunding::plan), and the funding types to choose from.
      *
-     * @return array{trainees: int, amount: ?string, needs_amount: bool, out_of_reach: int, types: list<array{id: string, label: string}>}
+     * @return array{trainees: int, amount: ?string, needs_amount: bool, out_of_reach: int, types: list<array{id: string, label: string}>, funding_type_id: ?string}
      */
     private static function fundingPlan(CommitmentLot $lot, string $sessionId, User $viewer): array
     {
         $plan = SessionFunding::plan($lot, $sessionId, $viewer);
+        $buyer = (string) $lot->commitment()->value('buyer_organisation_id');
 
         return [
             'trainees' => $plan['trainees'],
@@ -85,6 +87,7 @@ final class SessionCommitmentBlock
             'needs_amount' => $plan['needs_amount'],
             'out_of_reach' => $plan['out_of_reach'],
             'types' => ReferenceItem::options(ReferenceList::FundingType)->map(fn (ReferenceItem $i) => ['id' => $i->id, 'label' => $i->label])->values()->all(),
+            'funding_type_id' => SessionFunding::fundingTypeOf($buyer, app(Funders::class)->find($buyer)['name'] ?? ''),
         ];
     }
 

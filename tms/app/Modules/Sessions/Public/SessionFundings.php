@@ -29,7 +29,9 @@ use Illuminate\Validation\ValidationException;
  *    the dossiers $by may not update (sessions.dossiers.update and its
  *    scope) are left out and counted apart;
  *  - create(): one funding per target through FundingWriter (lock of the
- *    dossier, validation): the caller's transaction makes it all or nothing.
+ *    dossier, validation): the caller's transaction makes it all or nothing;
+ *  - lastFundingType(): the funding type of the latest funding of a funder
+ *    (the default of a new one: « Inscrire des particuliers » on a market).
  *
  * @phpstan-type Target array{dossier_id: string, dossier_line_id: ?string, enrolment_id: ?string, enrolment_ids: list<string>, planned_minutes: int}
  */
@@ -124,5 +126,17 @@ final class SessionFundings
         }
 
         return $ids;
+    }
+
+    /** The funding type of the latest funding of $funderOrganisationId, null when it never funded. */
+    public static function lastFundingType(string $funderOrganisationId): ?string
+    {
+        if (! Str::isUuid($funderOrganisationId)) {
+            return null;
+        }
+        $type = Funding::query()->where('funder_organisation_id', $funderOrganisationId)->whereNotNull('funding_type_id')
+            ->orderByDesc('created_at')->orderByDesc('id')->value('funding_type_id');
+
+        return is_string($type) ? $type : null;
     }
 }

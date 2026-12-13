@@ -15,14 +15,15 @@ use Illuminate\Validation\ValidationException;
  * Sessions\Public\FundingProposals, spec 2026-12-13-inscription-marche-un-
  * geste): on a session filed under a lot of a commitment the user manages,
  * the buyer of the commitment at the price of the lot (rule of
- * SessionFunding::amountCents), and the fundings created linked to the lot
+ * SessionFunding::amountCents), with its funding type (SessionFunding::
+ * fundingTypeOf), and the fundings created linked to the lot
  * (FundingLinks::attach) in the transaction of the enrolment.
  */
 final class LotFundingProposal
 {
     public const NAME = 'marches';
 
-    /** @return array{label: string, funder_organisation_id: string, funder_label: string, amount_cents: ?int}|null */
+    /** @return array{label: string, funder_organisation_id: string, funder_label: string, funding_type_id: ?string, amount_cents: ?int}|null */
     public static function propose(string $sessionId, int $plannedMinutes, User $viewer): ?array
     {
         $lot = self::manageableLot($sessionId, $viewer);
@@ -31,11 +32,13 @@ final class LotFundingProposal
         }
         $commitment = $lot->commitment;
         $buyer = (string) $commitment->buyer_organisation_id;
+        $name = app(Funders::class)->find($buyer)['name'] ?? null;
 
         return [
             'label' => LotChoices::label($commitment->title, $commitment->reference, $lot),
             'funder_organisation_id' => $buyer,
-            'funder_label' => app(Funders::class)->find($buyer)['name'] ?? 'Acheteur du marché',
+            'funder_label' => $name ?? 'Acheteur du marché',
+            'funding_type_id' => SessionFunding::fundingTypeOf($buyer, $name ?? ''),
             'amount_cents' => SessionFunding::amountCents($lot, SessionFunding::unit($lot), $plannedMinutes, 1),
         ];
     }
