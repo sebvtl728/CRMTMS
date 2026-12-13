@@ -1,9 +1,19 @@
 import { type QuantityLabels } from '@/components/marches/orders';
 import { PlacesBadge, type PlaceCounts } from '@/components/marches/places-badge';
+import { Choice, Field } from '@/components/qualite/register-fields';
 import { Button } from '@/components/ui/button';
-import { Link, router } from '@inertiajs/react';
-import { AlertTriangle } from 'lucide-react';
-import { useState } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Link, router, useForm } from '@inertiajs/react';
+import { AlertTriangle, HandCoins } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+
+interface FundingPlan {
+    trainees: number;
+    amount: string | null;
+    needs_amount: boolean;
+    out_of_reach: number;
+    types: { id: string; label: string }[];
+}
 
 interface Linked {
     lot_id: string;
@@ -15,6 +25,7 @@ interface Linked {
     can_open: boolean;
     can_detach: boolean;
     order: { number: string; ordered: QuantityLabels; consumed: QuantityLabels } | null;
+    funding_plan: FundingPlan | null;
 }
 
 interface Choice {
@@ -37,6 +48,7 @@ export function SessionCommitmentBlock({
 }) {
     const [value, setValue] = useState('');
     const [error, setError] = useState<string | null>(null);
+    const [funding, setFunding] = useState(false);
     const options = { preserveScroll: true, onError: (e: Record<string, string>) => setError(Object.values(e)[0] ?? null) };
 
     if (linked) {
@@ -51,6 +63,12 @@ export function SessionCommitmentBlock({
                         <span>{linked.commitment_title}</span>
                     )}
                     <PlacesBadge counts={linked.counts} />
+                    {linked.funding_plan && linked.funding_plan.trainees > 0 && (
+                        <Button size="sm" variant="outline" onClick={() => setFunding(true)}>
+                            <HandCoins className="h-4 w-4" />
+                            Financer les stagiaires par ce marché
+                        </Button>
+                    )}
                     {linked.can_detach && (
                         <Button
                             size="sm"
@@ -74,7 +92,21 @@ export function SessionCommitmentBlock({
                         {linked.unfunded} stagiaire{linked.unfunded > 1 ? 's' : ''} sans financement du marché
                     </p>
                 )}
+                {linked.funding_plan && linked.funding_plan.out_of_reach > 0 && (
+                    <p className="text-muted-foreground">
+                        {linked.funding_plan.out_of_reach} stagiaire{linked.funding_plan.out_of_reach > 1 ? 's' : ''} sans financement du marché dans
+                        des dossiers hors de votre périmètre.
+                    </p>
+                )}
                 {error && <p className="text-destructive">{error}</p>}
+                {linked.funding_plan && (
+                    <FundTraineesDialog
+                        open={funding}
+                        onClose={() => setFunding(false)}
+                        url={`/marches/${linked.commitment_id}/lots/${linked.lot_id}/sessions/${session_id}/fund`}
+                        plan={linked.funding_plan}
+                    />
+                )}
             </div>
         );
     }
@@ -109,4 +141,66 @@ export function SessionCommitmentBlock({
             {error && <p className="text-destructive">{error}</p>}
         </div>
     ) : null;
+}
+
+/** Confirms the fundings « Financer les stagiaires par ce marché » creates: how many trainees, for what amount. */
+function FundTraineesDialog({ open, onClose, url, plan }: { open: boolean; onClose: () => void; url: string; plan: FundingPlan }) {
+    const form = useForm({ funding_type_id: plan.types[0]?.id ?? '', agreement_number: '', amount: '' });
+    const errors = form.errors as Record<string, string | undefined>;
+    const who = `${plan.trainees} stagiaire${plan.trainees > 1 ? 's' : ''}`;
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        form.post(url, { preserveScroll: true, onSuccess: onClose });
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+            <DialogContent className="sm:max-w-lg">
+                <DialogHeader>
+                    <DialogTitle>Financer les stagiaires par ce marché</DialogTitle>
+                    <DialogDescription>
+                        {plan.needs_amount
+                            ? `${who} recevront un financement accordé de l’acheteur, rattaché au lot. Le lot ne donne pas de prix à l’heure ou à la place : indiquez le montant de chaque financement.`
+                            : `${who} recevront un financement accordé de l’acheteur, rattaché au lot, pour ${plan.amount} HT au total (prix du lot).`}
+                    </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={submit} className="grid gap-4" noValidate>
+                    <Choice
+                        id="fund-type"
+                        label="Type de financement *"
+                        value={form.data.funding_type_id}
+                        options={plan.types.map((t) => ({ value: t.id, label: t.label }))}
+                        onChange={(v) => form.setData('funding_type_id', v)}
+                        error={errors.funding_type_id}
+                    />
+                    <Field
+                        id="fund-agreement"
+                        label="N° de convention"
+                        value={form.data.agreement_number}
+                        maxLength={100}
+                        onChange={(v) => form.setData('agreement_number', v)}
+                        error={errors.agreement_number}
+                    />
+                    {plan.needs_amount && (
+                        <Field
+                            id="fund-amount"
+                            label="Montant HT de chaque financement (€) *"
+                            value={form.data.amount}
+                            onChange={(v) => form.setData('amount', v)}
+                            error={errors.amount}
+                        />
+                    )}
+                    {errors.session_id && <p className="text-destructive text-sm">{errors.session_id}</p>}
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={onClose}>
+                            Annuler
+                        </Button>
+                        <Button type="submit" disabled={form.processing}>
+                            Financer {who}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
 }

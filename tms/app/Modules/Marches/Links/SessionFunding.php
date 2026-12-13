@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Modules\Marches\Links;
+
+use App\Modules\Core\References\ReferenceItem;
+use App\Modules\Core\References\ReferenceList;
+use App\Modules\Core\Users\User;
+use App\Modules\Marches\Commitments\CommitmentFundingLink;
+use App\Modules\Marches\Commitments\CommitmentLot;
+use App\Modules\Marches\Commitments\CommitmentSessionLink;
+use App\Modules\Marches\Money;
+use App\Modules\Sessions\Public\SessionFundings;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * « Financer les stagiaires par ce marché » (spec 2026-12-13): every
+ * trainee of a session filed under the lot that no funding of the buyer
+ * covers yet gets an agreed funding of the buyer (Sessions\Public\
+ * SessionFundings), linked to the lot, in one transaction. The amount
+ * comes from the lot (meta.unit of its pricing unit): hour → planned
+ * minutes × price / 60, place → price per trainee; otherwise (flat, no
+ * price) the amount typed, for each funding. Integer cents.
+ *
+ * @phpstan-type Plan array{targets: list<array{dossier_id: string, dossier_line_id: ?string, enrolment_id: ?string, trainees: int, amount_cents: ?int}>, trainees: int, amount_cents: ?int, needs_amount: bool, out_of_reach: int}
+ */
+final class SessionFunding
+{
+    public const NOTHING = 'Tous les stagiaires de cette session ont déjà un financement de l\'acheteur.';
+
+    /** @return Plan */
+    public static function plan(CommitmentLot $lot, string $sessionId, User $by): array
+    {
+        $buyer = (string) $lot->commitment()->value('buyer_organisation_id');
+        $unfunded = SessionFundings::unfunded($sessionId, $buyer, $by);
+        $unit = $lot->pricing_unit_id === null ? null : data_get(ReferenceItem::query()->find($lot->pricing_unit_id, ['id', 'meta'])?->meta, 'unit');
+        $price = $lot->unitPriceCents();
+
+        $targets = array_map(fn (array $t) => [
+            'dossier_id' => $t['dossier_id'],
+            'dossier_line_id' => $t['dossier_line_id'],
+            'enrolment_id' => $t['enrolment_id'],
+            'trainees' => count($t['enrolment_ids']),
+            'amount_cents' => match (true) {
+                $price === null => null,
+                $unit === 'hour' => BigDecimal::of($price)->multipliedBy($t['planned_minutes'])->dividedBy(60, 0, RoundingMode::HALF_UP)->toInt(),
+                $unit === 'place' => $price * count($t['enrolment_ids']),
+                default => null,
+            },
+        ], $unfunded['targets']);
+        $needsAmount = $targets !== [] && in_array(null, array_column($targets, 'amount_cents'), true);
+
+        return [
+            'targets' => $targets,
+            'trainees' => array_sum(array_column($targets, 'trainees')),
+            'amount_cents' => $needsAmount ? null : array_sum(array_column($targets, 'amount_cents')),
+            'needs_amount' => $needsAmount,
+            'out_of_reach' => $unfunded['out_of_reach'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data  funding_type_id, agreement_number, amount (French, when the lot gives none)
+     * @return int the number of fundings created
+     *
+     * @throws ValidationException
+     */
+    public function fund(CommitmentLot $lot, string $sessionId, array $data, User $by): int
+    {
+        if (! CommitmentSessionLink::query()->where('lot_id', $lot->id)->where('training_session_id', $sessionId)->exists()) {
+            throw new NotFoundHttpException;
+        }
+        $agreement = trim((string) ($data['agreement_number'] ?? ''));
+        if (mb_strlen($agreement) > 100) {
+            throw ValidationException::withMessages(['agreement_number' => 'Le n° de convention ne doit pas dépasser 100 caractères.']);
+        }
+        if (! is_string($data['funding_type_id'] ?? null) || $data['funding_type_id'] === ''
+            || ! ReferenceItem::query()->where('list', ReferenceList::FundingType->value)->where('is_active', true)->whereKey($data['funding_type_id'])->exists()) {
+            throw ValidationException::withMessages(['funding_type_id' => 'Choisissez le type de financement.']);
+        }
+
+        $plan = self::plan($lot, $sessionId, $by);
+        if ($plan['targets'] === []) {
+            throw ValidationException::withMessages(['session_id' => self::NOTHING]);
+        }
+        $typed = null;
+        if ($plan['needs_amount']) {
+            $normalised = ($data['amount'] ?? null) === null || $data['amount'] === '' ? null : Money::normalise($data['amount']);
+            if ($normalised === null || ! is_numeric($normalised)) {
+                throw ValidationException::withMessages(['amount' => 'Indiquez le montant HT de chaque financement (ex. 2 100,50).']);
+            }
+            $typed = Money::cents($normalised);
+        }
+        $buyer = (string) $lot->commitment()->value('buyer_organisation_id');
+
+        return DB::transaction(function () use ($plan, $typed, $buyer, $data, $agreement, $lot, $by): int {
+            $targets = array_map(fn (array $t) => [...$t, 'amount_cents' => $t['amount_cents'] ?? (int) $typed], $plan['targets']);
+            $ids = SessionFundings::create($targets, $buyer, ['funding_type_id' => $data['funding_type_id'], 'agreement_number' => $agreement === '' ? null : $agreement]);
+            foreach ($ids as $id) {
+                CommitmentFundingLink::query()->create(['lot_id' => $lot->id, 'funding_id' => $id, 'created_by' => $by->getKey()]);
+            }
+
+            return count($ids);
+        });
+    }
+}

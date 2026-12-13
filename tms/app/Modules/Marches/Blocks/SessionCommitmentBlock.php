@@ -2,10 +2,14 @@
 
 namespace App\Modules\Marches\Blocks;
 
+use App\Modules\Core\References\ReferenceItem;
+use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
+use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Consumption\Consumption;
 use App\Modules\Marches\Consumption\Labels;
+use App\Modules\Marches\Links\SessionFunding;
 use App\Modules\Marches\Links\SessionLinks;
 use App\Modules\Marches\MarchesVisibility;
 use App\Modules\Marches\Money;
@@ -45,6 +49,7 @@ final class SessionCommitmentBlock
                 'can_open' => $visible,
                 'order' => $visible ? self::order($commitment, $sessionId) : null,
                 'can_detach' => $visible && MarchesVisibility::allows($viewer, Permissions::MANAGE, $commitment),
+                'funding_plan' => $visible && MarchesVisibility::allows($viewer, Permissions::MANAGE, $commitment) ? self::fundingPlan($lot, $sessionId, $viewer) : null,
             ];
         }
         $choices = $linked === null ? LotChoices::for($viewer, null, $session['training_id']) : [];
@@ -61,6 +66,24 @@ final class SessionCommitmentBlock
                 'choices' => $choices,
                 'can_manage' => $viewer->can(Permissions::MANAGE),
             ],
+        ];
+    }
+
+    /**
+     * What « Financer les stagiaires par ce marché » would do (SessionFunding::plan), and the funding types to choose from.
+     *
+     * @return array{trainees: int, amount: ?string, needs_amount: bool, out_of_reach: int, types: list<array{id: string, label: string}>}
+     */
+    private static function fundingPlan(CommitmentLot $lot, string $sessionId, User $viewer): array
+    {
+        $plan = SessionFunding::plan($lot, $sessionId, $viewer);
+
+        return [
+            'trainees' => $plan['trainees'],
+            'amount' => $plan['amount_cents'] === null ? null : Money::display($plan['amount_cents']),
+            'needs_amount' => $plan['needs_amount'],
+            'out_of_reach' => $plan['out_of_reach'],
+            'types' => ReferenceItem::options(ReferenceList::FundingType)->map(fn (ReferenceItem $i) => ['id' => $i->id, 'label' => $i->label])->values()->all(),
         ];
     }
 
