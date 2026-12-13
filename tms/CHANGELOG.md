@@ -10,12 +10,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - **Ergonomie : gains rapides de l'audit du 13/12** :
   - **Créer le dossier** depuis un devis reprend les dates de session prévues sur ses lignes ;
   - documents de session : **Émettre et envoyer à tous** en un clic (et une confirmation) au lieu de deux boutons ;
-  - dossier sans le droit « Émettre les documents » : un message dit qui les émet, au lieu d'un bloc sans bouton ;
+  - le **chargé de relations** émet les documents de ses dossiers (droit « Émettre les documents » sur « Ses fiches », donné aux organismes installés par migration s'il consulte les documents) ; sans ce droit, un message dit qui les émet ;
   - présences : **Minutes présentes** et **Motif** n'apparaissent que pour un partiel, une absence ou une absence justifiée ; le jour d'un émargement en ligne, le QR code vient en premier et la saisie à la main est repliée ;
   - opportunités et sessions : les filtres peu utilisés se replient sous **Plus de filtres** ;
   - opportunité : le montant estimé reprend le montant proposé par les formations tant qu'il n'a pas été saisi ;
   - **À facturer** : un dossier en attente d'un mois à clôturer mène à chaque session par **Clôturer le mois** ; l'étape « Suivi » de la session s'appelle **Présences et émargement** ;
-  - devis : boutons **Marquer accepté** / **Marquer refusé**.
+  - devis : boutons **Marquer accepté** / **Marquer refusé** ; un devis accepté (à la main ou signé en ligne) passe aussitôt l'opportunité en **« Gagné »**, à la date d'acceptation et avec le montant HT du devis, sans fenêtre de confirmation.
 
 ### Corrigé
 
