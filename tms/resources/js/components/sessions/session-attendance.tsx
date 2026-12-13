@@ -275,6 +275,8 @@ export function AttendanceDialog({ seanceId, open, onClose }: { seanceId: string
     const [proofs, setProofs] = useState<Record<string, Proof[]>>({});
     const [canProofs, setCanProofs] = useState(false);
     const [proofErrors, setProofErrors] = useState<Record<string, string>>({});
+    // « Partiel » clicked without minutes yet: the minutes field shows, saved by « Enregistrer ».
+    const [partialFor, setPartialFor] = useState<string | null>(null);
 
     const take = (answer: Grid) => {
         setGrid(answer);
@@ -323,6 +325,7 @@ export function AttendanceDialog({ seanceId, open, onClose }: { seanceId: string
         setBusy(null);
         if (answer.ok && answer.data) {
             take(answer.data);
+            setPartialFor(null);
             setErrors((e) => ({ ...e, [row.enrolment_id]: {} }));
             setChanged(true);
             setError(null);
@@ -455,6 +458,9 @@ export function AttendanceDialog({ seanceId, open, onClose }: { seanceId: string
                                 const editable = grid.can_edit && row.eligible && busy === null;
                                 const setDraft = (patch: Partial<typeof draft>) =>
                                     setDrafts((d) => ({ ...d, [row.enrolment_id]: { ...draft, ...patch } }));
+                                // Minutes and reason only where they mean something: partial, absent, excused.
+                                const partial = row.status === 'partial' || partialFor === row.enrolment_id;
+                                const detailed = partial || row.status === 'absent' || row.status === 'excused';
 
                                 return (
                                     <li key={row.enrolment_id} className="rounded-md border p-3">
@@ -477,7 +483,9 @@ export function AttendanceDialog({ seanceId, open, onClose }: { seanceId: string
                                                     variant={row.status === s.value ? 'default' : 'outline'}
                                                     aria-pressed={row.status === s.value}
                                                     disabled={!editable}
-                                                    onClick={() => save(row, s.value)}
+                                                    onClick={() =>
+                                                        s.value === 'partial' && draft.minutes === '' ? setPartialFor(row.enrolment_id) : save(row, s.value)
+                                                    }
                                                 >
                                                     {s.label}
                                                 </Button>
@@ -495,17 +503,22 @@ export function AttendanceDialog({ seanceId, open, onClose }: { seanceId: string
                                                 </Button>
                                             )}
                                         </div>
-                                        {editable && (
-                                            <div className="mt-2 grid gap-2 sm:grid-cols-[8rem_1fr_auto] sm:items-end">
-                                                <div className="grid gap-1">
-                                                    <Label htmlFor={`minutes-${row.enrolment_id}`}>Minutes (partiel)</Label>
-                                                    <Input
-                                                        id={`minutes-${row.enrolment_id}`}
-                                                        inputMode="numeric"
-                                                        value={draft.minutes}
-                                                        onChange={(e) => setDraft({ minutes: e.target.value })}
-                                                    />
-                                                </div>
+                                        {editable && detailed && (
+                                            <div
+                                                className={`mt-2 grid gap-2 sm:items-end ${partial ? 'sm:grid-cols-[8rem_1fr_auto]' : 'sm:grid-cols-[1fr_auto]'}`}
+                                            >
+                                                {partial && (
+                                                    <div className="grid gap-1">
+                                                        <Label htmlFor={`minutes-${row.enrolment_id}`}>Minutes présentes</Label>
+                                                        <Input
+                                                            id={`minutes-${row.enrolment_id}`}
+                                                            inputMode="numeric"
+                                                            autoFocus={partialFor === row.enrolment_id}
+                                                            value={draft.minutes}
+                                                            onChange={(e) => setDraft({ minutes: e.target.value })}
+                                                        />
+                                                    </div>
+                                                )}
                                                 <div className="grid gap-1">
                                                     <Label htmlFor={`reason-${row.enrolment_id}`}>Motif</Label>
                                                     <Input
@@ -519,7 +532,7 @@ export function AttendanceDialog({ seanceId, open, onClose }: { seanceId: string
                                                     type="button"
                                                     variant="secondary"
                                                     size="sm"
-                                                    onClick={() => save(row, row.status ?? (draft.minutes !== '' ? 'partial' : 'present'))}
+                                                    onClick={() => save(row, partial ? 'partial' : (row.status ?? 'present'))}
                                                 >
                                                     Enregistrer
                                                 </Button>
