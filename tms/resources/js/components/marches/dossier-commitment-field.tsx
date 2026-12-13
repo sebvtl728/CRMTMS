@@ -57,7 +57,7 @@ export function DossierCommitmentField({
     return (
         <div className="grid gap-1 text-sm">
             {current && (
-                <Link href={`/marches/${current.commitment_id}`} className="text-primary underline">
+                <Link href={`/marches/${current.commitment_id}`} className="text-primary hover:underline">
                     {current.label}
                 </Link>
             )}

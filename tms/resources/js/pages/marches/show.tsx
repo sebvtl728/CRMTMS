@@ -1,10 +1,11 @@
-import Heading from '@/components/heading';
 import { BillingSection, type Billing } from '@/components/marches/billing-section';
+import { commitmentStateVariant } from '@/components/marches/commitment-state';
 import { LotOrientationSection, type LotOrientation } from '@/components/marches/lot-orientation';
 import { AttachSession, LotDialog, type LotFields } from '@/components/marches/lots-editor';
 import { LotOrders, OrderDialog, type LotConsumption, type Order, type QuantityLabels } from '@/components/marches/orders';
 import { PlacesBadge, PlacesBar, PlacesDetail, type PlaceCounts } from '@/components/marches/places-badge';
 import { type Option } from '@/components/qualite/register-fields';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -78,134 +79,147 @@ export default function CommitmentShow({
         if (window.confirm(question)) router.delete(url, { preserveScroll: true, onSuccess: () => router.flushAll() });
     };
 
+    const facts: [string, string | null][] = [
+        ['Acheteur', commitment.buyer],
+        ['Période', `${formatDate(commitment.starts_on)} au ${formatDate(commitment.ends_on)}`],
+        ['Montant maximum HT', commitment.max_amount],
+        ['DAS', commitment.das],
+        ['Mode de facturation', commitment.billing_mode],
+        ['Responsable', commitment.responsible],
+    ];
+    const groupement = [
+        commitment.own_role ? `Organisme : ${commitment.own_role}` : null,
+        ...commitment.members.map((m) => [m.label, m.role, m.share ? `${m.share.replace('.', ',')} %` : null].filter(Boolean).join(' · ')),
+    ].filter(Boolean);
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={commitment.title} />
-            <div className="grid gap-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="grid gap-1">
-                        <Heading
-                            title={commitment.title}
-                            description={[commitment.type, commitment.reference && `N° ${commitment.reference}`].filter(Boolean).join(' · ')}
-                        />
-                        <div>
-                            <Badge variant={commitment.state === 'current' ? 'default' : commitment.state === 'upcoming' ? 'outline' : 'secondary'}>
-                                {commitment.state_label}
-                            </Badge>
+            <div className="flex flex-col gap-8 p-4">
+                <div className="flex flex-col gap-4">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <h2 className="text-3xl font-semibold">{commitment.title}</h2>
+                                <Badge variant={commitmentStateVariant(commitment.state)}>{commitment.state_label}</Badge>
+                            </div>
+                            <p className="text-muted-foreground">
+                                {[commitment.type, commitment.reference && `N° ${commitment.reference}`].filter(Boolean).join(' · ')}
+                            </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="outline">
+                                        <Download className="h-4 w-4" />
+                                        Exporter
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem asChild>
+                                        <a href={`/marches/${commitment.id}/bilan.pdf`} target="_blank" rel="noopener">
+                                            Bilan (PDF)
+                                        </a>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <a href={`/marches/${commitment.id}/bilan.csv`}>Bilan (CSV)</a>
+                                    </DropdownMenuItem>
+                                    {can.manage && (
+                                        <DropdownMenuItem asChild>
+                                            <a href={`/marches/${commitment.id}/stagiaires.csv`}>Liste des stagiaires (CSV)</a>
+                                        </DropdownMenuItem>
+                                    )}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                            {can.manage && (
+                                <>
+                                    <Button variant="outline" asChild>
+                                        <Link href={`/marches/${commitment.id}/edit`}>
+                                            <Pencil className="h-4 w-4" />
+                                            Modifier
+                                        </Link>
+                                    </Button>
+                                    <Button variant="ghost" onClick={() => remove(`/marches/${commitment.id}`, 'Supprimer cet engagement ?')}>
+                                        <Trash2 className="h-4 w-4" />
+                                        Supprimer
+                                    </Button>
+                                </>
+                            )}
                         </div>
                     </div>
-                    <div className="flex gap-2">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="outline">
-                                    <Download className="h-4 w-4" />
-                                    Exporter
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem asChild>
-                                    <a href={`/marches/${commitment.id}/bilan.pdf`} target="_blank" rel="noopener">
-                                        Bilan (PDF)
-                                    </a>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem asChild>
-                                    <a href={`/marches/${commitment.id}/bilan.csv`}>Bilan (CSV)</a>
-                                </DropdownMenuItem>
-                                {can.manage && (
-                                    <DropdownMenuItem asChild>
-                                        <a href={`/marches/${commitment.id}/stagiaires.csv`}>Liste des stagiaires (CSV)</a>
-                                    </DropdownMenuItem>
-                                )}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                        {can.manage && (
-                            <>
-                                <Button variant="outline" asChild>
-                                    <Link href={`/marches/${commitment.id}/edit`}>
-                                        <Pencil className="h-4 w-4" />
-                                        Modifier
-                                    </Link>
-                                </Button>
-                                <Button variant="ghost" onClick={() => remove(`/marches/${commitment.id}`, 'Supprimer cet engagement ?')}>
-                                    <Trash2 className="h-4 w-4" />
-                                    Supprimer
-                                </Button>
-                            </>
-                        )}
-                    </div>
+
+                    <section aria-label="Informations" className="bg-muted grid gap-3 rounded-lg p-4">
+                        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
+                            {facts.map(([label, value]) => (
+                                <div key={label}>
+                                    <dt className="text-muted-foreground">{label}</dt>
+                                    <dd className="tabular-nums">{value ?? '-'}</dd>
+                                </div>
+                            ))}
+                            {groupement.length > 0 && (
+                                <div className="sm:col-span-2">
+                                    <dt className="text-muted-foreground">Groupement</dt>
+                                    <dd>{groupement.join(' ; ')}</dd>
+                                </div>
+                            )}
+                            {commitment.tender && (
+                                <div>
+                                    <dt className="text-muted-foreground">Appel d’offres</dt>
+                                    <dd>
+                                        <Link
+                                            href={`/crm/opportunities/${commitment.tender.opportunity_id}`}
+                                            className="text-primary hover:underline"
+                                        >
+                                            {commitment.tender.reference ?? 'Voir l’appel d’offres'}
+                                        </Link>
+                                    </dd>
+                                </div>
+                            )}
+                        </dl>
+                        {commitment.notes && <p className="border-t pt-3 text-sm whitespace-pre-line">{commitment.notes}</p>}
+                    </section>
+
+                    {alerts.length > 0 && (
+                        <Alert variant="destructive">
+                            <AlertTriangle className="h-4 w-4" />
+                            <AlertTitle>Alertes</AlertTitle>
+                            <AlertDescription>
+                                <ul className="grid gap-1">
+                                    {alerts.map((a) => (
+                                        <li key={a.label}>{a.label}</li>
+                                    ))}
+                                </ul>
+                            </AlertDescription>
+                        </Alert>
+                    )}
+
+                    <nav aria-label="Sur cette page" className="flex flex-wrap items-center gap-2 text-sm">
+                        <span className="text-muted-foreground">Aller à :</span>
+                        <a href="#places" className="text-primary hover:underline">
+                            Places
+                        </a>
+                        <span className="text-muted-foreground" aria-hidden>
+                            ·
+                        </span>
+                        {lots.map((lot) => (
+                            <a key={lot.id} href={`#lot-${lot.id}`} className="bg-muted hover:bg-accent rounded-full px-3 py-1">
+                                Lot {lot.number} <span className="text-muted-foreground">· </span>
+                                <PlacesBadge counts={lot.counts} />
+                            </a>
+                        ))}
+                        <span className="text-muted-foreground" aria-hidden>
+                            ·
+                        </span>
+                        <a href="#facturation" className="text-primary hover:underline">
+                            Facturation
+                        </a>
+                    </nav>
                 </div>
 
-                <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
-                    <div>
-                        <dt className="text-muted-foreground">Acheteur</dt>
-                        <dd>{commitment.buyer ?? '-'}</dd>
-                    </div>
-                    <div>
-                        <dt className="text-muted-foreground">Période</dt>
-                        <dd>
-                            {formatDate(commitment.starts_on)} au {formatDate(commitment.ends_on)}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt className="text-muted-foreground">Montant maximum HT</dt>
-                        <dd>{commitment.max_amount ?? '-'}</dd>
-                    </div>
-                    <div>
-                        <dt className="text-muted-foreground">DAS</dt>
-                        <dd>{commitment.das ?? '-'}</dd>
-                    </div>
-                    <div>
-                        <dt className="text-muted-foreground">Mode de facturation</dt>
-                        <dd>{commitment.billing_mode ?? '-'}</dd>
-                    </div>
-                    <div>
-                        <dt className="text-muted-foreground">Responsable</dt>
-                        <dd>{commitment.responsible ?? '-'}</dd>
-                    </div>
-                    {(commitment.own_role || commitment.members.length > 0) && (
-                        <div className="sm:col-span-2">
-                            <dt className="text-muted-foreground">Groupement</dt>
-                            <dd>
-                                {[
-                                    commitment.own_role ? `Organisme : ${commitment.own_role}` : null,
-                                    ...commitment.members.map((m) =>
-                                        [m.label, m.role, m.share ? `${m.share.replace('.', ',')} %` : null].filter(Boolean).join(' · '),
-                                    ),
-                                ]
-                                    .filter(Boolean)
-                                    .join(' ; ')}
-                            </dd>
-                        </div>
-                    )}
-                    {commitment.tender && (
-                        <div>
-                            <dt className="text-muted-foreground">Appel d’offres</dt>
-                            <dd>
-                                <Link href={`/crm/opportunities/${commitment.tender.opportunity_id}`} className="text-primary underline">
-                                    {commitment.tender.reference ?? 'Voir l’appel d’offres'}
-                                </Link>
-                            </dd>
-                        </div>
-                    )}
-                </dl>
-                {commitment.notes && <p className="text-sm whitespace-pre-line">{commitment.notes}</p>}
-
-                {alerts.length > 0 && (
-                    <section className="border-destructive grid gap-1 rounded-md border p-3" aria-label="Alertes">
-                        <h2 className="text-destructive flex items-center gap-2 text-sm font-semibold">
-                            <AlertTriangle className="h-4 w-4" />
-                            Alertes
-                        </h2>
-                        <ul className="grid gap-1 text-sm">
-                            {alerts.map((a) => (
-                                <li key={a.label}>{a.label}</li>
-                            ))}
-                        </ul>
-                    </section>
-                )}
-
-                <section className="grid gap-2">
-                    <h2 className="text-base font-semibold">Places de l’engagement</h2>
+                <section id="places" className="grid scroll-mt-20 gap-3" aria-labelledby="places-title">
+                    <h2 id="places-title" className="text-xl font-semibold">
+                        Places de l’engagement
+                    </h2>
                     <PlacesDetail counts={commitment.places} />
                     <p className="text-muted-foreground text-sm">
                         Consommé : {commitment.consumption_label.hours ?? '—'} réalisées ·{' '}
@@ -213,11 +227,11 @@ export default function CommitmentShow({
                     </p>
                 </section>
 
-                <BillingSection commitmentId={commitment.id} billing={billing} canManage={can.manage} />
-
-                <section className="grid gap-4">
+                <section className="grid gap-4" aria-labelledby="lots-title">
                     <div className="flex items-center justify-between gap-2">
-                        <h2 className="text-base font-semibold">Lots</h2>
+                        <h2 id="lots-title" className="text-xl font-semibold">
+                            Lots <span className="text-muted-foreground font-normal">({lots.length})</span>
+                        </h2>
                         {can.manage && (
                             <Button variant="outline" onClick={() => setEditing('new')}>
                                 <Plus className="h-4 w-4" />
@@ -226,11 +240,11 @@ export default function CommitmentShow({
                         )}
                     </div>
                     {lots.map((lot) => (
-                        <article key={lot.id} className="grid gap-4 rounded-lg border p-6">
+                        <article key={lot.id} id={`lot-${lot.id}`} className="grid scroll-mt-20 gap-4 rounded-lg border p-6">
                             <header className="grid gap-3">
                                 <div className="flex flex-wrap items-start justify-between gap-2">
                                     <div className="grid gap-1">
-                                        <h3 className="font-semibold">
+                                        <h3 className="text-lg font-semibold">
                                             Lot {lot.number} : {lot.title}
                                         </h3>
                                         <p className="text-muted-foreground text-sm">
@@ -336,7 +350,7 @@ export default function CommitmentShow({
                                         {lot.sessions.map((s) => (
                                             <li key={s.id} className="flex flex-wrap items-center justify-between gap-2">
                                                 <span>
-                                                    <Link href={`/sessions/${s.id}`} className="text-primary underline">
+                                                    <Link href={`/sessions/${s.id}`} className="text-primary hover:underline">
                                                         {s.label}
                                                     </Link>{' '}
                                                     <span className="text-muted-foreground">
@@ -379,7 +393,7 @@ export default function CommitmentShow({
                                         {lot.fundings.map((f) => (
                                             <li key={f.id} className="flex flex-wrap items-center justify-between gap-2">
                                                 <span>
-                                                    <Link href={`/dossiers/${f.dossier_id}`} className="text-primary underline">
+                                                    <Link href={`/dossiers/${f.dossier_id}`} className="text-primary hover:underline">
                                                         Dossier {f.dossier_number ?? ''}
                                                     </Link>{' '}
                                                     <span className="text-muted-foreground">
@@ -407,6 +421,8 @@ export default function CommitmentShow({
                         </article>
                     ))}
                 </section>
+
+                <BillingSection commitmentId={commitment.id} billing={billing} canManage={can.manage} />
             </div>
             <LotDialog
                 commitmentId={commitment.id}

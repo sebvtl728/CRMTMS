@@ -1,10 +1,11 @@
 import { Choice, Field, type Option } from '@/components/qualite/register-fields';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 export interface LotFields {
     id: string;
@@ -54,7 +55,8 @@ export function LotDialog({
             'training_ids',
             form.data.training_ids.includes(id) ? form.data.training_ids.filter((t) => t !== id) : [...form.data.training_ids, id],
         );
-    const submit = () => {
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
         form.transform((d) => ({ ...d, id: d.id || undefined }));
         form.post(`/marches/${commitmentId}/lots`, { preserveScroll: true, onSuccess: onClose });
     };
@@ -66,79 +68,81 @@ export function LotDialog({
                     <DialogTitle>{lot ? `Lot ${lot.number}` : 'Nouveau lot'}</DialogTitle>
                     <DialogDescription>Sans formation cochée, le lot couvre toute formation. Sans places, il n’a pas de plafond.</DialogDescription>
                 </DialogHeader>
-                <div className="grid gap-3">
-                    <div className="grid gap-3 sm:grid-cols-[8rem_1fr]">
-                        <Field
-                            id="lot-number"
-                            label="N°"
-                            value={form.data.number}
-                            maxLength={20}
-                            onChange={(v) => form.setData('number', v)}
-                            error={form.errors.number}
-                        />
-                        <Field
-                            id="lot-title"
-                            label="Intitulé"
-                            value={form.data.title}
-                            maxLength={200}
-                            onChange={(v) => form.setData('title', v)}
-                            error={form.errors.title}
-                        />
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                        <Field
-                            id="lot-places"
-                            label="Places achetées"
-                            type="number"
-                            value={form.data.places}
-                            onChange={(v) => form.setData('places', v)}
-                            error={form.errors.places}
-                        />
-                        <Field
-                            id="lot-price"
-                            label="Prix unitaire HT (€)"
-                            value={form.data.unit_price}
-                            onChange={(v) => form.setData('unit_price', v)}
-                            error={form.errors.unit_price}
-                        />
-                        <Field
-                            id="lot-hours"
-                            label="Heures achetées"
-                            value={form.data.hours}
-                            onChange={(v) => form.setData('hours', v)}
-                            error={form.errors.hours}
-                        />
-                    </div>
-                    <Choice
-                        id="lot-unit"
-                        label="Unité de prix"
-                        value={form.data.pricing_unit_id}
-                        options={options.pricing_units}
-                        none="Non précisée"
-                        onChange={(v) => form.setData('pricing_unit_id', v)}
-                        error={form.errors.pricing_unit_id}
-                    />
-                    <fieldset className="grid gap-1">
-                        <legend className="text-sm font-medium">Formations couvertes</legend>
-                        <div className="max-h-48 overflow-y-auto rounded-md border p-2">
-                            {options.training_choices.map((t) => (
-                                <label key={t.value} className="flex items-center gap-2 py-0.5 text-sm">
-                                    <input type="checkbox" checked={form.data.training_ids.includes(t.value)} onChange={() => toggle(t.value)} />
-                                    {t.label}
-                                </label>
-                            ))}
+                <form onSubmit={submit} className="grid gap-4" noValidate>
+                    <div className="grid gap-3">
+                        <div className="grid gap-3 sm:grid-cols-[8rem_1fr]">
+                            <Field
+                                id="lot-number"
+                                label="N°"
+                                value={form.data.number}
+                                maxLength={20}
+                                onChange={(v) => form.setData('number', v)}
+                                error={form.errors.number}
+                            />
+                            <Field
+                                id="lot-title"
+                                label="Intitulé"
+                                value={form.data.title}
+                                maxLength={200}
+                                onChange={(v) => form.setData('title', v)}
+                                error={form.errors.title}
+                            />
                         </div>
-                        {form.errors.training_ids && <p className="text-destructive text-sm">{form.errors.training_ids}</p>}
-                    </fieldset>
-                </div>
-                <DialogFooter>
-                    <Button variant="ghost" onClick={onClose}>
-                        Annuler
-                    </Button>
-                    <Button onClick={submit} disabled={form.processing}>
-                        Enregistrer
-                    </Button>
-                </DialogFooter>
+                        <div className="grid gap-3 sm:grid-cols-3">
+                            <Field
+                                id="lot-places"
+                                label="Places achetées"
+                                type="number"
+                                value={form.data.places}
+                                onChange={(v) => form.setData('places', v)}
+                                error={form.errors.places}
+                            />
+                            <Field
+                                id="lot-price"
+                                label="Prix unitaire HT (€)"
+                                value={form.data.unit_price}
+                                onChange={(v) => form.setData('unit_price', v)}
+                                error={form.errors.unit_price}
+                            />
+                            <Field
+                                id="lot-hours"
+                                label="Heures achetées"
+                                value={form.data.hours}
+                                onChange={(v) => form.setData('hours', v)}
+                                error={form.errors.hours}
+                            />
+                        </div>
+                        <Choice
+                            id="lot-unit"
+                            label="Unité de prix"
+                            value={form.data.pricing_unit_id}
+                            options={options.pricing_units}
+                            none="Non précisée"
+                            onChange={(v) => form.setData('pricing_unit_id', v)}
+                            error={form.errors.pricing_unit_id}
+                        />
+                        <fieldset className="grid gap-1">
+                            <legend className="text-sm font-medium">Formations couvertes</legend>
+                            <div className="max-h-48 overflow-y-auto rounded-md border p-2">
+                                {options.training_choices.map((t) => (
+                                    <label key={t.value} className="flex items-center gap-2 py-1 text-sm">
+                                        <Checkbox checked={form.data.training_ids.includes(t.value)} onCheckedChange={() => toggle(t.value)} />
+                                        {t.label}
+                                    </label>
+                                ))}
+                            </div>
+                            {form.errors.training_ids && <p className="text-destructive text-sm">{form.errors.training_ids}</p>}
+                        </fieldset>
+                    </div>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={onClose}>
+                            Annuler
+                        </Button>
+                        <Button type="submit" disabled={form.processing}>
+                            Enregistrer
+                        </Button>
+                    </DialogFooter>
+                </form>
             </DialogContent>
         </Dialog>
     );
@@ -187,12 +191,12 @@ export function AttachSession({
             <Label htmlFor={`search-${lotId}`}>Chercher une session</Label>
             <Input id={`search-${lotId}`} placeholder="Intitulé, numéro ou formation" value={q} onChange={(e) => setQ(e.target.value)} />
             {form.errors.session_id && <p className="text-destructive text-sm">{form.errors.session_id}</p>}
-            <ul className="grid gap-1">
+            <ul className="grid">
                 {hits
                     .filter((s) => !exclude.includes(s.id))
                     .slice(0, 8)
                     .map((s) => (
-                        <li key={s.id} className="flex items-center justify-between gap-2 text-sm">
+                        <li key={s.id} className="flex items-center justify-between gap-2 border-t py-2 text-sm">
                             <span>{s.label}</span>
                             <Button size="sm" variant="outline" onClick={() => attach(s.id)} disabled={form.processing}>
                                 Rattacher
@@ -200,6 +204,11 @@ export function AttachSession({
                         </li>
                     ))}
             </ul>
+            {hits.filter((s) => !exclude.includes(s.id)).length === 0 && (
+                <p className="text-muted-foreground text-sm">
+                    {q.trim() === '' ? 'Tapez pour chercher.' : 'Aucune session couverte par ce lot ne correspond.'}
+                </p>
+            )}
         </div>
     );
 }
