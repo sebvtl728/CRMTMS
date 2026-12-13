@@ -5,6 +5,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **CA facturé, à côté du CA signé** : le chiffre d'affaires facturé = factures validées ou envoyées moins les avoirs, HT, par date d'émission (jamais un brouillon), dans le périmètre du droit « Consulter les factures ».
+  - **Commercial › Chiffre d'affaires** : colonne **Facturé** par DAS (DAS de la ligne du dossier, sinon du dossier), à côté du « Total signé » ; les factures sans dossier (factures libres, marchés) comptent dans le total et sont signalées « sans DAS ». L'en-tête mène à la liste des factures de la période.
+  - **Tableaux de bord › Mois / direction** : carte **CA facturé** (détail par DAS, période précédente, filtres DAS et commercial), « Voir le détail » ouvre les factures émises sur la période.
+  - **Accueil** : carte **CA facturé** du mois à côté de « CA signé ».
+  - **Finance › Factures** : filtre **Émise du … au …** (liste et export).
+
 ## [0.15.80] - 2026-12-13
 
 ### Modifié
