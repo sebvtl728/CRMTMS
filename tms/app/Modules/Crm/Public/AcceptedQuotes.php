@@ -6,6 +6,7 @@ use App\Modules\Core\Users\User;
 use App\Modules\Crm\Permissions;
 use App\Modules\Crm\Quotes\Quote;
 use App\Modules\Crm\Quotes\QuoteLine;
+use App\Modules\Crm\Quotes\QuoteSignatures;
 use App\Modules\Crm\Quotes\QuoteStatus;
 use App\Modules\Crm\Quotes\QuoteTotals;
 use App\Modules\Crm\Visibility\CrmVisibility;
@@ -85,5 +86,34 @@ final class AcceptedQuotes
 
         return $person === null || $person->trashed() ? null
             : ['type' => 'person', 'id' => $person->id, 'label' => $person->fullName()];
+    }
+
+    /**
+     * The address a quote reached its customer at (no viewer: the
+     * documents of the dossier made from it): the signer's when signed
+     * online, else the address it was last sent to, else the one frozen
+     * when sent. Null when none.
+     */
+    public function recipientEmail(string $quoteId): ?string
+    {
+        if (! Str::isUuid($quoteId)) {
+            return null;
+        }
+        $quote = Quote::query()->find($quoteId, ['id', 'email_message', 'recipient_snapshot']);
+        if ($quote === null) {
+            return null;
+        }
+        $signature = QuoteSignatures::state($quote);
+        foreach ([
+            ($signature['status'] ?? null) === 'signed' ? $signature['email'] : null,
+            $quote->email_message['to'] ?? null,
+            $quote->recipient_snapshot['email'] ?? null,
+        ] as $email) {
+            if (is_string($email) && filter_var(trim($email), FILTER_VALIDATE_EMAIL) !== false) {
+                return trim($email);
+            }
+        }
+
+        return null;
     }
 }

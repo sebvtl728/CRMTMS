@@ -1,4 +1,5 @@
 import InputError from '@/components/input-error';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -7,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatDate } from '@/lib/crm';
 import { router, useForm } from '@inertiajs/react';
-import { Download, Eye, FileText, LoaderCircle, PenLine, Send, XCircle } from 'lucide-react';
+import { AlertTriangle, Download, Eye, FileText, LoaderCircle, PenLine, Send, XCircle } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 
 interface DocumentRow {
@@ -31,6 +32,8 @@ interface DocumentRow {
 interface Props {
     dossier_id: string;
     can_manage: boolean;
+    /** A document for the entreprise left unsent for want of an e-mail address (automatic convention), and what to do. */
+    unsent?: string | null;
     issuable: IssuableType[];
     /** the partner logos of the issuing company (Administration › Sociétés), defaults checked */
     partner_logos: { id: string; name: string; is_default: boolean }[];
@@ -221,7 +224,7 @@ function CancelDialog({ doc, onClose }: { doc: DocumentRow; onClose: () => void 
 }
 
 /** The « Documents » block of a dossier: issue the convention or the contract, and each trainee's forms; preview, send, sign, cancel. */
-export function DocumentsBlock({ dossier_id, can_manage, issuable, partner_logos = [], documents }: Props) {
+export function DocumentsBlock({ dossier_id, can_manage, unsent = null, issuable, partner_logos = [], documents }: Props) {
     const [sending, setSending] = useState<DocumentRow | null>(null);
     const [cancelling, setCancelling] = useState<DocumentRow | null>(null);
     const [signing, setSigning] = useState<DocumentRow | null>(null);
@@ -247,6 +250,13 @@ export function DocumentsBlock({ dossier_id, can_manage, issuable, partner_logos
                     onIssue={(ids) => post(choosing.value, ids)}
                     onClose={() => setChoosing(null)}
                 />
+            )}
+            {unsent && (
+                <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle>Document non envoyé</AlertTitle>
+                    <AlertDescription>{unsent}</AlertDescription>
+                </Alert>
             )}
             {!can_manage && (
                 <p className="text-muted-foreground text-sm">
