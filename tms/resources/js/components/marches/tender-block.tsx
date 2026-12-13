@@ -2,6 +2,7 @@ import { ORGANISATION_SEARCH_URL } from '@/components/marches/group-members';
 import { Choice, Field, LongText, type Option } from '@/components/qualite/register-fields';
 import { FichePicker, type Picked } from '@/components/sessions/fiche-picker';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Link, router, useForm } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -67,6 +68,30 @@ export function TenderBlock(props: Props) {
 
     return (
         <div className="grid gap-5 text-sm">
+            {(commitment || create_commitment_url) && (
+                <div className="bg-muted flex flex-wrap items-center justify-between gap-2 rounded-lg p-3">
+                    {commitment ? (
+                        <span>
+                            <span className="text-muted-foreground">Engagement : </span>
+                            {commitment.url ? (
+                                <Link href={commitment.url} className="text-primary font-semibold hover:underline">
+                                    {commitment.title}
+                                </Link>
+                            ) : (
+                                <span>{commitment.title}</span>
+                            )}
+                        </span>
+                    ) : (
+                        <>
+                            <span>Appel d’offres gagné : créez l’engagement pour suivre ses lots, places et commandes.</span>
+                            <Button asChild size="sm">
+                                <Link href={create_commitment_url!}>Créer l’engagement</Link>
+                            </Button>
+                        </>
+                    )}
+                </div>
+            )}
+
             {editing ? (
                 <TenderForm {...props} onDone={() => setEditing(false)} />
             ) : (
@@ -82,7 +107,12 @@ export function TenderBlock(props: Props) {
                         <dt className="text-muted-foreground">Plateforme</dt>
                         <dd>
                             {tender.platform_url ? (
-                                <a href={tender.platform_url} target="_blank" rel="noreferrer noopener" className="text-primary break-all underline">
+                                <a
+                                    href={tender.platform_url}
+                                    target="_blank"
+                                    rel="noreferrer noopener"
+                                    className="text-primary break-all hover:underline"
+                                >
                                     {tender.platform_url}
                                 </a>
                             ) : (
@@ -104,27 +134,6 @@ export function TenderBlock(props: Props) {
             <Lots {...props} />
             <Members {...props} />
             <Documents {...props} />
-
-            {(commitment || create_commitment_url) && (
-                <div className="flex flex-wrap items-center gap-2">
-                    {commitment ? (
-                        <>
-                            <span className="text-muted-foreground">Engagement :</span>
-                            {commitment.url ? (
-                                <Link href={commitment.url} className="text-primary underline">
-                                    {commitment.title}
-                                </Link>
-                            ) : (
-                                <span>{commitment.title}</span>
-                            )}
-                        </>
-                    ) : (
-                        <Button asChild size="sm">
-                            <Link href={create_commitment_url!}>Créer l’engagement</Link>
-                        </Button>
-                    )}
-                </div>
-            )}
         </div>
     );
 }
@@ -212,27 +221,27 @@ function Lots({ lots, can_edit, base_url, options }: Props) {
         router.put(`${base_url}/lots/${lot.id}`, { number: lot.number, title: lot.title, amount: lot.amount, result_id }, keep);
 
     return (
-        <section className="grid gap-2" aria-label="Lots">
+        <section className="grid gap-2 border-t pt-4" aria-label="Lots">
             <h3 className="font-semibold">Lots</h3>
             {lots.length === 0 && <p className="text-muted-foreground">Aucun lot.</p>}
             {lots.length > 0 && (
                 <table className="w-full">
                     <thead className="text-muted-foreground text-left">
                         <tr>
-                            <th className="py-1 font-normal">N°</th>
-                            <th className="py-1 font-normal">Intitulé</th>
-                            <th className="py-1 text-right font-normal">Montant HT</th>
-                            <th className="py-1 font-normal">Résultat</th>
+                            <th className="py-2 pr-3 font-semibold">N°</th>
+                            <th className="py-2 pr-3 font-semibold">Intitulé</th>
+                            <th className="py-2 pr-3 text-right font-semibold">Montant HT</th>
+                            <th className="py-2 pr-3 font-semibold">Résultat</th>
                             {can_edit && <th />}
                         </tr>
                     </thead>
                     <tbody>
                         {lots.map((lot) => (
                             <tr key={lot.id} className="border-t">
-                                <td className="py-1">{lot.number}</td>
-                                <td className="py-1">{lot.title}</td>
-                                <td className="py-1 text-right">{lot.amount_label ?? '-'}</td>
-                                <td className="py-1">
+                                <td className="py-2 pr-3">{lot.number}</td>
+                                <td className="py-2 pr-3">{lot.title}</td>
+                                <td className="py-2 pr-3 text-right tabular-nums">{lot.amount_label ?? '-'}</td>
+                                <td className="py-2 pr-3">
                                     {can_edit ? (
                                         <select
                                             aria-label={`Résultat du lot ${lot.number}`}
@@ -251,7 +260,7 @@ function Lots({ lots, can_edit, base_url, options }: Props) {
                                     )}
                                 </td>
                                 {can_edit && (
-                                    <td className="py-1 text-right">
+                                    <td className="py-2 pr-3 text-right tabular-nums">
                                         <Button
                                             variant="ghost"
                                             size="icon"
@@ -312,7 +321,7 @@ function Members({ members, can_edit, base_url, options }: Props) {
     const form = useForm({ organisation_id: '', role_id: defaultRole, share: '' });
 
     return (
-        <section className="grid gap-2" aria-label="Groupement">
+        <section className="grid gap-2 border-t pt-4" aria-label="Groupement">
             <h3 className="font-semibold">Groupement</h3>
             {members.length === 0 && <p className="text-muted-foreground">Aucun autre membre.</p>}
             <ul className="grid gap-1">
@@ -399,7 +408,7 @@ function Documents({ documents, can_edit, base_url }: Props) {
         );
 
     return (
-        <section className="grid gap-2" aria-label="Pièces de la réponse">
+        <section className="grid gap-2 border-t pt-4" aria-label="Pièces de la réponse">
             <h3 className="font-semibold">
                 Pièces de la réponse{' '}
                 <span className="text-muted-foreground font-normal">({missing === 0 ? 'toutes fournies' : `${missing} à fournir`})</span>
@@ -408,16 +417,11 @@ function Documents({ documents, can_edit, base_url }: Props) {
                 {documents.map((d) => (
                     <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <label className="flex items-center gap-2">
-                            <input
-                                type="checkbox"
-                                checked={d.provided}
-                                disabled={!can_edit}
-                                onChange={(e) => save(d, { provided: e.target.checked })}
-                            />
+                            <Checkbox checked={d.provided} disabled={!can_edit} onCheckedChange={(v) => save(d, { provided: v === true })} />
                             {d.label}
                         </label>
                         {d.download_url && (
-                            <a href={d.download_url} className="text-primary underline">
+                            <a href={d.download_url} className="text-primary hover:underline">
                                 {d.original_name ?? 'Fichier'}
                             </a>
                         )}

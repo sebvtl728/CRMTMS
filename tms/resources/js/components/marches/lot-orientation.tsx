@@ -39,19 +39,19 @@ export function LotOrientationSection({ lotNumber, orientation }: { lotNumber: s
                     <table className="w-full text-sm">
                         <thead className="text-muted-foreground text-left">
                             <tr>
-                                <th className="py-1 pr-3 font-normal">Prescripteur</th>
-                                <th className="py-1 pr-3 text-right font-normal">Orientés</th>
-                                <th className="py-1 pr-3 text-right font-normal">Entrés</th>
-                                <th className="py-1 pr-3 text-right font-normal">Sortis</th>
+                                <th className="py-2 pr-3 font-semibold">Prescripteur</th>
+                                <th className="py-2 pr-3 text-right font-semibold">Orientés</th>
+                                <th className="py-2 pr-3 text-right font-semibold">Entrés</th>
+                                <th className="py-2 pr-3 text-right font-semibold">Sortis</th>
                             </tr>
                         </thead>
                         <tbody>
                             {orientation.prescribers.map((p) => (
                                 <tr key={p.id ?? 'none'} className="border-t">
-                                    <td className={`py-1 pr-3 ${p.id === null ? 'text-muted-foreground' : ''}`}>{p.label}</td>
-                                    <td className="py-1 pr-3 text-right tabular-nums">{p.oriented}</td>
-                                    <td className="py-1 pr-3 text-right tabular-nums">{p.entered}</td>
-                                    <td className="py-1 pr-3 text-right tabular-nums">{p.exited}</td>
+                                    <td className={`py-2 pr-3 ${p.id === null ? 'text-muted-foreground' : ''}`}>{p.label}</td>
+                                    <td className="py-2 pr-3 text-right tabular-nums">{p.oriented}</td>
+                                    <td className="py-2 pr-3 text-right tabular-nums">{p.entered}</td>
+                                    <td className="py-2 pr-3 text-right tabular-nums">{p.exited}</td>
                                 </tr>
                             ))}
                         </tbody>
