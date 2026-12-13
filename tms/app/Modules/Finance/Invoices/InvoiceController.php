@@ -121,7 +121,7 @@ class InvoiceController extends Controller
     }
 
     /**
-     * @return array{status: string|null, kind: string|null, company: string|null, payment: string|null, origin: string|null}
+     * @return array{status: string|null, kind: string|null, company: string|null, payment: string|null, origin: string|null, from: string|null, to: string|null}
      */
     private function filters(Request $request): array
     {
@@ -131,14 +131,28 @@ class InvoiceController extends Controller
             'kind' => in_array($k = $request->query('kind'), [Invoice::INVOICE, Invoice::CREDIT_NOTE], true) ? $k : null,
             'company' => is_string($c = $request->query('company')) && Str::isUuid($c) ? $c : null,
             'origin' => in_array($o = $request->query('origin'), self::ORIGINS, true) ? $o : null,
+            // Issue day between two Paris days (« CA facturé » of the CRM links here).
+            'from' => self::day($request->query('from')),
+            'to' => self::day($request->query('to')),
         ];
+    }
+
+    /** A valid Y-m-d day, else null. */
+    private static function day(mixed $value): ?string
+    {
+        if (! is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            return null;
+        }
+        [$y, $m, $d] = array_map('intval', explode('-', $value));
+
+        return checkdate($m, $d, $y) ? $value : null;
     }
 
     /**
      * The invoices of the list: the dossiers of the scope of finance.invoices.view
      * (in the trash too: their validated invoices stay findable), newest first.
      *
-     * @param  array{status: string|null, kind: string|null, company: string|null, payment: string|null, origin: string|null}  $filters
+     * @param  array{status: string|null, kind: string|null, company: string|null, payment: string|null, origin: string|null, from: string|null, to: string|null}  $filters
      * @return Builder<Invoice>
      */
     private function listQuery(User $user, array $filters): Builder
@@ -148,6 +162,8 @@ class InvoiceController extends Controller
             ->when($filters['kind'], fn ($q, string $k) => $q->where('kind', $k))
             ->when($filters['company'], fn ($q, string $id) => $q->where('company_id', $id))
             ->when($filters['origin'], fn ($q, string $o) => $q->where('origin', $o))
+            ->when($filters['from'], fn ($q, string $d) => $q->where('issued_on', '>=', $d))
+            ->when($filters['to'], fn ($q, string $d) => $q->where('issued_on', '<=', $d))
             // « Non soldées » / « En retard »: issued invoices with something left to pay (0.9.1).
             ->when($filters['payment'], fn ($q) => $q->where('kind', Invoice::INVOICE)
                 ->whereIn('status', InvoiceStatus::values(InvoiceStatus::ISSUED))

@@ -14,6 +14,7 @@ final class CallableIndicator implements Indicator
 {
     /**
      * @param  Closure(array{tab: string, preset: string, from: string, to: string, das: ?string, target: ?string, responsible: ?string}, User): array{value: int|float|null, unit: string, breakdown?: list<array{label: string, value: int|float|null}>|null, note?: string|null}  $compute
+     * @param  string|(Closure(array{tab: string, preset: string, from: string, to: string, das: ?string, target: ?string, responsible: ?string}): ?string)|null  $detailUrl
      */
     public function __construct(
         private readonly string $key,
@@ -22,7 +23,7 @@ final class CallableIndicator implements Indicator
         private readonly string $formula,
         private readonly string $permission,
         private readonly Closure $compute,
-        private readonly ?string $detailUrl = null,
+        private readonly string|Closure|null $detailUrl = null,
     ) {}
 
     public function key(): string
@@ -59,6 +60,6 @@ final class CallableIndicator implements Indicator
 
     public function detailUrl(DashboardFilters $filters): ?string
     {
-        return $this->detailUrl;
+        return $this->detailUrl instanceof Closure ? ($this->detailUrl)($filters->toArray()) : $this->detailUrl;
     }
 }

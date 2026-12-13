@@ -14,6 +14,7 @@ use App\Modules\Crm\Opportunities\OpportunityListQuery;
 use App\Modules\Crm\Opportunities\OpportunityStage;
 use App\Modules\Crm\Permissions;
 use App\Modules\Crm\Public\OpportunityKinds;
+use App\Modules\Crm\Public\RevenueColumns;
 use App\Modules\Crm\Quotes\QuoteSuccessRate;
 use App\Modules\Crm\Revenue\DasRevenue;
 use App\Modules\Crm\Revenue\Period;
@@ -37,7 +38,7 @@ final class CommercialSummary
     public const MEETINGS = 5;
 
     /**
-     * @return array{follow_ups: array{overdue: int, today: int}, pipeline: array{weighted_amount: string, count: int, month: string, close_from: string, close_to: string}, quotes: array{sent: int, accepted: int, rate: float|null, month: string}, meetings: list<array<string, mixed>>, revenue: array{total_cents: int, target_cents: int|null, targeted_total_cents: int|null, rate: float|null, month: string, own: bool}|null, activity_stats: array<string, mixed>|null}
+     * @return array{follow_ups: array{overdue: int, today: int}, pipeline: array{weighted_amount: string, count: int, month: string, close_from: string, close_to: string}, quotes: array{sent: int, accepted: int, rate: float|null, month: string}, meetings: list<array<string, mixed>>, revenue: array{total_cents: int, target_cents: int|null, targeted_total_cents: int|null, rate: float|null, month: string, own: bool, columns: list<array{label: string, total: int, url: string|null}>}|null, activity_stats: array<string, mixed>|null}
      */
     public static function for(User $user, CarbonImmutable $now): array
     {
@@ -56,7 +57,10 @@ final class CommercialSummary
      * « Ses fiches » (own) has no target to compare with. The rate compares
      * the target with the revenue of the DAS that have one (targeted_total_cents).
      *
-     * @return array{total_cents: int, target_cents: int|null, targeted_total_cents: int|null, rate: float|null, month: string, own: bool}|null
+     * columns: the totals of the month of the revenue columns of other
+     * modules (Finance: « CA facturé »), each behind its own right.
+     *
+     * @return array{total_cents: int, target_cents: int|null, targeted_total_cents: int|null, rate: float|null, month: string, own: bool, columns: list<array{label: string, total: int, url: string|null}>}|null
      */
     private static function revenue(User $user, CarbonImmutable $now): ?array
     {
@@ -76,6 +80,8 @@ final class CommercialSummary
             'rate' => $own ? null : $totals['rate'],
             'month' => $month->label(),
             'own' => $own,
+            'columns' => array_map(fn (array $c) => ['label' => $c['label'], 'total' => $c['total'], 'url' => $c['url']],
+                RevenueColumns::for($user, $month->start->toDateString(), $month->end->toDateString())),
         ];
     }
 
