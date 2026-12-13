@@ -286,7 +286,7 @@ export default function CommitmentShow({
                                     </div>
                                     <PlacesBar counts={lot.counts} />
                                 </div>
-                                <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+                                <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
                                     <div>
                                         <dt className="text-muted-foreground">Entrées</dt>
                                         <dd className="tabular-nums">
@@ -311,8 +311,16 @@ export default function CommitmentShow({
                                         </dd>
                                     </div>
                                     <div>
+                                        <dt className="text-muted-foreground">Heures prévues</dt>
+                                        <dd className="tabular-nums">{lot.consumption.planned_label.hours ?? '—'}</dd>
+                                    </div>
+                                    <div>
                                         <dt className="text-muted-foreground">Montant consommé</dt>
                                         <dd className="tabular-nums">{lot.consumption.total_label.amount ?? '—'}</dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-muted-foreground">Montant prévu</dt>
+                                        <dd className="tabular-nums">{lot.consumption.planned_label.amount ?? '—'}</dd>
                                     </div>
                                 </dl>
                             </header>
