@@ -47,6 +47,7 @@ interface Lot extends LotFields {
     covered_trainings: { id: string; title: string }[];
     counts: PlaceCounts;
     unit: string | null;
+    hours_label: string | null;
     sessions: {
         id: string;
         label: string;
@@ -318,7 +319,7 @@ export default function CommitmentShow({
                                         <dt className="text-muted-foreground">Heures réalisées</dt>
                                         <dd className="tabular-nums">
                                             {lot.consumption.total_label.hours ?? '—'}
-                                            {lot.hours && <span className="text-muted-foreground"> / {lot.hours} h</span>}
+                                            {lot.hours_label && <span className="text-muted-foreground"> / {lot.hours_label}</span>}
                                         </dd>
                                     </div>
                                     <div>
@@ -405,7 +406,7 @@ export default function CommitmentShow({
                                 </h4>
                                 {lot.fundings.length === 0 ? (
                                     <p className="text-muted-foreground text-sm">
-                                        Aucun financement rattaché. Rattachez-les depuis la carte Informations du dossier (champ « Marché / lot »).
+                                        Aucun financement rattaché. Inscrivez les stagiaires par « Inscrire » sur une session du lot : ils sont financés par le marché ; pour les inscrits d’avant, « Financer les stagiaires par ce marché » sur la session.
                                     </p>
                                 ) : (
                                     <ul className="grid gap-1 text-sm">

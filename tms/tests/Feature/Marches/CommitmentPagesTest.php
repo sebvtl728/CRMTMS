@@ -3,6 +3,7 @@
 use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Crm\People\Person;
+use App\Modules\Marches\Alerts\CommitmentAlerts;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Links\FundingLinks;
 use App\Modules\Marches\Links\SessionLinks;
@@ -207,4 +208,16 @@ it('filters the list on commitments with an alert and on mine', function () {
         ->where('filters.alerte', '1')
         ->where('filters.miens', '1'));
     $this->get('/marches')->assertInertia(fn (Assert $p) => $p->has('commitments', 3));
+});
+
+it('writes hours in French, with a thousands separator and no useless decimals', function () {
+    expect(CommitmentAlerts::hours(6400 * 60))->toBe('6 400 h')
+        ->and(CommitmentAlerts::hours(4800 * 60 + 30))->toBe('4 800 h 30')
+        ->and(CommitmentAlerts::hours(35 * 60))->toBe('35 h');
+
+    $c = mkCommitment();
+    $lot = mkLot($c);
+    $lot->forceFill(['hours' => '6400'])->save();
+    $this->actingAs(admin(twoFactor: true));
+    $this->get("/marches/{$c->id}")->assertInertia(fn (Assert $p) => $p->where('lots.0.hours_label', '6 400 h'));
 });

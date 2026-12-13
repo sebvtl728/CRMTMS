@@ -115,9 +115,9 @@ final class CommitmentAlerts
     /** 150 → « 2 h 30 », 120 → « 2 h ». */
     public static function hours(int $minutes): string
     {
-        $h = intdiv($minutes, 60);
+        $h = number_format(intdiv($minutes, 60), 0, ',', ' ');
         $m = $minutes % 60;
 
-        return $m === 0 ? "{$h} h" : sprintf('%d h %02d', $h, $m);
+        return $m === 0 ? "{$h} h" : sprintf('%s h %02d', $h, $m);
     }
 }

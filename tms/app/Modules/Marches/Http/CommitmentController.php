@@ -15,6 +15,7 @@ use App\Modules\Marches\Alerts\CommitmentAlerts;
 use App\Modules\Marches\Billing\BillingView;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
 use App\Modules\Marches\Commitments\CommitmentLot;
+use Brick\Math\RoundingMode;
 use App\Modules\Marches\Commitments\CommitmentLotTraining;
 use App\Modules\Marches\Commitments\CommitmentMember;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
@@ -225,6 +226,7 @@ class CommitmentController extends Controller
                 'pricing_unit' => $lot->pricing_unit_id === null ? null : ($labels[$lot->pricing_unit_id] ?? null),
                 'unit' => $lot->pricing_unit_id === null ? null : ($units[$lot->pricing_unit_id] ?? null),
                 'hours' => $lot->hours === null ? null : str_replace('.', ',', (string) $lot->hours),
+                'hours_label' => $lot->hours === null ? null : CommitmentAlerts::hours(BigDecimal::of((string) $lot->hours)->multipliedBy(60)->toScale(0, RoundingMode::HALF_UP)->toInt()),
                 'training_ids' => ($lotTrainings[$lot->id] ?? collect())->pluck('training_id')->values()->all(),
                 'covered_trainings' => ($lotTrainings[$lot->id] ?? collect())->map(fn ($t) => $trainings[$t->training_id] ?? null)->filter()
                     ->map(fn ($t) => ['id' => $t->id, 'title' => $t->title])->sortBy('title')->values()->all(),
