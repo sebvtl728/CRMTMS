@@ -23,6 +23,7 @@ use Spatie\Permission\PermissionRegistrar;
 require_once __DIR__.'/../Sessions/Support/lot2a.php';
 require_once __DIR__.'/../Sessions/Support/planning.php';
 require_once __DIR__.'/Support/invoices.php';
+require_once __DIR__.'/Support/free.php';
 
 beforeEach(function () {
     fakeImportDisk();
@@ -292,5 +293,48 @@ it('keeps the journal linear under two concurrent validations in one organisme (
                 DB::purge($name);
             }
         }
+    });
+});
+
+// A dossier invoice to a market billed per dossier: the market label without a commitment.
+function fgMarketInvoice(): Invoice
+{
+    $draft = frDraft(frRegion(), [['Composante S-2026-0001', 120000, null]], ['buyer_reference' => '2026-FOR-012']);
+    $draft->forceFill(['commitment_label' => 'Marché n° 2026-FOR-012 – lot 1'])->save();
+
+    return app(InvoiceValidator::class)->validate($draft, frAccountant());
+}
+
+it('chains the market label of an invoice without commitment, and its integrity version', function () {
+    fgAsOwner(function (Connection $owner) {
+        plSetUp(Tenant::factory()->create(['slug' => 'integrity-'.Str::lower(Str::random(8))]));
+        $invoice = fgMarketInvoice();
+        expect($invoice->integrity_version)->toBe(2)->and(Integrity::verify())->toBe(['count' => 1, 'broken' => null]);
+
+        $owner->statement('alter table invoices disable trigger invoices_immutable');
+        $owner->update("update invoices set commitment_label = 'Marché renommé' where id = ?", [$invoice->id]);
+        expect(Integrity::verify())->toBe(['count' => 1, 'broken' => $invoice->number]);
+        $owner->update('update invoices set commitment_label = ?, integrity_version = 1 where id = ?', [$invoice->commitment_label, $invoice->id]);
+        expect(Integrity::verify())->toBe(['count' => 1, 'broken' => $invoice->number]);
+        $owner->statement('alter table invoices enable trigger invoices_immutable');
+    });
+});
+
+it('keeps verifying the pieces chained before the market label was (integrity version 1)', function () {
+    fgAsOwner(function (Connection $owner) {
+        plSetUp(Tenant::factory()->create(['slug' => 'integrity-'.Str::lower(Str::random(8))]));
+        $invoice = fgMarketInvoice();
+        // As validated before the change: version 1, hashed without its market label.
+        $legacy = Integrity::hash($invoice->forceFill(['integrity_version' => 1]), null);
+        foreach (['invoices', 'invoice_journal'] as $table) {
+            $owner->statement("alter table {$table} disable trigger {$table}_immutable");
+        }
+        $owner->update('update invoices set integrity_version = 1, hash = ? where id = ?', [$legacy, $invoice->id]);
+        $owner->update('update invoice_journal set hash = ? where invoice_id = ?', [$legacy, $invoice->id]);
+        foreach (['invoices', 'invoice_journal'] as $table) {
+            $owner->statement("alter table {$table} enable trigger {$table}_immutable");
+        }
+
+        expect(Integrity::verify())->toBe(['count' => 1, 'broken' => null]);
     });
 });

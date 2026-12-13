@@ -31,6 +31,15 @@ use Illuminate\Support\Facades\Storage;
  */
 final class Integrity
 {
+    /**
+     * The canonical content an invoice validated now is hashed with
+     * (invoices.integrity_version). 1: the pieces validated before
+     * 2026-12-13, verified as they were hashed; 2: the version itself and
+     * the market label of any piece (a dossier invoice to a market billed
+     * per dossier has a label but no commitment).
+     */
+    public const VERSION = 2;
+
     public static function hash(Invoice $invoice, ?string $previous): string
     {
         return hash('sha256', self::canonical($invoice).($previous ?? ''));
@@ -81,6 +90,8 @@ final class Integrity
             ])->values()->all(),
             ...($invoice->isWithoutDossier() ? ['origin' => $invoice->origin] : []),
             ...($invoice->commitment_id !== null ? ['commitment_id' => $invoice->commitment_id, 'commitment_label' => $invoice->commitment_label] : []),
+            ...(($invoice->integrity_version ?? 1) >= 2 ? ['integrity_version' => $invoice->integrity_version] : []),
+            ...(($invoice->integrity_version ?? 1) >= 2 && $invoice->commitment_label !== null ? ['commitment_label' => $invoice->commitment_label] : []),
             ...($invoice->buyer_reference !== null ? ['buyer_reference' => $invoice->buyer_reference] : []),
             ...($invoice->is_advance ? ['is_advance' => true] : []),
             ...($invoice->service_code !== null ? ['service_code' => $invoice->service_code] : []),

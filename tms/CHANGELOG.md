@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Sécurité
+
+- Factures : le libellé du marché d'une facture de dossier (marché facturé par dossier) entre dans la chaîne d'intégrité des pièces validées désormais (version 2 du contenu haché) ; les pièces déjà validées restent vérifiées telles qu'elles ont été chaînées. Renommer ou renuméroter un marché ne change ni une facture validée, ni son PDF.
+
 ## [0.15.75] - 2026-12-12
 
 ### Ajouté
