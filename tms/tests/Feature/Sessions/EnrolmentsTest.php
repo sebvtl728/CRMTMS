@@ -854,3 +854,17 @@ it('gives the exit and six-month situations in the RGPD export of the trainee', 
     expect(PersonSessionsExport::for($a->person_id)['inscriptions'][0])
         ->toMatchArray(['situation_sortie' => 'Emploi', 'situation_6_mois' => 'Formation', 'nouvelles_le' => '2027-06-20']);
 });
+
+it('gives the entry date, the raw exit date and the abandon reason of each trainee (Marchés M6)', function () {
+    $session = enrSession();
+    $a = enrol(enrDossier(), $session);
+    $b = enrol(enrDossier(), $session);
+    $enrolments = app(Enrolments::class);
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 10:00', 'Europe/Paris'));
+    $enrolments->abandon($a->fresh(), CarbonImmutable::parse('2026-12-07'), enrReason('Maladie')->id);
+
+    $exits = Exits::forEnrolments([$a->id, $b->id]);
+
+    expect($exits[$a->id])->toMatchArray(['entered_on' => $a->fresh()->entered_on?->toDateString(), 'left_on' => '2026-12-07', 'abandon_reason' => 'Maladie'])
+        ->and($exits[$b->id])->toMatchArray(['left_on' => null, 'abandon_reason' => null]);
+});

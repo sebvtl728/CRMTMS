@@ -5,6 +5,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.76] - 2026-12-13
+
+### Ajouté
+
+- **Marchés publics (M6) : bilans d'engagement** : bouton **Exporter** sur la page d'un engagement : **bilan PDF** à remettre (arrêté au jour, un bloc par lot et un total : places, heures commandées et réalisées, montant consommé, prescripteurs, sorties et résultats à la sortie et à 6 mois), le même **bilan en CSV**, et la **liste des stagiaires en CSV** (réservée à qui gère l'engagement). Chaque export est journalisé.
+
 ## [0.15.75] - 2026-12-12
 
 ### Ajouté

@@ -3,6 +3,7 @@
 use App\Modules\Marches\Http\CommitmentBillingController;
 use App\Modules\Marches\Http\CommitmentController;
 use App\Modules\Marches\Http\CommitmentLinkController;
+use App\Modules\Marches\Http\CommitmentReportController;
 use App\Modules\Marches\Http\FollowupController;
 use App\Modules\Marches\Http\MarchesSettingsController;
 use App\Modules\Marches\Http\OrderController;
@@ -64,6 +65,10 @@ Route::middleware(['auth', 'can:marches.view'])->prefix('marches')->name('marche
         Route::put('{commitment}/installments', [CommitmentBillingController::class, 'installments'])->name('installments.save');
     });
 
+    // Exports (M6a): the report to readers, the nominative list to managers (checked in the controller).
+    Route::get('{commitment}/bilan.csv', [CommitmentReportController::class, 'csv'])->name('report.csv');
+    Route::get('{commitment}/bilan.pdf', [CommitmentReportController::class, 'pdf'])->name('report.pdf');
+    Route::get('{commitment}/stagiaires.csv', [CommitmentReportController::class, 'trainees'])->name('report.trainees');
     Route::get('{commitment}', [CommitmentController::class, 'show'])->name('show');
 });
 
