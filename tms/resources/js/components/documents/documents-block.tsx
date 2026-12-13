@@ -248,6 +248,12 @@ export function DocumentsBlock({ dossier_id, can_manage, issuable, partner_logos
                     onClose={() => setChoosing(null)}
                 />
             )}
+            {!can_manage && (
+                <p className="text-muted-foreground text-sm">
+                    Vous pouvez consulter ces documents, pas les émettre : la convention, le contrat et les convocations sont émis par une personne
+                    qui a le droit « Émettre les documents » (gestion de formation, direction).
+                </p>
+            )}
             {can_manage && issuable.length > 0 && (
                 <div className="grid gap-2">
                     {[false, true].map((perTrainee) => {

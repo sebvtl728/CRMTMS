@@ -5,6 +5,32 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- **Ergonomie : gains rapides de l'audit du 13/12** :
+  - **Créer le dossier** depuis un devis reprend les dates de session prévues sur ses lignes ;
+  - documents de session : **Émettre et envoyer à tous** en un clic (et une confirmation) au lieu de deux boutons ;
+  - dossier sans le droit « Émettre les documents » : un message dit qui les émet, au lieu d'un bloc sans bouton ;
+  - présences : **Minutes présentes** et **Motif** n'apparaissent que pour un partiel, une absence ou une absence justifiée ; le jour d'un émargement en ligne, le QR code vient en premier et la saisie à la main est repliée ;
+  - opportunités et sessions : les filtres peu utilisés se replient sous **Plus de filtres** ;
+  - opportunité : le montant estimé reprend le montant proposé par les formations tant qu'il n'a pas été saisi ;
+  - **À facturer** : un dossier en attente d'un mois à clôturer mène à chaque session par **Clôturer le mois** ; l'étape « Suivi » de la session s'appelle **Présences et émargement** ;
+  - devis : boutons **Marquer accepté** / **Marquer refusé**.
+
+### Corrigé
+
+- Pages d'erreur : l'apostrophe ne s'affiche plus « &#039; ».
+
+## [0.15.77] - 2026-12-13
+
+### Modifié
+
+- **Marchés publics : design et fluidité** : la liste des engagements, la fiche engagement, les formulaires (engagement, appel d'offres, lot, bon de commande, facturation) et le bloc Appel d'offres de l'opportunité suivent le design system : filtres et tableaux communs (cartes sur mobile), états vides avec action, barre **Aller à** (places, chaque lot, facturation) et lots avant la facturation, vrais formulaires (la touche Entrée valide), sections avec champs obligatoires marqués, et **Créer l'engagement** en tête dès que l'appel d'offres est gagné.
+
+### Sécurité
+
+- Factures : le libellé du marché d'une facture de dossier (marché facturé par dossier) entre dans la chaîne d'intégrité des pièces validées désormais (version 2 du contenu haché) ; les pièces déjà validées restent vérifiées telles qu'elles ont été chaînées. Renommer ou renuméroter un marché ne change ni une facture validée, ni son PDF.
+
 ## [0.15.76] - 2026-12-13
 
 ### Ajouté

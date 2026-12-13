@@ -397,6 +397,18 @@ it('prepares the summary and the sessions open to each training line', function 
         ->and($plan['lines'][2]['sessions'])->toBe([]);
 });
 
+it('proposes the session dates planned on the quote line', function () {
+    $quote = dfqQuote(Organisation::query()->create(['name' => 'Hôtel du Parc']));
+    $quote->lines()->where('position', 0)->update(['session_start_on' => '2027-01-18', 'session_end_on' => '2027-01-20']);
+
+    $plan = app(DossierFromQuote::class)->prepare($quote->id, admin(true));
+
+    expect($plan['lines'][0]['starts_on'])->toBe('2027-01-18')
+        ->and($plan['lines'][0]['ends_on'])->toBe('2027-01-20')
+        ->and($plan['lines'][1]['starts_on'])->toBeNull()
+        ->and($plan['lines'][1]['ends_on'])->toBeNull();
+});
+
 it('never offers a full individual session of the contractant in the enrolment options', function () {
     $org = Organisation::query()->create(['name' => 'Hôtel du Parc']);
     $taken = app(SessionWriter::class)->create([

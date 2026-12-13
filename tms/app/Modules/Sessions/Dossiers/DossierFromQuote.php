@@ -135,6 +135,9 @@ final class DossierFromQuote
                 'discount_percent' => self::french($line['discount_percent']),
                 'total_ht' => Amounts::display($line['total_ht_cents']),
                 'pricing_mode' => $training === null ? null : DossierLine::proposedPricingMode($line['unit']),
+                // Dates planned on the quote, proposed for a new session.
+                'starts_on' => $line['session_start_on'] ?? null,
+                'ends_on' => $line['session_end_on'] ?? null,
                 'sessions' => $training === null ? [] : $sessions->where('training_id', $training->id)
                     ->map(fn (TrainingSession $s) => EnrolmentOptions::sessionOption($s))->values()->all(),
             ];

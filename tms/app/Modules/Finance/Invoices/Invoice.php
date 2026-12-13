@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property string $origin dossier|free
  * @property string|null $buyer_reference the buyer's engagement / order number (free invoice)
  * @property string|null $service_code the buyer's service code (free invoice)
+ * @property int $integrity_version the canonical content its hash covers (Finance\Integrity::VERSION at validation)
  * @property string $recipient_type organisation|person
  * @property string $recipient_id
  * @property string|null $funding_id the funder's funding; null: the contractor
@@ -115,6 +116,7 @@ class Invoice extends Model
         return [
             'status' => InvoiceStatus::class,
             'is_advance' => 'boolean',
+            'integrity_version' => 'integer',
             'recipient_snapshot' => 'array',
             'issued_on' => 'date',
             'due_on' => 'date',

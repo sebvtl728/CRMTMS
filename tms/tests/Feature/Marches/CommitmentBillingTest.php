@@ -3,6 +3,7 @@
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Finance\Billing\Dossiers;
+use App\Modules\Finance\Integrity;
 use App\Modules\Finance\Invoices\Invoice;
 use App\Modules\Finance\Invoices\InvoiceLine;
 use App\Modules\Finance\Public\CommitmentReferences;
@@ -156,4 +157,16 @@ it('declares the market fundings invoiced elsewhere and the market reference of 
     $c->forceFill(['billing_mode_id' => crmItem(ReferenceList::CommitmentBillingMode, 'Par dossier')->id])->save();
     expect(Dossiers::one($dossierId)['fundings'][0]['market_billed'])->toBeNull()
         ->and(CommitmentReferences::of($funding['id']))->toBe(['buyer_reference' => '2026-FOR-012', 'label' => 'Marché n° 2026-FOR-012 – lot 1']);
+});
+
+it('keeps a validated invoice, its PDF and the chain when the market is renamed or renumbered', function () {
+    [$c] = cbSeed();
+    $invoice = cbValidate(app(CommitmentBilling::class)->draft($c, ['kind' => 'period', 'from' => '2027-01', 'to' => '2027-01'], admin())[0]);
+    $before = $invoice->only(['commitment_label', 'buyer_reference', 'pdf_sha256', 'hash']);
+
+    $c->forceFill(['title' => 'Marché renommé', 'reference' => '2027-NEW-001'])->save();
+
+    expect($invoice->fresh()->only(['commitment_label', 'buyer_reference', 'pdf_sha256', 'hash']))->toBe($before)
+        ->and($before['commitment_label'])->toContain('2026-FOR-012')
+        ->and(Integrity::verify())->toBe(['count' => 1, 'broken' => null]);
 });

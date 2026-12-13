@@ -125,7 +125,7 @@ test('quotes: training in the catalogue, amount of the opportunity, quote, pdf, 
 
     // 6. Accepted: the opportunity is proposed as « Gagné » with the quote's amount.
     await page.getByRole('link', { name: number }).click();
-    await page.getByRole('button', { name: 'Accepté', exact: true }).click();
+    await page.getByRole('button', { name: 'Marquer accepté', exact: true }).click();
     const answer = page.getByRole('dialog');
     await expect(answer.getByRole('heading', { name: `Devis ${number} accepté` })).toBeVisible();
     // With the signed copy sent back by the customer (optional).

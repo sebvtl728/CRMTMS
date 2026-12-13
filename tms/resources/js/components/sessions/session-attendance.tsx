@@ -1,12 +1,13 @@
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatDateTime, formatDay, type Option } from '@/lib/crm';
 import { sendJson } from '@/lib/sessions';
-import { CheckCheck, ClipboardCheck, FileText, LoaderCircle, Lock, LockOpen, QrCode, Trash2 } from 'lucide-react';
+import { CheckCheck, ChevronDown, ClipboardCheck, FileText, LoaderCircle, Lock, LockOpen, QrCode, Trash2 } from 'lucide-react';
 import { FormEventHandler, useCallback, useEffect, useRef, useState } from 'react';
 
 /** Attendance of a trainee at a séance (AttendanceRows::grid): names only, never needs, notes nor prices. */
@@ -275,6 +276,10 @@ export function AttendanceDialog({ seanceId, open, onClose }: { seanceId: string
     const [proofs, setProofs] = useState<Record<string, Proof[]>>({});
     const [canProofs, setCanProofs] = useState(false);
     const [proofErrors, setProofErrors] = useState<Record<string, string>>({});
+    // « Partiel » clicked without minutes yet: the minutes field shows, saved by « Enregistrer ».
+    const [partialFor, setPartialFor] = useState<string | null>(null);
+    // Online signing open today: the QR code comes first, the entry by hand stays folded.
+    const [manualOpen, setManualOpen] = useState(true);
 
     const take = (answer: Grid) => {
         setGrid(answer);
@@ -303,6 +308,7 @@ export function AttendanceDialog({ seanceId, open, onClose }: { seanceId: string
         sendJson<Grid & ScanList & ProofList>('GET', route('seances.attendance.show', seanceId)).then((answer) => {
             if (answer.ok && answer.data) {
                 take(answer.data);
+                setManualOpen(!(answer.data.slots ?? []).some((slot) => slot.is_today && slot.status !== 'validated'));
                 setScans({ scans: answer.data.scans, can_delete: answer.data.can_delete });
                 setProofs(Array.isArray(answer.data.proofs) ? {} : answer.data.proofs);
                 setCanProofs(answer.data.can_manage_proofs === true);
@@ -323,6 +329,7 @@ export function AttendanceDialog({ seanceId, open, onClose }: { seanceId: string
         setBusy(null);
         if (answer.ok && answer.data) {
             take(answer.data);
+            setPartialFor(null);
             setErrors((e) => ({ ...e, [row.enrolment_id]: {} }));
             setChanged(true);
             setError(null);
@@ -433,144 +440,179 @@ export function AttendanceDialog({ seanceId, open, onClose }: { seanceId: string
                         {grid.seance.closed && (
                             <p className="text-muted-foreground text-sm">Ce mois est clôturé : les présences ne se modifient plus.</p>
                         )}
-                        {grid.can_edit && (
-                            <div className="flex flex-wrap items-center gap-3">
-                                <Button type="button" onClick={allPresent} disabled={busy !== null || missing === 0}>
-                                    {busy === 'all' ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <CheckCheck className="h-4 w-4" />}
-                                    Tous présents
-                                </Button>
-                                <span className="text-muted-foreground text-sm">puis notez les exceptions.</span>
-                            </div>
-                        )}
-                        {notice && (
-                            <p role="status" className="text-sm">
-                                {notice}
-                            </p>
-                        )}
-                        {grid.rows.length === 0 && <p className="text-muted-foreground text-sm">Aucun stagiaire attendu à cette séance.</p>}
-                        <ul className="grid gap-3">
-                            {grid.rows.map((row) => {
-                                const draft = drafts[row.enrolment_id] ?? { minutes: '', reason: '' };
-                                const rowErrors = errors[row.enrolment_id] ?? {};
-                                const editable = grid.can_edit && row.eligible && busy === null;
-                                const setDraft = (patch: Partial<typeof draft>) =>
-                                    setDrafts((d) => ({ ...d, [row.enrolment_id]: { ...draft, ...patch } }));
-
-                                return (
-                                    <li key={row.enrolment_id} className="rounded-md border p-3">
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <span className="font-medium">{row.name}</span>
-                                            <span className="flex items-center gap-2 text-sm">
-                                                {row.status !== null && <span className="text-muted-foreground">{row.minutes_label}</span>}
-                                                {row.needs_review && <Badge variant="destructive">À revoir</Badge>}
-                                                {!row.eligible && <Badge variant="outline">Hors de ses dates</Badge>}
-                                                {row.own_hours && <Badge variant="secondary">Horaires {row.own_hours}</Badge>}
-                                                {row.guest && <Badge variant="secondary">{row.guest}</Badge>}
-                                            </span>
-                                        </div>
-                                        <div role="group" aria-label={`Présence de ${row.name}`} className="mt-2 flex flex-wrap gap-2">
-                                            {grid.statuses.map((s) => (
-                                                <Button
-                                                    key={s.value}
-                                                    type="button"
-                                                    size="sm"
-                                                    variant={row.status === s.value ? 'default' : 'outline'}
-                                                    aria-pressed={row.status === s.value}
-                                                    disabled={!editable}
-                                                    onClick={() => save(row, s.value)}
-                                                >
-                                                    {s.label}
-                                                </Button>
-                                            ))}
-                                            {row.status !== null && grid.can_edit && (
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    disabled={busy !== null}
-                                                    onClick={() => clear(row)}
-                                                    aria-label={`Effacer la présence de ${row.name}`}
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
-                                            )}
-                                        </div>
-                                        {editable && (
-                                            <div className="mt-2 grid gap-2 sm:grid-cols-[8rem_1fr_auto] sm:items-end">
-                                                <div className="grid gap-1">
-                                                    <Label htmlFor={`minutes-${row.enrolment_id}`}>Minutes (partiel)</Label>
-                                                    <Input
-                                                        id={`minutes-${row.enrolment_id}`}
-                                                        inputMode="numeric"
-                                                        value={draft.minutes}
-                                                        onChange={(e) => setDraft({ minutes: e.target.value })}
-                                                    />
-                                                </div>
-                                                <div className="grid gap-1">
-                                                    <Label htmlFor={`reason-${row.enrolment_id}`}>Motif</Label>
-                                                    <Input
-                                                        id={`reason-${row.enrolment_id}`}
-                                                        maxLength={300}
-                                                        value={draft.reason}
-                                                        onChange={(e) => setDraft({ reason: e.target.value })}
-                                                    />
-                                                </div>
-                                                <Button
-                                                    type="button"
-                                                    variant="secondary"
-                                                    size="sm"
-                                                    onClick={() => save(row, row.status ?? (draft.minutes !== '' ? 'partial' : 'present'))}
-                                                >
-                                                    Enregistrer
-                                                </Button>
-                                            </div>
-                                        )}
-                                        <InputError message={rowErrors.minutes ?? rowErrors.status ?? rowErrors.reason ?? rowErrors.enrolment_id} />
-                                        {canProofs &&
-                                            (row.status === 'absent' ||
-                                                row.status === 'excused' ||
-                                                row.status === 'partial' ||
-                                                (proofs[row.enrolment_id] ?? []).length > 0) && (
-                                                <div className="mt-2 grid gap-1 text-sm">
-                                                    {(proofs[row.enrolment_id] ?? []).map((proof) => (
-                                                        <div key={proof.id} className="flex flex-wrap items-center justify-between gap-2">
-                                                            <a href={proof.url} className="inline-flex items-center gap-1 underline">
-                                                                <FileText className="h-4 w-4" />
-                                                                {proof.name}
-                                                            </a>
-                                                            <Button
-                                                                type="button"
-                                                                size="sm"
-                                                                variant="ghost"
-                                                                disabled={busy !== null}
-                                                                onClick={() => deleteProof(row, proof)}
-                                                                aria-label={`Supprimer le justificatif ${proof.name}`}
-                                                            >
-                                                                <Trash2 className="h-4 w-4" />
-                                                            </Button>
-                                                        </div>
-                                                    ))}
-                                                    <Label htmlFor={`proof-${row.enrolment_id}`} className="text-muted-foreground font-normal">
-                                                        Justificatif d'absence (PDF, PNG ou JPEG, 10 Mo au plus)
-                                                    </Label>
-                                                    <Input
-                                                        id={`proof-${row.enrolment_id}`}
-                                                        type="file"
-                                                        accept="application/pdf,image/png,image/jpeg"
-                                                        disabled={busy !== null}
-                                                        onChange={(e) => {
-                                                            void uploadProof(row, e.target.files?.[0]);
-                                                            e.target.value = '';
-                                                        }}
-                                                    />
-                                                    <InputError message={proofErrors[row.enrolment_id] || undefined} />
-                                                </div>
-                                            )}
-                                    </li>
-                                );
-                            })}
-                        </ul>
                         <OnlineSigning seanceId={grid.seance.id} slots={grid.slots ?? []} />
+                        <Collapsible open={manualOpen} onOpenChange={setManualOpen} className="grid gap-4">
+                            {(grid.slots ?? []).some((slot) => slot.is_today && slot.status !== 'validated') && (
+                                <CollapsibleTrigger asChild>
+                                    <Button type="button" variant="outline" size="sm" className="justify-self-start">
+                                        <ChevronDown className={`h-4 w-4 transition-transform ${manualOpen ? 'rotate-180' : ''}`} />
+                                        {manualOpen ? 'Masquer la saisie à la main' : 'Saisir les présences à la main'}
+                                    </Button>
+                                </CollapsibleTrigger>
+                            )}
+                            <CollapsibleContent className="grid gap-4">
+                                {grid.can_edit && (
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <Button type="button" onClick={allPresent} disabled={busy !== null || missing === 0}>
+                                            {busy === 'all' ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <CheckCheck className="h-4 w-4" />}
+                                            Tous présents
+                                        </Button>
+                                        <span className="text-muted-foreground text-sm">puis notez les exceptions.</span>
+                                    </div>
+                                )}
+                                {notice && (
+                                    <p role="status" className="text-sm">
+                                        {notice}
+                                    </p>
+                                )}
+                                {grid.rows.length === 0 && <p className="text-muted-foreground text-sm">Aucun stagiaire attendu à cette séance.</p>}
+                                <ul className="grid gap-3">
+                                    {grid.rows.map((row) => {
+                                        const draft = drafts[row.enrolment_id] ?? { minutes: '', reason: '' };
+                                        const rowErrors = errors[row.enrolment_id] ?? {};
+                                        const editable = grid.can_edit && row.eligible && busy === null;
+                                        const setDraft = (patch: Partial<typeof draft>) =>
+                                            setDrafts((d) => ({ ...d, [row.enrolment_id]: { ...draft, ...patch } }));
+                                        // Minutes and reason only where they mean something: partial, absent, excused.
+                                        const partial = row.status === 'partial' || partialFor === row.enrolment_id;
+                                        const detailed = partial || row.status === 'absent' || row.status === 'excused';
+
+                                        return (
+                                            <li key={row.enrolment_id} className="rounded-md border p-3">
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <span className="font-medium">{row.name}</span>
+                                                    <span className="flex items-center gap-2 text-sm">
+                                                        {row.status !== null && <span className="text-muted-foreground">{row.minutes_label}</span>}
+                                                        {row.needs_review && <Badge variant="destructive">À revoir</Badge>}
+                                                        {!row.eligible && <Badge variant="outline">Hors de ses dates</Badge>}
+                                                        {row.own_hours && <Badge variant="secondary">Horaires {row.own_hours}</Badge>}
+                                                        {row.guest && <Badge variant="secondary">{row.guest}</Badge>}
+                                                    </span>
+                                                </div>
+                                                <div role="group" aria-label={`Présence de ${row.name}`} className="mt-2 flex flex-wrap gap-2">
+                                                    {grid.statuses.map((s) => (
+                                                        <Button
+                                                            key={s.value}
+                                                            type="button"
+                                                            size="sm"
+                                                            variant={
+                                                                row.status === s.value || (s.value === 'partial' && partialFor === row.enrolment_id)
+                                                                    ? 'default'
+                                                                    : 'outline'
+                                                            }
+                                                            aria-pressed={
+                                                                row.status === s.value || (s.value === 'partial' && partialFor === row.enrolment_id)
+                                                            }
+                                                            disabled={!editable}
+                                                            onClick={() =>
+                                                                s.value === 'partial' && draft.minutes === ''
+                                                                    ? setPartialFor(row.enrolment_id)
+                                                                    : save(row, s.value)
+                                                            }
+                                                        >
+                                                            {s.label}
+                                                        </Button>
+                                                    ))}
+                                                    {row.status !== null && grid.can_edit && (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            disabled={busy !== null}
+                                                            onClick={() => clear(row)}
+                                                            aria-label={`Effacer la présence de ${row.name}`}
+                                                        >
+                                                            <Trash2 className="h-4 w-4" />
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                                {editable && detailed && (
+                                                    <div
+                                                        className={`mt-2 grid gap-2 sm:items-end ${partial ? 'sm:grid-cols-[8rem_1fr_auto]' : 'sm:grid-cols-[1fr_auto]'}`}
+                                                    >
+                                                        {partial && (
+                                                            <div className="grid gap-1">
+                                                                <Label htmlFor={`minutes-${row.enrolment_id}`}>Minutes présentes</Label>
+                                                                <Input
+                                                                    id={`minutes-${row.enrolment_id}`}
+                                                                    inputMode="numeric"
+                                                                    autoFocus={partialFor === row.enrolment_id}
+                                                                    value={draft.minutes}
+                                                                    onChange={(e) => setDraft({ minutes: e.target.value })}
+                                                                />
+                                                            </div>
+                                                        )}
+                                                        <div className="grid gap-1">
+                                                            <Label htmlFor={`reason-${row.enrolment_id}`}>Motif</Label>
+                                                            <Input
+                                                                id={`reason-${row.enrolment_id}`}
+                                                                maxLength={300}
+                                                                value={draft.reason}
+                                                                onChange={(e) => setDraft({ reason: e.target.value })}
+                                                            />
+                                                        </div>
+                                                        <Button
+                                                            type="button"
+                                                            variant="secondary"
+                                                            size="sm"
+                                                            onClick={() => save(row, partial ? 'partial' : (row.status ?? 'present'))}
+                                                        >
+                                                            Enregistrer
+                                                        </Button>
+                                                    </div>
+                                                )}
+                                                <InputError
+                                                    message={rowErrors.minutes ?? rowErrors.status ?? rowErrors.reason ?? rowErrors.enrolment_id}
+                                                />
+                                                {canProofs &&
+                                                    (row.status === 'absent' ||
+                                                        row.status === 'excused' ||
+                                                        row.status === 'partial' ||
+                                                        (proofs[row.enrolment_id] ?? []).length > 0) && (
+                                                        <div className="mt-2 grid gap-1 text-sm">
+                                                            {(proofs[row.enrolment_id] ?? []).map((proof) => (
+                                                                <div key={proof.id} className="flex flex-wrap items-center justify-between gap-2">
+                                                                    <a href={proof.url} className="inline-flex items-center gap-1 underline">
+                                                                        <FileText className="h-4 w-4" />
+                                                                        {proof.name}
+                                                                    </a>
+                                                                    <Button
+                                                                        type="button"
+                                                                        size="sm"
+                                                                        variant="ghost"
+                                                                        disabled={busy !== null}
+                                                                        onClick={() => deleteProof(row, proof)}
+                                                                        aria-label={`Supprimer le justificatif ${proof.name}`}
+                                                                    >
+                                                                        <Trash2 className="h-4 w-4" />
+                                                                    </Button>
+                                                                </div>
+                                                            ))}
+                                                            <Label
+                                                                htmlFor={`proof-${row.enrolment_id}`}
+                                                                className="text-muted-foreground font-normal"
+                                                            >
+                                                                Justificatif d'absence (PDF, PNG ou JPEG, 10 Mo au plus)
+                                                            </Label>
+                                                            <Input
+                                                                id={`proof-${row.enrolment_id}`}
+                                                                type="file"
+                                                                accept="application/pdf,image/png,image/jpeg"
+                                                                disabled={busy !== null}
+                                                                onChange={(e) => {
+                                                                    void uploadProof(row, e.target.files?.[0]);
+                                                                    e.target.value = '';
+                                                                }}
+                                                            />
+                                                            <InputError message={proofErrors[row.enrolment_id] || undefined} />
+                                                        </div>
+                                                    )}
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </CollapsibleContent>
+                        </Collapsible>
                         <details className="group grid gap-3 rounded-md border p-3">
                             <summary id="sheet-title" className="cursor-pointer font-medium">
                                 Émargement papier (secours)
