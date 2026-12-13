@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.78] - 2026-12-13
+
 ### Modifié
 
 - **Ergonomie : gains rapides de l'audit du 13/12** :
