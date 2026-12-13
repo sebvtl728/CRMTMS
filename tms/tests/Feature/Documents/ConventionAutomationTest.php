@@ -104,4 +104,11 @@ it('tells on the dossier that the convention was not sent for want of an address
 
     $block = DossierDocumentsBlock::for($dossier->id, admin());
     expect($block['props']['unsent'])->toContain('aucune adresse e-mail');
+
+    // A contact chosen afterwards: « Faire signer » proposes its address, nothing left to flag.
+    $contact = makePerson('Martin', ['first_name' => 'Claire', 'email' => 'claire@hotel.test']);
+    DB::table('dossiers')->where('id', $dossier->id)->update(['contact_person_id' => $contact->id]);
+    $block = DossierDocumentsBlock::for($dossier->id, admin());
+    expect($block['props']['unsent'])->toBeNull()
+        ->and($block['props']['documents'][0]['defaults']['to'])->toBe('claire@hotel.test');
 });
