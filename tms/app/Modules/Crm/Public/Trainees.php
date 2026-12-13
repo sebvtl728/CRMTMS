@@ -327,6 +327,24 @@ final class Trainees
         return true;
     }
 
+    /**
+     * Flags a person « Particulier » (the contractant of her own dossier),
+     * journaled like any change of the fiche; already flagged: unchanged.
+     * False when unknown, in the trash or anonymised.
+     */
+    public function markIndividual(string $personId): bool
+    {
+        $person = Str::isUuid($personId) ? Person::query()->whereNull('people.anonymised_at')->find($personId) : null;
+        if ($person === null) {
+            return false;
+        }
+        if (! $person->is_individual) {
+            $person->update(['is_individual' => true]);
+        }
+
+        return true;
+    }
+
     /** Adds the DAS $dasId to a person (kept if already there). */
     public function addDas(string $personId, string $dasId): void
     {

@@ -12,6 +12,7 @@ use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Finance\Billing\Particulier;
 use App\Modules\Finance\Funders\PaymentTerms;
 use App\Modules\Finance\Integrity;
+use App\Modules\Finance\Payments\DossierSettlement;
 use App\Modules\Finance\Plans\BillingPlans;
 use App\Modules\Finance\Public\CommitmentDueCheck;
 use App\Modules\Sessions\Public\Billing;
@@ -46,8 +47,9 @@ use Illuminate\Validation\ValidationException;
  *     chained to the last piece of the organisme (Integrity), one row
  *     appended to invoice_journal, status « Validée »;
  *  6. the dossier « Facturé » when nothing is due any more and its sessions
- *     are over (« Réalisé »); back to « Réalisé » when a credit note leaves
- *     something due.
+ *     are over (« Réalisé »), « Soldé » when its invoices are paid too (a
+ *     credit note may leave nothing to pay); back to « Réalisé » when a
+ *     credit note leaves something due.
  *
  * Locks, always in this order (no deadlock with the drafts nor with
  * Sessions): (a) the dossier row (Billing::lockDossier, the lock of the
@@ -95,6 +97,7 @@ final class InvoiceValidator
         private readonly InvoiceNumbering $numbering,
         private readonly InvoicePdf $pdf,
         private readonly DossierStates $states,
+        private readonly DossierSettlement $settlement,
     ) {}
 
     /**
@@ -282,7 +285,9 @@ final class InvoiceValidator
 
     /**
      * « Facturé » once nothing is due nor waiting and the dossier is
-     * « Réalisé »; back to « Réalisé » when something is due again.
+     * « Réalisé », then « Soldé » when its invoices are already paid; back
+     * to « Réalisé » when something is due again (from « Facturé » or
+     * « Soldé »).
      */
     private function followDossier(string $dossierId): void
     {
@@ -294,8 +299,11 @@ final class InvoiceValidator
         $nothingLeft = $due['rows'] === [] && $due['soon'] === [];
         if ($nothingLeft && $dossier['status'] === 'done') {
             $this->states->markInvoiced($dossierId);
-        } elseif (! $nothingLeft && $dossier['status'] === 'invoiced') {
+        } elseif (! $nothingLeft && in_array($dossier['status'], ['invoiced', 'settled'], true)) {
             $this->states->unmarkInvoiced($dossierId);
+
+            return;
         }
+        $this->settlement->follow([$dossierId]);
     }
 }

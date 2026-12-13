@@ -26,7 +26,10 @@ use Illuminate\Validation\ValidationException;
  *  - cancellation with a reason of the « Motifs d'annulation » list, from
  *    any state before « Réalisé »;
  *  - « Facturé » set and taken back by the invoicing (0.9, through
- *    Public\DossierStates): only from « Réalisé », back to « Réalisé ».
+ *    Public\DossierStates): only from « Réalisé », back to « Réalisé »;
+ *  - « Soldé » set and taken back by the payments: only from « Facturé »,
+ *    back to « Facturé » (a payment taken back) or « Réalisé » (a credit
+ *    note leaving something due).
  *
  * A refused transition is a 409 with a French message.
  */
@@ -49,6 +52,8 @@ final class DossierTransitions
     public const ALREADY_DONE = 'Ce dossier est déjà réalisé.';
 
     public const NOT_DONE = 'Seul un dossier réalisé peut passer à l\'état « Facturé ».';
+
+    public const NOT_INVOICED = 'Seul un dossier facturé peut passer à l\'état « Soldé ».';
 
     public function sendConvention(Dossier $dossier, CarbonImmutable $on): Dossier
     {
@@ -111,14 +116,43 @@ final class DossierTransitions
     }
 
     /**
-     * Back to « Réalisé » from « Facturé »; any other state: unchanged. A
-     * dossier in the trash too (a credit note on it).
+     * Back to « Réalisé » from « Facturé » or « Soldé »; any other state:
+     * unchanged. A dossier in the trash too (a credit note on it).
      */
     public function unmarkInvoiced(Dossier $dossier): Dossier
     {
         return $this->transition($dossier, function (Dossier $locked): void {
-            if ($locked->status === DossierStatus::Invoiced) {
+            if (in_array($locked->status, [DossierStatus::Invoiced, DossierStatus::Settled], true)) {
                 $locked->status = DossierStatus::Done;
+            }
+        }, withTrashed: true);
+    }
+
+    /**
+     * « Soldé », from « Facturé » only; already « Soldé »: unchanged. A
+     * dossier in the trash too (its invoices are still paid).
+     */
+    public function markSettled(Dossier $dossier): Dossier
+    {
+        return $this->transition($dossier, function (Dossier $locked): void {
+            if ($locked->status === DossierStatus::Settled) {
+                return;
+            }
+            if ($locked->status !== DossierStatus::Invoiced) {
+                throw new UserFacingHttpException(409, self::NOT_INVOICED);
+            }
+            $locked->status = DossierStatus::Settled;
+        }, withTrashed: true);
+    }
+
+    /**
+     * Back to « Facturé » from « Soldé »; any other state: unchanged.
+     */
+    public function unmarkSettled(Dossier $dossier): Dossier
+    {
+        return $this->transition($dossier, function (Dossier $locked): void {
+            if ($locked->status === DossierStatus::Settled) {
+                $locked->status = DossierStatus::Invoiced;
             }
         }, withTrashed: true);
     }
