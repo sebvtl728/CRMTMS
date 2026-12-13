@@ -14,6 +14,7 @@ use App\Modules\Sessions\Booklets\FollowUpLinks;
 use App\Modules\Sessions\Booklets\PublicFollowUpBookletController;
 use App\Modules\Sessions\Dossiers\DossierController;
 use App\Modules\Sessions\Dossiers\DossierFromQuoteController;
+use App\Modules\Sessions\Dossiers\IndividualDossierController;
 use App\Modules\Sessions\Enrolments\EnrolmentController;
 use App\Modules\Sessions\Enrolments\EnrolmentFollowUpController;
 use App\Modules\Sessions\Fundings\FundingController;
@@ -68,6 +69,8 @@ Route::middleware(['auth'])->prefix('sessions')->name('sessions.')->group(functi
     Route::post('{trainingSession}/rattrapages/groupe', [GroupCatchUpController::class, 'send'])->middleware(['can:sessions.attendance.manage', 'throttle:attendance-signing-open'])->name('catch-ups.group');
     Route::post('{trainingSession}/rattrapages/confirmer-tout', [GroupCatchUpController::class, 'confirmAll'])->middleware('can:sessions.attendance.manage')->name('catch-ups.confirm-all');
     Route::post('{trainingSession}/enrolments/group', [EnrolmentController::class, 'storeGroup'])->middleware(['can:sessions.sessions.update', 'throttle:sessions-trainees'])->name('enrolments.group');
+    // « Inscrire des particuliers »: one dossier per person (IndividualDossiers), both rights.
+    Route::post('{trainingSession}/particuliers', IndividualDossierController::class)->middleware(['can:sessions.sessions.update', 'can:sessions.dossiers.update', 'throttle:sessions-trainees'])->name('individual-dossiers');
     // Modules of the « Planning » tab: sessions.sessions.update on the session (SessionPolicy).
     Route::post('{trainingSession}/modules', [SessionModuleController::class, 'store'])->middleware('can:sessions.sessions.update')->name('modules.store');
     Route::put('{trainingSession}/modules/{sessionModule}', [SessionModuleController::class, 'update'])->middleware('can:sessions.sessions.update')->name('modules.update');

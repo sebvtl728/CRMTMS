@@ -72,7 +72,7 @@ TVA d'une ligne : 0 pour une société exonérée et pour le dédit, sinon 0 / 5
 - donne le **numéro définitif** `<préfixe>-<année>-<numéro sur 5 chiffres>` (`F-2026-00001`, avoirs `AV-2026-00001`), **continu, sans trou ni doublon**, par société, type et année (heure de Paris) ; l'échéance = date d'émission + délai de paiement de la société ;
 - **fige** le destinataire (nom, adresse, SIRET, e-mail, numéro de dossier, numéro d'accord), les lignes et les totaux, et **archive le PDF** ;
 - ajoute la pièce au **journal chaîné** (§ 10) ;
-- passe le dossier à l'état « Facturé » quand tout est facturé (et le ramène à « Réalisé » si un avoir fait revenir un dû). L'état est posé **au moment d'une validation** : un dossier dont les sessions se terminent après sa dernière facture reste « Réalisé » jusqu'à la validation suivante.
+- passe le dossier à l'état « Facturé » quand tout est facturé (et le ramène à « Réalisé » si un avoir fait revenir un dû), puis « Soldé » si ses factures sont déjà réglées (§ 13). L'état est posé **au moment d'une validation** : un dossier dont les sessions se terminent après sa dernière facture reste « Réalisé » jusqu'à la validation suivante.
 
 **Contrôle à la validation** : le dû est recalculé à cet instant ; si le brouillon facture plus que le dû actuel, la validation est refusée (« Le montant dû a changé : recalculez le brouillon avant de le valider. »). Autres refus : total nul, destinataire qui n'est plus facturable, numéro d'accord manquant pour un financeur, société du dossier changée depuis la préparation du brouillon (« La société du dossier a changé : recalculez le brouillon avant de le valider. »). Si le PDF ne peut pas être produit (service indisponible), rien n'est validé et le numéro n'est pas consommé.
 
@@ -134,6 +134,8 @@ Le **reste dû** d'une facture = TTC − avoirs validés qui la corrigent − r�
 Un règlement suivi d'un avoir peut laisser un **trop-perçu** (affiché, jamais remboursé par Octopus-ERP : faites le remboursement hors d'Octopus-ERP).
 
 Où le voir : la liste **Finance › Factures** (colonne Reste dû, état de paiement, filtre **Paiement** : « Non soldées », « En retard »), la page de la facture (bloc **Règlements**), le bloc **Facturation** du dossier (réglé, reste à encaisser) et l'**export CSV** (colonnes Réglé, Reste dû, État de paiement).
+
+**Dossier « Soldé »** : un dossier « Facturé » (réalisé, plus rien à facturer) passe à **« Soldé »** dès que toutes ses factures sont soldées, à l'enregistrement du règlement qui les solde. Un règlement modifié ou supprimé qui laisse un reste dû le ramène à « Facturé » ; un avoir qui fait revenir quelque chose à facturer, à « Réalisé ». Tant qu'il reste quelque chose **à facturer**, le dossier ne passe ni « Facturé » ni « Soldé », même si les factures déjà émises sont réglées : en facturation **mensuelle**, un mois facturé et payé laisse le dossier « En cours » ou « Réalisé » jusqu'à la facture du dernier mois. Le bloc **Facturation** du dossier montre alors ce qui reste : « Reste à encaisser » (factures émises) et « À facturer » ou « Rien pour le moment : … » (mois non clôturé, formation non terminée). Un dossier déjà entièrement payé avant cette version passe « Soldé » au prochain règlement ou avoir qui le touche.
 
 ## 14. Les relances
 

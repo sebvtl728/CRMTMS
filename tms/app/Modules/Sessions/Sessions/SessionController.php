@@ -8,6 +8,8 @@ use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Dossiers\Dossier;
+use App\Modules\Sessions\Dossiers\IndividualDossiers;
 use App\Modules\Sessions\Enrolments\EnrolmentOptions;
 use App\Modules\Sessions\Enrolments\EnrolmentRows;
 use App\Modules\Sessions\Enrolments\Enrolments;
@@ -178,6 +180,8 @@ class SessionController extends Controller
                 'free' => $session->capacity === null ? null : max(0, $session->capacity - $taken),
             ],
             'enrol' => $enrol ? ['dossiers' => EnrolmentOptions::dossiersFor($session, $user)] : null,
+            // « Inscrire des particuliers »: one dossier per person, with the right on dossiers too.
+            'individuals' => $enrol && $user->can('create', Dossier::class) ? app(IndividualDossiers::class)->options($session) : null,
             // Choices of the enrolment dialogs (abandon, details) for who may change them.
             'enrolment_references' => $user->can('update', $session) ? EnrolmentOptions::references() : null,
             'planning' => self::planning($session, ! $session->isCancelled() && $user->can('update', $session), $user),

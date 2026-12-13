@@ -5,14 +5,21 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.79] - 2026-12-13
+
 ### Ajouté
 
 - **Marchés publics : financer les stagiaires par le marché en un geste** : sur une session rattachée à un lot, le bloc **Marché public** propose **Financer les stagiaires par ce marché**. Chaque stagiaire inscrit ou confirmé sans financement de l'acheteur reçoit un financement **accordé** de l'acheteur (type choisi, n° de convention facultatif), relié au lot, en une seule fois. Le montant vient du lot : heures prévues × prix (« Heure stagiaire »), prix par stagiaire (« Place ») ; au forfait, il se saisit. La boîte de dialogue dit combien de stagiaires seront financés et pour quel montant ; les dossiers hors de votre périmètre sont laissés de côté et signalés.
 - **Marchés publics : prévu à côté du réalisé** : la fiche engagement montre, pour chaque lot, les **heures prévues** et le **montant prévu** des stagiaires financés à côté des heures réalisées et du montant consommé : un lot dont le mois n'est pas clôturé ne semble plus à zéro.
+- **Inscrire des particuliers** (page d'une session, demandeurs d'emploi, actions France Travail ou Région) : pour une liste de personnes (du CRM ou saisies nom, prénom, e-mail), crée en une fois les fiches « Particulier » manquantes, un dossier par personne au prix de la formation, son inscription à la session et, au choix, le financement de son dossier par un financeur ; tout ou rien, erreurs par personne.
 
 ### Modifié
 
 - **Marchés publics : premier lot nommé à la création** : le formulaire d'un nouvel engagement demande le numéro et l'intitulé de son premier lot (« 1 » / « Lot unique » par défaut). Un engagement issu d'un appel d'offres gagné garde ses lots gagnés.
+
+### Corrigé
+
+- **Dossier « Soldé »** : un dossier facturé dont toutes les factures sont réglées passe désormais à « Soldé » (il restait « Facturé ») ; un règlement modifié ou supprimé le ramène à « Facturé », un avoir qui fait revenir un dû à « Réalisé ». Un dossier en facturation mensuelle avec des mois encore à facturer reste « Réalisé » : le bloc Facturation montre ce qui reste à facturer et à encaisser.
 
 ## [0.15.78] - 2026-12-13
 

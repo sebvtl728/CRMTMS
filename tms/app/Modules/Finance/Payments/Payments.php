@@ -24,7 +24,9 @@ use Illuminate\Validation\ValidationException;
  * invoice: the second is refused). An allocation settles an issued invoice
  * (never a credit note nor a draft) of the payer and the company of the
  * payment, at most its remaining due; the allocations of a payment never
- * exceed it.
+ * exceed it. The dossiers of the invoices touched follow: « Soldé » once
+ * all their invoices are paid, back to « Facturé » otherwise
+ * (DossierSettlement).
  */
 final class Payments
 {
@@ -40,7 +42,7 @@ final class Payments
 
     public const MAX_ALLOCATIONS = 200;
 
-    public function __construct(private readonly AuditRecorder $audit, private readonly Fiches $fiches) {}
+    public function __construct(private readonly AuditRecorder $audit, private readonly Fiches $fiches, private readonly DossierSettlement $settlement) {}
 
     /**
      * @param  array<string, mixed>  $data  payer_type, payer_id, company_id, received_on, amount, method_id, reference, notes, allocations: [{invoice_id, amount}]
@@ -58,6 +60,7 @@ final class Payments
             ]);
             $this->writeAllocations($payment, $values['allocations'], $by);
             $this->audit->record('payment.recorded', $payment, [], ['amount_cents' => $payment->amount_cents, 'allocations' => $this->summary($values['allocations'])], $by);
+            $this->followDossiers(array_column($values['allocations'], 'invoice_id'));
 
             return $payment;
         });
@@ -81,6 +84,7 @@ final class Payments
             $locked->allocations()->delete();
             $this->writeAllocations($locked, $values['allocations'], $by);
             $this->audit->record('payment.updated', $locked, ['allocations' => $before], ['amount_cents' => $locked->amount_cents, 'allocations' => $this->summary($values['allocations'])], $by);
+            $this->followDossiers([...array_column($before, 'invoice_id'), ...array_column($values['allocations'], 'invoice_id')]);
 
             $payment->setRawAttributes($locked->getAttributes(), true);
 
@@ -96,7 +100,23 @@ final class Payments
             $locked->allocations()->delete();
             $this->audit->record('payment.deleted', $locked, ['amount_cents' => $locked->amount_cents, 'allocations' => $this->summary($allocations)], [], $by);
             $locked->delete();
+            $this->followDossiers(array_column($allocations, 'invoice_id'));
         });
+    }
+
+    /**
+     * « Soldé » / back to « Facturé » for the dossiers of these invoices
+     * (DossierSettlement), their rows locked after the invoices.
+     *
+     * @param  list<string>  $invoiceIds
+     */
+    private function followDossiers(array $invoiceIds): void
+    {
+        if ($invoiceIds === []) {
+            return;
+        }
+        $this->settlement->follow(Invoice::query()->whereKey(array_values(array_unique($invoiceIds)))
+            ->whereNotNull('dossier_id')->pluck('dossier_id')->map(fn ($id) => (string) $id)->all());
     }
 
     /**
