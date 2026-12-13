@@ -5,6 +5,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.77] - 2026-12-13
+
+### Modifié
+
+- **Marchés publics : design et fluidité** : la liste des engagements, la fiche engagement, les formulaires (engagement, appel d'offres, lot, bon de commande, facturation) et le bloc Appel d'offres de l'opportunité suivent le design system : filtres et tableaux communs (cartes sur mobile), états vides avec action, barre **Aller à** (places, chaque lot, facturation) et lots avant la facturation, vrais formulaires (la touche Entrée valide), sections avec champs obligatoires marqués, et **Créer l'engagement** en tête dès que l'appel d'offres est gagné.
+
+### Sécurité
+
+- Factures : le libellé du marché d'une facture de dossier (marché facturé par dossier) entre dans la chaîne d'intégrité des pièces validées désormais (version 2 du contenu haché) ; les pièces déjà validées restent vérifiées telles qu'elles ont été chaînées. Renommer ou renuméroter un marché ne change ni une facture validée, ni son PDF.
+
 ## [0.15.76] - 2026-12-13
 
 ### Ajouté
