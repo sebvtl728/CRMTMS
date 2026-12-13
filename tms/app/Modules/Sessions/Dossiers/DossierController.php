@@ -23,6 +23,7 @@ use App\Modules\Sessions\Fundings\FundingRows;
 use App\Modules\Sessions\History\SessionsHistory;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Public\DossierBlocks;
+use App\Modules\Sessions\Public\DossierListNotices;
 use App\Modules\Sessions\Sessions\SessionListQuery;
 use App\Modules\Sessions\SessionsVisibility;
 use App\Modules\Sessions\Trash\SessionsRestorer;
@@ -69,6 +70,7 @@ class DossierController extends Controller
             'dossiers' => [...$page->toArray(), 'data' => DossierRows::rows($page->items(), $user, Dossier::today())],
             'filters' => $filters,
             'options' => DossierListQuery::options(),
+            'notices' => DossierListNotices::for($user),
             'can' => [
                 'create' => $user->can(Permissions::DOSSIERS_UPDATE),
                 'trash' => $user->can(Permissions::DOSSIERS_DELETE),

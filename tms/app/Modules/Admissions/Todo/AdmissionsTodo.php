@@ -11,10 +11,13 @@ use App\Modules\Admissions\InfoMeetings\InfoMeetingEntry;
 use App\Modules\Admissions\Permissions;
 use App\Modules\Core\Todo\TodoSources;
 use App\Modules\Core\Users\User;
+use App\Modules\Sessions\Public\Admission;
 
 /** What Admissions declares to « À traiter » (2026-11-22). */
 final class AdmissionsTodo
 {
+    public const DOSSIER_TO_CREATE_URL = '/admissions/candidatures?dossier='.CandidatureListQuery::TO_CREATE;
+
     public static function register(): void
     {
         TodoSources::register('admissions.identified', 'Admissions', 'Candidatures à traiter (identifiées)', Permissions::CANDIDATURES_VIEW,
@@ -25,11 +28,22 @@ final class AdmissionsTodo
         TodoSources::register('admissions.positioning_received', 'Admissions', 'Tests de positionnement reçus (que vous avez envoyés)', Permissions::CANDIDATURES_VIEW,
             fn (User $u): int => CandidatureListQuery::build($u, CandidatureListQuery::filters(self::receivedFilters($u)))->reorder()->count(),
             fn (User $u): string => '/admissions/candidatures?'.http_build_query(self::receivedFilters($u)));
+        // Who may create the dossier of an admitted candidate (often not the candidature's author).
+        TodoSources::register('admissions.dossier_to_create', 'Admissions', 'Candidats admis : dossier à créer', Permissions::CANDIDATURES_UPDATE,
+            fn (User $u): int => self::dossiersToCreate($u),
+            fn (): string => self::DOSSIER_TO_CREATE_URL,
+            fn (User $u): bool => Admission::dossierCreationDasIds($u) !== []);
         TodoSources::register('admissions.info_meeting_entries', 'Admissions', 'Fiches d\'info collective à vérifier', Permissions::CANDIDATURES_UPDATE,
             fn (User $u): int => InfoMeetingEntry::query()->where('status', InfoMeetingEntry::PENDING)
                 ->whereIn('info_meeting_id', AdmissionsVisibility::infoMeetings(InfoMeeting::query(), $u, Permissions::CANDIDATURES_UPDATE)->select('info_meetings.id'))
                 ->count(),
             fn (User $u): string => '/admissions/infos-collectives?when=past');
+    }
+
+    /** Admitted candidatures without a live dossier that $user may create: the query of the linked list. */
+    public static function dossiersToCreate(User $u): int
+    {
+        return CandidatureListQuery::build($u, CandidatureListQuery::filters(['dossier' => CandidatureListQuery::TO_CREATE]))->reorder()->count();
     }
 
     /** @return array{etape: string, test_par: string} */

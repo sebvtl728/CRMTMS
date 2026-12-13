@@ -5,11 +5,13 @@ namespace App\Modules\Admissions\Candidatures;
 use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Alternance\AlternanceContract;
 use App\Modules\Admissions\Alternance\ContractType;
+use App\Modules\Admissions\Permissions;
 use App\Modules\Admissions\Positioning\PositioningSending;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Trainees;
 use App\Modules\Sessions\Public\Admission;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Str;
 
 /**
@@ -29,8 +31,15 @@ final class CandidatureListQuery
     public const UNDECIDED = 'a_definir';
 
     /**
+     * Dossier filter « Admis, dossier à créer »: admitted, no live dossier,
+     * and the user may create it (the update right on the candidature and
+     * sessions.dossiers.update in its DAS, as DossierCreationController).
+     */
+    public const TO_CREATE = 'a_creer';
+
+    /**
      * @param  array<string, mixed>  $input
-     * @return array{onglet: string, etape: ?string, formation: ?string, das: ?string, responsable: ?string, contrat: ?string, parcours: ?string, test_par: ?string, q: ?string}
+     * @return array{onglet: string, etape: ?string, formation: ?string, das: ?string, responsable: ?string, contrat: ?string, parcours: ?string, test_par: ?string, dossier: ?string, q: ?string}
      */
     public static function filters(array $input): array
     {
@@ -53,12 +62,13 @@ final class CandidatureListQuery
             'parcours' => $pathway !== null && ($pathway === self::UNDECIDED || Pathway::tryFrom($pathway) !== null) ? $pathway : null,
             // The positioning test sent back by the candidate on a link this user generated (« À traiter »).
             'test_par' => $uuid('test_par'),
+            'dossier' => $text('dossier') === self::TO_CREATE ? self::TO_CREATE : null,
             'q' => $text('q'),
         ];
     }
 
     /**
-     * @param  array{onglet: string, etape: ?string, formation: ?string, das: ?string, responsable: ?string, contrat: ?string, parcours: ?string, test_par: ?string, q: ?string}  $filters
+     * @param  array{onglet: string, etape: ?string, formation: ?string, das: ?string, responsable: ?string, contrat: ?string, parcours: ?string, test_par: ?string, dossier: ?string, q: ?string}  $filters
      * @return Builder<Candidature>
      */
     public static function build(User $user, array $filters): Builder
@@ -87,6 +97,7 @@ final class CandidatureListQuery
                 : $q->where('candidatures.pathway', $v))
             ->when($filters['test_par'] ?? null, fn (Builder $q, string $v) => $q->whereIn('candidatures.id', PositioningSending::query()
                 ->whereNotNull('submitted_at')->where('created_by', $v)->select('candidature_id')))
+            ->when(($filters['dossier'] ?? null) === self::TO_CREATE, fn (Builder $q) => self::toCreate($q, $user, $live))
             ->when($filters['q'], function (Builder $q, string $v): void {
                 $people = app(Trainees::class)->matchingIds($v);
                 $q->where(fn (Builder $w) => $w->where('candidatures.number', 'ilike', '%'.addcslashes($v, '\\%_').'%')->orWhereIn('candidatures.person_id', $people));
@@ -96,9 +107,23 @@ final class CandidatureListQuery
     }
 
     /**
+     * @param  Builder<Candidature>  $query
+     * @return Builder<Candidature>
+     */
+    private static function toCreate(Builder $query, User $user, QueryBuilder $live): Builder
+    {
+        $das = Admission::dossierCreationDasIds($user);
+
+        return AdmissionsVisibility::candidatures($query, $user, Permissions::CANDIDATURES_UPDATE)
+            ->where('candidatures.status', CandidatureStatus::Admitted->value)
+            ->where(fn (Builder $q) => $q->whereNull('candidatures.dossier_id')->orWhereNotIn('candidatures.dossier_id', $live))
+            ->when($das !== null, fn (Builder $q) => $q->whereIn('candidatures.das_id', $das));
+    }
+
+    /**
      * Number of candidatures of each tab under the same filters.
      *
-     * @param  array{onglet: string, etape: ?string, formation: ?string, das: ?string, responsable: ?string, contrat: ?string, parcours: ?string, test_par: ?string, q: ?string}  $filters
+     * @param  array{onglet: string, etape: ?string, formation: ?string, das: ?string, responsable: ?string, contrat: ?string, parcours: ?string, test_par: ?string, dossier: ?string, q: ?string}  $filters
      * @return array<string, int>
      */
     public static function counts(User $user, array $filters): array

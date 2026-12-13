@@ -1,5 +1,6 @@
 import { FilterSelect } from '@/components/crm/filter-select';
 import Heading from '@/components/heading';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -10,7 +11,7 @@ import { type Option, type Paginated } from '@/lib/crm';
 import { dossierStatusVariant, type DossierRow } from '@/lib/dossiers';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, Plus } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 interface Filters {
@@ -28,6 +29,8 @@ interface IndexProps {
     filters: Filters;
     options: { status: Option[]; das: Option[]; responsible: Option[]; sort: Option[] };
     can: { create: boolean; trash: boolean; export: boolean };
+    /** Banners declared by other modules (Admissions: admitted candidates whose dossier is still to create). */
+    notices: { key: string; text: string; href: string }[];
     status?: string;
 }
 
@@ -48,7 +51,7 @@ function dossiersQuery(filters: Filters): Record<string, string> {
     return query;
 }
 
-export default function DossiersIndex({ dossiers, filters, options, can }: IndexProps) {
+export default function DossiersIndex({ dossiers, filters, options, can, notices }: IndexProps) {
     const [search, setSearch] = useState(filters.q);
     const [checking, setChecking] = useState(false);
     const [refusal, setRefusal] = useState<string | null>(null);
@@ -145,6 +148,18 @@ export default function DossiersIndex({ dossiers, filters, options, can }: Index
                         )}
                     </div>
                 </div>
+
+                {notices.map((notice) => (
+                    <Alert key={notice.key}>
+                        <AlertTriangle className="h-4 w-4" aria-hidden />
+                        <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span className="font-medium">{notice.text}</span>
+                            <Link href={notice.href} className="text-primary hover:underline">
+                                Voir les candidatures
+                            </Link>
+                        </AlertDescription>
+                    </Alert>
+                ))}
 
                 <section aria-label="Filtres" className="bg-muted grid gap-3 rounded-lg p-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="grid gap-1 sm:col-span-2 lg:col-span-4">

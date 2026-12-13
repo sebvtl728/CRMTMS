@@ -24,6 +24,8 @@ interface Filters {
     parcours: string | null;
     /** Positioning tests sent back on a link this user generated (« À traiter »). */
     test_par: string | null;
+    /** « a_creer »: admitted, no live dossier, and this user may create it (« À traiter »). */
+    dossier: string | null;
     q: string | null;
 }
 
@@ -80,7 +82,8 @@ export default function CandidaturesIndex({ rows, filters, counts, options, can 
             filters.responsable ||
             filters.contrat ||
             filters.parcours ||
-            filters.test_par,
+            filters.test_par ||
+            filters.dossier,
     );
     const exportUrl = `/admissions/candidatures/export?${new URLSearchParams(listQuery(filters))}`;
 
@@ -166,6 +169,12 @@ export default function CandidaturesIndex({ rows, filters, counts, options, can 
                         onChange={(v) => visit({ parcours: v })}
                     />
                     <FilterSelect label="Contrat" value={filters.contrat} options={options.contract_types} onChange={(v) => visit({ contrat: v })} />
+                    <FilterSelect
+                        label="Dossier"
+                        value={filters.dossier}
+                        options={[{ value: 'a_creer', label: 'Admis, dossier à créer' }]}
+                        onChange={(v) => visit({ dossier: v })}
+                    />
                     {filters.test_par && (
                         <div className="flex items-end">
                             <Button type="button" variant="outline" size="sm" onClick={() => visit({ test_par: null })} title="Retirer ce filtre">
@@ -192,6 +201,7 @@ export default function CandidaturesIndex({ rows, filters, counts, options, can 
                                             contrat: null,
                                             parcours: null,
                                             test_par: null,
+                                            dossier: null,
                                             q: null,
                                         }),
                                     )
