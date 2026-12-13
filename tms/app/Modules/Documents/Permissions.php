@@ -48,8 +48,7 @@ final class Permissions
     public static function defaultsFor(Role $role): array
     {
         return match ($role) {
-            Role::AdminOrganisme, Role::Direction, Role::Assistant, Role::ResponsableDas => self::all(),
-            Role::ChargeRelations => [self::VIEW],
+            Role::AdminOrganisme, Role::Direction, Role::Assistant, Role::ResponsableDas, Role::ChargeRelations => self::all(),
             // « Admin (bureau) »: the direction's defaults (Permissions::defaultsFor).
             Role::Commercial => [],
             Role::Formateur => [],
@@ -61,7 +60,7 @@ final class Permissions
     {
         return match ($role) {
             Role::ResponsableDas => array_fill_keys(self::scoped(), AccessScope::Das),
-            Role::ChargeRelations => [self::VIEW => AccessScope::Own],
+            Role::ChargeRelations => array_fill_keys(self::scoped(), AccessScope::Own),
             default => [],
         };
     }

@@ -251,7 +251,7 @@ export function DocumentsBlock({ dossier_id, can_manage, issuable, partner_logos
             {!can_manage && (
                 <p className="text-muted-foreground text-sm">
                     Vous pouvez consulter ces documents, pas les émettre : la convention, le contrat et les convocations sont émis par une personne
-                    qui a le droit « Émettre les documents » (gestion de formation, direction).
+                    qui a le droit « Émettre les documents » (gestion de formation, chargé de relations, direction).
                 </p>
             )}
             {can_manage && issuable.length > 0 && (
