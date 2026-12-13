@@ -60,6 +60,14 @@ it('renders the error pages in French', function (int $status, string $title) {
     [503, 'Service indisponible'],
 ]);
 
+it('escapes an error page message only once', function () {
+    config(['app.debug' => false]);
+
+    $this->get('/route-qui-n-existe-pas')->assertNotFound()
+        ->assertSee("La page demandée n'existe pas")
+        ->assertDontSee('&amp;#039;', false);
+});
+
 it('never shows framework or server details on an error page', function () {
     config(['app.debug' => false]);
     Route::get('/_test-error/boom', fn () => throw new RuntimeException('secret-internal-detail'));
