@@ -14,13 +14,14 @@ use Illuminate\Support\Facades\Gate;
 /**
  * Sending, reminder, « Renvoyer », acceptance and refusal of a quote
  * (crm.quotes.update on an editable quote; the transition itself is checked by
- * QuoteTransitions, 409 otherwise). An outcome proposes the matching move
- * of the opportunity (proposeWon / proposeLost, flashed): the window then
- * calls the stage endpoint, the user may decline.
+ * QuoteTransitions, 409 otherwise). An acceptance wins the opportunity
+ * (QuoteWin); when the opportunity refuses the move, and on a refusal, the
+ * matching move is proposed (proposeWon / proposeLost, flashed): the window
+ * then calls the stage endpoint, the user may decline.
  */
 class QuoteTransitionController extends Controller
 {
-    public function __construct(private readonly QuoteTransitions $transitions, private readonly QuoteSignedCopy $copies) {}
+    public function __construct(private readonly QuoteTransitions $transitions, private readonly QuoteSignedCopy $copies, private readonly QuoteWin $wins) {}
 
     public function send(QuoteMessageRequest $request, Quote $quote): RedirectResponse
     {
@@ -60,6 +61,11 @@ class QuoteTransitionController extends Controller
             }
         });
 
+        if ($this->wins->win($quote, $on)) {
+            return to_route('crm.quotes.show', $quote)->with('status', "Devis {$quote->number} accepté, opportunité passée en « Gagné ».");
+        }
+
+        // The opportunity refused the move: « Gagné » is proposed, as before.
         $redirect = to_route('crm.quotes.show', $quote)->with('status', "Devis {$quote->number} accepté.");
         if ($this->opportunityOpen($quote) && OpportunityStage::closingStage('won') !== null) {
             $redirect->with('proposeWon', [
