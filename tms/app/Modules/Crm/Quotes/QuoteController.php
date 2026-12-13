@@ -104,6 +104,8 @@ class QuoteController extends Controller
                 'vat_exempt' => $quote->vat_exempt,
                 'vat_notice' => $quote->vat_exempt ? LegalMentions::vatExemptionNotice($quote->issued_on) : null,
                 'sent_at' => $quote->sent_at?->toIso8601String(),
+                // The address of the last e-mail (« Envoyé à … » when no contact is set).
+                'sent_to' => $quote->sent_at === null ? null : ($quote->email_message['to'] ?? $quote->recipient_snapshot['email'] ?? null),
                 'reminded_at' => $quote->reminded_at?->toIso8601String(),
                 'accepted_on' => $quote->accepted_on?->toDateString(),
                 'refused_on' => $quote->refused_on?->toDateString(),

@@ -395,3 +395,15 @@ it('refuses a reminder or a resend of a quote whose archived pdf is gone, and hi
         ->and(DB::table('organisations')->where('id', $quote->organisation_id)->value('last_contact_at'))->toBeNull();
     expect(Mail::sent(QuoteMail::class))->toHaveCount(1);
 });
+
+it('shows the address a quote was sent to', function () {
+    Mail::fake();
+    $this->actingAs(chargeRelations());
+    $quote = sendableQuote('Étude');
+    $quote->forceFill(['contact_person_id' => null])->save();
+
+    $this->get("/crm/quotes/{$quote->id}")->assertInertia(fn (Assert $page) => $page->where('quote.sent_to', null));
+    $this->post("/crm/quotes/{$quote->id}/send", quoteMessage(['to' => 'achats@bistrot.test']))->assertSessionHasNoErrors();
+
+    $this->get("/crm/quotes/{$quote->id}")->assertInertia(fn (Assert $page) => $page->where('quote.sent_to', 'achats@bistrot.test'));
+});

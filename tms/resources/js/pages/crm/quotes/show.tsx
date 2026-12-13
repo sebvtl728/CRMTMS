@@ -42,6 +42,7 @@ interface QuoteData extends QuoteRow {
     vat_exempt: boolean;
     vat_notice: string | null;
     sent_at: string | null;
+    sent_to: string | null;
     reminded_at: string | null;
     accepted_on: string | null;
     refused_on: string | null;
@@ -282,10 +283,12 @@ export default function QuoteShow({
                     <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <Item label="Société émettrice">{q.company}</Item>
                         <Item label="Destinataire">
-                            {q.contact && (
+                            {q.contact ? (
                                 <Link href={route('crm.people.show', q.contact.id)} className="underline">
                                     {q.contact.name}
                                 </Link>
+                            ) : (
+                                q.sent_to && `Envoyé à ${q.sent_to}`
                             )}
                         </Item>
                         <Item label="Date du devis">{formatDay(q.issued_on)}</Item>
