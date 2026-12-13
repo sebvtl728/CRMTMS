@@ -452,6 +452,7 @@ export default function CommitmentShow({
                             commitmentId={commitment.id}
                             lotId={attaching.id}
                             exclude={attaching.sessions.map((s) => s.id)}
+                            trainingIds={attaching.training_ids}
                             onDone={() => setAttaching(null)}
                         />
                     )}

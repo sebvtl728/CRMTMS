@@ -4,7 +4,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent } from 'react';
 
 export interface LotFields {
@@ -153,6 +153,8 @@ interface SessionHit {
     label: string;
     starts_on: string;
     ends_on: string;
+    /** The lot (of this or another commitment) the session is already filed under. */
+    linked_lot: string | null;
 }
 
 /** Searches the sessions a lot covers and files one under it. */
@@ -160,11 +162,14 @@ export function AttachSession({
     commitmentId,
     lotId,
     exclude = [],
+    trainingIds = [],
     onDone,
 }: {
     commitmentId: string;
     lotId: string;
     exclude?: string[];
+    /** The trainings the lot covers: the first one preselected by « Nouvelle session ». */
+    trainingIds?: string[];
     onDone?: () => void;
 }) {
     const [q, setQ] = useState('');
@@ -197,8 +202,11 @@ export function AttachSession({
                     .slice(0, 8)
                     .map((s) => (
                         <li key={s.id} className="flex items-center justify-between gap-2 border-t py-2 text-sm">
-                            <span>{s.label}</span>
-                            <Button size="sm" variant="outline" onClick={() => attach(s.id)} disabled={form.processing}>
+                            <span className="min-w-0">
+                                <span className={s.linked_lot ? 'text-muted-foreground' : undefined}>{s.label}</span>
+                                {s.linked_lot && <span className="text-muted-foreground block text-xs">Déjà rattachée : {s.linked_lot}</span>}
+                            </span>
+                            <Button size="sm" variant="outline" onClick={() => attach(s.id)} disabled={form.processing || s.linked_lot !== null}>
                                 Rattacher
                             </Button>
                         </li>
@@ -209,6 +217,13 @@ export function AttachSession({
                     {q.trim() === '' ? 'Tapez pour chercher.' : 'Aucune session couverte par ce lot ne correspond.'}
                 </p>
             )}
+            <p className="text-muted-foreground border-t pt-3 text-sm">
+                La session n’existe pas encore ?{' '}
+                <Link href={trainingIds[0] ? `/sessions/create?training=${trainingIds[0]}` : '/sessions/create'} className="text-primary font-medium underline-offset-4 hover:underline">
+                    Nouvelle session
+                </Link>
+                , puis rattachez-la depuis la carte « Marché public » de sa page.
+            </p>
         </div>
     );
 }
