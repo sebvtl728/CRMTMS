@@ -85,7 +85,8 @@ test('planning: a manager generates séances with the assistant, a trainer marks
     await page.goto(sessionUrl);
     const steps = page.getByRole('navigation', { name: 'Étapes de la session' });
     await steps.getByRole('link', { name: 'Stagiaires' }).click();
-    await page.getByRole('button', { name: 'Inscrire des stagiaires' }).click();
+    await page.getByRole('button', { name: 'Inscrire', exact: true }).click();
+    await page.getByRole('button', { name: /Dans un dossier existant/ }).click();
     const enrolDialog = page.getByRole('dialog');
     await choose(page, enrolDialog.getByLabel('Dossier *'), new RegExp(CLIENT));
     await enrolDialog.getByLabel('Stagiaires *').fill(TRAINEE.last_name);
