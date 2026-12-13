@@ -29,7 +29,7 @@ Dès qu'une session a des inscriptions, sa formation, son type et son entreprise
 
 ### Page de la session en étapes et Synthèse (0.8.1)
 
-La page d'une session se lit en **étapes**, dans une barre numérotée en haut : **Synthèse**, **Configuration**, **Planning**, **Stagiaires** et, pour qui saisit ou clôt les présences, **Suivi**. L'étape ouverte figure dans l'adresse (`?etape=planning`) : copiez-la pour renvoyer un collègue à la bonne étape. Les anciennes adresses `?tab=` restent comprises.
+La page d'une session se lit en **étapes**, dans une barre numérotée en haut : **Synthèse**, **Configuration**, **Planning**, **Stagiaires** et, pour qui saisit ou clôt les présences, **Présences et émargement** (`?etape=suivi`). L'étape ouverte figure dans l'adresse (`?etape=planning`) : copiez-la pour renvoyer un collègue à la bonne étape. Les anciennes adresses `?tab=` restent comprises.
 
 La **Synthèse** (étape d'ouverture) est un tableau d'**avancement** : une carte par point à régler, avec un état en texte et en icône (**Fait**, **À faire**, **Alerte**, **Sans objet**), une valeur et un lien **Ouvrir** qui mène à l'étape et à la section concernées :
 
@@ -353,7 +353,7 @@ et « Modifier » les actions sur ses fiches, accordés par défaut au rôle For
 fiche de l'apprenant, « Formations suivies » indique la date de fin et la satisfaction de sa réponse au questionnaire à chaud (« - » sans réponse ;
 voir `questionnaires.md`).
 
-**Émarger depuis le « Suivi »** : un formateur qui ouvre le « Suivi » d'une session (s'il voit la session) peut y saisir les
+**Émarger depuis « Présences et émargement »** : un formateur qui ouvre l'étape « Présences et émargement » d'une session (s'il voit la session) peut y saisir les
 présences de **ses propres séances** (bouton « Présences »). Les autres séances, les heures mensuelles et la clôture du
 mois restent réservées aux gestionnaires.
 

@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { type Option } from '@/lib/crm';
 import { router } from '@inertiajs/react';
-import { Download } from 'lucide-react';
+import { ChevronDown, Download } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 export interface OpportunityFilterValues {
@@ -98,48 +98,87 @@ export function OpportunityFilters({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
 
+    // Search, « Mes opportunités » and three lists stay in view; the others fold under « Plus de filtres ».
+    const more = [filters.kind, filters.target, filters.training, filters.priority, filters.close_from, filters.close_to].filter(Boolean).length;
+    const [open, setOpen] = useState(more > 0);
+
     return (
-        <section aria-label="Filtres" className="bg-muted grid gap-3 rounded-lg p-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="grid gap-1 sm:col-span-2 lg:col-span-4">
-                <Label htmlFor="q" className="text-xs">
-                    Recherche (objet, entreprise, personne)
-                </Label>
-                <Input id="q" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Ex. HACCP, bistrot…" />
+        <section aria-label="Filtres" className="bg-muted grid gap-3 rounded-lg p-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-1 sm:col-span-2 lg:col-span-1">
+                    <Label htmlFor="q" className="text-xs">
+                        Recherche (objet, entreprise, personne)
+                    </Label>
+                    <Input id="q" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Ex. HACCP, bistrot…" />
+                </div>
+                <FilterSelect label="DAS" value={filters.das} options={options.das} onChange={(v) => visit({ das: v })} />
+                {showStage && <FilterSelect label="Étape" value={filters.stage} options={options.stage} onChange={(v) => visit({ stage: v })} />}
+                <FilterSelect
+                    label="Responsable"
+                    value={filters.responsible}
+                    options={options.responsible}
+                    onChange={(v) => visit({ responsible: v })}
+                />
             </div>
-            {options.kind && options.kind.length > 1 && (
-                <FilterSelect label="Type" value={filters.kind ?? null} options={options.kind} onChange={(v) => visit({ kind: v, stage: null })} />
-            )}
-            <FilterSelect label="Cible" value={filters.target} options={options.target} onChange={(v) => visit({ target: v })} />
-            <FilterSelect label="DAS" value={filters.das} options={options.das} onChange={(v) => visit({ das: v })} />
-            {options.training.length > 0 && (
-                <FilterSelect label="Formation" value={filters.training} options={options.training} onChange={(v) => visit({ training: v })} />
-            )}
-            {showStage && <FilterSelect label="Étape" value={filters.stage} options={options.stage} onChange={(v) => visit({ stage: v })} />}
-            <FilterSelect label="Priorité" value={filters.priority} options={options.priority} onChange={(v) => visit({ priority: v })} />
-            <FilterSelect label="Responsable" value={filters.responsible} options={options.responsible} onChange={(v) => visit({ responsible: v })} />
-            <div className="grid gap-1">
-                <Label htmlFor="close_from" className="text-xs">
-                    Clôture prévue à partir du
-                </Label>
-                <Input id="close_from" type="date" value={filters.close_from ?? ''} onChange={(e) => visit({ close_from: e.target.value || null })} />
-            </div>
-            <div className="grid gap-1">
-                <Label htmlFor="close_to" className="text-xs">
-                    Clôture prévue jusqu'au
-                </Label>
-                <Input id="close_to" type="date" value={filters.close_to ?? ''} onChange={(e) => visit({ close_to: e.target.value || null })} />
-            </div>
-            <div className="flex items-end gap-4">
+            <div className="flex flex-wrap items-center gap-4">
                 <Label className="flex items-center gap-2 text-sm font-normal">
                     <Checkbox checked={filters.mine} onCheckedChange={(c) => visit({ mine: c === true })} />
                     Mes opportunités
                 </Label>
+                <Button type="button" variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+                    <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+                    {open ? 'Moins de filtres' : more > 0 ? `Plus de filtres (${more})` : 'Plus de filtres'}
+                </Button>
                 {isFiltered(filters) && (
                     <Button type="button" variant="ghost" size="sm" onClick={() => router.get(route(routeName))}>
                         Réinitialiser
                     </Button>
                 )}
             </div>
+            {open && (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {options.kind && options.kind.length > 1 && (
+                        <FilterSelect
+                            label="Type"
+                            value={filters.kind ?? null}
+                            options={options.kind}
+                            onChange={(v) => visit({ kind: v, stage: null })}
+                        />
+                    )}
+                    <FilterSelect label="Cible" value={filters.target} options={options.target} onChange={(v) => visit({ target: v })} />
+                    {options.training.length > 0 && (
+                        <FilterSelect
+                            label="Formation"
+                            value={filters.training}
+                            options={options.training}
+                            onChange={(v) => visit({ training: v })}
+                        />
+                    )}
+                    <FilterSelect label="Priorité" value={filters.priority} options={options.priority} onChange={(v) => visit({ priority: v })} />
+                    <div className="grid gap-1">
+                        <Label htmlFor="close_from" className="text-xs">
+                            Clôture prévue à partir du
+                        </Label>
+                        <Input
+                            id="close_from"
+                            type="date"
+                            value={filters.close_from ?? ''}
+                            onChange={(e) => visit({ close_from: e.target.value || null })}
+                        />
+                    </div>
+                    <div className="grid gap-1">
+                        <Label htmlFor="close_to" className="text-xs">
+                            Clôture prévue jusqu'au
+                        </Label>
+                        <Input
+                            id="close_to"
+                            type="date"
+                            value={filters.close_to ?? ''}
+                            onChange={(e) => visit({ close_to: e.target.value || null })}
+                        />
+                    </div>
+                </div>
+            )}
         </section>
     );
 }

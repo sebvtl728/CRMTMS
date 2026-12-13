@@ -123,20 +123,17 @@ test('quotes: training in the catalogue, amount of the opportunity, quote, pdf, 
     await expect(page.getByText('Proposition', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('Étude → Proposition')).toBeVisible();
 
-    // 6. Accepted: the opportunity is proposed as « Gagné » with the quote's amount.
+    // 6. Accepted: the opportunity becomes « Gagné » with the quote's amount.
     await page.getByRole('link', { name: number }).click();
-    await page.getByRole('button', { name: 'Accepté', exact: true }).click();
+    await page.getByRole('button', { name: 'Marquer accepté', exact: true }).click();
     const answer = page.getByRole('dialog');
     await expect(answer.getByRole('heading', { name: `Devis ${number} accepté` })).toBeVisible();
     // With the signed copy sent back by the customer (optional).
     await answer.getByLabel('Devis signé (facultatif)').setInputFiles({ name: 'devis-signe.pdf', mimeType: 'application/pdf', buffer: Buffer.from(SIGNED_PDF) });
     await answer.getByRole('button', { name: 'Enregistrer' }).click();
-    await expect(page.getByText(`Devis ${number} accepté.`)).toBeVisible();
-    const outcome = page.getByRole('dialog');
-    await expect(outcome.getByRole('heading', { name: "Passer l'opportunité en « Gagné » ?" })).toBeVisible();
-    await expect(outcome.getByLabel(/Mettre le montant de l'opportunité à jour \(2\s400,00\s€ HT\)/)).toBeChecked();
-    await outcome.getByRole('button', { name: 'Passer en « Gagné »' }).click();
-    await expect(outcome).toBeHidden();
+    // The opportunity is won at once, without a window.
+    await expect(page.getByText(`Devis ${number} accepté, opportunité passée en « Gagné ».`)).toBeVisible();
+    await expect(page.getByRole('dialog')).toBeHidden();
     // The signed copy is on the quote, served inline to signed-in users.
     await expect(page.getByRole('link', { name: 'devis-signe.pdf' })).toBeVisible();
     const signed = await page.request.get(`${page.url().split('?')[0]}/signe`);

@@ -37,7 +37,8 @@
     <main>
         <div class="code">Erreur {{ $status }}</div>
         <h1>@yield('title')</h1>
-        <p>{{ $detail ?? View::yieldContent('message') }}</p>
+        {{-- An inline @section value is already escaped: print it as is. --}}
+        <p>@if ($detail !== null){{ $detail }}@else @yield('message') @endif</p>
         <p><a href="{{ url('/') }}">Retour à l'accueil</a></p>
     </main>
 </body>
