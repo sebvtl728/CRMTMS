@@ -5,6 +5,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Inscrire des particuliers** (page d'une session, demandeurs d'emploi, actions France Travail ou Région) : pour une liste de personnes (du CRM ou saisies nom, prénom, e-mail), crée en une fois les fiches « Particulier » manquantes, un dossier par personne au prix de la formation, son inscription à la session et, au choix, le financement de son dossier par un financeur ; tout ou rien, erreurs par personne.
+
+### Corrigé
+
+- **Dossier « Soldé »** : un dossier facturé dont toutes les factures sont réglées passe désormais à « Soldé » (il restait « Facturé ») ; un règlement modifié ou supprimé le ramène à « Facturé », un avoir qui fait revenir un dû à « Réalisé ». Un dossier en facturation mensuelle avec des mois encore à facturer reste « Réalisé » : le bloc Facturation montre ce qui reste à facturer et à encaisser.
+
 ## [0.15.77] - 2026-12-13
 
 ### Modifié
