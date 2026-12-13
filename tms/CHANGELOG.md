@@ -5,6 +5,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- **Marchés publics : inscrire et financer un stagiaire en un geste** : sur une session rattachée à un lot, **Inscrire des particuliers** coche d'office « Financé par le marché » : financeur = acheteur, état « Accordé », prix par stagiaire du lot (heures de la session × prix, prix par place, saisi au forfait). Chaque financement créé est relié au lot dans la même opération. Tout reste modifiable (décocher, autre financeur).
+- **Bloc Marché public toujours lisible** : la page de la session dit toujours combien de stagiaires le marché finance (« 2/2 stagiaires financés par le marché », « 1/3 … » en alerte) ; le bouton **Financer les stagiaires par ce marché** n'apparaît que s'il en reste à financer.
+- **Un seul bouton « Inscrire »** à l'étape Stagiaires d'une session : il demande « Dans un dossier existant (entreprise) » ou « Des particuliers (un dossier chacun) », chaque choix selon vos droits.
+
 ## [0.15.79] - 2026-12-13
 
 ### Ajouté
