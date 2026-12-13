@@ -101,7 +101,7 @@ Sur la page d'une facture validée (droit « Préparer les factures ») : **Envo
 
 ## 10. Liste, export et intégrité
 
-- **Finance › Factures** : liste (numéro, date, destinataire, dossier, HT, TTC, état), filtres, **Exporter (.csv)** (séparateur `;`, dates et montants à la française, mêmes filtres et même périmètre que la liste).
+- **Finance › Factures** : liste (numéro, date, destinataire, dossier, HT, TTC, état), filtres (dont **Émise du … au …**, date d'émission, bornes comprises ; les cartes « CA facturé » du CRM y mènent), **Exporter (.csv)** (séparateur `;`, dates et montants à la française, mêmes filtres et même périmètre que la liste).
 - **Vérifier l'intégrité** (droit « Valider les factures ») : recalcule la chaîne du journal et le contenu de chaque pièce. « Intégrité vérifiée : N pièce(s), chaîne intacte. » ou, en cas de rupture, la première pièce touchée. Même contrôle en ligne de commande : `php artisan tms:finance:verify` (code de sortie 1 en cas de rupture).
 
 ## 11. À faire valider avec l'expert-comptable

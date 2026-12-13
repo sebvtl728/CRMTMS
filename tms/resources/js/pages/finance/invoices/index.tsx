@@ -4,6 +4,8 @@ import { paymentStatusVariant } from '@/components/finance/payments-panel';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { formatDay, type Option, type Paginated } from '@/lib/crm';
 import { invoiceStatusVariant, type InvoiceRow } from '@/lib/finance';
@@ -19,6 +21,9 @@ interface Filters {
     origin: string | null;
     company: string | null;
     payment: string | null;
+    /** Issue day from / to (Y-m-d, both included): the « CA facturé » of the CRM links here. */
+    from: string | null;
+    to: string | null;
 }
 
 interface InvoicesIndexProps {
@@ -43,7 +48,7 @@ export default function InvoicesIndex({ invoices, filters, options, can }: Invoi
         router.get(route('finance.invoices.index'), query, { preserveState: true, replace: true });
     };
     const exportQuery = new URLSearchParams(Object.entries(filters).filter(([, v]) => v) as [string, string][]).toString();
-    const filtered = Boolean(filters.status || filters.kind || filters.company || filters.payment || filters.origin);
+    const filtered = Boolean(filters.status || filters.kind || filters.company || filters.payment || filters.origin || filters.from || filters.to);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -100,6 +105,21 @@ export default function InvoicesIndex({ invoices, filters, options, can }: Invoi
                     <FilterSelect label="Société" value={filters.company} options={options.company} onChange={(v) => visit({ company: v })} />
                     <FilterSelect label="Paiement" value={filters.payment} options={options.payment} onChange={(v) => visit({ payment: v })} />
                     <FilterSelect label="Origine" value={filters.origin} options={options.origin} onChange={(v) => visit({ origin: v })} />
+                    <div className="grid grid-cols-2 gap-2">
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="invoices-from">Émise du</Label>
+                            <Input
+                                id="invoices-from"
+                                type="date"
+                                value={filters.from ?? ''}
+                                onChange={(e) => visit({ from: e.target.value || null })}
+                            />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="invoices-to">au</Label>
+                            <Input id="invoices-to" type="date" value={filters.to ?? ''} onChange={(e) => visit({ to: e.target.value || null })} />
+                        </div>
+                    </div>
                     <div className="flex items-end">
                         {filtered && (
                             <Button type="button" variant="ghost" size="sm" onClick={() => router.get(route('finance.invoices.index'))}>

@@ -473,6 +473,8 @@ Cliquez sur un DAS pour ouvrir le détail (devis et opportunités, au centime, a
 
 Avec le périmètre « Ses fiches », le tableau ne compte que vos devis et vos opportunités, sans objectif. L'accueil affiche la carte « CA signé » du mois dans votre périmètre.
 
+**CA facturé.** Avec aussi le droit « Consulter les factures », le tableau ajoute la colonne **Facturé** : factures validées ou envoyées moins les avoirs validés, HT, émises dans la période (date d'émission), dans votre périmètre sur les factures. Une ligne de facture compte pour le DAS de sa ligne de dossier, sinon pour celui du dossier ; les factures sans dossier (factures libres, marchés) comptent dans le total de la colonne et une phrase sous le tableau donne leur montant « sans DAS ». Cliquez sur **Facturé** pour ouvrir la liste des factures émises sur la période. L'accueil affiche aussi la carte « CA facturé » du mois, et les tableaux de bord (vue Mois) la carte « CA facturé ».
+
 ## 13 ter. Tableaux de bord, rappels et besoins futurs (lot 1e)
 
 **Tableaux de bord** (menu Commercial › Tableaux de bord, droit « **Consulter les tableaux de bord** », réglable dans
