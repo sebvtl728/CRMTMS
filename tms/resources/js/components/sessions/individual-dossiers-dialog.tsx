@@ -2,6 +2,7 @@ import InputError from '@/components/input-error';
 import { TraineeSearch } from '@/components/sessions/enrolment-dialog';
 import { emptyPerson, NewPersonFields, newPersonLabel, type NewPerson } from '@/components/sessions/new-person-fields';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,6 +21,12 @@ export interface IndividualDossiersOptions {
     funding_types: Option[];
     funding_statuses: Option[];
     funding_status: string;
+    /**
+     * The funding another module proposes (Marches: the buyer of the lot the
+     * session is filed under, agreed, at the price of the lot; unit_price
+     * null when typed); null without one.
+     */
+    proposal: { name: string; label: string; funder_organisation_id: string; status: string; unit_price: string | null } | null;
 }
 
 /** A person of the list: one of the CRM, or one to create (by its ref). */
@@ -44,12 +51,26 @@ export function IndividualDossiersDialog({
     options: IndividualDossiersOptions;
     onClose: () => void;
 }) {
+    const proposal = options.proposal;
     const [companyId, setCompanyId] = useState(options.companies[0]?.value ?? '');
-    const [unitPrice, setUnitPrice] = useState(options.unit_price);
+    const [unitPrice, setUnitPrice] = useState(proposal?.unit_price ?? options.unit_price);
     const [enteredOn, setEnteredOn] = useState('');
-    const [funderId, setFunderId] = useState('');
+    const [funderId, setFunderId] = useState(proposal?.funder_organisation_id ?? '');
     const [typeId, setTypeId] = useState('');
-    const [status, setStatus] = useState(options.funding_status);
+    const [status, setStatus] = useState(proposal?.status ?? options.funding_status);
+    // « Financé par le marché »: checked on a proposal; unchecking or another funder leaves the market.
+    const [market, setMarket] = useState(proposal !== null);
+    const toggleMarket = (on: boolean) => {
+        if (!proposal) return;
+        setMarket(on);
+        setFunderId(on ? proposal.funder_organisation_id : '');
+        setStatus(on ? proposal.status : options.funding_status);
+        setUnitPrice(on ? (proposal.unit_price ?? unitPrice) : options.unit_price);
+    };
+    const pickFunder = (v: string) => {
+        setFunderId(v);
+        if (proposal && v !== proposal.funder_organisation_id) setMarket(false);
+    };
     const [rows, setRows] = useState<Row[]>([]);
     const [newPeople, setNewPeople] = useState<Record<string, NewPerson>>({});
     const [draft, setDraft] = useState<NewPerson | null>(null);
@@ -73,7 +94,9 @@ export function IndividualDossiersDialog({
                 company_id: companyId,
                 unit_price: unitPrice,
                 entered_on: enteredOn,
-                funding: funderId ? { funder_organisation_id: funderId, funding_type_id: typeId, status } : null,
+                funding: funderId
+                    ? { funder_organisation_id: funderId, funding_type_id: typeId, status, proposal: market && proposal ? proposal.name : null }
+                    : null,
                 trainees: rows.map((r) => ('person' in r ? { person_id: r.person.id } : { new_person: { ...newPeople[r.ref], ref: r.ref } })),
             },
             {
@@ -130,9 +153,25 @@ export function IndividualDossiersDialog({
 
                     <fieldset className="grid gap-3 rounded-md border p-3 sm:grid-cols-3">
                         <legend className="px-1 text-sm font-medium">Financement (facultatif)</legend>
+                        {proposal && (
+                            <div className="grid gap-1 sm:col-span-3">
+                                <label className="flex items-center gap-2 text-sm">
+                                    <Checkbox checked={market} onCheckedChange={(v) => toggleMarket(v === true)} />
+                                    Financé par le marché
+                                </label>
+                                <p className="text-muted-foreground text-xs">
+                                    {proposal.label}
+                                    {market &&
+                                        (proposal.unit_price
+                                            ? ' : financement accordé de l’acheteur, au prix du lot, rattaché au lot.'
+                                            : ' : financement accordé de l’acheteur, rattaché au lot. Le lot est au forfait : indiquez le prix par stagiaire.')}
+                                </p>
+                                <InputError message={errors['funding.proposal']} />
+                            </div>
+                        )}
                         <div className="grid gap-2">
                             <Label htmlFor="individual_funder">Financeur</Label>
-                            <Select value={funderId || 'none'} onValueChange={(v) => setFunderId(v === 'none' ? '' : v)}>
+                            <Select value={funderId || 'none'} onValueChange={(v) => pickFunder(v === 'none' ? '' : v)}>
                                 <SelectTrigger id="individual_funder">
                                     <SelectValue />
                                 </SelectTrigger>

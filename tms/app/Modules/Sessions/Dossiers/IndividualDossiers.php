@@ -17,9 +17,12 @@ use App\Modules\Sessions\Fundings\FundingStatus;
 use App\Modules\Sessions\Fundings\FundingWriter;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Public\FunderDefaults;
+use App\Modules\Sessions\Public\FundingProposals;
 use App\Modules\Sessions\Sessions\SessionListQuery;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use App\Modules\Sessions\SessionsVisibility;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -40,7 +43,10 @@ use Illuminate\Validation\ValidationException;
  *     duplicates, common entry day);
  *  4. with a funding {funder_organisation_id, funding_type_id, status}: a
  *     funding of the whole dossier at its price, « paie directement » as
- *     the funder's fiche says (default yes).
+ *     the funder's fiche says (default yes); with funding.proposal (the
+ *     name of a module of FundingProposals, « financé par le marché »), the
+ *     funder must be the one proposed, and the fundings created are handed
+ *     to the module (linked to the lot) in the same transaction.
  *
  * All or nothing: the errors come back per person (trainees.<j>,
  * trainees.<j>.<field>), those of the batch on their own key (unit_price,
@@ -82,6 +88,7 @@ final class IndividualDossiers
             'funding.funder_organisation_id' => ['required_with:funding', 'nullable', 'uuid'],
             'funding.funding_type_id' => ['required_with:funding', 'nullable', 'uuid'],
             'funding.status' => ['required_with:funding', 'nullable', Rule::enum(FundingStatus::class)],
+            'funding.proposal' => ['nullable', 'string', 'max:50'],
         ], [
             'trainees.required' => GroupEnrolment::EMPTY,
             'trainees.max' => 'Au plus '.self::MAX.' personnes à la fois.',
@@ -92,6 +99,7 @@ final class IndividualDossiers
             'funding.funder_organisation_id.*' => 'Choisissez le financeur.',
             'funding.funding_type_id.*' => 'Choisissez le type de financeur.',
             'funding.status.*' => 'Choisissez l\'état du financement.',
+            'funding.proposal.*' => 'Proposition de financement invalide.',
             'funding.*' => 'Financement invalide.',
         ])->validate();
         /** @var list<mixed> $trainees */
@@ -109,12 +117,20 @@ final class IndividualDossiers
         $price = (string) $data['unit_price'];
         $paysDirectly = $funding === null ? false
             : (FunderDefaults::for([(string) $funding['funder_organisation_id']])[(string) $funding['funder_organisation_id']]['pays_directly'] ?? true);
+        $proposal = $funding !== null && is_string($funding['proposal'] ?? null) && $funding['proposal'] !== '' ? $funding['proposal'] : null;
+        if ($proposal !== null) {
+            $proposed = FundingProposals::for($session->id, self::plannedMinutes($session), $by);
+            if ($proposed === null || $proposed['name'] !== $proposal || $proposed['funder_organisation_id'] !== $funding['funder_organisation_id']) {
+                throw ValidationException::withMessages(['funding.proposal' => 'Le financeur n\'est pas celui du marché de cette session : décochez « Financé par le marché ».']);
+            }
+        }
 
-        return DB::transaction(function () use ($by, $session, $trainees, $training, $companyId, $price, $enteredOn, $funding, $paysDirectly): array {
+        return DB::transaction(function () use ($by, $session, $trainees, $training, $companyId, $price, $enteredOn, $funding, $paysDirectly, $proposal): array {
             $errors = [];
             $counts = ['dossiers' => 0, 'enrolled' => 0, 'waitlisted' => 0];
             $seen = [];
             $created = [];
+            $fundingIds = [];
             foreach ($trainees as $j => $trainee) {
                 $trainee = is_array($trainee) ? $trainee : [];
                 try {
@@ -138,14 +154,14 @@ final class IndividualDossiers
                     $enrolment = $this->enrolments->enrol($dossier, $dossier->lines()->firstOrFail(), $session, $personId, ['entered_on' => $enteredOn]);
                     $counts[$enrolment->status === EnrolmentStatus::Waitlisted ? 'waitlisted' : 'enrolled']++;
                     if ($funding !== null) {
-                        $this->fundings->create($dossier, [
+                        $fundingIds[] = $this->fundings->create($dossier, [
                             'funder_organisation_id' => $funding['funder_organisation_id'], 'funder_person_id' => null,
                             'funding_type_id' => $funding['funding_type_id'], 'target' => null,
                             'dossier_line_id' => null, 'enrolment_id' => null,
                             'amount' => $price, 'status' => $funding['status'],
                             'agreement_number' => null, 'agreed_on' => null, 'notes' => null,
                             'pays_directly' => $paysDirectly,
-                        ]);
+                        ])->id;
                     }
                 } catch (ValidationException $e) {
                     foreach ($e->errors() as $key => $messages) {
@@ -157,6 +173,13 @@ final class IndividualDossiers
                 // Nothing of the batch is kept.
                 throw ValidationException::withMessages($errors);
             }
+            if ($proposal !== null) {
+                try {
+                    FundingProposals::attach($proposal, $session->id, $fundingIds, $by);
+                } catch (ValidationException $e) {
+                    throw ValidationException::withMessages(['funding.proposal' => array_merge(...array_values($e->errors()))]);
+                }
+            }
 
             return $counts;
         });
@@ -165,24 +188,49 @@ final class IndividualDossiers
     /**
      * The choices of the dialog: price per trainee (the particulier price of
      * the training, else its company price, typed in French), companies (the
-     * default first), funders of the CRM, funding types and states.
+     * default first), funders of the CRM, funding types and states, and the
+     * funding another module proposes (FundingProposals: the buyer of the
+     * market, agreed, at the price of the lot; unit_price null when typed).
      *
      * @return array<string, mixed>
      */
-    public function options(TrainingSession $session): array
+    public function options(TrainingSession $session, User $viewer): array
     {
         $training = $this->trainings->find($session->training_id);
         $cents = $training === null ? null : ($training->price_individual_cents ?? $training->price_company_cents);
+        $funders = array_map(fn (array $f) => ['value' => $f['id'], 'label' => $f['name']], $this->funders->all());
+        $proposed = FundingProposals::for($session->id, self::plannedMinutes($session), $viewer);
+        $proposal = null;
+        if ($proposed !== null) {
+            $proposal = [
+                'name' => $proposed['name'],
+                'label' => $proposed['label'],
+                'funder_organisation_id' => $proposed['funder_organisation_id'],
+                'status' => FundingStatus::Agreed->value,
+                'unit_price' => $proposed['amount_cents'] === null ? null : Amounts::french($proposed['amount_cents']),
+            ];
+            if (! in_array($proposed['funder_organisation_id'], array_column($funders, 'value'), true)) {
+                $funders[] = ['value' => $proposed['funder_organisation_id'], 'label' => $proposed['funder_label']];
+            }
+        }
 
         return [
             'unit_price' => $cents === null ? '' : Amounts::french($cents),
             'companies' => Company::query()->orderByDesc('is_default')->orderBy('name')->get(['id', 'name'])
                 ->map(fn (Company $c) => ['value' => $c->id, 'label' => $c->name])->values()->all(),
-            'funders' => array_map(fn (array $f) => ['value' => $f['id'], 'label' => $f['name']], $this->funders->all()),
+            'funders' => $funders,
             'funding_types' => SessionListQuery::reference(ReferenceList::FundingType),
             'funding_statuses' => FundingStatus::options(),
             'funding_status' => FundingStatus::Requested->value,
+            'proposal' => $proposal,
         ];
+    }
+
+    /** The minutes planned for a new trainee: those of the session. */
+    private static function plannedMinutes(TrainingSession $session): int
+    {
+        return $session->planned_hours === null ? 0
+            : BigDecimal::of($session->planned_hours)->multipliedBy(60)->toScale(0, RoundingMode::HALF_UP)->toInt();
     }
 
     /**

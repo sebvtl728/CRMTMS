@@ -32,6 +32,7 @@ use App\Modules\Marches\Commitments\CommitmentLotTraining;
 use App\Modules\Marches\Commitments\CommitmentMember;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
 use App\Modules\Marches\Commitments\PublicCommitment;
+use App\Modules\Marches\Links\LotFundingProposal;
 use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Marches\Tenders\Tender;
 use App\Modules\Marches\Tenders\TenderDocument;
@@ -42,6 +43,7 @@ use App\Modules\Marches\Tenders\TenderWriter;
 use App\Modules\Marches\Todo\MarchesTodo;
 use App\Modules\Marches\Todo\TendersTodo;
 use App\Modules\Sessions\Public\DossierBlocks;
+use App\Modules\Sessions\Public\FundingProposals;
 use App\Modules\Sessions\Public\SessionBlocks;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Route;
@@ -82,6 +84,8 @@ class MarchesServiceProvider extends ServiceProvider
         self::registerTrainingUsage();
 
         SessionBlocks::register('marches.session', fn (string $sessionId, User $viewer) => SessionCommitmentBlock::for($sessionId, $viewer));
+        // « Inscrire des particuliers » on a session filed under a lot: funded by the market at the price of the lot.
+        FundingProposals::register(LotFundingProposal::NAME, LotFundingProposal::propose(...), LotFundingProposal::attach(...));
         DossierBlocks::register('marches.dossier', fn (string $dossierId, User $viewer) => DossierCommitmentBlock::for($dossierId, $viewer), 5);
         FicheBlocks::register('organisation', 'marches.funder', fn (string $id, User $viewer) => FunderCommitmentsBlock::for($id, $viewer));
         MarchesTodo::register();

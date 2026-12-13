@@ -4,7 +4,7 @@ import { Choice, Field } from '@/components/qualite/register-fields';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Link, router, useForm } from '@inertiajs/react';
-import { AlertTriangle, HandCoins } from 'lucide-react';
+import { AlertTriangle, CircleCheck, HandCoins } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 interface FundingPlan {
@@ -22,6 +22,8 @@ interface Linked {
     label: string | null;
     counts: PlaceCounts;
     unfunded: number;
+    /** Trainees of the session holding a place, and those a funding linked to the lot covers. */
+    funding_state: { held: number; funded: number };
     can_open: boolean;
     can_detach: boolean;
     order: { number: string; ordered: QuantityLabels; consumed: QuantityLabels } | null;
@@ -86,12 +88,7 @@ export function SessionCommitmentBlock({
                         {linked.order.ordered.amount ?? '—'}
                     </p>
                 )}
-                {linked.unfunded > 0 && (
-                    <p className="text-destructive inline-flex items-center gap-1">
-                        <AlertTriangle className="h-4 w-4" />
-                        {linked.unfunded} stagiaire{linked.unfunded > 1 ? 's' : ''} sans financement du marché
-                    </p>
-                )}
+                <FundingState state={linked.funding_state} />
                 {linked.funding_plan && linked.funding_plan.out_of_reach > 0 && (
                     <p className="text-muted-foreground">
                         {linked.funding_plan.out_of_reach} stagiaire{linked.funding_plan.out_of_reach > 1 ? 's' : ''} sans financement du marché dans
@@ -141,6 +138,25 @@ export function SessionCommitmentBlock({
             {error && <p className="text-destructive">{error}</p>}
         </div>
     ) : null;
+}
+
+/** « 2/2 stagiaires financés par le marché ✓ », « 1/3 … » with a warning, or no trainee yet: always shown. */
+function FundingState({ state }: { state: { held: number; funded: number } }) {
+    if (state.held === 0) {
+        return <p className="text-muted-foreground">Aucun stagiaire inscrit pour l’instant.</p>;
+    }
+    const text = `${state.funded}/${state.held} stagiaire${state.held > 1 ? 's' : ''} financé${state.held > 1 ? 's' : ''} par le marché`;
+    return state.funded >= state.held ? (
+        <p className="inline-flex items-center gap-1">
+            <CircleCheck className="text-primary h-4 w-4" aria-hidden />
+            {text}
+        </p>
+    ) : (
+        <p className="text-destructive inline-flex items-center gap-1">
+            <AlertTriangle className="h-4 w-4" aria-hidden />
+            {text}
+        </p>
+    );
 }
 
 /** Confirms the fundings « Financer les stagiaires par ce marché » creates: how many trainees, for what amount. */

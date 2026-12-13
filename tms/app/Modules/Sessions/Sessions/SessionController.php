@@ -181,7 +181,7 @@ class SessionController extends Controller
             ],
             'enrol' => $enrol ? ['dossiers' => EnrolmentOptions::dossiersFor($session, $user)] : null,
             // « Inscrire des particuliers »: one dossier per person, with the right on dossiers too.
-            'individuals' => $enrol && $user->can('create', Dossier::class) ? app(IndividualDossiers::class)->options($session) : null,
+            'individuals' => $enrol && $user->can('create', Dossier::class) ? app(IndividualDossiers::class)->options($session, $user) : null,
             // Choices of the enrolment dialogs (abandon, details) for who may change them.
             'enrolment_references' => $user->can('update', $session) ? EnrolmentOptions::references() : null,
             'planning' => self::planning($session, ! $session->isCancelled() && $user->can('update', $session), $user),

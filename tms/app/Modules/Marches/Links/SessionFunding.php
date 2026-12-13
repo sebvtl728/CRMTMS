@@ -36,20 +36,14 @@ final class SessionFunding
     {
         $buyer = (string) $lot->commitment()->value('buyer_organisation_id');
         $unfunded = SessionFundings::unfunded($sessionId, $buyer, $by);
-        $unit = $lot->pricing_unit_id === null ? null : data_get(ReferenceItem::query()->find($lot->pricing_unit_id, ['id', 'meta'])?->meta, 'unit');
-        $price = $lot->unitPriceCents();
+        $unit = self::unit($lot);
 
         $targets = array_map(fn (array $t) => [
             'dossier_id' => $t['dossier_id'],
             'dossier_line_id' => $t['dossier_line_id'],
             'enrolment_id' => $t['enrolment_id'],
             'trainees' => count($t['enrolment_ids']),
-            'amount_cents' => match (true) {
-                $price === null => null,
-                $unit === 'hour' => BigDecimal::of($price)->multipliedBy($t['planned_minutes'])->dividedBy(60, 0, RoundingMode::HALF_UP)->toInt(),
-                $unit === 'place' => $price * count($t['enrolment_ids']),
-                default => null,
-            },
+            'amount_cents' => self::amountCents($lot, $unit, $t['planned_minutes'], count($t['enrolment_ids'])),
         ], $unfunded['targets']);
         $needsAmount = $targets !== [] && in_array(null, array_column($targets, 'amount_cents'), true);
 
@@ -60,6 +54,31 @@ final class SessionFunding
             'needs_amount' => $needsAmount,
             'out_of_reach' => $unfunded['out_of_reach'],
         ];
+    }
+
+    /** meta.unit of the pricing unit of the lot (hour, place, flat), null without one. */
+    public static function unit(CommitmentLot $lot): ?string
+    {
+        $unit = $lot->pricing_unit_id === null ? null : data_get(ReferenceItem::query()->find($lot->pricing_unit_id, ['id', 'meta'])?->meta, 'unit');
+
+        return is_string($unit) ? $unit : null;
+    }
+
+    /**
+     * The amount a funding of $trainees trainees planned $minutes in all
+     * gets from the lot: hour → minutes × price / 60, place → price ×
+     * trainees; null (typed) for a flat lot or one without a price.
+     */
+    public static function amountCents(CommitmentLot $lot, ?string $unit, int $minutes, int $trainees): ?int
+    {
+        $price = $lot->unitPriceCents();
+
+        return match (true) {
+            $price === null => null,
+            $unit === 'hour' => BigDecimal::of($price)->multipliedBy($minutes)->dividedBy(60, 0, RoundingMode::HALF_UP)->toInt(),
+            $unit === 'place' => $price * $trainees,
+            default => null,
+        };
     }
 
     /**
