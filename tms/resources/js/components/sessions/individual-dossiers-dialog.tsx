@@ -26,7 +26,14 @@ export interface IndividualDossiersOptions {
      * session is filed under, agreed, at the price of the lot; unit_price
      * null when typed); null without one.
      */
-    proposal: { name: string; label: string; funder_organisation_id: string; status: string; unit_price: string | null } | null;
+    proposal: {
+        name: string;
+        label: string;
+        funder_organisation_id: string;
+        funding_type_id: string | null;
+        status: string;
+        unit_price: string | null;
+    } | null;
 }
 
 /** A person of the list: one of the CRM, or one to create (by its ref). */
@@ -56,7 +63,7 @@ export function IndividualDossiersDialog({
     const [unitPrice, setUnitPrice] = useState(proposal?.unit_price ?? options.unit_price);
     const [enteredOn, setEnteredOn] = useState('');
     const [funderId, setFunderId] = useState(proposal?.funder_organisation_id ?? '');
-    const [typeId, setTypeId] = useState('');
+    const [typeId, setTypeId] = useState(proposal?.funding_type_id ?? '');
     const [status, setStatus] = useState(proposal?.status ?? options.funding_status);
     // « Financé par le marché »: checked on a proposal; unchecking or another funder leaves the market.
     const [market, setMarket] = useState(proposal !== null);
@@ -64,6 +71,7 @@ export function IndividualDossiersDialog({
         if (!proposal) return;
         setMarket(on);
         setFunderId(on ? proposal.funder_organisation_id : '');
+        setTypeId(on ? (proposal.funding_type_id ?? '') : '');
         setStatus(on ? proposal.status : options.funding_status);
         setUnitPrice(on ? (proposal.unit_price ?? unitPrice) : options.unit_price);
     };

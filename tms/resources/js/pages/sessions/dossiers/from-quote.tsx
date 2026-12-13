@@ -33,6 +33,7 @@ interface PlanLine {
     training: { id: string; title: string; code: string | null; hours: string | null } | null;
     quantity: string;
     unit: string;
+    unit_label: string;
     unit_price: string;
     discount_percent: string;
     total_ht: string;
@@ -350,7 +351,7 @@ export default function DossierFromQuote({ existing, plan, options, can }: Props
                                             <td className="p-2">{l.label}</td>
                                             <td className="p-2">{l.kind === 'training' ? 'Formation' : 'Frais'}</td>
                                             <td className="p-2 text-right">
-                                                {l.quantity} {l.unit}
+                                                {l.quantity} {l.unit_label}
                                             </td>
                                             <td className="p-2 text-right">{l.unit_price}</td>
                                             <td className="p-2 text-right">{l.discount_percent} %</td>

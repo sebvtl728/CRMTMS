@@ -41,7 +41,10 @@ export function DossierSteps({ data, corrections }: { data: DossierStepsData; co
             done: data.convention_sent_on !== null || reached('convention_sent'),
             date: data.convention_sent_on,
             how: data.automation.convention_on_quote ? (
-                <>Émise et envoyée en signature toute seule à la création du dossier depuis le devis signé.</>
+                <>
+                    Émise et envoyée en signature toute seule à la création du dossier depuis le devis signé, à l'adresse du contact du dossier (sinon
+                    celle du signataire du devis). Sans adresse, elle reste « Émise » : le {documents} le signale.
+                </>
             ) : (
                 <>Se coche seule quand vous l'envoyez ou la faites signer depuis le {documents} (Émettre, puis Envoyer ou Demander la signature).</>
             ),

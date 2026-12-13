@@ -157,3 +157,23 @@ it('answers 403 when the commitment is outside the manage scope', function () {
     $this->actingAs(l2User([Permissions::VIEW => AccessScope::All, Permissions::MANAGE => AccessScope::Own]))
         ->post("/marches/{$other->id}/orders", mkOrderData($otherLot->id))->assertForbidden();
 });
+
+it('gives the order dialog what it prefills: unit of the lot, capacity, hours and dates of its sessions, what remains of the maximum', function () {
+    $c = mkCommitment(['max_amount' => '50 000,00']);
+    $lot = mkLot($c, 10, [l2Training()->id]);
+    $session = l2Session(null, ['planned_hours' => '35', 'capacity' => 12]);
+    app(SessionLinks::class)->attach($lot, $session->id, admin());
+    app(OrderWriter::class)->save($c, mkOrderData($lot->id), admin());
+    $this->actingAs(admin(twoFactor: true));
+
+    $this->get("/marches/{$c->id}")->assertOk()->assertInertia(fn ($p) => $p
+        ->where('commitment.max_amount_cents', 5000000)
+        ->where('commitment.ordered_amount_cents', 630000)
+        ->where('lots.0.unit', 'hour')
+        ->where('lots.0.sessions.0.capacity', 12)
+        ->where('lots.0.sessions.0.planned_hours', '35.00')
+        ->where('lots.0.sessions.0.starts_on', '2026-12-07'));
+
+    $hit = $this->getJson("/marches/{$c->id}/lots/{$lot->id}/sessions/search?q=")->assertOk()->json('0');
+    expect($hit)->toMatchArray(['capacity' => 12, 'planned_hours' => '35.00']);
+});

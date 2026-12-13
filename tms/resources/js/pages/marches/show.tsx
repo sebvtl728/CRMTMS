@@ -29,6 +29,8 @@ interface Commitment {
     starts_on: string;
     ends_on: string;
     max_amount: string | null;
+    max_amount_cents: number | null;
+    ordered_amount_cents: number;
     notes: string | null;
     state: 'upcoming' | 'current' | 'ended';
     state_label: string;
@@ -44,7 +46,17 @@ interface Lot extends LotFields {
     pricing_unit: string | null;
     covered_trainings: { id: string; title: string }[];
     counts: PlaceCounts;
-    sessions: { id: string; label: string; starts_on: string; ends_on: string; unfunded: number }[];
+    unit: string | null;
+    hours_label: string | null;
+    sessions: {
+        id: string;
+        label: string;
+        starts_on: string;
+        ends_on: string;
+        capacity: number | null;
+        planned_hours: string | null;
+        unfunded: number;
+    }[];
     fundings: { id: string; dossier_id: string; dossier_number: string | null; status: string; trainees: number; funder_changed: boolean }[];
     orders: Order[];
     consumption: LotConsumption;
@@ -307,7 +319,7 @@ export default function CommitmentShow({
                                         <dt className="text-muted-foreground">Heures réalisées</dt>
                                         <dd className="tabular-nums">
                                             {lot.consumption.total_label.hours ?? '—'}
-                                            {lot.hours && <span className="text-muted-foreground"> / {lot.hours} h</span>}
+                                            {lot.hours_label && <span className="text-muted-foreground"> / {lot.hours_label}</span>}
                                         </dd>
                                     </div>
                                     <div>
@@ -394,7 +406,8 @@ export default function CommitmentShow({
                                 </h4>
                                 {lot.fundings.length === 0 ? (
                                     <p className="text-muted-foreground text-sm">
-                                        Aucun financement rattaché. Rattachez-les depuis la carte Informations du dossier (champ « Marché / lot »).
+                                        Aucun financement rattaché. Inscrivez les stagiaires par « Inscrire » sur une session du lot : ils sont
+                                        financés par le marché ; pour les inscrits d’avant, « Financer les stagiaires par ce marché » sur la session.
                                     </p>
                                 ) : (
                                     <ul className="grid gap-1 text-sm">
@@ -452,6 +465,7 @@ export default function CommitmentShow({
                             commitmentId={commitment.id}
                             lotId={attaching.id}
                             exclude={attaching.sessions.map((s) => s.id)}
+                            trainingIds={attaching.training_ids}
                             onDone={() => setAttaching(null)}
                         />
                     )}
@@ -463,7 +477,16 @@ export default function CommitmentShow({
                 order={ordering?.order ?? null}
                 open={ordering !== null}
                 onClose={() => setOrdering(null)}
-                sessions={(orderLot?.sessions ?? []).map((s) => ({ id: s.id, label: s.label }))}
+                sessions={orderLot?.sessions ?? []}
+                unit={orderLot?.unit ?? null}
+                unitPrice={orderLot?.unit_price ?? null}
+                remainingCents={
+                    commitment.max_amount_cents === null
+                        ? null
+                        : commitment.max_amount_cents -
+                          commitment.ordered_amount_cents +
+                          Math.round(Number((ordering?.order?.amount ?? '0').replace(/[\s\u00A0\u202F]/g, '').replace(',', '.')) * 100)
+                }
             />
         </AppLayout>
     );

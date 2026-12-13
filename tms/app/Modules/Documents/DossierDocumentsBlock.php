@@ -36,6 +36,10 @@ final class DossierDocumentsBlock
             ->where('status', 'failed')->orderByDesc('created_at')->get(['document_id', 'error'])->unique('document_id')->pluck('error', 'document_id');
         $companies = Company::query()->whereKey($documents->pluck('company_id')->unique()->values()->all())->pluck('name', 'id');
         // An alternance dossier: the convention of its contract type replaces the classic one.
+        // A document for the entreprise issued but neither sent nor sent for signature, for want of an address (automatic convention).
+        $unsent = $documents->first(fn (Document $d) => $d->status === DocumentStatus::Issued && $d->sent_at === null
+            && (DocumentType::tryFrom($d->type)?->forCompany() ?? false)
+            && DocumentMail::defaults($d, $dossier, '')['to'] === '');
         $issuable = $dossier['alternance'] !== null ? DocumentType::forContract((string) $dossier['alternance']['contract_type'])
             : ($dossier['contractor']['type'] === 'organisation' ? DocumentType::Convention : DocumentType::Contract);
 
@@ -48,6 +52,8 @@ final class DossierDocumentsBlock
             'props' => [
                 'dossier_id' => $dossierId,
                 'can_manage' => $canManage,
+                'unsent' => $unsent === null ? null
+                    : DocumentType::labelOf($unsent->type)." {$unsent->number} non envoyée : aucune adresse e-mail pour le contact du dossier. Choisissez un contact avec une adresse e-mail (carte Informations du dossier), ou « Faire signer » en saisissant l'adresse du signataire.",
                 // The document of the dossier, then the trainee's forms (one per trainee).
                 'issuable' => $canManage ? array_map(fn (DocumentType $t) => ['value' => $t->value, 'label' => $t->label(), 'per_trainee' => $t->perEnrolment(),
                     'partner_logos' => $t->showsPartnerLogos()], [$issuable, ...DocumentType::fromDossier()]) : [],

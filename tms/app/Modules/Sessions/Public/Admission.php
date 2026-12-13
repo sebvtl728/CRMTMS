@@ -3,8 +3,11 @@
 namespace App\Modules\Sessions\Public;
 
 use App\Modules\Catalogue\Trainings;
+use App\Modules\Core\Access\AccessScope;
+use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Crm\Public\UserDas;
 use App\Modules\Sessions\Attendance\TraineeFollowUp;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Dossiers\DossierLine;
@@ -88,6 +91,22 @@ final class Admission
     public static function mayCreateDossier(User $user, string $dasId): bool
     {
         return SessionsVisibility::allowsDas($user, Permissions::DOSSIERS_UPDATE, $dasId);
+    }
+
+    /**
+     * The DAS where $user may create a dossier (sessions.dossiers.update and
+     * its scope): null for every DAS, a list otherwise (empty: none). The
+     * query form of mayCreateDossier.
+     *
+     * @return list<string>|null
+     */
+    public static function dossierCreationDasIds(User $user): ?array
+    {
+        return match (Scopes::of($user, Permissions::DOSSIERS_UPDATE)) {
+            null, AccessScope::Trainer => [],
+            AccessScope::All, AccessScope::Own => null,
+            AccessScope::Das => UserDas::ids($user),
+        };
     }
 
     /**

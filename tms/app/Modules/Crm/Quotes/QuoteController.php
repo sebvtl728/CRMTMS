@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Catalogue\Brochures;
 use App\Modules\Connectors\Smtp\TenantMailer;
 use App\Modules\Core\Companies\LegalMentions;
+use App\Modules\Core\Documents\Quantities;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;
@@ -104,6 +105,8 @@ class QuoteController extends Controller
                 'vat_exempt' => $quote->vat_exempt,
                 'vat_notice' => $quote->vat_exempt ? LegalMentions::vatExemptionNotice($quote->issued_on) : null,
                 'sent_at' => $quote->sent_at?->toIso8601String(),
+                // The address of the last e-mail (« Envoyé à … » when no contact is set).
+                'sent_to' => $quote->sent_at === null ? null : ($quote->email_message['to'] ?? $quote->recipient_snapshot['email'] ?? null),
                 'reminded_at' => $quote->reminded_at?->toIso8601String(),
                 'accepted_on' => $quote->accepted_on?->toDateString(),
                 'refused_on' => $quote->refused_on?->toDateString(),
@@ -135,7 +138,7 @@ class QuoteController extends Controller
                     'hours_total' => QuoteLineModules::total($l->modules),
                     'quantity' => $l->quantity,
                     'unit' => $l->unit,
-                    'unit_label' => QuoteLine::UNITS[$l->unit] ?? $l->unit,
+                    'unit_label' => Quantities::unit(QuoteLine::UNITS[$l->unit] ?? $l->unit, (string) $l->quantity),
                     'unit_price' => $l->unit_price,
                     'discount_percent' => $l->discount_percent,
                     'vat_rate' => $l->vat_rate,

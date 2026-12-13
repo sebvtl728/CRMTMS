@@ -206,6 +206,7 @@ final class IndividualDossiers
                 'name' => $proposed['name'],
                 'label' => $proposed['label'],
                 'funder_organisation_id' => $proposed['funder_organisation_id'],
+                'funding_type_id' => $proposed['funding_type_id'],
                 'status' => FundingStatus::Agreed->value,
                 'unit_price' => $proposed['amount_cents'] === null ? null : Amounts::french($proposed['amount_cents']),
             ];

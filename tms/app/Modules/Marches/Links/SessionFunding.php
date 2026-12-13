@@ -56,6 +56,32 @@ final class SessionFunding
         ];
     }
 
+    /**
+     * The funding type a new funding of the buyer takes by default: that of
+     * its latest funding, else the active type whose label its name holds
+     * (« Région Grand Est » → « Région », « France Travail Hauts-de-France »
+     * → « France Travail », the longest label first); null otherwise
+     * (chosen in the dialog). A prefill only: the user may change it.
+     */
+    public static function fundingTypeOf(string $buyer, string $buyerName): ?string
+    {
+        $last = SessionFundings::lastFundingType($buyer);
+        if ($last !== null && ReferenceItem::query()->where('list', ReferenceList::FundingType->value)->where('is_active', true)->whereKey($last)->exists()) {
+            return $last;
+        }
+        $name = mb_strtolower($buyerName);
+        $types = ReferenceItem::query()->where('list', ReferenceList::FundingType->value)->where('is_active', true)->get(['id', 'label'])
+            ->sortByDesc(fn (ReferenceItem $t) => mb_strlen((string) $t->label));
+        foreach ($types as $type) {
+            $label = mb_strtolower(trim((string) $type->label));
+            if ($label !== '' && preg_match('/(^|[^\pL])'.preg_quote($label, '/').'($|[^\pL])/u', $name) === 1) {
+                return (string) $type->id;
+            }
+        }
+
+        return null;
+    }
+
     /** meta.unit of the pricing unit of the lot (hour, place, flat), null without one. */
     public static function unit(CommitmentLot $lot): ?string
     {

@@ -7,6 +7,7 @@ use App\Modules\Core\Companies\CompanyBranding;
 use App\Modules\Core\Companies\LegalMentions;
 use App\Modules\Core\Documents\PdfRenderer;
 use App\Modules\Core\Documents\PdfRenderingFailed;
+use App\Modules\Core\Documents\Quantities;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Finance\Funders\PaymentTerms;
 use App\Modules\Finance\Public\InvoiceAnnexes;
@@ -157,7 +158,7 @@ class InvoicePdf
                 'label' => $l->label,
                 'description' => $l->description,
                 'quantity' => self::number((string) $l->quantity),
-                'unit' => $l->unit,
+                'unit' => Quantities::unit($l->unit, (string) $l->quantity),
                 'unit_price' => self::money($l->unit_price_cents),
                 'vat_rate' => self::percent((string) $l->vat_rate),
                 'total_ht' => self::money($l->total_ht_cents),

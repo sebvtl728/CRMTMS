@@ -4,6 +4,7 @@ namespace App\Modules\Sessions\Public;
 
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\AcceptedQuotes;
 use App\Modules\Sessions\Attendance\Attendance;
 use App\Modules\Sessions\Attendance\AttendanceClosure;
 use App\Modules\Sessions\Attendance\Months;
@@ -185,6 +186,8 @@ final class Paperwork
         return [
             ...$billing,
             'contact_person_id' => $dossier->contact_person_id,
+            // The address the quote of the dossier reached (signer, else sent to): the default recipient without a contact e-mail.
+            'quote_email' => $dossier->quote_id === null ? null : app(AcceptedQuotes::class)->recipientEmail($dossier->quote_id),
             'alternance' => self::alternance($dossierId),
             'sessions' => array_map(function (array $s) use ($sessions): array {
                 $session = $sessions[$s['id']];

@@ -3,6 +3,7 @@
 use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Crm\People\Person;
+use App\Modules\Marches\Alerts\CommitmentAlerts;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Links\FundingLinks;
 use App\Modules\Marches\Links\SessionLinks;
@@ -144,6 +145,21 @@ it('searches sessions the lot covers, then attaches and detaches one', function 
     expect(app(SessionLinks::class)->lotsOf([$session->id]))->toBe([]);
 });
 
+it('tells in the session search which lot a session already belongs to', function () {
+    $c = mkCommitment();
+    $lot = mkLot($c, 10, [l2Training()->id]);
+    $other = mkCommitment(['reference' => 'AUTRE-1', 'title' => 'Autre marché']);
+    $otherLot = mkLot($other, 10, [l2Training()->id]);
+    $session = l2Session();
+    app(SessionLinks::class)->attach($otherLot, $session->id, admin());
+    $free = l2Session();
+    $this->actingAs(admin(twoFactor: true));
+
+    $hits = collect($this->getJson("/marches/{$c->id}/lots/{$lot->id}/sessions/search?q=")->assertOk()->json())->keyBy('id');
+    expect($hits[$session->id]['linked_lot'])->toContain('Autre marché')->toContain('Lot 1')
+        ->and($hits[$free->id]['linked_lot'])->toBeNull();
+});
+
 it('answers 403 when the commitment is outside the scope of marches.manage', function () {
     $c = mkCommitment();
     $this->actingAs(l2User([Permissions::VIEW => null, Permissions::MANAGE => AccessScope::Own]));
@@ -192,4 +208,16 @@ it('filters the list on commitments with an alert and on mine', function () {
         ->where('filters.alerte', '1')
         ->where('filters.miens', '1'));
     $this->get('/marches')->assertInertia(fn (Assert $p) => $p->has('commitments', 3));
+});
+
+it('writes hours in French, with a thousands separator and no useless decimals', function () {
+    expect(CommitmentAlerts::hours(6400 * 60))->toBe('6 400 h')
+        ->and(CommitmentAlerts::hours(4800 * 60 + 30))->toBe('4 800 h 30')
+        ->and(CommitmentAlerts::hours(35 * 60))->toBe('35 h');
+
+    $c = mkCommitment();
+    $lot = mkLot($c);
+    $lot->forceFill(['hours' => '6400'])->save();
+    $this->actingAs(admin(twoFactor: true));
+    $this->get("/marches/{$c->id}")->assertInertia(fn (Assert $p) => $p->where('lots.0.hours_label', '6 400 h'));
 });

@@ -7,6 +7,7 @@ use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Audit\AuditRecorder;
 use App\Modules\Core\Automation\AutomationSettings;
 use App\Modules\Core\Companies\Company;
+use App\Modules\Core\Documents\Quantities;
 use App\Modules\Core\Exports\CsvExporter;
 use App\Modules\Core\Exports\XlsxExporter;
 use App\Modules\Core\References\ReferenceItem;
@@ -22,6 +23,7 @@ use App\Modules\Sessions\Fundings\FundingRows;
 use App\Modules\Sessions\History\SessionsHistory;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Public\DossierBlocks;
+use App\Modules\Sessions\Public\DossierListNotices;
 use App\Modules\Sessions\Sessions\SessionListQuery;
 use App\Modules\Sessions\SessionsVisibility;
 use App\Modules\Sessions\Trash\SessionsRestorer;
@@ -68,6 +70,7 @@ class DossierController extends Controller
             'dossiers' => [...$page->toArray(), 'data' => DossierRows::rows($page->items(), $user, Dossier::today())],
             'filters' => $filters,
             'options' => DossierListQuery::options(),
+            'notices' => DossierListNotices::for($user),
             'can' => [
                 'create' => $user->can(Permissions::DOSSIERS_UPDATE),
                 'trash' => $user->can(Permissions::DOSSIERS_DELETE),
@@ -185,8 +188,9 @@ class DossierController extends Controller
                     'training' => $l->training_id === null || ! isset($trainings[$l->training_id]) ? null
                         : ['id' => $l->training_id, 'title' => $trainings[$l->training_id]->title, 'code' => $trainings[$l->training_id]->code],
                     'label' => $l->label,
-                    'quantity' => self::french($l->quantity),
+                    'quantity' => Quantities::number((string) $l->quantity),
                     'unit' => $l->unit,
+                    'unit_label' => Quantities::unit($l->unit, (string) $l->quantity),
                     'unit_price' => Amounts::display(Amounts::cents($l->unit_price)),
                     'discount_percent' => self::french($l->discount_percent),
                     'total_ht' => Amounts::display(Amounts::cents($l->total_ht)),

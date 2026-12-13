@@ -14,13 +14,14 @@ use Illuminate\Validation\ValidationException;
  *
  *  - propose(sessionId, plannedMinutes, viewer): what it proposes for one
  *    trainee planned $plannedMinutes on the session (funder, its label,
- *    the amount in cents or null when typed), or null;
+ *    its funding type or null, the amount in cents or null when typed),
+ *    or null;
  *  - attach(sessionId, fundingIds, by): binds the fundings created on the
  *    proposal, in the caller's transaction; refuses by a ValidationException.
  *
  * Used by « Inscrire des particuliers » (IndividualDossiers).
  *
- * @phpstan-type Proposal array{label: string, funder_organisation_id: string, funder_label: string, amount_cents: ?int}
+ * @phpstan-type Proposal array{label: string, funder_organisation_id: string, funder_label: string, funding_type_id: ?string, amount_cents: ?int}
  */
 final class FundingProposals
 {
@@ -40,7 +41,7 @@ final class FundingProposals
      * The first proposal of a module for a new trainee of the session, with
      * the name of the module.
      *
-     * @return array{name: string, label: string, funder_organisation_id: string, funder_label: string, amount_cents: ?int}|null
+     * @return array{name: string, label: string, funder_organisation_id: string, funder_label: string, funding_type_id: ?string, amount_cents: ?int}|null
      */
     public static function for(string $sessionId, int $plannedMinutes, User $viewer): ?array
     {

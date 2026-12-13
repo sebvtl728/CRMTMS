@@ -5,6 +5,36 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.81] - 2026-12-13
+
+### Ajouté
+
+- **CA facturé, à côté du CA signé** : le chiffre d'affaires facturé = factures validées ou envoyées moins les avoirs, HT, par date d'émission (jamais un brouillon), dans le périmètre du droit « Consulter les factures ».
+  - **Commercial › Chiffre d'affaires** : colonne **Facturé** par DAS (DAS de la ligne du dossier, sinon du dossier), à côté du « Total signé » ; les factures sans dossier (factures libres, marchés) comptent dans le total et sont signalées « sans DAS ». L'en-tête mène à la liste des factures de la période.
+  - **Tableaux de bord › Mois / direction** : carte **CA facturé** (détail par DAS, période précédente, filtres DAS et commercial), « Voir le détail » ouvre les factures émises sur la période.
+  - **Accueil** : carte **CA facturé** du mois à côté de « CA signé ».
+  - **Finance › Factures** : filtre **Émise du … au …** (liste et export).
+- **Candidats admis : dossier à créer** : la création des dossiers n'est pas ouverte à tous les rôles ; un candidat admis sans dossier (ou dont le dossier est à la corbeille) se signale donc à ceux qui peuvent le créer (droit de modifier la candidature **et** de créer des dossiers dans son DAS) : « À traiter » compte les **Candidats admis : dossier à créer**, la liste des candidatures gagne le filtre **Dossier › Admis, dossier à créer**, et la liste des **Dossiers** affiche un bandeau « N candidats admis : dossier à créer » vers cette liste. La page de la candidature porte le badge **Dossier à créer** ; sans le droit, elle indique « Dossier à créer par une personne habilitée ».
+
+### Modifié
+
+- **Marchés publics : engagement complet dès sa création** : la section « Premier lot » du nouvel engagement demande aussi les places achetées, le prix unitaire HT, les heures achetées et l'unité de prix (facultatifs), comme la fenêtre d'un lot.
+- **Marchés publics : rattacher une session** : une session déjà rangée sous un autre lot apparaît grisée avec son lot (« Déjà rattachée : … ») au lieu d'être proposée ; un lien **Nouvelle session** ouvre la création d'une session de la formation du lot, à rattacher ensuite depuis la carte « Marché public » de sa page.
+- **Marchés publics : bon de commande pré-rempli** : avec une seule session au lot, elle est choisie d'office ; choisir une session reprend sa capacité (places), capacité × heures prévues (heures), le montant selon l'unité du lot (heures × prix, places × prix) et ses dates, tout restant modifiable. Un avertissement (non bloquant) signale un montant au-delà de ce qui reste du montant maximum de l'engagement.
+- **Heures en français** sur la fiche engagement (« 6 400 h », plus de « 6400,00 h »).
+- **Convention automatique sans contact** : la convention d'un dossier créé depuis un devis signé part en signature à l'adresse du contact du dossier, sinon à celle du signataire du devis (ou à l'adresse à laquelle le devis a été envoyé). Sans aucune adresse, le bloc Documents du dossier le signale et dit quoi faire.
+- **Faire signer un document** : l'adresse du signataire est proposée (contact du dossier, sinon signataire ou destinataire du devis).
+- **Devis envoyé sans contact** : la fiche du devis affiche « Envoyé à <adresse> » au lieu de « - ».
+- **Unités au pluriel** : « 2 stagiaires × 2 400,00 € », « 2,5 jours », « 1 forfait » sur les devis, dossiers, factures et leurs PDF ; plus de « 2,00 » pour une quantité entière.
+- **Nouvelle entreprise** : le responsable proposé est l'utilisateur qui la crée (comme pour une opportunité).
+- **Après « Enregistrer »** (entreprise, personne, opportunité, devis, dossier, session, formation, plaquette, règlement), la fiche s'ouvre en haut de page ; la position n'est gardée qu'en cas d'erreur de saisie.
+- **Stagiaires d'une session** : sur un écran étroit, les boutons d'une inscription passent sous le nom, qui reste lisible.
+
+### Corrigé
+
+- **Inscrire des particuliers sur un marché** : le **type de financeur** est pré-rempli (celui du dernier financement de l'acheteur, sinon celui que son nom indique, « Région », « France Travail »…) ; l'inscription ne bloque plus sur « Choisissez le type de financeur. ». Même pré-remplissage dans **Financer les stagiaires par ce marché**.
+- **Fiche engagement** : le texte « Aucun financement rattaché » indique désormais **Inscrire** sur une session du lot (ou « Financer les stagiaires par ce marché »).
+
 ## [0.15.80] - 2026-12-13
 
 ### Modifié

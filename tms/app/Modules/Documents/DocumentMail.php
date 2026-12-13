@@ -4,6 +4,7 @@ namespace App\Modules\Documents;
 
 use App\Modules\Core\Companies\Company;
 use App\Modules\Core\Mail\MailTemplates;
+use App\Modules\Crm\Public\Fiches;
 use App\Modules\Documents\Texts\DocumentType;
 use App\Modules\Sessions\Public\Paperwork;
 use Illuminate\Mail\Mailable;
@@ -29,8 +30,10 @@ class DocumentMail extends Mailable
     }
 
     /**
-     * What the window proposes: the frozen recipient's e-mail and the
-     * organisme's template filled in.
+     * What the window proposes: the frozen recipient's e-mail (for a
+     * document addressed to the entreprise without one: the e-mail of the
+     * current contact of the dossier, else the address its quote reached,
+     * signer first) and the organisme's template filled in.
      *
      * @param  array<string, mixed>|null  $dossier  Paperwork::dossier(), already read for a page
      * @return array{to: string, subject: string, body: string}
@@ -49,6 +52,22 @@ class DocumentMail extends Mailable
             'destinataire' => (string) ($snapshot['name'] ?? ''),
         ]);
 
-        return ['to' => (string) ($snapshot['email'] ?? ''), 'subject' => $text['subject'], 'body' => $text['body']];
+        return ['to' => self::recipient($type, $snapshot, $dossier), 'subject' => $text['subject'], 'body' => $text['body']];
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $snapshot
+     * @param  array<string, mixed>|null  $dossier
+     */
+    private static function recipient(DocumentType $type, ?array $snapshot, ?array $dossier): string
+    {
+        $email = trim((string) ($snapshot['email'] ?? ''));
+        if ($email !== '' || ! $type->forCompany() || $dossier === null) {
+            return $email;
+        }
+        $contact = is_string($dossier['contact_person_id'] ?? null) ? $dossier['contact_person_id'] : null;
+        $email = $contact === null ? null : (app(Fiches::class)->personEmails([$contact])[$contact] ?? null);
+
+        return trim((string) ($email ?? $dossier['quote_email'] ?? ''));
     }
 }

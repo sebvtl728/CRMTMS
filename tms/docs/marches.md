@@ -9,7 +9,7 @@ Le module décrit ce qu'un acheteur public (la Région, France Travail…) achè
 Menu **Marchés publics** › **Nouvel engagement** (droit « Gérer les marchés publics »).
 
 - **Type**, **Acheteur** (un financeur de l'annuaire), **Intitulé**, **N°** du marché ou de la convention (unique pour un même acheteur), **DAS**, **Début** et **Fin**, **Montant maximum HT**, **Mode de facturation**, **Responsable**, **Notes**.
-- **Premier lot** : numéro et intitulé du premier lot (« 1 » / « Lot unique » par défaut, par exemple « 9 » / « Restauration »). Les autres lots s'ajoutent ensuite sur la fiche. Un engagement créé depuis un appel d'offres gagné reprend ses lots gagnés à la place. Un engagement garde toujours au moins un lot.
+- **Premier lot** : numéro et intitulé du premier lot (« 1 » / « Lot unique » par défaut, par exemple « 9 » / « Restauration »), et si vous les avez ses **places achetées**, **prix unitaire HT**, **heures achetées** et **unité de prix** (comme la fenêtre d'un lot). Les autres lots s'ajoutent ensuite sur la fiche. Un engagement créé depuis un appel d'offres gagné reprend ses lots gagnés à la place. Un engagement garde toujours au moins un lot.
 - L'acheteur ne se change plus une fois des financements rattachés.
 - L'**état** se calcule chaque jour : *À venir*, *En cours*, *Terminé*.
 
@@ -25,7 +25,8 @@ Sur la fiche de l'engagement, **Ajouter un lot** ou le crayon d'un lot : numéro
 
 Depuis la fiche de l'engagement (**Rattacher une session** sous le lot, recherche par intitulé, numéro ou formation) ou depuis la page de la session (bloc **Marché public**).
 
-- La formation de la session doit être couverte par le lot ; une session ne relève que d'un lot.
+- La formation de la session doit être couverte par le lot ; une session ne relève que d'un lot : une session déjà rangée sous un autre lot apparaît grisée avec ce lot.
+- La session n'existe pas encore : **Nouvelle session** (sous la recherche) ouvre sa création, formation du lot choisie ; rattachez-la ensuite depuis le bloc **Marché public** de sa page.
 - Ce rattachement **ne compte aucune place** : il range la session sous le marché et fait **proposer** le lot sur le dossier de ses stagiaires. Pour que les stagiaires comptent, financez-les par le marché (ci-dessous) ou rattachez leurs dossiers (§ 4).
 
 ### Financer les stagiaires par ce marché
@@ -35,13 +36,13 @@ Sur la page d'une session rattachée à un lot, le bloc **Marché public** propo
 - Chaque stagiaire **inscrit ou confirmé** de la session qu'aucun financement de l'acheteur ne couvre encore (un financement refusé ne compte pas) reçoit un financement **accordé** de l'acheteur, **payé directement à l'organisme**, relié au lot. Liste d'attente, annulés, abandons et dossiers annulés sont laissés de côté.
 - Un stagiaire sur une ligne au **prix par stagiaire** reçoit son propre financement ; une ligne au **prix de groupe** reçoit un seul financement pour toute la ligne.
 - **Montant** repris du lot : « Heure stagiaire » → heures prévues du stagiaire (les siennes, sinon celles de la session) × prix ; « Place » → prix du lot par stagiaire ; au forfait ou sans prix, saisissez le montant de chaque financement.
-- Choisissez le **type de financement** et, si vous l'avez, le **n° de convention**. La boîte de dialogue dit avant validation combien de stagiaires seront financés et pour quel montant total.
+- Choisissez le **type de financement** (proposé : celui du dernier financement de l'acheteur, sinon celui que son nom indique, « Région », « France Travail »…) et, si vous l'avez, le **n° de convention**. La boîte de dialogue dit avant validation combien de stagiaires seront financés et pour quel montant total.
 - Tout est créé en une fois, ou rien en cas d'erreur. Les dossiers que vous ne pouvez pas modifier sont laissés de côté et signalés sous le bloc.
 - Le bloc dit toujours où en est le financement : « 2/2 stagiaires financés par le marché » (coche) quand tout est financé, « 1/3 stagiaires financés par le marché » (alerte) sinon, « Aucun stagiaire inscrit pour l'instant » sans inscrit. Le bouton n'apparaît que s'il reste des stagiaires à financer.
 
 ### Inscrire des particuliers financés par le marché
 
-Sur une session rattachée à un lot, **Inscrire** › **Des particuliers (un dossier chacun)** (voir `sessions.md` § 3) propose d'office **Financé par le marché** : financeur = acheteur, état **Accordé**, prix par stagiaire du lot (même règle que ci-dessus, heures de la session pour un nouveau stagiaire ; au forfait, saisi). Chaque financement créé est relié au lot dans la même opération : un seul geste inscrit et finance. Décocher la case ou changer de financeur garde le comportement habituel. Proposé seulement avec le droit « Gérer les marchés publics » sur l'engagement.
+Sur une session rattachée à un lot, **Inscrire** › **Des particuliers (un dossier chacun)** (voir `sessions.md` § 3) propose d'office **Financé par le marché** : financeur = acheteur, **type de financeur** proposé comme ci-dessus, état **Accordé**, prix par stagiaire du lot (même règle que ci-dessus, heures de la session pour un nouveau stagiaire ; au forfait, saisi). Chaque financement créé est relié au lot dans la même opération : un seul geste inscrit et finance. Décocher la case ou changer de financeur garde le comportement habituel. Proposé seulement avec le droit « Gérer les marchés publics » sur l'engagement.
 
 ## 4. Rattacher un dossier (ses financements)
 
@@ -68,6 +69,7 @@ Les places apparaissent dans la liste des engagements, sur la fiche de l'engagem
 Sur un marché à bons de commande, l'acheteur lance chaque action par un **bon de commande** : une session, avec des places, des heures et un montant commandés.
 
 - Sur la fiche de l'engagement, dans le lot : **Ajouter un bon de commande**. Indiquez son **N°** (unique dans le marché), sa **Date**, la **Session** visée (à préciser plus tard si elle n'est pas encore créée), les **places**, **heures** et le **montant HT** commandés, et si besoin sa période.
+- Avec une seule session au lot, elle est choisie d'office. Choisir une session reprend sa **capacité** (places), capacité × ses **heures prévues** (heures), le **montant** selon l'unité du lot (heures × prix pour « Heure stagiaire », places × prix pour « Place ») et ses **dates** ; tout reste modifiable. Un montant au-delà de ce qui reste du **montant maximum** de l'engagement est signalé, sans bloquer.
 - Choisir la session la range sous le lot. Une session rangée sous un autre lot, ou qui a déjà un bon de commande, est refusée.
 - Une période qui dépasse celle du marché est acceptée avec un avertissement.
 - Une session visée par un bon de commande ne se détache pas du lot ; un lot ou un engagement qui a des bons de commande ne se supprime pas.

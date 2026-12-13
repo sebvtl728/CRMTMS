@@ -105,7 +105,8 @@ it('previews the trainees and the amount on the session block, leaving out the d
 
     $block = SessionCommitmentBlock::for($session->id, admin());
     expect($block['props']['linked']['funding_plan'])->toMatchArray(['trainees' => 2, 'amount' => '1 050,00 €', 'needs_amount' => false, 'out_of_reach' => 0])
-        ->and($block['props']['linked']['funding_plan']['types'])->not->toBeEmpty();
+        ->and($block['props']['linked']['funding_plan']['types'])->not->toBeEmpty()
+        ->and($block['props']['linked']['funding_plan']['funding_type_id'])->toBe(crmItem(ReferenceList::FundingType, 'Région')->id);
 
     // A user who updates only his own dossiers sees them out of reach, and they are not funded.
     $own = l2User([MarchesPermissions::VIEW => null, MarchesPermissions::MANAGE => null, SessionsPermissions::SESSIONS_VIEW => null,
@@ -181,4 +182,22 @@ it('names the first lot at the creation of a commitment', function () {
 
     $this->post('/marches', [...mkData(['reference' => 'A-3']), 'first_lot_number' => '', 'first_lot_title' => str_repeat('x', 201)])
         ->assertSessionHasErrors(['first_lot_number', 'first_lot_title']);
+});
+
+it('saves the places, price, hours and pricing unit of the first lot', function () {
+    $hour = crmItem(ReferenceList::PricingUnit, 'Heure stagiaire')->id;
+    $c = mkCommitment(['reference' => 'B-1', 'first_lot_places' => '20', 'first_lot_unit_price' => '15,50',
+        'first_lot_hours' => '6 400', 'first_lot_pricing_unit_id' => $hour]);
+    $lot = $c->lots()->sole();
+    expect($lot->places)->toBe(20)
+        ->and($lot->unitPriceCents())->toBe(1550)
+        ->and((string) $lot->hours)->toBe('6400.00')
+        ->and($lot->pricing_unit_id)->toBe($hour);
+
+    // All optional.
+    expect(mkCommitment(['reference' => 'B-2'])->lots()->sole()->only(['places', 'unit_price', 'hours', 'pricing_unit_id']))
+        ->toBe(['places' => null, 'unit_price' => null, 'hours' => null, 'pricing_unit_id' => null]);
+
+    $this->post('/marches', [...mkData(['reference' => 'B-3']), 'first_lot_places' => '-1', 'first_lot_unit_price' => 'abc', 'first_lot_hours' => 'x', 'first_lot_pricing_unit_id' => 'nope'])
+        ->assertSessionHasErrors(['first_lot_places', 'first_lot_unit_price', 'first_lot_hours', 'first_lot_pricing_unit_id']);
 });

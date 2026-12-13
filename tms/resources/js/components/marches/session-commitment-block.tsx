@@ -13,6 +13,7 @@ interface FundingPlan {
     needs_amount: boolean;
     out_of_reach: number;
     types: { id: string; label: string }[];
+    funding_type_id: string | null;
 }
 
 interface Linked {
@@ -161,7 +162,7 @@ function FundingState({ state }: { state: { held: number; funded: number } }) {
 
 /** Confirms the fundings « Financer les stagiaires par ce marché » creates: how many trainees, for what amount. */
 function FundTraineesDialog({ open, onClose, url, plan }: { open: boolean; onClose: () => void; url: string; plan: FundingPlan }) {
-    const form = useForm({ funding_type_id: plan.types[0]?.id ?? '', agreement_number: '', amount: '' });
+    const form = useForm({ funding_type_id: plan.funding_type_id ?? '', agreement_number: '', amount: '' });
     const errors = form.errors as Record<string, string | undefined>;
     const who = `${plan.trainees} stagiaire${plan.trainees > 1 ? 's' : ''}`;
     const submit = (e: FormEvent) => {

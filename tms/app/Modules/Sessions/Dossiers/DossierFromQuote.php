@@ -5,6 +5,7 @@ namespace App\Modules\Sessions\Dossiers;
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Catalogue\TrainingData;
 use App\Modules\Catalogue\Trainings;
+use App\Modules\Core\Documents\Quantities;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
@@ -131,6 +132,7 @@ final class DossierFromQuote
                 ],
                 'quantity' => self::french($line['quantity']),
                 'unit' => $line['unit'],
+                'unit_label' => Quantities::unit($line['unit'], $line['quantity']),
                 'unit_price' => Amounts::display($line['unit_price_cents']),
                 'discount_percent' => self::french($line['discount_percent']),
                 'total_ht' => Amounts::display($line['total_ht_cents']),

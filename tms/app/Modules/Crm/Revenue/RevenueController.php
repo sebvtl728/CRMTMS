@@ -11,6 +11,7 @@ use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Opportunities\Amount;
 use App\Modules\Crm\Permissions;
+use App\Modules\Crm\Public\RevenueColumns;
 use App\Modules\Crm\Quotes\QuoteTotals;
 use App\Modules\Crm\Visibility\CrmVisibility;
 use Carbon\CarbonImmutable;
@@ -47,6 +48,8 @@ class RevenueController extends Controller
             'rows' => $result['rows'],
             'totals' => $result['totals'],
             'own' => $own,
+            // Columns of other modules (Finance: « Facturé »), each behind its own right.
+            'columns' => RevenueColumns::for($user, $period->start->toDateString(), $period->end->toDateString()),
             'can' => ['manage' => ! $own && $user->can(Permissions::REVENUE_MANAGE)],
             'status' => $request->session()->get('status'),
         ]);

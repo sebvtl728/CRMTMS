@@ -3,6 +3,7 @@
 namespace App\Modules\Marches\Http;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Marches\Blocks\LotChoices;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
@@ -50,8 +51,24 @@ class CommitmentLinkController extends Controller
         $lot = CommitmentController::lot($commitment, $lotId);
         $trainings = $lot->trainingIds();
         $rows = SessionLookup::search(CommitmentController::user($request), (string) $request->query('q', ''), $trainings === [] ? null : $trainings);
+        // A session is filed under one lot only: the lot it already belongs to, shown and not attachable.
+        $lots = $this->sessions->lotsOf(array_column($rows, 'id'));
+        $commitments = PublicCommitment::query()->whereKey(collect($lots)->pluck('commitment_id')->unique()->values()->all())->get()->keyBy('id');
+        $user = CommitmentController::user($request);
+        $linked = function (string $id) use ($lots, $commitments, $user): ?string {
+            $c = isset($lots[$id]) ? ($commitments[$lots[$id]->commitment_id] ?? null) : null;
 
-        return response()->json(array_map(fn (array $s) => ['id' => $s['id'], 'label' => $s['label'], 'starts_on' => $s['starts_on'], 'ends_on' => $s['ends_on']], $rows));
+            return match (true) {
+                $c === null => null,
+                MarchesVisibility::allows($user, Permissions::VIEW, $c) => LotChoices::label($c->title, $c->reference, $lots[$id]),
+                default => 'Lot d\'un autre engagement',
+            };
+        };
+
+        return response()->json(array_map(fn (array $s) => [
+            'id' => $s['id'], 'label' => $s['label'], 'starts_on' => $s['starts_on'], 'ends_on' => $s['ends_on'],
+            'capacity' => $s['capacity'], 'planned_hours' => $s['planned_hours'], 'linked_lot' => $linked($s['id']),
+        ], $rows));
     }
 
     /** « Financer les stagiaires par ce marché »: an agreed funding of the buyer, linked to the lot, for each unfunded trainee of the session. */

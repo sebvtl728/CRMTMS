@@ -30,6 +30,7 @@ use App\Modules\Finance\Payouts\CotraitantPayout;
 use App\Modules\Finance\Plans\BillingBlock;
 use App\Modules\Finance\Plans\BillingPlan;
 use App\Modules\Finance\Plans\BillingPlans;
+use App\Modules\Finance\Public\InvoicedRevenue;
 use App\Modules\Finance\Reminders\ReminderPause;
 use App\Modules\Finance\Settings\FinanceSettings;
 use App\Modules\Finance\Todo\FinanceTodo;
@@ -81,6 +82,8 @@ class FinanceServiceProvider extends ServiceProvider
             UserGuide::register($section);
         }
         FinanceTodo::register();
+        // « CA facturé »: card of the CRM dashboards and column of the revenue page.
+        InvoicedRevenue::register();
         // A payment method in use is never deleted.
         ReferenceUsage::register(ReferenceList::PaymentMethod, 'payments', 'method_id');
 

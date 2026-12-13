@@ -102,6 +102,7 @@ it('gives the sessions keyed by id, labelled, without trashed ones', function ()
         ->and($many[$session->id])->toMatchArray([
             'id' => $session->id, 'label' => "Commis – entrée de décembre ({$session->number})", 'number' => $session->number,
             'training_id' => $session->training_id, 'das_id' => $session->das_id, 'starts_on' => '2026-12-07', 'ends_on' => '2026-12-09', 'status' => 'planned',
+            'capacity' => 10, 'planned_hours' => '21.00',
         ]);
 });
 
