@@ -54,7 +54,9 @@ export function PlacesDetail({ counts }: { counts: PlaceCounts }) {
             </div>
             <div>
                 <dt className="text-muted-foreground">Restantes</dt>
-                <dd>{counts.remaining === null ? '-' : <PlacesBadge counts={counts} />}</dd>
+                <dd className="tabular-nums">
+                    {counts.remaining === null ? '-' : counts.remaining < 0 ? <PlacesBadge counts={counts} /> : counts.remaining}
+                </dd>
             </div>
         </dl>
     );

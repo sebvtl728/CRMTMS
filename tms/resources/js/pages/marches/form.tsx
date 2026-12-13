@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
+import { LoaderCircle } from 'lucide-react';
+import { type FormEvent } from 'react';
 
 interface Commitment {
     id: string;
@@ -79,140 +81,167 @@ export default function CommitmentForm({
         { title: 'Marchés publics', href: '/marches' },
         { title, href: commitment ? `/marches/${commitment.id}/edit` : '/marches/create' },
     ];
-    const submit = () => (commitment ? form.put(`/marches/${commitment.id}`) : form.post('/marches'));
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        if (commitment) form.put(`/marches/${commitment.id}`);
+        else form.post('/marches');
+    };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={title} />
-            <div className="grid max-w-3xl gap-4 p-4">
+            <div className="flex max-w-4xl flex-col gap-6 p-4">
                 <Heading
                     title={title}
                     description={
                         prefill
                             ? 'Repris de l’appel d’offres gagné : complétez le type et les dates. L’engagement reprend ses lots gagnés.'
-                            : 'L’acheteur est un financeur de l’annuaire. Un engagement commence avec un « Lot unique ».'
+                            : 'L’acheteur est un financeur de l’annuaire. Un engagement commence avec un « Lot unique » ; ses lots se gèrent ensuite sur sa fiche.'
                     }
                 />
-                {errors.tender_id && <p className="text-destructive text-sm">{errors.tender_id}</p>}
-                {prefill && prefill.lots.length > 0 && (
-                    <p className="text-muted-foreground text-sm">Lots repris : {prefill.lots.map((l) => `n° ${l.number} ${l.title}`).join(' · ')}</p>
-                )}
-                <div className="grid gap-3 sm:grid-cols-2">
-                    <Choice
-                        id="type_id"
-                        label="Type"
-                        value={form.data.type_id}
-                        options={options.types}
-                        onChange={(v) => form.setData('type_id', v)}
-                        error={form.errors.type_id}
-                    />
-                    <Choice
-                        id="buyer_organisation_id"
-                        label="Acheteur"
-                        value={form.data.buyer_organisation_id}
-                        options={options.buyers}
-                        none="Choisir un financeur"
-                        onChange={(v) => form.setData('buyer_organisation_id', v)}
-                        error={form.errors.buyer_organisation_id}
-                    />
-                    <Field
-                        id="reference"
-                        label="N° de marché ou de convention"
-                        value={form.data.reference}
-                        maxLength={100}
-                        onChange={(v) => form.setData('reference', v)}
-                        error={form.errors.reference}
-                    />
-                    <Choice
-                        id="das_id"
-                        label="DAS"
-                        value={form.data.das_id}
-                        options={options.das}
-                        none="Aucun"
-                        onChange={(v) => form.setData('das_id', v)}
-                        error={form.errors.das_id}
-                    />
-                </div>
-                <Field
-                    id="title"
-                    label="Intitulé"
-                    value={form.data.title}
-                    maxLength={200}
-                    onChange={(v) => form.setData('title', v)}
-                    error={form.errors.title}
-                />
-                <div className="grid gap-3 sm:grid-cols-2">
-                    <Field
-                        id="starts_on"
-                        label="Début"
-                        type="date"
-                        value={form.data.starts_on}
-                        onChange={(v) => form.setData('starts_on', v)}
-                        error={form.errors.starts_on}
-                    />
-                    <Field
-                        id="ends_on"
-                        label="Fin"
-                        type="date"
-                        value={form.data.ends_on}
-                        onChange={(v) => form.setData('ends_on', v)}
-                        error={form.errors.ends_on}
-                    />
-                    <Field
-                        id="max_amount"
-                        label="Montant maximum HT (€)"
-                        value={form.data.max_amount}
-                        onChange={(v) => form.setData('max_amount', v)}
-                        error={form.errors.max_amount}
-                    />
-                    <Choice
-                        id="billing_mode_id"
-                        label="Mode de facturation"
-                        value={form.data.billing_mode_id}
-                        options={options.billing_modes}
-                        none="Non précisé"
-                        onChange={(v) => form.setData('billing_mode_id', v)}
-                        error={form.errors.billing_mode_id}
-                    />
-                    <Choice
-                        id="responsible_user_id"
-                        label="Responsable"
-                        value={form.data.responsible_user_id}
-                        options={options.users}
-                        none="Aucun"
-                        onChange={(v) => form.setData('responsible_user_id', v)}
-                        error={form.errors.responsible_user_id}
-                    />
-                </div>
-                <LongText id="notes" label="Notes" value={form.data.notes} onChange={(v) => form.setData('notes', v)} error={form.errors.notes} />
-                <section aria-labelledby="groupement" className="grid gap-3">
-                    <h2 id="groupement" className="text-sm font-semibold">
-                        Groupement
-                    </h2>
-                    <Choice
-                        id="own_role_id"
-                        label="Rôle de l’organisme"
-                        value={form.data.own_role_id}
-                        options={options.roles}
-                        none="Non précisé"
-                        onChange={(v) => form.setData('own_role_id', v)}
-                        error={form.errors.own_role_id}
-                    />
-                    <GroupMembersEditor
-                        members={form.data.members}
-                        roles={options.roles}
-                        onChange={(m) => form.setData('members', m)}
-                        errors={errors}
-                    />
-                </section>
-                <div className="flex gap-2">
-                    <Button onClick={submit} disabled={form.processing}>
-                        Enregistrer
-                    </Button>
-                    <Button variant="ghost" asChild>
-                        <Link href={commitment ? `/marches/${commitment.id}` : '/marches'}>Annuler</Link>
-                    </Button>
-                </div>
+                <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
+                    {errors.tender_id && <p className="text-destructive text-sm">{errors.tender_id}</p>}
+                    {prefill && prefill.lots.length > 0 && (
+                        <p className="bg-muted rounded-lg p-4 text-sm">
+                            <span className="font-semibold">Lots repris : </span>
+                            {prefill.lots.map((l) => `n° ${l.number} ${l.title}`).join(' · ')}
+                        </p>
+                    )}
+                    <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
+                        <legend className="px-2 text-sm font-semibold">Engagement</legend>
+                        <div className="md:col-span-2">
+                            <Field
+                                id="title"
+                                label="Intitulé *"
+                                value={form.data.title}
+                                maxLength={200}
+                                onChange={(v) => form.setData('title', v)}
+                                error={form.errors.title}
+                            />
+                        </div>
+                        <Choice
+                            id="type_id"
+                            label="Type *"
+                            value={form.data.type_id}
+                            options={options.types}
+                            onChange={(v) => form.setData('type_id', v)}
+                            error={form.errors.type_id}
+                        />
+                        <Choice
+                            id="buyer_organisation_id"
+                            label="Acheteur *"
+                            value={form.data.buyer_organisation_id}
+                            options={options.buyers}
+                            none="Choisir un financeur"
+                            onChange={(v) => form.setData('buyer_organisation_id', v)}
+                            error={form.errors.buyer_organisation_id}
+                        />
+                        <Field
+                            id="reference"
+                            label="N° de marché ou de convention"
+                            value={form.data.reference}
+                            maxLength={100}
+                            onChange={(v) => form.setData('reference', v)}
+                            error={form.errors.reference}
+                        />
+                        <Choice
+                            id="das_id"
+                            label="DAS"
+                            value={form.data.das_id}
+                            options={options.das}
+                            none="Aucun"
+                            onChange={(v) => form.setData('das_id', v)}
+                            error={form.errors.das_id}
+                        />
+                    </fieldset>
+
+                    <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
+                        <legend className="px-2 text-sm font-semibold">Période et facturation</legend>
+                        <Field
+                            id="starts_on"
+                            label="Début *"
+                            type="date"
+                            value={form.data.starts_on}
+                            onChange={(v) => form.setData('starts_on', v)}
+                            error={form.errors.starts_on}
+                        />
+                        <Field
+                            id="ends_on"
+                            label="Fin *"
+                            type="date"
+                            value={form.data.ends_on}
+                            onChange={(v) => form.setData('ends_on', v)}
+                            error={form.errors.ends_on}
+                        />
+                        <Field
+                            id="max_amount"
+                            label="Montant maximum HT (€)"
+                            value={form.data.max_amount}
+                            onChange={(v) => form.setData('max_amount', v)}
+                            error={form.errors.max_amount}
+                        />
+                        <Choice
+                            id="billing_mode_id"
+                            label="Mode de facturation"
+                            value={form.data.billing_mode_id}
+                            options={options.billing_modes}
+                            none="Non précisé"
+                            onChange={(v) => form.setData('billing_mode_id', v)}
+                            error={form.errors.billing_mode_id}
+                        />
+                    </fieldset>
+
+                    <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
+                        <legend className="px-2 text-sm font-semibold">Suivi</legend>
+                        <Choice
+                            id="responsible_user_id"
+                            label="Responsable"
+                            value={form.data.responsible_user_id}
+                            options={options.users}
+                            none="Aucun"
+                            onChange={(v) => form.setData('responsible_user_id', v)}
+                            error={form.errors.responsible_user_id}
+                        />
+                        <div className="md:col-span-2">
+                            <LongText
+                                id="notes"
+                                label="Notes"
+                                value={form.data.notes}
+                                onChange={(v) => form.setData('notes', v)}
+                                error={form.errors.notes}
+                            />
+                        </div>
+                    </fieldset>
+
+                    <fieldset className="grid gap-4 rounded-xl border p-4">
+                        <legend className="px-2 text-sm font-semibold">Groupement</legend>
+                        <Choice
+                            id="own_role_id"
+                            label="Rôle de l’organisme"
+                            value={form.data.own_role_id}
+                            options={options.roles}
+                            none="Non précisé"
+                            onChange={(v) => form.setData('own_role_id', v)}
+                            error={form.errors.own_role_id}
+                        />
+                        <GroupMembersEditor
+                            members={form.data.members}
+                            roles={options.roles}
+                            onChange={(m) => form.setData('members', m)}
+                            errors={errors}
+                        />
+                    </fieldset>
+
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="submit" disabled={form.processing}>
+                            {form.processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                            Enregistrer
+                        </Button>
+                        <Button type="button" variant="outline" asChild>
+                            <Link href={commitment ? `/marches/${commitment.id}` : '/marches'}>Annuler</Link>
+                        </Button>
+                    </div>
+                </form>
             </div>
         </AppLayout>
     );

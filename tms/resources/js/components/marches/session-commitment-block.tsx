@@ -44,7 +44,7 @@ export function SessionCommitmentBlock({
             <div className="grid gap-1 text-sm">
                 <div className="flex flex-wrap items-center gap-3">
                     {linked.can_open ? (
-                        <Link href={`/marches/${linked.commitment_id}`} className="text-primary underline">
+                        <Link href={`/marches/${linked.commitment_id}`} className="text-primary hover:underline">
                             {linked.label}
                         </Link>
                     ) : (

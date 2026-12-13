@@ -726,7 +726,8 @@ Une ligne par organisme (`tenant_id` unique), créée au premier changement : `u
 | `is_advance` | bool, défaut faux | « Facture d'acompte » : échéance avant la dernière, ou acompte d'un financeur ; haché par `Integrity::canonical` seulement s'il est vrai |
 | `dossier_id` | uuid, null (FK `dossiers`) | Dossier ; nul **exactement** pour une pièce sans dossier (`free`, `commitment` ; CHECK `invoices_origin_dossier_check`) |
 | `commitment_id` | uuid, null (**sans FK**) | Engagement public facturé (M4) ; renseigné **exactement** pour `origin = commitment` (CHECK `invoices_commitment_check`) ; dans le contenu haché quand renseigné |
-| `commitment_label` | string(200), null | Mention « Marché n° … – lot … – période » imprimée sur le PDF ; dans le contenu haché quand renseignée |
+| `commitment_label` | string(200), null | Mention « Marché n° … – lot … – période » copiée au brouillon et imprimée sur le PDF (jamais relue sur l'engagement) ; dans le contenu haché pour une facture d'engagement, et pour toute pièce de version d'intégrité 2 |
+| `integrity_version` | smallint, défaut 1 | Version du contenu haché (`Finance\Integrity::VERSION`, posée à la validation) : 1 = pièces validées avant le 13/12/2026, vérifiées telles quelles ; 2 = la version et le libellé de marché (même d'une facture de dossier) dans la chaîne |
 | `draft_key` | string(120), null | Clé du brouillon d'engagement (`period:<de>:<à>:lot:<id>`, `places:<jour>:lot:<id>`, `installment:<id>`, `balance`) ; un seul brouillon ouvert par (`tenant_id`, `commitment_id`, `draft_key`) (index unique partiel `invoices_commitment_draft_unique`) |
 | `buyer_reference`, `service_code` | string(60), null | Facture libre : n° d'engagement et code service de l'acheteur (Chorus Pro), dans le contenu haché quand renseignés |
 | `recipient_type`, `recipient_id` | string(12), uuid | `organisation` / `person` et fiche du destinataire |

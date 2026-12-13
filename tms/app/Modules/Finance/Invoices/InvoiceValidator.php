@@ -139,6 +139,7 @@ final class InvoiceValidator
                 'validated_at' => CarbonImmutable::now(),
                 'updated_by' => $user->id,
                 'previous_hash' => $previous['hash'],
+                'integrity_version' => Integrity::VERSION,
             ]);
             // Validated before the rendering: the archive bears no « BROUILLON » watermark.
             $invoice->status = InvoiceStatus::Validated;

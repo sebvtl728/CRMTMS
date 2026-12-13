@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { formatDate } from '@/lib/crm';
 import { Link, useForm } from '@inertiajs/react';
 import { AlertTriangle, FileText } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 
 type Kind = 'period' | 'places' | 'installment' | 'balance';
 
@@ -52,8 +52,8 @@ export function BillingSection({ commitmentId, billing, canManage }: { commitmen
 
     if (billing.mode === null || billing.mode === 'dossier') {
         return (
-            <section className="grid gap-2" aria-label="Facturation">
-                <h2 className="text-base font-semibold">Facturation</h2>
+            <section id="facturation" className="grid scroll-mt-20 gap-2" aria-label="Facturation">
+                <h2 className="text-xl font-semibold">Facturation</h2>
                 <p className="text-muted-foreground text-sm">
                     {billing.mode === 'dossier'
                         ? 'Cet engagement se facture par dossier : chaque dossier rattaché porte la référence du marché sur sa facture.'
@@ -64,9 +64,9 @@ export function BillingSection({ commitmentId, billing, canManage }: { commitmen
     }
 
     return (
-        <section className="grid gap-3" aria-label="Facturation">
+        <section id="facturation" className="grid scroll-mt-20 gap-3" aria-label="Facturation">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold">Facturation</h2>
+                <h2 className="text-xl font-semibold">Facturation</h2>
                 {billing.can_bill && (
                     <div className="flex flex-wrap gap-2">
                         {billing.actions
@@ -93,44 +93,46 @@ export function BillingSection({ commitmentId, billing, canManage }: { commitmen
             )}
 
             {billing.documents.length === 0 ? (
-                <p className="text-muted-foreground text-sm">Aucune facture pour cet engagement.</p>
+                <p className="text-muted-foreground bg-muted rounded-lg p-4 text-center text-sm">Aucune facture pour cet engagement.</p>
             ) : (
-                <table className="w-full text-sm">
-                    <thead className="text-muted-foreground text-left">
-                        <tr>
-                            <th className="py-1 font-normal">Pièce</th>
-                            <th className="py-1 font-normal">Objet</th>
-                            <th className="py-1 font-normal">État</th>
-                            <th className="py-1 text-right font-normal">Montant HT</th>
-                            <th className="py-1 text-right font-normal">Reste dû</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {billing.documents.map((d) => (
-                            <tr key={d.id} className="border-t">
-                                <td className="py-1">
-                                    {d.url ? (
-                                        <Link href={d.url} className="text-primary underline">
-                                            {d.number ?? (d.kind === 'credit_note' ? 'Avoir (brouillon)' : 'Facture (brouillon)')}
-                                        </Link>
-                                    ) : (
-                                        (d.number ?? 'Brouillon')
-                                    )}
-                                    {d.issued_on && <span className="text-muted-foreground"> · {formatDate(d.issued_on)}</span>}
-                                </td>
-                                <td className="py-1">{d.label ?? '-'}</td>
-                                <td className="py-1">
-                                    <Badge variant={d.status === 'draft' ? 'outline' : 'secondary'}>
-                                        {d.kind === 'credit_note' ? 'Avoir · ' : ''}
-                                        {STATUS_LABELS[d.status] ?? d.status}
-                                    </Badge>
-                                </td>
-                                <td className="py-1 text-right tabular-nums">{d.total_ht ?? '—'}</td>
-                                <td className="py-1 text-right tabular-nums">{d.remaining ?? '—'}</td>
+                <div className="overflow-x-auto rounded-lg border">
+                    <table className="w-full text-sm">
+                        <thead className="text-muted-foreground text-left">
+                            <tr>
+                                <th className="px-3 py-2.5 font-semibold">Pièce</th>
+                                <th className="px-3 py-2.5 font-semibold">Objet</th>
+                                <th className="px-3 py-2.5 font-semibold">État</th>
+                                <th className="px-3 py-2.5 text-right font-semibold">Montant HT</th>
+                                <th className="px-3 py-2.5 text-right font-semibold">Reste dû</th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            {billing.documents.map((d) => (
+                                <tr key={d.id} className="hover:bg-muted/60 border-t">
+                                    <td className="px-3 py-2.5">
+                                        {d.url ? (
+                                            <Link href={d.url} className="text-primary font-semibold hover:underline">
+                                                {d.number ?? (d.kind === 'credit_note' ? 'Avoir (brouillon)' : 'Facture (brouillon)')}
+                                            </Link>
+                                        ) : (
+                                            (d.number ?? 'Brouillon')
+                                        )}
+                                        {d.issued_on && <span className="text-muted-foreground"> · {formatDate(d.issued_on)}</span>}
+                                    </td>
+                                    <td className="px-3 py-2.5">{d.label ?? '-'}</td>
+                                    <td className="px-3 py-2.5">
+                                        <Badge variant={d.status === 'draft' ? 'outline' : 'secondary'}>
+                                            {d.kind === 'credit_note' ? 'Avoir · ' : ''}
+                                            {STATUS_LABELS[d.status] ?? d.status}
+                                        </Badge>
+                                    </td>
+                                    <td className="px-3 py-2.5 text-right tabular-nums">{d.total_ht ?? '—'}</td>
+                                    <td className="px-3 py-2.5 text-right tabular-nums">{d.remaining ?? '—'}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             )}
             {!billing.amounts_visible && billing.documents.length > 0 && (
                 <p className="text-muted-foreground text-sm">Les montants ne s’affichent qu’avec la lecture de toutes les factures.</p>
@@ -158,7 +160,8 @@ function BillDialog({ commitmentId, billing, kind, onClose }: { commitmentId: st
         .map((i) => ({ value: i.id, label: `${i.label} · ${formatDate(i.due_on)}` }));
     const errors = form.errors as Record<string, string | undefined>;
 
-    const submit = () => {
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
         form.transform((d) => ({ ...d, kind: kind ?? '' }));
         form.post(`/marches/${commitmentId}/billing`, { preserveScroll: true, onSuccess: () => onClose() });
     };
@@ -176,57 +179,59 @@ function BillDialog({ commitmentId, billing, kind, onClose }: { commitmentId: st
                             'Le consommé (plafonné au montant maximum) moins les échéances facturées ; s’il est négatif, des avoirs sur les dernières échéances.'}
                     </DialogDescription>
                 </DialogHeader>
-                <div className="grid gap-3">
-                    <Choice
-                        id="billing-company"
-                        label="Société qui facture"
-                        value={form.data.company_id}
-                        options={billing.companies}
-                        onChange={(v) => form.setData('company_id', v)}
-                        error={errors.company_id}
-                        none="Choisir"
-                    />
-                    {kind === 'period' && (
-                        <div className="grid grid-cols-2 gap-3">
-                            <Field
-                                id="billing-from"
-                                label="Du mois"
-                                type="month"
-                                value={form.data.from}
-                                onChange={(v) => form.setData('from', v)}
-                                error={errors.from}
-                            />
-                            <Field
-                                id="billing-to"
-                                label="Au mois"
-                                type="month"
-                                value={form.data.to}
-                                onChange={(v) => form.setData('to', v)}
-                                error={errors.to}
-                            />
-                        </div>
-                    )}
-                    {kind === 'installment' && (
+                <form onSubmit={submit} className="grid gap-4" noValidate>
+                    <div className="grid gap-3">
                         <Choice
-                            id="billing-installment"
-                            label="Échéance"
-                            value={form.data.installment_id}
-                            options={due}
-                            onChange={(v) => form.setData('installment_id', v)}
-                            error={errors.installment_id}
+                            id="billing-company"
+                            label="Société qui facture"
+                            value={form.data.company_id}
+                            options={billing.companies}
+                            onChange={(v) => form.setData('company_id', v)}
+                            error={errors.company_id}
                             none="Choisir"
                         />
-                    )}
-                    <InputError message={errors.kind} />
-                </div>
-                <DialogFooter>
-                    <Button variant="ghost" onClick={onClose}>
-                        Annuler
-                    </Button>
-                    <Button onClick={submit} disabled={form.processing}>
-                        Créer le brouillon
-                    </Button>
-                </DialogFooter>
+                        {kind === 'period' && (
+                            <div className="grid grid-cols-2 gap-3">
+                                <Field
+                                    id="billing-from"
+                                    label="Du mois"
+                                    type="month"
+                                    value={form.data.from}
+                                    onChange={(v) => form.setData('from', v)}
+                                    error={errors.from}
+                                />
+                                <Field
+                                    id="billing-to"
+                                    label="Au mois"
+                                    type="month"
+                                    value={form.data.to}
+                                    onChange={(v) => form.setData('to', v)}
+                                    error={errors.to}
+                                />
+                            </div>
+                        )}
+                        {kind === 'installment' && (
+                            <Choice
+                                id="billing-installment"
+                                label="Échéance"
+                                value={form.data.installment_id}
+                                options={due}
+                                onChange={(v) => form.setData('installment_id', v)}
+                                error={errors.installment_id}
+                                none="Choisir"
+                            />
+                        )}
+                        <InputError message={errors.kind} />
+                    </div>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={onClose}>
+                            Annuler
+                        </Button>
+                        <Button type="submit" disabled={form.processing}>
+                            Créer le brouillon
+                        </Button>
+                    </DialogFooter>
+                </form>
             </DialogContent>
         </Dialog>
     );
