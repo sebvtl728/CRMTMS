@@ -12,6 +12,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
   - **Tableaux de bord › Mois / direction** : carte **CA facturé** (détail par DAS, période précédente, filtres DAS et commercial), « Voir le détail » ouvre les factures émises sur la période.
   - **Accueil** : carte **CA facturé** du mois à côté de « CA signé ».
   - **Finance › Factures** : filtre **Émise du … au …** (liste et export).
+- **Candidats admis : dossier à créer** : la création des dossiers n'est pas ouverte à tous les rôles ; un candidat admis sans dossier (ou dont le dossier est à la corbeille) se signale donc à ceux qui peuvent le créer (droit de modifier la candidature **et** de créer des dossiers dans son DAS) : « À traiter » compte les **Candidats admis : dossier à créer**, la liste des candidatures gagne le filtre **Dossier › Admis, dossier à créer**, et la liste des **Dossiers** affiche un bandeau « N candidats admis : dossier à créer » vers cette liste. La page de la candidature porte le badge **Dossier à créer** ; sans le droit, elle indique « Dossier à créer par une personne habilitée ».
 
 ### Modifié
 
