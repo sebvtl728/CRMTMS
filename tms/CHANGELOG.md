@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Candidats admis : dossier à créer** : la création des dossiers n'est pas ouverte à tous les rôles ; un candidat admis sans dossier (ou dont le dossier est à la corbeille) se signale donc à ceux qui peuvent le créer (droit de modifier la candidature **et** de créer des dossiers dans son DAS) : « À traiter » compte les **Candidats admis : dossier à créer**, la liste des candidatures gagne le filtre **Dossier › Admis, dossier à créer**, et la liste des **Dossiers** affiche un bandeau « N candidats admis : dossier à créer » vers cette liste. La page de la candidature porte le badge **Dossier à créer** ; sans le droit, elle indique « Dossier à créer par une personne habilitée ».
+
 ## [0.15.80] - 2026-12-13
 
 ### Modifié
