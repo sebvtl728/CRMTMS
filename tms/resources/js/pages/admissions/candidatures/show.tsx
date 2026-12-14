@@ -17,6 +17,7 @@ import AppLayout from '@/layouts/app-layout';
 import { formatDate, formatPhone } from '@/lib/crm';
 import { type BreadcrumbItem } from '@/types';
 import { type AdmissionOptions, type Candidature, type CustomField, STAGE_RANK, stageVariant } from '@/types/admissions';
+import { formatDay } from '@/types/info-meetings';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { AlertTriangle, ExternalLink, FileText } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -388,6 +389,26 @@ export default function CandidatureShow({
                                         orientation.values.das_id !== c.das.id
                                     }
                                 />
+                                {c.info_meeting !== null && (
+                                    <div className="grid gap-1 text-sm">
+                                        <span>Info collective</span>
+                                        <span>
+                                            <Link href={c.info_meeting.url} className="text-primary hover:underline">
+                                                {c.info_meeting.title}
+                                            </Link>
+                                            {` · ${formatDay(c.info_meeting.day)} ${c.info_meeting.starts}–${c.info_meeting.ends}`}
+                                            {c.info_meeting.location ? ` · ${c.info_meeting.location}` : ''}
+                                            {c.info_meeting.trashed ? ' (à la corbeille)' : ''}
+                                        </span>
+                                        <span className="text-muted-foreground text-xs">
+                                            {c.info_meeting.attendance === 'present'
+                                                ? 'Présent'
+                                                : c.info_meeting.attendance === 'absent'
+                                                  ? 'Absent'
+                                                  : 'Présence non notée'}
+                                        </span>
+                                    </div>
+                                )}
                                 <div className="grid gap-1">
                                     <OptionSelect
                                         id="pathway"

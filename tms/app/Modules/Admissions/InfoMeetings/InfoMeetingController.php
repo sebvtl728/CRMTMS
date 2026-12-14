@@ -4,10 +4,12 @@ namespace App\Modules\Admissions\InfoMeetings;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Admissions\AdmissionsVisibility;
+use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureController;
 use App\Modules\Admissions\Permissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -89,6 +91,17 @@ class InfoMeetingController extends Controller
         $writer->trash($infoMeeting);
 
         return to_route('admissions.info-meetings.index')->with('status', 'Info collective mise à la corbeille.');
+    }
+
+    /** Present / absent (or unmarked) for a candidature registered to the meeting, from its day on. */
+    public function attendance(Request $request, InfoMeeting $infoMeeting, string $candidatureId): RedirectResponse
+    {
+        self::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);
+        abort_if($infoMeeting->trashed() || ! Str::isUuid($candidatureId), 404);
+        $registered = Candidature::query()->where('info_meeting_id', $infoMeeting->id)->findOrFail($candidatureId);
+        InfoMeetingRegistrations::mark($infoMeeting, $registered, $request->input('attendance'));
+
+        return back()->with('status', 'Présence enregistrée.');
     }
 
     public static function authorizeOn(Request $request, string $permission, InfoMeeting $meeting): void

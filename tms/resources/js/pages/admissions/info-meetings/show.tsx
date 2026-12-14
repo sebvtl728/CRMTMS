@@ -1,5 +1,6 @@
 import { InfoMeetingEntries } from '@/components/admissions/info-meeting-entries';
 import { InfoMeetingQrPanel } from '@/components/admissions/info-meeting-qr';
+import { InfoMeetingRegistrations, type RegistrationRow } from '@/components/admissions/info-meeting-registrations';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,11 +25,25 @@ export interface ShowProps {
     training_summary: TrainingSummaryRow[];
     link: { url: string; svg: string } | null;
     can_open_link: boolean;
+    registrations: RegistrationRow[];
+    can_mark_attendance: boolean;
     can: { update: boolean; delete: boolean };
     status?: string;
 }
 
-export default function InfoMeetingShow({ meeting, counts, entries, entry_form, training_summary, link, can_open_link, can, status }: ShowProps) {
+export default function InfoMeetingShow({
+    meeting,
+    counts,
+    entries,
+    entry_form,
+    training_summary,
+    link,
+    can_open_link,
+    registrations,
+    can_mark_attendance,
+    can,
+    status,
+}: ShowProps) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Infos collectives', href: '/admissions/infos-collectives' },
         { title: meeting.title, href: `/admissions/infos-collectives/${meeting.id}` },
@@ -92,6 +107,8 @@ export default function InfoMeetingShow({ meeting, counts, entries, entry_form, 
                 </dl>
 
                 <InfoMeetingQrPanel meetingId={meeting.id} link={link} canOpen={can_open_link} canUpdate={can.update} />
+
+                <InfoMeetingRegistrations meetingId={meeting.id} rows={registrations} canMark={can_mark_attendance} />
 
                 <div className="flex flex-wrap gap-2 text-sm">
                     <Badge variant={counts.pending > 0 ? 'destructive' : 'outline'}>{counts.pending} à vérifier</Badge>

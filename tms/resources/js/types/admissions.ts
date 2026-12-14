@@ -59,6 +59,17 @@ export interface Candidature {
     training: { id: string; title: string; rncp_code: string | null } | null;
     rncp_code: string | null;
     target_session: { id: string; label: string; starts_on: string } | null;
+    info_meeting: {
+        id: string;
+        title: string;
+        day: string;
+        starts: string;
+        ends: string;
+        location: string | null;
+        attendance: 'present' | 'absent' | null;
+        url: string;
+        trashed: boolean;
+    } | null;
     das: { id: string; label: string | null };
     responsible_user_id: string | null;
     origin_id: string | null;

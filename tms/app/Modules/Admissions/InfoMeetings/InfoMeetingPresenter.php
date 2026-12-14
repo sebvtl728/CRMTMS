@@ -72,6 +72,9 @@ final class InfoMeetingPresenter
             'entry_form' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting) ? EntryForm::fields($meeting) : null,
             'link' => self::link($meeting),
             'can_open_link' => InfoMeetingLink::inWindow($meeting),
+            'registrations' => InfoMeetingRegistrations::forMeeting($meeting),
+            'can_mark_attendance' => ! $meeting->trashed() && InfoMeetingRegistrations::canMark($meeting)
+                && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting),
             'can' => [
                 'update' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting),
                 'delete' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_DELETE, $meeting),

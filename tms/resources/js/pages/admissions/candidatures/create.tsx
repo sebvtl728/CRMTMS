@@ -21,6 +21,7 @@ interface CreateProps {
     options: AdmissionOptions;
     custom_fields: CustomField[];
     das_recipients: Record<string, string[]>;
+    info_meetings: { id: string; label: string; day: string; training_ids: string[] }[];
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -49,7 +50,7 @@ function csrf(): string {
  * Opens a candidature: a person of the CRM (an interlocuteur becomes a
  * candidate) or a new one, then the training aimed at.
  */
-export default function CandidatureCreate({ person, options, das_recipients }: CreateProps) {
+export default function CandidatureCreate({ person, options, das_recipients, info_meetings }: CreateProps) {
     const errors = usePage().props.errors as Record<string, string | undefined>;
     const [picked, setPicked] = useState<Picked | null>(person);
     const [creating, setCreating] = useState(false);
@@ -57,6 +58,7 @@ export default function CandidatureCreate({ person, options, das_recipients }: C
     const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
     const [duplicates, setDuplicates] = useState<{ id: string; last_name: string; first_name: string | null }[]>([]);
     const [trainingId, setTrainingId] = useState<string | null>(null);
+    const [meetingId, setMeetingId] = useState<string | null>(null);
     const [processing, setProcessing] = useState(false);
 
     // Age and situation are read by the server: reload the person prop when another one is picked.
@@ -72,6 +74,9 @@ export default function CandidatureCreate({ person, options, das_recipients }: C
     };
     const card = person !== null && picked !== null && person.id === picked.id ? person : null;
     const training = options.training_options.find((t) => t.value === trainingId) ?? null;
+    // Planned or running information meetings presenting the training chosen.
+    const meetings =
+        trainingId === null ? [] : info_meetings.filter((m) => m.training_ids.includes(trainingId)).map((m) => ({ value: m.id, label: m.label }));
     const das = training?.das_id ? (options.das.find((d) => d.value === training.das_id) ?? null) : null;
     const recipients = training?.das_id ? (das_recipients[training.das_id] ?? []) : [];
 
@@ -104,7 +109,11 @@ export default function CandidatureCreate({ person, options, das_recipients }: C
     const submit = () => {
         if (!picked) return;
         setProcessing(true);
-        router.post('/admissions/candidatures', { person_id: picked.id, training_id: trainingId }, { onFinish: () => setProcessing(false) });
+        router.post(
+            '/admissions/candidatures',
+            { person_id: picked.id, training_id: trainingId, info_meeting_id: meetingId },
+            { onFinish: () => setProcessing(false) },
+        );
     };
 
     const field = (key: keyof NewPerson, label: string, type = 'text') => (
@@ -208,9 +217,24 @@ export default function CandidatureCreate({ person, options, das_recipients }: C
                         label="Formation visée"
                         value={trainingId}
                         options={options.training_options}
-                        onChange={setTrainingId}
+                        onChange={(id) => {
+                            setTrainingId(id);
+                            setMeetingId(null);
+                        }}
                         error={errors.training_id ?? errors.das_id}
                     />
+                    {meetings.length > 0 && (
+                        <OptionSelect
+                            id="info_meeting_id"
+                            label="Inscrire à une info collective (facultatif)"
+                            value={meetingId}
+                            options={meetings}
+                            onChange={setMeetingId}
+                            error={errors.info_meeting_id}
+                            noneLabel="Aucune"
+                        />
+                    )}
+                    {meetings.length === 0 && errors.info_meeting_id && <InputError message={errors.info_meeting_id} />}
                     <div className="grid gap-1 text-sm">
                         <span className="text-muted-foreground">Destinataire</span>
                         <span>
