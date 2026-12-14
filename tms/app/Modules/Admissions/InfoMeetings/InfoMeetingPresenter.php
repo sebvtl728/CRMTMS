@@ -29,6 +29,7 @@ final class InfoMeetingPresenter
         /** @var list<InfoMeeting> $items */
         $items = $page->items();
         $counts = self::counts(array_map(fn (InfoMeeting $m) => $m->id, $items));
+        $attendance = InfoMeetingStats::attendance(array_map(fn (InfoMeeting $m) => $m->id, $items));
         $labels = self::labels(array_merge(array_map(fn (InfoMeeting $m) => $m->das_id, $items)));
         $users = User::query()->whereIn('id', array_filter(array_map(fn (InfoMeeting $m) => $m->responsible_user_id, $items)))->pluck('name', 'id');
 
@@ -38,6 +39,7 @@ final class InfoMeetingPresenter
                 'das' => $labels[$m->das_id] ?? null,
                 'responsible' => $m->responsible_user_id !== null ? ($users[$m->responsible_user_id] ?? null) : null,
                 'counts' => $counts[$m->id] ?? self::emptyCounts(),
+                'attendance' => $attendance[$m->id],
             ], $items),
             'from' => $page->firstItem(),
             'to' => $page->lastItem(),
@@ -73,6 +75,7 @@ final class InfoMeetingPresenter
             'link' => self::link($meeting),
             'can_open_link' => InfoMeetingLink::inWindow($meeting),
             'registrations' => InfoMeetingRegistrations::forMeeting($meeting),
+            'stats' => InfoMeetingStats::forMeeting($meeting),
             'can_mark_attendance' => ! $meeting->trashed() && InfoMeetingRegistrations::canMark($meeting)
                 && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting),
             'can' => [

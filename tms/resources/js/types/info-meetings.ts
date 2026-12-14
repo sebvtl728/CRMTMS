@@ -20,6 +20,20 @@ export interface InfoMeetingRow extends InfoMeetingSummary {
     das: string | null;
     responsible: string | null;
     counts: InfoMeetingCounts;
+    /** Candidatures registered to the meeting and their attendance. */
+    attendance: { registered: number; present: number; absent: number };
+}
+
+/** Figures of one meeting (« Bilan »). */
+export interface InfoMeetingStats {
+    registered: number;
+    present: number;
+    absent: number;
+    unmarked: number;
+    /** Present among the marked, in %; null while nobody is marked. */
+    rate: number | null;
+    forms_filled: number;
+    qr_candidatures: number;
 }
 
 export interface InfoMeetingDetail extends InfoMeetingSummary {
