@@ -5,6 +5,7 @@ namespace App\Modules\Admissions\Candidatures;
 use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Alternance\AlternanceWriter;
 use App\Modules\Admissions\Booklet\DispensesController;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingRegistrations;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\Users\User;
@@ -55,6 +56,7 @@ final class CandidaturePresenter
             ],
             'training' => $training === null ? null : ['id' => $training->id, 'title' => $training->title, 'rncp_code' => $training->rncp_code],
             'rncp_code' => $c->rncp_code,
+            'info_meeting' => InfoMeetingRegistrations::forCandidature($c),
             'target_session' => $session === null ? null : ['id' => $session['id'], 'label' => $session['label'], 'starts_on' => $session['starts_on']],
             'das' => ['id' => $c->das_id, 'label' => $labels[$c->das_id] ?? null],
             'responsible_user_id' => $c->responsible_user_id,

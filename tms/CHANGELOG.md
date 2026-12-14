@@ -5,17 +5,31 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
-### Corrigé
-
-- **Envoyer le devis sur un petit écran** : les champs de la fenêtre défilent, le titre et le bouton **Envoyer** restent visibles.
+## [0.15.85] - 2026-12-14
 
 ### Ajouté
 
-- **Créer une session depuis un dossier** : dans la fenêtre *Inscrire des stagiaires* d'un dossier, le lien **Créer une session pour ce dossier** (droit « Créer et modifier les sessions et inscriptions ») ouvre la page **Nouvelle session** préremplie depuis la ligne de formation choisie : formation et son DAS, **intra** pour l'entreprise contractante, dates estimées de la ligne du devis d'origine, nombre de places = quantité de la ligne comptée en stagiaires. Le préremplissage est relu sur le dossier (jamais pris dans l'adresse) ; un dossier hors de votre périmètre répond « introuvable ». Une fois la session enregistrée, retour au dossier avec la fenêtre d'inscription rouverte sur la nouvelle session. Plus besoin de quitter le dossier quand aucune session n'existe encore.
+- **Inscrire une candidature à une info collective** : à la création d'une candidature, après la formation visée, on peut l'inscrire à une info collective **à venir ou en cours** qui présente cette formation. La page de l'info collective liste les **Inscrits** et, à partir de son jour, on note **Présent** / **Absent** ; la candidature affiche l'info collective et la présence.
+
+### Modifié
+
+- **QR code des infos collectives dès la veille** : le lien public (et son QR code) s'ouvre la veille de l'info collective, pour l'imprimer ou le préparer à l'avance ; il marche la veille et le jour même, plus le lendemain.
+
+## [0.15.84] - 2026-12-14
 
 ### Modifié
 
 - **Fiche session : formateurs** : la carte « Informations » affiche **Formateur(s)**, ceux qui animent les séances du planning (séances annulées exclues), à côté du **Responsable** (le compte qui suit la session).
+
+### Corrigé
+
+- **Envoyer le devis sur un petit écran** : les champs de la fenêtre défilent, le titre et le bouton **Envoyer** restent visibles.
+
+## [0.15.83] - 2026-12-14
+
+### Ajouté
+
+- **Créer une session depuis un dossier** : dans la fenêtre *Inscrire des stagiaires* d'un dossier, le lien **Créer une session pour ce dossier** (droit « Créer et modifier les sessions et inscriptions ») ouvre la page **Nouvelle session** préremplie depuis la ligne de formation choisie : formation et son DAS, **intra** pour l'entreprise contractante, dates estimées de la ligne du devis d'origine, nombre de places = quantité de la ligne comptée en stagiaires. Le préremplissage est relu sur le dossier (jamais pris dans l'adresse) ; un dossier hors de votre périmètre répond « introuvable ». Une fois la session enregistrée, retour au dossier avec la fenêtre d'inscription rouverte sur la nouvelle session. Plus besoin de quitter le dossier quand aucune session n'existe encore.
 
 ## [0.15.82] - 2026-12-14
 
@@ -139,9 +153,6 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - Pipeline : la vue pipeline propose aussi « Nouvel appel d'offres » et « Nouvelle opportunité », comme la vue liste.
 
 ## [0.15.71] - 2026-12-11
-
-- **Marchés publics (M3) : appels d'offres** : un appel d'offres est une opportunité du pipeline CRM d'un type à part, avec ses étapes (Veille, Go/No-go, En rédaction, Déposé, Gagné, Perdu, Infructueux) ; kanban et liste se filtrent par **Type**. Bouton **Nouvel appel d'offres** (l'acheteur est un financeur de l'annuaire) ou **Transformer en appel d'offres** une opportunité ouverte d'un financeur, sans devis. Sur sa page : consultation, date limite (heure de Paris), **lots** avec leur résultat (l'étape suit une fois tous les lots décidés ; « Gagné » exige un lot gagné ; no-go = Perdu « Non répondu »), **groupement** (rôle de l'organisme, membres et parts) et **pièces de la réponse** à cocher avec leur fichier. Le responsable reçoit un e-mail 7 puis 2 jours avant la date limite et voit dans **À traiter** ses appels d'offres à déposer bientôt (préavis réglable, 7 jours par défaut). Un appel d'offres gagné **crée son engagement** (formulaire pré-rempli, lots gagnés repris, un seul engagement) ; le groupement se saisit aussi sur tout engagement. Quatre référentiels et trois motifs de perte livrés.
-- Pipeline : la vue pipeline propose aussi « Nouvel appel d'offres » et « Nouvelle opportunité », comme la vue liste.
 
 ### Modifié
 

@@ -93,12 +93,28 @@ it('answers the same invalid page for every unusable link', function () {
     $invalid($new);
 });
 
-it('opens the link only on the day of the meeting', function () {
-    $meeting = imMeeting(null, ['starts_at' => CarbonImmutable::parse('2026-12-20 14:00', 'Europe/Paris'), 'ends_at' => CarbonImmutable::parse('2026-12-20 16:00', 'Europe/Paris')]);
+it('opens the link from the day before the meeting, not earlier', function () {
+    $at = fn (string $day) => ['starts_at' => CarbonImmutable::parse($day.' 14:00', 'Europe/Paris'), 'ends_at' => CarbonImmutable::parse($day.' 16:00', 'Europe/Paris')];
+    $later = imMeeting(null, $at('2026-12-17'));
+    $tomorrow = imMeeting(null, $at('2026-12-16'));
     $this->actingAs(admin(twoFactor: true));
 
-    $this->postJson("/admissions/infos-collectives/{$meeting->id}/link")->assertStatus(409)
-        ->assertJsonPath('message', 'Le lien ne s\'ouvre que le jour de l\'info collective.');
+    $this->postJson("/admissions/infos-collectives/{$later->id}/link")->assertStatus(409)
+        ->assertJsonPath('message', 'Le lien s\'ouvre la veille ou le jour de l\'info collective.');
+    $this->get("/admissions/infos-collectives/{$later->id}")->assertInertia(fn (Assert $p) => $p->where('can_open_link', false));
+
+    $this->get("/admissions/infos-collectives/{$tomorrow->id}")->assertInertia(fn (Assert $p) => $p->where('can_open_link', true)->where('link', null));
+    $this->postJson("/admissions/infos-collectives/{$tomorrow->id}/link")->assertOk();
+    $token = InfoMeetingLink::current($tomorrow->fresh());
+    $this->get("/admissions/infos-collectives/{$tomorrow->id}")->assertInertia(fn (Assert $p) => $p->has('link.svg'));
+    Auth::logout();
+
+    // The day before and the day of the meeting, then never again.
+    $this->get("/info-collective/{$token}")->assertOk();
+    $this->travelTo(CarbonImmutable::parse('2026-12-16 18:00', 'Europe/Paris'));
+    $this->get("/info-collective/{$token}")->assertOk();
+    $this->travelTo(CarbonImmutable::parse('2026-12-17 08:00', 'Europe/Paris'));
+    $this->get("/info-collective/{$token}")->assertNotFound();
 });
 
 it('stores a pending public record, encrypted, without the address of the device', function () {
@@ -169,7 +185,7 @@ it('shows the open link and its QR code on the meeting page, then closes it', fu
 
     $url = $this->postJson("/admissions/infos-collectives/{$meeting->id}/link")->assertOk()->json('url');
     $this->get("/admissions/infos-collectives/{$meeting->id}")
-        ->assertInertia(fn (Assert $p) => $p->where('link.url', $url)->where('is_today', true)->has('link.svg'));
+        ->assertInertia(fn (Assert $p) => $p->where('link.url', $url)->where('can_open_link', true)->has('link.svg'));
 
     $this->deleteJson("/admissions/infos-collectives/{$meeting->id}/link")->assertOk();
     $this->get("/admissions/infos-collectives/{$meeting->id}")->assertInertia(fn (Assert $p) => $p->where('link', null));

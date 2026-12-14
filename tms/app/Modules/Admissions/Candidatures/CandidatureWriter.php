@@ -5,6 +5,7 @@ namespace App\Modules\Admissions\Candidatures;
 use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Alternance\AlternanceContract;
 use App\Modules\Admissions\CustomFields\CustomFieldValues;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingRegistrations;
 use App\Modules\Admissions\Permissions;
 use App\Modules\Admissions\Support\Rules;
 use App\Modules\Catalogue\Trainings;
@@ -52,6 +53,10 @@ final class CandidatureWriter
             throw ValidationException::withMessages(['person_id' => 'Choisissez une personne du CRM.']);
         }
         [$values, $profile] = $this->validated($data, null, $by);
+        // A new candidature may join a planned or running information meeting of its training.
+        if (($data['info_meeting_id'] ?? null) !== null && $data['info_meeting_id'] !== '') {
+            $values['info_meeting_id'] = InfoMeetingRegistrations::check($data['info_meeting_id'], $values['training_id'] ?? null, $by);
+        }
 
         return DB::transaction(function () use ($personId, $values, $profile, $by): Candidature {
             if ($profile !== []) {
