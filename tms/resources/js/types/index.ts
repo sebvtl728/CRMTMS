@@ -35,6 +35,8 @@ export interface NavItem {
     badgeLabel?: string;
     /** The count in red (work waiting for the user). */
     badgeAlert?: boolean;
+    /** Orange counter: something waits to be done (a dossier to create). */
+    badgeWarning?: boolean;
     /** A red dot on the entry (e.g. backup in trouble); the text is its accessible label. */
     alert?: string | null;
 }
@@ -47,6 +49,7 @@ export interface SharedData {
     /** Menu badge of « À faire »: overdue + today. */
     todo_count: number;
     candidates_badge: number;
+    dossiers_to_create_badge: number;
     /** The success and error messages of the last action (banner). */
     flash?: { status: string | null; error: string | null };
     /** « À traiter » in the menu. */
