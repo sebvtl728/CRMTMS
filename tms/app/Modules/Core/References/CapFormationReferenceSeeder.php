@@ -51,6 +51,9 @@ final class CapFormationReferenceSeeder
     /** Organisation types showing the commercial status (meta.client), by code. */
     private const CLIENTS = ['entreprise-cliente'];
 
+    /** Organisation types that orient trainees (meta.prescriber, Marchés M6b: Région prescriber code), by code. */
+    private const PRESCRIBERS = ['prescripteur'];
+
     /** @var list<string> funding modes created by the current run (linked to their funding type). */
     private static array $created = [];
 
@@ -158,6 +161,9 @@ final class CapFormationReferenceSeeder
                     if ($list === ReferenceList::OrganisationType->value && in_array($code, self::CLIENTS, true)) {
                         $meta = ['client' => true];
                     }
+                    if ($list === ReferenceList::OrganisationType->value && in_array($code, self::PRESCRIBERS, true)) {
+                        $meta = ['prescriber' => true];
+                    }
                     if ($list === ReferenceList::CommitmentBillingMode->value) {
                         $meta = ['billing' => self::BILLING_MODES[$i]];
                     }
@@ -209,6 +215,9 @@ final class CapFormationReferenceSeeder
             foreach (LegalForm::cases() as $i => $form) {
                 self::ensure(ReferenceList::LegalFormOrg, Str::slug($form->label()), $form->label(), $i + 1);
             }
+
+            // Closed lists of the Région trainee import (Marchés M6b), after the lists they propose from.
+            RegionReferenceSeeder::run();
         });
     }
 
