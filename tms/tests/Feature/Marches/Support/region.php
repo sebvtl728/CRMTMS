@@ -1,0 +1,91 @@
+<?php
+
+/*
+ * Helpers of the Région export tests (Marchés M6b), included with require_once.
+ */
+
+use App\Modules\Core\References\ReferenceItem;
+use App\Modules\Core\References\ReferenceList;
+use App\Modules\Core\References\RegionReferenceSeeder;
+use App\Modules\Crm\People\Person;
+use App\Modules\Marches\Commitments\CommitmentLot;
+use App\Modules\Marches\Commitments\CommitmentWriter;
+use App\Modules\Marches\Commitments\PublicCommitment;
+use App\Modules\Marches\Links\FundingLinks;
+use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Enrolments\Enrolments;
+use App\Modules\Sessions\Sessions\TrainingSession;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+require_once __DIR__.'/marches.php';
+
+/** Communes of the tests, written by the owner (the runtime role only reads them). */
+const RG_COMMUNES = [
+    ['44000', '44109', 'NANTES'],
+    ['83400', '83069', 'HYERES'],
+    ['83400', '83069', 'GIENS'],
+    ['73000', '73065', 'CHAMBERY'],
+    ['73000', '73008', 'BARBERAZ'],
+];
+
+function rgSetUp(): void
+{
+    mkSetUp();
+    RegionReferenceSeeder::run();
+    DB::connection('pgsql_owner')->table('insee_communes')->delete();
+    DB::connection('pgsql_owner')->table('insee_communes')->insert(array_map(
+        fn (array $c) => ['postal_code' => $c[0], 'insee_code' => $c[1], 'name' => $c[2]], RG_COMMUNES,
+    ));
+}
+
+function rgTearDown(): void
+{
+    DB::connection('pgsql_owner')->table('insee_communes')->delete();
+}
+
+/** The Région value of $list whose key is $key. */
+function rgItem(ReferenceList $list, string $key): ReferenceItem
+{
+    return ReferenceItem::query()->where('list', $list->value)->where('code', 'r'.$key)->firstOrFail();
+}
+
+function rgPerson(string $last, array $attributes = []): Person
+{
+    return Person::query()->create(['last_name' => $last, 'first_name' => 'Léa', 'is_individual' => true, ...$attributes]);
+}
+
+/**
+ * A Région commitment (region_export unless overridden), its lot, a session
+ * and $people enrolled in one dossier funded by the buyer and linked to the lot.
+ *
+ * @param  list<Person>  $people
+ * @return array{0: PublicCommitment, 1: CommitmentLot, 2: TrainingSession, 3: list<Enrolment>}
+ */
+function rgFunded(array $people, array $commitment = [], array $lot = []): array
+{
+    $c = mkCommitment(['region_export' => true, 'reference' => 'RG-'.uniqid(), ...$commitment]);
+    $l = mkLot($c, 12);
+    if ($lot !== []) {
+        $l = app(CommitmentWriter::class)->saveLot($c, [
+            'id' => $l->id, 'number' => '1', 'title' => 'Lot unique', 'places' => 12, 'unit_price' => '15,00',
+            'pricing_unit_id' => crmItem(ReferenceList::PricingUnit, 'Heure stagiaire')->id, 'hours' => null, 'training_ids' => [], ...$lot,
+        ], admin());
+    }
+    [$session] = cnSession();
+    $dossier = l2Dossier();
+    $enrolments = array_map(fn (Person $p) => l2Enrol($dossier, $session, $p), $people);
+    app(FundingLinks::class)->attach($l, l2Funding($dossier, ['funder_organisation_id' => $c->buyer_organisation_id])->id, admin());
+
+    return [$c, $l, $session, $enrolments];
+}
+
+function rgState(Enrolment $e, string $status): void
+{
+    if ($status === 'abandoned') {
+        app(Enrolments::class)->abandon($e->fresh(), CarbonImmutable::parse('2026-09-10'), crmItem(ReferenceList::AbandonReason, 'Démission')->id);
+
+        return;
+    }
+    Enrolment::query()->whereKey($e->id)->update(['status' => $status, 'waitlist_position' => $status === 'waitlisted' ? 1 : null]);
+}
