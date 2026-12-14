@@ -19,7 +19,7 @@ Une **session** est une formation du catalogue donnée à des dates précises. �
 - **Modalité** : Présentiel, Distanciel (classe virtuelle), FOAD / e-learning, Mixte (liste paramétrable, *Administration › Référentiels*) ;
 - **Dates** de début et de fin (jours de Paris ; la fin n'est pas avant le début) ;
 - **Lieu** : une adresse (obligatoire), **dans nos locaux** (une des sociétés d'Administration › Sociétés : son nom et son adresse s'impriment sur la convention, les convocations, les rappels et le calendrier ; précision facultative, par exemple la salle), **chez le client** ou **distanciel**, avec une précision ou un lien ; même choix dans **Créer le dossier** depuis un devis ;
-- **Responsable** (vous par défaut), **État** (*Planifiée* ou *Confirmée*) et notes.
+- **Responsable** (vous par défaut : le compte qui suit la session, pas forcément le formateur), **État** (*Planifiée* ou *Confirmée*) et notes. La fiche de la session affiche aussi **Formateur(s)** : ceux qui animent ses séances au planning.
 
 Chaque session reçoit un numéro `S-2026-0001` (séquence par organisme et par année de Paris).
 

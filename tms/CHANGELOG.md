@@ -11,6 +11,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Modifié
 
+- **Fiche session : formateurs** : la carte « Informations » affiche **Formateur(s)**, ceux qui animent les séances du planning (séances annulées exclues), à côté du **Responsable** (le compte qui suit la session).
+
+## [0.15.82] - 2026-12-14
+
+### Modifié
+
 - **Candidats admis : dossier à créer plus visible** : un compteur **orange** sur **Dossiers** dans le menu (candidats admis sans dossier, pour qui peut créer leur dossier) ; sur la page de la candidature, la carte « Dossier de formation » et le badge « Dossier à créer » passent en orange. En tête de la liste des **Dossiers**, une **ligne orange par candidat** (nom, formation, « Créer le dossier ») sous un bandeau orange.
 
 ## [0.15.81] - 2026-12-13

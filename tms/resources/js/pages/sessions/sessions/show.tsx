@@ -32,6 +32,8 @@ interface ShowProps {
         cancel_reason: string | null;
         cancelled_on: string | null;
         created_by: string | null;
+        /** The trainers of its séances (cancelled ones aside), by name. */
+        trainers: string[];
         created_at: string | null;
     };
     can: { update: boolean; cancel: boolean; delete: boolean; restore: boolean };
@@ -277,6 +279,10 @@ export default function SessionShow({
                                           ),
                                       )
                                     : field('Places', session.capacity ?? '-')}
+                                {field(
+                                    session.trainers.length > 1 ? 'Formateurs' : 'Formateur',
+                                    session.trainers.length > 0 ? session.trainers.join(', ') : 'Aucun au planning',
+                                )}
                                 {field('Responsable', session.responsible ?? '-')}
                                 {field('Créée', `${formatDateTime(session.created_at)}${session.created_by ? ` par ${session.created_by}` : ''}`)}
                             </dl>
