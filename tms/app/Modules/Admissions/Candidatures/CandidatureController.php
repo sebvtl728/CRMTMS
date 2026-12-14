@@ -7,6 +7,7 @@ use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Alternance\ContractType;
 use App\Modules\Admissions\CustomFields\CustomFieldValues;
 use App\Modules\Admissions\History\CandidatureHistory;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingRegistrations;
 use App\Modules\Admissions\OnlineTests\OnlineReview;
 use App\Modules\Admissions\OnlineTests\OnlineTests;
 use App\Modules\Admissions\Permissions;
@@ -96,6 +97,8 @@ class CandidatureController extends Controller
             'options' => self::options(null),
             // Who receives the candidature, by DAS (the page follows the DAS of the training chosen).
             'das_recipients' => DasRecipients::names(),
+            // Planned or running information meetings a new candidature may join (filtered by training on the page).
+            'info_meetings' => InfoMeetingRegistrations::offered(self::user($request)),
         ]);
     }
 
@@ -159,6 +162,8 @@ class CandidatureController extends Controller
                     && Admission::mayCreateDossier($user, $candidature->das_id),
             ],
             'options' => self::options($candidature),
+            // Planned or running information meetings the candidature may move to (filtered by training on the page).
+            'info_meetings' => InfoMeetingRegistrations::offered($user),
             'positioning' => [
                 'tests' => app(PositioningSendings::class)->offered($candidature),
                 'online_tests' => app(OnlineTests::class)->offered($candidature->training_id, $candidature->das_id),

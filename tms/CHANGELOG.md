@@ -12,6 +12,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - **Export Région, préparation (Marchés M6b)** : seize **listes Région** (Administration › Référentiels, « Région – … ») livrées avec les valeurs et les clés du fichier d'import de la plateforme Région ; case « Prescripteur » sur les types d'organisation ; référentiel des **communes INSEE** de la Région chargé à chaque mise à jour ; **identité administrative** d'une personne (nom de naissance, nationalité, pays et commune de naissance, n° de sécurité sociale **chiffré**, jamais affiché en clair sur la fiche ni dans l'export RGPD).
 - **Réglages Région des marchés (M6b)** : case « Export plateforme Région » sur un engagement ; sur ses lots, « Action interfacée AGORA », « N° de convention Région », « Objectif général par défaut » et « Action ouverte à rémunération » ; **n° d'action Région** d'une session rattachée (bloc « Marché public » de la session) ; **code prescripteur Région** d'une organisation (type, département, clé), depuis le bloc « Région » de sa fiche.
 
+## [0.15.85] - 2026-12-14
+
+### Ajouté
+
+- **Inscrire une candidature à une info collective** : à la création d'une candidature, après la formation visée, on peut l'inscrire à une info collective **à venir ou en cours** qui présente cette formation. La page de l'info collective liste les **Inscrits** et, à partir de son jour, on note **Présent** / **Absent** ; la candidature affiche l'info collective et la présence. Une inscription se corrige : sur la candidature (« Info collective », « Aucune » pour la retirer ; la présence notée est effacée) ou par **Retirer** sur l'info collective.
+
+### Modifié
+
+- **QR code des infos collectives dès la veille** : le lien public (et son QR code) s'ouvre la veille de l'info collective, pour l'imprimer ou le préparer à l'avance ; il marche la veille et le jour même, plus le lendemain.
+
 ## [0.15.84] - 2026-12-14
 
 ### Modifié
