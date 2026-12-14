@@ -2,6 +2,7 @@ import Heading from '@/components/heading';
 import { GroupMembersEditor, type GroupMember } from '@/components/marches/group-members';
 import { Choice, Field, LongText, type Option } from '@/components/qualite/register-fields';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -23,6 +24,7 @@ interface Commitment {
     notes: string | null;
     own_role_id: string | null;
     members: GroupMember[];
+    region_export: boolean;
 }
 
 /** The fields taken from a won appel d'offres (?tender=). */
@@ -73,6 +75,7 @@ export default function CommitmentForm({
         responsible_user_id: source?.responsible_user_id ?? '',
         notes: commitment?.notes ?? '',
         own_role_id: source?.own_role_id ?? '',
+        region_export: commitment?.region_export ?? false,
         members: source?.members ?? ([] as GroupMember[]),
         tender_id: prefill?.tender_id ?? '',
         first_lot_number: '1',
@@ -276,6 +279,10 @@ export default function CommitmentForm({
                                 error={form.errors.notes}
                             />
                         </div>
+                        <label className="flex items-center gap-2 text-sm md:col-span-2">
+                            <Checkbox checked={form.data.region_export} onCheckedChange={(c) => form.setData('region_export', c === true)} />
+                            Export plateforme Région (fichier d’import des stagiaires)
+                        </label>
                     </fieldset>
 
                     <fieldset className="grid gap-4 rounded-xl border p-4">

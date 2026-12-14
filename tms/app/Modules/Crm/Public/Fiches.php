@@ -128,6 +128,28 @@ final class Fiches
     }
 
     /**
+     * Postal code of these organisations and whether one of their types
+     * orients trainees (meta.prescriber, Région prescriber code), trashed
+     * ones included. Two queries.
+     *
+     * @param  list<string>  $organisationIds
+     * @return array<string, array{postal_code: ?string, prescriber: bool}>
+     */
+    public function prescriberFacts(array $organisationIds): array
+    {
+        $ids = array_values(array_unique(array_filter($organisationIds, fn (string $id) => Str::isUuid($id))));
+        if ($ids === []) {
+            return [];
+        }
+
+        return Organisation::withTrashed()->whereKey($ids)->with('types:id,meta')->get(['id', 'postal_code'])
+            ->mapWithKeys(fn (Organisation $o) => [$o->id => [
+                'postal_code' => $o->postal_code,
+                'prescriber' => $o->types->contains(fn ($t) => ($t->meta['prescriber'] ?? false) === true),
+            ]])->all();
+    }
+
+    /**
      * SIRET and IDCC (collective agreement) of an entreprise, trashed ones
      * too, for the documents of its dossiers; null when unknown.
      *

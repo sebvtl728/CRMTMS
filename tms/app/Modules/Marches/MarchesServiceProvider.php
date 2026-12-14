@@ -11,6 +11,7 @@ use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\FicheBlocks;
+use App\Modules\Crm\Public\FicheLinks;
 use App\Modules\Crm\Public\Opportunities;
 use App\Modules\Crm\Public\OpportunityBlocks;
 use App\Modules\Crm\Public\OpportunityKinds;
@@ -24,6 +25,8 @@ use App\Modules\Marches\Billing\MarketFundings;
 use App\Modules\Marches\Billing\TraineeAnnex;
 use App\Modules\Marches\Blocks\DossierCommitmentBlock;
 use App\Modules\Marches\Blocks\FunderCommitmentsBlock;
+use App\Modules\Marches\Blocks\PrescriberCodeBlock;
+use App\Modules\Marches\Blocks\RegionDossierBlock;
 use App\Modules\Marches\Blocks\SessionCommitmentBlock;
 use App\Modules\Marches\Blocks\TenderBlock;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
@@ -34,6 +37,9 @@ use App\Modules\Marches\Commitments\CommitmentSessionLink;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Links\LotFundingProposal;
 use App\Modules\Marches\Orders\CommitmentOrder;
+use App\Modules\Marches\Region\RegionEntryForm;
+use App\Modules\Marches\Region\RegionPersonData;
+use App\Modules\Marches\Region\RegionPrescriberCode;
 use App\Modules\Marches\Tenders\Tender;
 use App\Modules\Marches\Tenders\TenderDocument;
 use App\Modules\Marches\Tenders\TenderLot;
@@ -64,6 +70,8 @@ class MarchesServiceProvider extends ServiceProvider
 
         MorphAliases::register([
             PublicCommitment::MORPH_ALIAS => PublicCommitment::class,
+            RegionPrescriberCode::MORPH_ALIAS => RegionPrescriberCode::class,
+            RegionEntryForm::MORPH_ALIAS => RegionEntryForm::class,
             CommitmentLot::MORPH_ALIAS => CommitmentLot::class,
             CommitmentLotTraining::MORPH_ALIAS => CommitmentLotTraining::class,
             CommitmentSessionLink::MORPH_ALIAS => CommitmentSessionLink::class,
@@ -87,7 +95,13 @@ class MarchesServiceProvider extends ServiceProvider
         // « Inscrire des particuliers » on a session filed under a lot: funded by the market at the price of the lot.
         FundingProposals::register(LotFundingProposal::NAME, LotFundingProposal::propose(...), LotFundingProposal::attach(...));
         DossierBlocks::register('marches.dossier', fn (string $dossierId, User $viewer) => DossierCommitmentBlock::for($dossierId, $viewer), 5);
+        DossierBlocks::register('marches.region', fn (string $dossierId, User $viewer) => RegionDossierBlock::for($dossierId, $viewer), 6);
         FicheBlocks::register('organisation', 'marches.funder', fn (string $id, User $viewer) => FunderCommitmentsBlock::for($id, $viewer));
+        // Marchés M6b: the Région forms of a person follow her anonymisation, merge and GDPR export.
+        FicheLinks::registerAnonymisation('marches.region_forms', fn (array $personIds) => RegionPersonData::anonymise($personIds));
+        FicheLinks::registerMerge('marches.region_forms', fn (string $type, string $keepId, string $dropId) => RegionPersonData::merge($type, $keepId, $dropId));
+        FicheLinks::registerExport('marches.region_forms', fn (string $personId): array => RegionPersonData::export($personId), [Permissions::VIEW]);
+        FicheBlocks::register('organisation', 'marches.region-prescriber', fn (string $id, User $viewer) => PrescriberCodeBlock::for($id, $viewer));
         MarchesTodo::register();
         // Billing (M4): Finance keeps the pieces, Marches tells it what the commitments invoice.
         InvoicedElsewhere::register('marches', fn (array $fundingIds) => MarketFundings::invoicedElsewhere($fundingIds));
@@ -135,6 +149,11 @@ class MarchesServiceProvider extends ServiceProvider
         ReferenceUsage::register(ReferenceList::Das, 'public_commitments', 'das_id');
         ReferenceUsage::register(ReferenceList::CommitmentBillingMode, 'public_commitments', 'billing_mode_id');
         ReferenceUsage::register(ReferenceList::PricingUnit, 'commitment_lots', 'pricing_unit_id');
+        ReferenceUsage::register(ReferenceList::RegionGeneralObjective, 'commitment_lots', 'region_general_objective_id');
+        ReferenceUsage::register(ReferenceList::RegionPrescriberType, 'region_prescriber_codes', 'prescriber_type_id');
+        foreach (RegionEntryForm::LISTS as $column => $list) {
+            ReferenceUsage::register(ReferenceList::from($list), 'region_entry_forms', $column);
+        }
         ReferenceUsage::register(ReferenceList::TenderRole, 'tenders', 'own_role_id');
         ReferenceUsage::register(ReferenceList::TenderRole, 'tender_members', 'role_id');
         ReferenceUsage::register(ReferenceList::TenderRole, 'public_commitments', 'own_role_id');

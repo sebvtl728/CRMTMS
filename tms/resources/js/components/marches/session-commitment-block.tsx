@@ -27,6 +27,9 @@ interface Linked {
     funding_state: { held: number; funded: number };
     can_open: boolean;
     can_detach: boolean;
+    /** The commitment is exported to the Région platform, and the Région action number of the session. */
+    region_export: boolean;
+    region_action_number: string | null;
     order: { number: string; ordered: QuantityLabels; consumed: QuantityLabels } | null;
     funding_plan: FundingPlan | null;
 }
@@ -90,6 +93,13 @@ export function SessionCommitmentBlock({
                     </p>
                 )}
                 <FundingState state={linked.funding_state} />
+                {linked.region_export && (
+                    <RegionActionNumber
+                        url={`/marches/${linked.commitment_id}/sessions/${session_id}/region-action`}
+                        value={linked.region_action_number}
+                        editable={linked.can_detach}
+                    />
+                )}
                 {linked.funding_plan && linked.funding_plan.out_of_reach > 0 && (
                     <p className="text-muted-foreground">
                         {linked.funding_plan.out_of_reach} stagiaire{linked.funding_plan.out_of_reach > 1 ? 's' : ''} sans financement du marché dans
@@ -219,5 +229,33 @@ function FundTraineesDialog({ open, onClose, url, plan }: { open: boolean; onClo
                 </form>
             </DialogContent>
         </Dialog>
+    );
+}
+
+/** « N° d'action Région » of a session filed under a lot of a commitment exported to the Région platform. */
+function RegionActionNumber({ url, value, editable }: { url: string; value: string | null; editable: boolean }) {
+    const form = useForm({ region_action_number: value ?? '' });
+    if (!editable) {
+        return <p>N° d’action Région : {value ?? '—'}</p>;
+    }
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        form.put(url, { preserveScroll: true });
+    };
+
+    return (
+        <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
+            <Field
+                id="region-action-number"
+                label="N° d’action Région"
+                value={form.data.region_action_number}
+                maxLength={50}
+                onChange={(v) => form.setData('region_action_number', v)}
+                error={form.errors.region_action_number}
+            />
+            <Button type="submit" size="sm" variant="outline" disabled={form.processing}>
+                Enregistrer
+            </Button>
+        </form>
     );
 }

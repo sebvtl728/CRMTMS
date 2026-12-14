@@ -16,6 +16,7 @@ use App\Modules\Crm\Import\ImportTarget;
 use App\Modules\Crm\Import\UndoImport;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
+use App\Modules\Crm\Public\Trainees;
 use App\Modules\Crm\Timeline\Attachment;
 use App\Modules\Crm\Timeline\Note;
 use Illuminate\Http\UploadedFile;
@@ -252,4 +253,16 @@ it('never takes contact data again on the links of an anonymised person', functi
     $this->put("/crm/affiliations/{$link->id}", ['ended_on' => now()->toDateString()])->assertSessionHasNoErrors();
     $this->post("/crm/organisations/{$other->id}/affiliations", ['person_id' => $person->id])->assertSessionHasErrors('person_id');
     expect($link->refresh()->work_email)->toBeNull()->and($link->ended_on)->not->toBeNull();
+});
+
+it('clears the administrative identity', function () {
+    $person = makePerson('Durand', ['first_name' => 'Claire']);
+    app(Trainees::class)->updateProfile($person->id, [
+        'birth_name' => 'Martin', 'nationality' => '250', 'birth_country' => '250', 'birth_place' => 'Nantes', 'birth_insee_code' => '44109', 'nir' => '1850578006084',
+    ]);
+
+    anonymise($person->refresh());
+
+    $row = (array) DB::table('people')->where('id', $person->id)->first();
+    expect(array_map(fn ($f) => $row[$f], ['birth_name', 'nationality', 'birth_country', 'birth_place', 'birth_insee_code', 'nir']))->each->toBeNull();
 });

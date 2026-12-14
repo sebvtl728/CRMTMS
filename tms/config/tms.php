@@ -73,6 +73,8 @@ return [
             'permissions',
             // RNCP certifications (France compétences open data): public, shared by every organisme.
             'rncp_certifications',
+            // Communes INSEE de la Région : publiques, communes à tous (Marchés M6b, lecture seule pour tms_app).
+            'insee_communes',
         ],
     ],
 

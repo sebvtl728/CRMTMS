@@ -5,6 +5,7 @@ namespace App\Modules\Crm\People;
 use App\Http\Controllers\Controller;
 use App\Modules\Core\Exports\ExportCell;
 use App\Modules\Core\Exports\ExportResource;
+use App\Modules\Core\Geo\Countries;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
@@ -243,6 +244,7 @@ class PersonController extends Controller
                 'anonymised' => $person->anonymised_at !== null,
                 'anonymised_at' => $person->anonymised_at?->toIso8601String(),
             ],
+            'administrative' => self::administrative($person),
             'gdpr' => $this->gdpr($person, $user),
             ...$this->interests($person, $user),
             'opportunities' => OpportunityRows::forFiche($person, $user),
@@ -377,6 +379,25 @@ class PersonController extends Controller
             'responsible_user_id' => $p->responsible_user_id,
             'legal_basis' => $p->legal_basis->value,
         ];
+    }
+
+    /**
+     * Administrative identity (Région trainee import), filled fields only:
+     * countries as labels, the NIR only as « renseigné » (its value never
+     * leaves the CRM but through Trainees::identities).
+     *
+     * @return array<string, string>
+     */
+    private static function administrative(Person $person): array
+    {
+        return array_filter([
+            'birth_name' => $person->birth_name,
+            'nationality' => Countries::label($person->nationality),
+            'birth_country' => Countries::label($person->birth_country),
+            'birth_place' => $person->birth_place,
+            'birth_insee_code' => $person->birth_insee_code,
+            'nir' => $person->getRawOriginal('nir') === null ? null : 'renseigné',
+        ], fn ($v) => $v !== null && $v !== '');
     }
 
     /**

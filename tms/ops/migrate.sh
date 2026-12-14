@@ -17,6 +17,12 @@ DB_OWNER_USERNAME=tms_owner DB_OWNER_PASSWORD="$POSTGRES_OWNER_PASSWORD" \
     compose run --rm --no-deps -T -e DB_OWNER_USERNAME -e DB_OWNER_PASSWORD \
     app php artisan migrate --database=pgsql_owner --force "$@"
 
+# The Région's communes INSEE reference (Marchés M6b): a global table, read
+# only for tms_app, so it is (re)loaded with the owner credentials.
+DB_OWNER_USERNAME=tms_owner DB_OWNER_PASSWORD="$POSTGRES_OWNER_PASSWORD" \
+    compose run --rm --no-deps -T -e DB_OWNER_USERNAME -e DB_OWNER_PASSWORD \
+    app php artisan tms:region:load-communes --database=pgsql_owner
+
 # New permissions / default matrix entries reach every organisme (idempotent,
 # never restores a permission an administrator removed). Runs as the runtime
 # role (tms_app, under row level security): no owner credentials here.
