@@ -9,9 +9,11 @@ use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\RegionReferenceSeeder;
 use App\Modules\Crm\People\Person;
 use App\Modules\Marches\Commitments\CommitmentLot;
+use App\Modules\Marches\Commitments\CommitmentSessionLink;
 use App\Modules\Marches\Commitments\CommitmentWriter;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Links\FundingLinks;
+use App\Modules\Marches\Region\RegionEntryForm;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Enrolments\Enrolments;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -88,4 +90,39 @@ function rgState(Enrolment $e, string $status): void
         return;
     }
     Enrolment::query()->whereKey($e->id)->update(['status' => $status, 'waitlist_position' => $status === 'waitlisted' ? 1 : null]);
+}
+
+/** Files $session under $lot with the Région action number $number. */
+function rgAction(CommitmentLot $lot, TrainingSession $session, ?string $number = 'AC-2027-001'): void
+{
+    CommitmentSessionLink::query()->updateOrCreate(
+        ['training_session_id' => $session->id],
+        ['lot_id' => $lot->id, 'region_action_number' => $number, 'created_by' => admin()->id],
+    );
+}
+
+/** A person with every identity value of the Région import. */
+function rgTrainee(string $last, array $attributes = []): Person
+{
+    return rgPerson($last, ['civility' => 'Mme', 'birth_date' => '1990-04-12', 'nationality' => '250', 'birth_country' => '250', 'birth_insee_code' => '44109',
+        'mobile' => '+33612345678', 'email' => strtolower($last).'@example.test', ...$attributes]);
+}
+
+/** Fills every value of $form the Région import requires. */
+function rgCompleteForm(RegionEntryForm $form): RegionEntryForm
+{
+    $form->forceFill([
+        'street_number' => '3', 'street_type_id' => rgItem(ReferenceList::RegionStreetType, '17')->id, 'street_label' => 'des Lilas',
+        'postal_code' => '44000', 'city' => 'NANTES', 'insee_code' => '44109',
+        'general_objective_id' => rgItem(ReferenceList::RegionGeneralObjective, '5')->id,
+        'professional_situation_id' => rgItem(ReferenceList::RegionProfessionalSituation, '4')->id,
+        'france_travail_registered' => true, 'are_beneficiary' => true, 'other_allowance_beneficiary' => false, 'rsa_beneficiary' => false, 'aah_beneficiary' => false,
+        'boe_id' => rgItem(ReferenceList::RegionBoe, '2')->id, 'recent_school_leaver' => false,
+        'school_level_id' => rgItem(ReferenceList::RegionSchoolLevel, '4')->id, 'last_class_id' => rgItem(ReferenceList::RegionLastClass, '2')->id,
+        'certification_id' => rgItem(ReferenceList::RegionCertification, '53')->id, 'certification_level_id' => rgItem(ReferenceList::RegionSchoolLevel, '4')->id,
+        'socio_category_id' => rgItem(ReferenceList::RegionSocioCategory, '5')->id,
+        'public_category_id' => rgItem(ReferenceList::RegionPublicCategory, '1')->id,
+    ])->save();
+
+    return $form;
 }
