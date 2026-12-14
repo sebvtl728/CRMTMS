@@ -17,6 +17,8 @@ export interface RegistrationRow {
     url: string;
     /** Candidature stage (CandidatureStatus) and its dates, for the follow-up. */
     stage: string;
+    /** alternance | trainee; null = to choose before the test. */
+    pathway: string | null;
     positioning_sent_on: string | null;
     positioning_received_on: string | null;
     interview_at: string | null;

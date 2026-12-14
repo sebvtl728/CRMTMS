@@ -40,7 +40,7 @@ Dans **Candidats**, le filtre **Info collective** retrouve les inscrits, les pr�
 
 À partir du jour de l'info collective, la section **Suite de l'info collective** dit quoi faire de chacun (la présence doit être notée) :
 
-- **Présents** : classés par étape de leur candidature. **Envoyer le test à tous** envoie le test de positionnement de leur formation aux présents dont le test n'est pas parti (ceux sans adresse e-mail ou sans test sont nommés). Ensuite, **Corriger** quand le test est reçu, puis l'entretien.
+- **Présents** : classés par étape de leur candidature. **Envoyer le test à tous** envoie le test de positionnement de leur formation aux présents dont le test n'est pas parti (ceux sans adresse e-mail ou sans test sont nommés). Un présent sans parcours se règle d'un clic (**Stagiaire** ou **Alternance**) : le test ne part qu'ensuite. Les candidatures créées depuis les fiches du QR code y figurent d'office comme présentes. Ensuite, **Corriger** quand le test est reçu, puis l'entretien.
 - **Absents** : **Réinscrire** à une prochaine info collective de leur formation, ou **Relancer** par e-mail (le message liste les prochaines dates). L'info collective garde ses absents réinscrits dans son bilan.
 
 La page **À traiter** rappelle les tests à envoyer et les absents à relancer.

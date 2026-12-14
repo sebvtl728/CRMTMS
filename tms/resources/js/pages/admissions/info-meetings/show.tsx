@@ -33,6 +33,7 @@ export interface ShowProps {
     can_mark_attendance: boolean;
     can_follow_up: boolean;
     follow_up_meetings: FollowUpMeeting[];
+    pathways: { value: string; label: string }[];
     can: { update: boolean; delete: boolean };
     status?: string;
 }
@@ -50,6 +51,7 @@ export default function InfoMeetingShow({
     can_mark_attendance,
     can_follow_up,
     follow_up_meetings,
+    pathways,
     can,
     status,
 }: ShowProps) {
@@ -116,7 +118,9 @@ export default function InfoMeetingShow({
                 </dl>
 
                 <InfoMeetingQrPanel meetingId={meeting.id} link={link} canOpen={can_open_link} canUpdate={can.update} />
-                {can_follow_up && <InfoMeetingFollowUp meetingId={meeting.id} rows={registrations} meetings={follow_up_meetings} />}
+                {can_follow_up && (
+                    <InfoMeetingFollowUp meetingId={meeting.id} rows={registrations} meetings={follow_up_meetings} pathways={pathways} />
+                )}
 
                 <InfoMeetingStatsBand stats={stats} />
                 <InfoMeetingRegistrations meetingId={meeting.id} rows={registrations} canMark={can_mark_attendance} canUpdate={can.update} />

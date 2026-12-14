@@ -32,7 +32,17 @@ const STAGE_DONE: Record<string, string> = { admitted: 'admis', rejected: 'non r
  * on to the positioning test then the interview (grouped by stage), the
  * absent are moved to another meeting or reminded by e-mail.
  */
-export function InfoMeetingFollowUp({ meetingId, rows, meetings }: { meetingId: string; rows: RegistrationRow[]; meetings: FollowUpMeeting[] }) {
+export function InfoMeetingFollowUp({
+    meetingId,
+    rows,
+    meetings,
+    pathways,
+}: {
+    meetingId: string;
+    rows: RegistrationRow[];
+    meetings: FollowUpMeeting[];
+    pathways: { value: string; label: string }[];
+}) {
     const base = `/admissions/infos-collectives/${meetingId}`;
     const current = rows.filter((r) => r.moved_to === null);
     const present = current.filter((r) => r.attendance === 'present');
@@ -45,6 +55,8 @@ export function InfoMeetingFollowUp({ meetingId, rows, meetings }: { meetingId: 
             router.post(`${base}/follow-up/tests`, {}, { preserveScroll: true });
         }
     };
+    const setPathway = (row: RegistrationRow, pathway: string) =>
+        router.post(`${base}/registrations/${row.candidature_id}/pathway`, { pathway }, { preserveScroll: true });
     const remind = (row: RegistrationRow) => router.post(`${base}/registrations/${row.candidature_id}/remind`, {}, { preserveScroll: true });
     const remindAll = () => {
         if (window.confirm('Envoyer une relance par e-mail à chaque absent pas encore relancé ?')) {
@@ -101,16 +113,34 @@ export function InfoMeetingFollowUp({ meetingId, rows, meetings }: { meetingId: 
                                                     {group.hint(r) ? ` · ${group.hint(r)}` : ''}
                                                 </span>
                                             </span>
-                                            {group.key !== 'done' && group.key !== 'waiting' && (
-                                                <Button type="button" size="sm" variant="outline" asChild>
-                                                    <Link href={r.url}>
-                                                        {group.key === 'to_send'
-                                                            ? 'Envoyer le test'
-                                                            : group.key === 'to_grade'
-                                                              ? 'Corriger'
-                                                              : 'Ouvrir'}
-                                                    </Link>
-                                                </Button>
+                                            {group.key === 'to_send' && r.pathway === null ? (
+                                                <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Parcours de ${r.name}`}>
+                                                    <span className="text-muted-foreground">Parcours à choisir :</span>
+                                                    {pathways.map((p) => (
+                                                        <Button
+                                                            key={p.value}
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() => setPathway(r, p.value)}
+                                                        >
+                                                            {p.label}
+                                                        </Button>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                group.key !== 'done' &&
+                                                group.key !== 'waiting' && (
+                                                    <Button type="button" size="sm" variant="outline" asChild>
+                                                        <Link href={r.url}>
+                                                            {group.key === 'to_send'
+                                                                ? 'Envoyer le test'
+                                                                : group.key === 'to_grade'
+                                                                  ? 'Corriger'
+                                                                  : 'Ouvrir'}
+                                                        </Link>
+                                                    </Button>
+                                                )
                                             )}
                                         </li>
                                     ))}

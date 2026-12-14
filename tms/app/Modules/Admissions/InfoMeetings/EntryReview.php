@@ -187,12 +187,13 @@ final class EntryReview
                 $open = self::openCandidature($personId, $training->id);
                 if ($open !== null) {
                     self::completeCandidature($open, $data, $by);
+                    self::register($open, $meeting, $locked);
                     $completed[] = $open->id;
                     $notes[] = "Candidature complétée pour {$training->title}.";
 
                     continue;
                 }
-                $ids[] = $this->candidatures->create([
+                $ids[] = self::register($this->candidatures->create([
                     'person_id' => $personId,
                     'training_id' => $training->id,
                     'origin_id' => self::active($meeting->origin_id),
@@ -200,7 +201,7 @@ final class EntryReview
                     'france_travail_id' => $data['france_travail_id'] ?? null,
                     'last_diploma' => $data['last_diploma'] ?? null,
                     'custom_values' => self::stillValid((array) ($data['custom_values'] ?? []), $by),
-                ], $by)->id;
+                ], $by), $meeting, $locked)->id;
             }
 
             if ($linked !== null) {
@@ -395,6 +396,21 @@ final class EntryReview
         if ($values !== []) {
             $candidature->update($values);
         }
+    }
+
+    /**
+     * A candidature opened or completed from a record of the meeting, not
+     * registered to any meeting yet, is registered to it (« Suite de l'info
+     * collective »), present when the record was sent on the meeting day.
+     */
+    private static function register(Candidature $candidature, InfoMeeting $meeting, InfoMeetingEntry $entry): Candidature
+    {
+        if ($candidature->info_meeting_id === null) {
+            $onDay = $entry->submitted_at->setTimezone('Europe/Paris')->format('Y-m-d') === $meeting->day();
+            $candidature->forceFill(['info_meeting_id' => $meeting->id, 'info_meeting_attendance' => $onDay ? 'present' : null])->save();
+        }
+
+        return $candidature;
     }
 
     private static function openCandidature(string $personId, string $trainingId): ?Candidature
