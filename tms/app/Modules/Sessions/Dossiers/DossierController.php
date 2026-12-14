@@ -25,6 +25,7 @@ use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Public\DossierBlocks;
 use App\Modules\Sessions\Public\DossierListNotices;
 use App\Modules\Sessions\Sessions\SessionListQuery;
+use App\Modules\Sessions\Sessions\TrainingSession;
 use App\Modules\Sessions\SessionsVisibility;
 use App\Modules\Sessions\Trash\SessionsRestorer;
 use Carbon\CarbonImmutable;
@@ -224,7 +225,12 @@ class DossierController extends Controller
             'fundings' => FundingRows::rows($dossier, $user, $update),
             'balance' => FundingRows::balance($dossier),
             'funding_options' => $update ? FundingRows::options($dossier) : null,
-            'enrol' => $open && $user->can(Permissions::SESSIONS_UPDATE) ? ['sessions' => EnrolmentOptions::sessionsFor($dossier, $user)] : null,
+            'enrol' => $open && $user->can(Permissions::SESSIONS_UPDATE) ? [
+                'sessions' => EnrolmentOptions::sessionsFor($dossier, $user),
+                // « Créer une session pour ce dossier », and the session just created there (dialog reopened on it).
+                'can_create_session' => $user->can('create', TrainingSession::class),
+                'preselect' => self::enrolPreselect($request->session()->get('enrol_preselect')),
+            ] : null,
             'enrolment_references' => $user->can(Permissions::SESSIONS_UPDATE) ? EnrolmentOptions::references() : null,
             // Blocks of other modules (« Factures »…), each applying its own rights.
             'blocks' => DossierBlocks::for($dossier->id, $user),
@@ -387,6 +393,19 @@ class DossierController extends Controller
     }
 
     /** « 1250.50 » → « 1250,50 »; trimmed: « 2.50 » → « 2,5 », « 3.00 » → « 3 ». */
+    /**
+     * The line and session of the « Inscrire » dialog after « Créer une
+     * session pour ce dossier » (flash of SessionController::store), ids only.
+     *
+     * @return array{line_id: string, session_id: string}|null
+     */
+    private static function enrolPreselect(mixed $flash): ?array
+    {
+        return is_array($flash) && is_string($flash['line_id'] ?? null) && is_string($flash['session_id'] ?? null)
+            ? ['line_id' => $flash['line_id'], 'session_id' => $flash['session_id']]
+            : null;
+    }
+
     private static function french(string $decimal, bool $trim = false): string
     {
         if ($trim && str_contains($decimal, '.')) {

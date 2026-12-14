@@ -117,17 +117,29 @@ class SessionController extends Controller
     public function create(Request $request): Response
     {
         Gate::authorize('create', TrainingSession::class);
+        $user = $this->user($request);
         $organisation = is_string($request->query('organisation')) ? app(Fiches::class)->organisation($request->query('organisation')) : null;
+        $defaults = [
+            'kind' => $organisation === null ? 'inter' : 'intra',
+            'organisation' => $organisation,
+            'responsible_user_id' => $user->id,
+            // From a training page: preselected only when offered and in the user's DAS (else ignored).
+            'training_id' => $this->preselectedTraining($user, $request->query('training')),
+            'starts_on' => null,
+            'ends_on' => null,
+            'capacity' => null,
+            'dossier' => null,
+        ];
+        // « Créer une session pour ce dossier »: prefilled from the dossier line (404 out of reach).
+        $from = SessionFromDossier::resolve($user, $request->query('dossier'), $request->query('line'));
+        if ($from !== null) {
+            $prefill = SessionFromDossier::defaults($from['dossier'], $from['line']);
+            $defaults = [...$defaults, ...$prefill, 'training_id' => $this->preselectedTraining($user, $prefill['training_id'])];
+        }
 
         return Inertia::render('sessions/sessions/form', [
             'session' => null,
-            'defaults' => [
-                'kind' => $organisation === null ? 'inter' : 'intra',
-                'organisation' => $organisation,
-                'responsible_user_id' => $this->user($request)->id,
-                // From a training page: preselected only when offered and in the user's DAS (else ignored).
-                'training_id' => $this->preselectedTraining($this->user($request), $request->query('training')),
-            ],
+            'defaults' => $defaults,
             'options' => self::formOptions(null),
         ]);
     }
@@ -137,8 +149,16 @@ class SessionController extends Controller
         $user = $this->user($request);
         Gate::authorize('create', TrainingSession::class);
         $this->assertDas($user, $request->input('training_id'));
+        $from = SessionFromDossier::resolve($user, $request->input('from_dossier'), $request->input('from_line'));
 
-        $session = $this->writer->create($request->all());
+        $session = $this->writer->create($request->except(['from_dossier', 'from_line']));
+
+        if ($from !== null) {
+            // Back to the dossier, its « Inscrire » dialog open on the new session.
+            return to_route('dossiers.show', $from['dossier'])
+                ->with('status', "Session {$session->number} créée : inscrivez les stagiaires.")
+                ->with('enrol_preselect', ['line_id' => $from['line']->id, 'session_id' => $session->id]);
+        }
 
         return to_route('sessions.show', $session)->with('status', "Session {$session->number} créée.");
     }

@@ -1,6 +1,7 @@
 import InputError from '@/components/input-error';
 import { emptyPerson, NewPersonFields, newPersonLabel, type NewPerson } from '@/components/sessions/new-person-fields';
 import { pickOnEnter, SearchHint } from '@/components/sessions/search-hits';
+import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -142,6 +143,10 @@ type Source =
           particulier: { id: string; label: string } | null;
           lines: { id: string; label: string }[];
           sessions: Record<string, EnrolSessionOption[]>;
+          /** « Créer une session pour ce dossier » shown (sessions.sessions.update). */
+          canCreateSession?: boolean;
+          /** The session just created for a line of the dossier, preselected. */
+          preselect?: { line_id: string; session_id: string } | null;
       };
 
 const sessionOptionLabel = (s: EnrolSessionOption) =>
@@ -157,8 +162,9 @@ const sessionOptionLabel = (s: EnrolSessionOption) =>
  */
 export function EnrolDialog({ source, onClose }: { source: Source; onClose: () => void }) {
     const [dossierId, setDossierId] = useState(source.from === 'dossier' ? source.dossierId : '');
-    const [lineId, setLineId] = useState('');
-    const [sessionId, setSessionId] = useState(source.from === 'session' ? source.sessionId : '');
+    const preselect = source.from === 'dossier' ? (source.preselect ?? null) : null;
+    const [lineId, setLineId] = useState(preselect?.line_id ?? '');
+    const [sessionId, setSessionId] = useState(source.from === 'session' ? source.sessionId : (preselect?.session_id ?? ''));
     const [enteredOn, setEnteredOn] = useState('');
     const [trainees, setTrainees] = useState<Trainee[]>([]);
     const [newPeople, setNewPeople] = useState<Record<string, NewPerson>>({});
@@ -305,6 +311,16 @@ export function EnrolDialog({ source, onClose }: { source: Source; onClose: () =
                                     ))}
                                 </SelectContent>
                             </Select>
+                            {source.canCreateSession && (
+                                <p className="text-muted-foreground text-xs">
+                                    {sessions.length === 0 ? 'Pas encore de session ? ' : 'Aucune ne convient ? '}
+                                    <TextLink
+                                        href={`${route('sessions.create')}?${new URLSearchParams({ dossier: source.dossierId, line: lineId })}`}
+                                    >
+                                        Créer une session pour ce dossier
+                                    </TextLink>
+                                </p>
+                            )}
                         </div>
                     )}
                     <InputError message={errors.training_session_id} />
