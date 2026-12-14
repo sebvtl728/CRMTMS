@@ -41,7 +41,18 @@ interface FormProps {
         status: string;
         notes: string | null;
     } | null;
-    defaults: { kind: Kind; organisation: Entreprise | null; responsible_user_id: string; training_id?: string | null } | null;
+    defaults: {
+        kind: Kind;
+        organisation: Entreprise | null;
+        responsible_user_id: string;
+        training_id?: string | null;
+        /** « Créer une session pour ce dossier »: the estimated dates and places of the dossier line (server side). */
+        starts_on?: string | null;
+        ends_on?: string | null;
+        capacity?: number | null;
+        /** The dossier the session is created for: back to its « Inscrire » dialog once saved. */
+        dossier?: { id: string; line_id: string; number: string; das_id: string | null } | null;
+    } | null;
     options: {
         /** modules_hours: the training has modules, the session's hours are their sum (« 10 h 30 », « à définir »). */
         training: (Option & { hours: string | null; modules_hours: string | null })[];
@@ -76,6 +87,9 @@ type SessionForm = {
     responsible_user_id: string;
     status: string;
     notes: string;
+    /** « Créer une session pour ce dossier »: checked again by the server. */
+    from_dossier?: string;
+    from_line?: string;
 };
 
 const NONE = 'none';
@@ -177,19 +191,21 @@ export default function SessionFormPage({ session, defaults, options }: FormProp
         kind: session?.kind ?? defaults?.kind ?? 'inter',
         modality_id: session?.modality_id ?? options.default_modality ?? '',
         organisation_id: session?.organisation?.id ?? defaults?.organisation?.id ?? '',
-        starts_on: session?.starts_on ?? '',
-        ends_on: session?.ends_on ?? '',
+        starts_on: session?.starts_on ?? defaults?.starts_on ?? '',
+        ends_on: session?.ends_on ?? defaults?.ends_on ?? '',
         // A training preselected from its page: its hours, unless it has modules (their sum applies).
         planned_hours: hoursInput(session?.planned_hours ?? (preselected && !preselected.modules_hours ? preselected.hours : null)),
         location_kind: session?.location_kind ?? 'address',
         location_text: session?.location_text ?? '',
         location_company_id: session?.location_company_id ?? options.location_companies[0]?.value ?? '',
         room_id: session?.room_id ?? '',
-        capacity: session?.capacity ? String(session.capacity) : '',
+        capacity: session?.capacity ? String(session.capacity) : defaults?.capacity ? String(defaults.capacity) : '',
         responsible_user_id: session?.responsible_user_id ?? defaults?.responsible_user_id ?? '',
         status: session?.status ?? 'planned',
         notes: session?.notes ?? '',
+        ...(defaults?.dossier ? { from_dossier: defaults.dossier.id, from_line: defaults.dossier.line_id } : {}),
     });
+    const forDossier = editing ? null : (defaults?.dossier ?? null);
 
     // In our premises: one of the rooms, or another place typed (« Autre lieu »).
     const [otherPlace, setOtherPlace] = useState(!session?.room_id && !!session?.location_text);
@@ -279,6 +295,12 @@ export default function SessionFormPage({ session, defaults, options }: FormProp
 
             <div className="flex max-w-4xl flex-col gap-6 p-4">
                 <Heading title={title} />
+                {forDossier && (
+                    <p className="bg-muted rounded-lg p-3 text-sm">
+                        Session pour le dossier {forDossier.number}, préremplie depuis sa ligne de formation. Une fois enregistrée, vous revenez au
+                        dossier pour inscrire les stagiaires.
+                    </p>
+                )}
 
                 <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
                     <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
@@ -474,7 +496,17 @@ export default function SessionFormPage({ session, defaults, options }: FormProp
                             Enregistrer
                         </Button>
                         <Button type="button" variant="outline" asChild>
-                            <Link href={editing ? route('sessions.show', session.id) : route('sessions.index')}>Annuler</Link>
+                            <Link
+                                href={
+                                    editing
+                                        ? route('sessions.show', session.id)
+                                        : forDossier
+                                          ? route('dossiers.show', forDossier.id)
+                                          : route('sessions.index')
+                                }
+                            >
+                                Annuler
+                            </Link>
                         </Button>
                     </div>
                 </form>
