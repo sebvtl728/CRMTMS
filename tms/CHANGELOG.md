@@ -5,6 +5,17 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.89] - 2026-12-14
+
+### Ajouté
+
+- Renseignements Région saisis tôt et une seule fois : carte « Situation à l'entrée » sur la candidature (France Travail, allocations, scolarité, certification, dernier emploi) ; partie « Votre situation » du formulaire de l'info collective, remplie par le candidat (identité administrative, n° de sécurité sociale, situation) quand une formation présentée la demande (nouvelle case du catalogue « Demander les renseignements Région à l'info collective », automatique pour une formation d'un lot d'un marché Région en cours) ; à la validation, la personne et les candidatures sont complétées sans rien écraser ; la fiche Région du dossier reprend ces valeurs comme propositions. La fiche personne du CRM permet de modifier l'identité administrative (le n° de sécurité sociale avec le droit aux données sensibles, jamais réaffiché).
+
+### Modifié
+
+- Fiche publique de l'info collective (QR code et lien personnel) refaite pour le téléphone : sections en cartes, grandes cases pour les formations, champs obligatoires marqués d'un astérisque, partie « Votre situation » repliable, bouton « Envoyer ma fiche » toujours visible, pages de remerciement et de lien invalide plus claires.
+- Fiche de l'info collective : quand le candidat coche une formation financée par la Région, la partie « Votre situation » s'ouvre et les renseignements demandés par la Région (nationalité, France Travail, allocations, scolarité, certification, catégorie socioprofessionnelle) deviennent obligatoires ; elle reste facultative pour les autres formations.
+
 ## [0.15.88] - 2026-12-14
 
 ### Ajouté

@@ -254,7 +254,7 @@ function namesSessionsTables(string $code): bool
 /**
  * A reference to another module than Finance and Core, beyond their public
  * services: Sessions\Public, Crm\Public and the catalogue's Trainings,
- * TrainingData and TrainingUsage, and the four connector classes the e-mailing
+ * TrainingData, TrainingUsage and RegionDataTrainings (registry), and the four connector classes the e-mailing
  * of an invoice needs (Smtp\TenantMailer, Smtp\SmtpHostRefused,
  * Core\ConnectorRun, Core\PermanentDeliveryFailure) (a use line, a grouped use
  * or an inline fully qualified name).
@@ -569,8 +569,8 @@ it('keeps every other module free of any reference to the Marches module and its
  * TrainingData and TrainingUsage, the organisme's mailer (Smtp\TenantMailer)
  * and Finance\Public (the invoices of a commitment, Marches M4).
  */
-const MARCHES_FOREIGN_REFERENCE = '/App\\\\Modules\\\\(?!(?:Marches|Core)\b|Sessions\\\\Public\b|Finance\\\\Public\b|Crm\\\\Public\b|Catalogue\\\\(?:Trainings|TrainingData|TrainingUsage)\b|Connectors\\\\Smtp\\\\TenantMailer\b)\w+'
-    .'|App\\\\Modules\\\\\{[^}]*\b(?!(?:Marches|Core)\\\\|Sessions\\\\Public\b|Finance\\\\Public\b|Crm\\\\Public\b|Catalogue\\\\(?:Trainings|TrainingData|TrainingUsage)\b|Connectors\\\\Smtp\\\\TenantMailer\b)(?:Sessions|Crm|Catalogue|Connectors|Finance|Admissions|Qualite|Documents|Questionnaires)\\\\/';
+const MARCHES_FOREIGN_REFERENCE = '/App\\\\Modules\\\\(?!(?:Marches|Core)\b|Sessions\\\\Public\b|Finance\\\\Public\b|Crm\\\\Public\b|Catalogue\\\\(?:Trainings|TrainingData|TrainingUsage|RegionDataTrainings)\b|Connectors\\\\Smtp\\\\TenantMailer\b)\w+'
+    .'|App\\\\Modules\\\\\{[^}]*\b(?!(?:Marches|Core)\\\\|Sessions\\\\Public\b|Finance\\\\Public\b|Crm\\\\Public\b|Catalogue\\\\(?:Trainings|TrainingData|TrainingUsage|RegionDataTrainings)\b|Connectors\\\\Smtp\\\\TenantMailer\b)(?:Sessions|Crm|Catalogue|Connectors|Finance|Admissions|Qualite|Documents|Questionnaires)\\\\/';
 
 it('lets Marches reach the other modules through their public services only, never their tables', function () {
     expect(moduleFilesMatching('Marches', MARCHES_FOREIGN_REFERENCE))->toBe([]);
@@ -602,6 +602,7 @@ it('detects every way Marches could reach another module beyond its public servi
         'use App\Modules\Sessions\Public\Billing;',
         'use App\Modules\Crm\Public\Funders;',
         'use App\Modules\Catalogue\TrainingUsage;',
+        'use App\Modules\Catalogue\RegionDataTrainings;',
         'use App\Modules\Core\Access\Scopes;',
         'use App\Modules\Finance\Public\CommitmentInvoices;',
     ] as $code) {

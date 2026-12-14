@@ -289,6 +289,7 @@ function TypedRecord({ typed, onCorrect }: { typed: TypedEntry; onCorrect: () =>
         ['Dernier diplôme', typed.last_diploma],
         ['Identifiant France Travail', typed.france_travail_id],
         ['Formations', typed.training_titles.join(', ')],
+        ...(typed.region_rows ?? []).map((r): [string, string] => [r.label, r.value]),
     ];
 
     return (

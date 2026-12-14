@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
@@ -70,6 +71,26 @@ it('opens one form per enrolment with the proposals of the person, the lot and t
     $person->update(['postal_code' => '83400', 'address_line1' => '1 rue Neuve']);
     $again = RegionEntryForms::open(reOf($e->dossier_id, $e->id));
     expect($again->postal_code)->toBe('44000')->and($again->street_label)->toBe('de la Paix');
+});
+
+it('proposes the situation at entry of the candidature', function () {
+    $person = rgPerson('Martin');
+    [, , , [$e]] = rgFunded([$person]);
+    $domain = ReferenceItem::query()->where('list', ReferenceList::RegionProfessionalDomain->value)->orderBy('position')->firstOrFail();
+    EntryFacts::register(fn (array $ids) => [$e->dossier_id => ['person_id' => $person->id, 'france_travail_id' => null, 'rqth' => false, 'nir' => null,
+        'situation' => ['france_travail_registered' => true, 'france_travail_registered_on' => '2026-06-01', 'rsa_beneficiary' => false,
+            'last_class_year' => 2018, 'last_job_title' => 'Commis', 'professional_domain_id' => $domain->id]]]);
+
+    $form = RegionEntryForms::open(reOf($e->dossier_id, $e->id));
+
+    expect($form->france_travail_registered)->toBeTrue()
+        ->and($form->france_travail_registered_on->toDateString())->toBe('2026-06-01')
+        ->and($form->rsa_beneficiary)->toBeFalse()
+        ->and($form->are_beneficiary)->toBeNull()
+        ->and($form->last_class_year)->toBe(2018)
+        ->and($form->last_job_title)->toBe('Commis')
+        ->and($form->professional_domain_id)->toBe($domain->id)
+        ->and($form->saved_at)->toBeNull();
 });
 
 it('proposes the INSEE code of a postal code with one commune only, and the city of the person among several names', function () {

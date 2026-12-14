@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Core\Exports\ExportCell;
 use App\Modules\Core\Exports\ExportResource;
 use App\Modules\Core\Geo\Countries;
+use App\Modules\Core\Identity\Nir;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
@@ -171,6 +172,7 @@ class PersonController extends Controller
         return Inertia::render('crm/people/form', [
             'person' => null,
             'options' => $this->formOptions(null),
+            'identity' => self::identityOptions($this->user($request)),
             'duplicates' => DuplicateGuard::flashed($request),
             'canMerge' => $this->user($request)->can(Permissions::MERGE),
         ]);
@@ -282,8 +284,16 @@ class PersonController extends Controller
                 ...$this->fields($person),
                 'status' => $person->status->value,
                 'das_ids' => $person->das()->pluck('reference_items.id')->all(),
+                // Administrative identity (Région trainee import): the NIR only as its state, typed anew to change it.
+                'birth_name' => $person->birth_name,
+                'nationality' => $person->nationality,
+                'birth_country' => $person->birth_country,
+                'birth_place' => $person->birth_place,
+                'birth_insee_code' => $person->birth_insee_code,
+                'nir_state' => $person->getRawOriginal('nir') === null ? 'à renseigner' : 'renseigné',
             ],
             'options' => $this->formOptions($person),
+            'identity' => self::identityOptions($this->user($request)),
             'duplicates' => DuplicateGuard::flashed($request),
             'canMerge' => $this->user($request)->can(Permissions::MERGE),
         ]);
@@ -331,6 +341,15 @@ class PersonController extends Controller
     private function persist(Person $person, PersonRequest $request): Person
     {
         $validated = $request->validated();
+        // The NIR is typed to change it (never shown back): empty keeps it; only with the right to the sensitive data.
+        if (! array_key_exists('nir', $validated) || $validated['nir'] === null || ! $this->user($request)->can(Person::NIR_PERMISSION)) {
+            unset($validated['nir']);
+        } else {
+            $validated['nir'] = Nir::parse((string) $validated['nir']);
+        }
+        if (isset($validated['birth_insee_code'])) {
+            $validated['birth_insee_code'] = strtoupper((string) $validated['birth_insee_code']);
+        }
         $dasIds = array_key_exists('das_ids', $validated) ? array_values($validated['das_ids']) : null;
         unset($validated['das_ids']);
         if (array_key_exists('legal_basis', $validated) && $validated['legal_basis'] === null) {
@@ -425,6 +444,16 @@ class PersonController extends Controller
             'kept_until' => $person->gdpr_kept_until !== null && $person->gdpr_kept_until->isFuture() ? $person->gdpr_kept_until->toDateString() : null,
             'kept_reason' => $user->can('gdpr', $person) && $person->gdpr_kept_until?->isFuture() ? $person->gdpr_kept_reason : null,
         ];
+    }
+
+    /**
+     * Countries of the administrative identity, and whether the user may type the NIR.
+     *
+     * @return array{countries: list<array{code: string, label: string}>, can_nir: bool}
+     */
+    private static function identityOptions(User $user): array
+    {
+        return ['countries' => Countries::all(), 'can_nir' => $user->can(Person::NIR_PERMISSION)];
     }
 
     /**

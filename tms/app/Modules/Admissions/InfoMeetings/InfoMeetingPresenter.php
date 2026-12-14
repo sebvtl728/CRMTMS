@@ -72,7 +72,7 @@ final class InfoMeetingPresenter
             'counts' => self::counts([$meeting->id])[$meeting->id] ?? self::emptyCounts(),
             'entries' => $entries = self::entries($meeting),
             'training_summary' => self::trainingSummary($trainings, $entries),
-            'entry_form' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting) ? EntryForm::fields($meeting) : null,
+            'entry_form' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting) ? EntryForm::fields($meeting, withNir: AdmissionsVisibility::sensitive($user)) : null,
             'link' => self::link($meeting),
             'can_open_link' => InfoMeetingLink::inWindow($meeting),
             'registrations' => InfoMeetingRegistrations::forMeeting($meeting),

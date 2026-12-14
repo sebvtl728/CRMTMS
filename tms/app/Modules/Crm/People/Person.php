@@ -74,6 +74,13 @@ class Person extends Model
     protected $table = 'people';
 
     /**
+     * The right to type the NIR of a person on her form (the right to the
+     * sensitive data of the candidates, as on the Région form): a permission
+     * name, the CRM never imports the module that declares it.
+     */
+    public const NIR_PERMISSION = 'admissions.sensitive.view';
+
+    /**
      * Personal data: the journal keeps the field name, never the value.
      *
      * @var list<string>

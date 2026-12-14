@@ -1,5 +1,39 @@
 import { type Option } from '@/lib/crm';
 
+/** Values of the Région lists of the situation at entry, keyed by list. */
+export type RegionLists = Record<
+    | 'region_last_class'
+    | 'region_certification'
+    | 'region_school_level'
+    | 'region_socio_category'
+    | 'region_contract_type'
+    | 'region_contract_duration'
+    | 'region_professional_domain',
+    Option[]
+>;
+
+/** The situation of a candidate at entry (EntrySituation): null until answered. */
+export interface EntrySituation {
+    france_travail_registered: boolean | null;
+    france_travail_registered_on: string | null;
+    are_beneficiary: boolean | null;
+    rsa_beneficiary: boolean | null;
+    aah_beneficiary: boolean | null;
+    other_allowance_beneficiary: boolean | null;
+    recent_school_leaver: boolean | null;
+    last_class_id: string | null;
+    last_class_year: number | null;
+    certification_id: string | null;
+    certification_level_id: string | null;
+    certification_year: number | null;
+    last_job_title: string | null;
+    socio_category_id: string | null;
+    contract_type_id: string | null;
+    contract_duration_id: string | null;
+    contract_end_year: number | null;
+    professional_domain_id: string | null;
+}
+
 /** Options of the candidature forms (CandidatureController::options). */
 export interface AdmissionOptions {
     statuses: Option[];
@@ -11,6 +45,8 @@ export interface AdmissionOptions {
     education_levels: Option[];
     situations: Option[];
     funding_types: Option[];
+    /** Situation at entry: active values of the Région lists, keyed by list. */
+    region: RegionLists;
     users: Option[];
     training_options: (Option & { rncp_code: string | null; das_id: string | null })[];
     sessions: { id: string; label: string; starts_on: string }[];
@@ -79,6 +115,8 @@ export interface Candidature {
     france_travail_id: string | null;
     last_diploma: string | null;
     legal_representative: Partial<Record<'last_name' | 'first_name' | 'relationship' | 'phone' | 'email', string>> | null;
+    /** Situation at entry (Région trainee import). */
+    situation: EntrySituation;
     positioning_sent_on: string | null;
     positioning_received_on: string | null;
     positioning_result: string | null;

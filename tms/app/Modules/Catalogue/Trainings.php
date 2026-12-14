@@ -119,6 +119,36 @@ final class Trainings
     }
 
     /**
+     * The trainings among $trainingIds funded by the Région (declared by a
+     * module): their candidates' Région answers are compulsory.
+     *
+     * @param  list<string>  $trainingIds
+     * @return list<string>
+     */
+    public function fundedByRegion(array $trainingIds): array
+    {
+        return RegionDataTrainings::declaredAmong(array_values(array_filter($trainingIds, fn (string $id) => Str::isUuid($id))));
+    }
+
+    /**
+     * Whether an information meeting presenting these trainings asks the
+     * Région data of the candidates: one of them is ticked « Demander les
+     * renseignements Région », or declared by a module (RegionDataTrainings).
+     *
+     * @param  array<mixed>  $trainingIds
+     */
+    public function asksRegionData(array $trainingIds): bool
+    {
+        $ids = array_values(array_unique(array_filter($trainingIds, fn ($id) => is_string($id) && Str::isUuid($id))));
+        if ($ids === []) {
+            return false;
+        }
+
+        return Training::withTrashed()->whereIn('trainings.id', $ids)->where('trainings.asks_region_data', true)->exists()
+            || RegionDataTrainings::declares($ids);
+    }
+
+    /**
      * Ticks « Livret de suivi » on these trainings (active or not, archived
      * included), audited one by one; returns how many were changed.
      *

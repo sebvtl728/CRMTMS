@@ -262,6 +262,8 @@ class CandidatureController extends Controller
             'education_levels' => $items(ReferenceList::EducationLevel),
             'situations' => $items(ReferenceList::ProfessionalSituation),
             'funding_types' => $items(ReferenceList::FundingType),
+            // Situation at entry: active values of the Région lists (and the ones the candidature holds).
+            'region' => EntrySituation::options($candidature),
             'users' => User::query()->whereNull('deactivated_at')->orderBy('name')->get(['id', 'name'])
                 ->map(fn (User $u) => ['value' => $u->id, 'label' => $u->name])->values()->all(),
             'training_options' => array_map(fn (TrainingData $t) => ['value' => $t->id, 'label' => $t->title, 'rncp_code' => $t->rncp_code, 'das_id' => $t->das_id], app(Trainings::class)->options()),
