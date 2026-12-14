@@ -11,6 +11,7 @@ use App\Modules\Admissions\CustomFields\CustomFieldValues;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\Fiches;
 use App\Modules\Crm\Public\Trainees;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -64,10 +65,12 @@ final class EntryReview
     public function preview(InfoMeetingEntry $entry, ?string $personId, User $by): array
     {
         $data = $this->pendingData($entry);
-        $similar = $this->trainees->similar($data);
+        $linked = self::linked($entry);
+        $similar = $linked === null ? $this->trainees->similar($data) : [];
+        $personId = $linked['person_id'] ?? $personId;
         $differences = [];
         $canUpdate = false;
-        if ($personId !== null && in_array($personId, array_column($similar, 'id'), true) && $this->trainees->mayView($personId, $by)) {
+        if ($personId !== null && ($linked !== null || in_array($personId, array_column($similar, 'id'), true)) && $this->trainees->mayView($personId, $by)) {
             $crm = $this->trainees->comparable($personId) ?? [];
             $labels = self::labels([...array_values(array_intersect_key($crm, array_flip(self::REFERENCES))), ...array_values(array_intersect_key($data, array_flip(self::REFERENCES)))]);
             foreach (self::LABELS as $field => $label) {
@@ -82,7 +85,7 @@ final class EntryReview
             $canUpdate = $this->trainees->mayUpdate($personId, $by);
         }
 
-        return ['entry' => $this->typed($data), 'similar' => $similar, 'differences' => $differences, 'can_update_person' => $canUpdate];
+        return ['entry' => $this->typed($data), 'similar' => $similar, 'differences' => $differences, 'can_update_person' => $canUpdate, 'linked' => $linked];
     }
 
     /**
@@ -146,7 +149,9 @@ final class EntryReview
             /** @var array<string, mixed> $data */
             $data = $locked->data ?? [];
             $data = $this->withoutInactive($data);
-            $personId = $choice['person_id'] ?? null;
+            // A personal link (« Faire remplir sa fiche ») is filed with its candidate.
+            $linked = self::linked($locked);
+            $personId = $linked['person_id'] ?? ($choice['person_id'] ?? null);
             $notes = [];
 
             if ($personId === null) {
@@ -157,7 +162,7 @@ final class EntryReview
                     'confirm_duplicate' => true,
                 ]);
             } else {
-                if (! in_array($personId, array_column($this->trainees->similar($data), 'id'), true)) {
+                if ($linked === null && ! in_array($personId, array_column($this->trainees->similar($data), 'id'), true)) {
                     throw ValidationException::withMessages(['person_id' => 'Choisissez une des personnes semblables.']);
                 }
                 $replace = array_values(array_intersect($choice['replace'] ?? [], array_keys(self::LABELS)));
@@ -171,6 +176,7 @@ final class EntryReview
             }
 
             $ids = [];
+            $completed = [];
             foreach ((array) ($data['training_ids'] ?? []) as $trainingId) {
                 $training = app(Trainings::class)->find((string) $trainingId);
                 if ($training === null || ! $training->is_active) {
@@ -178,8 +184,11 @@ final class EntryReview
 
                     continue;
                 }
-                if (self::openCandidature($personId, $training->id)) {
-                    $notes[] = "Candidature déjà ouverte pour {$training->title}.";
+                $open = self::openCandidature($personId, $training->id);
+                if ($open !== null) {
+                    self::completeCandidature($open, $data, $by);
+                    $completed[] = $open->id;
+                    $notes[] = "Candidature complétée pour {$training->title}.";
 
                     continue;
                 }
@@ -192,6 +201,19 @@ final class EntryReview
                     'last_diploma' => $data['last_diploma'] ?? null,
                     'custom_values' => self::stillValid((array) ($data['custom_values'] ?? []), $by),
                 ], $by)->id;
+            }
+
+            if ($linked !== null) {
+                $candidature = Candidature::query()->find($linked['candidature_id']);
+                if ($candidature !== null && ! in_array($candidature->id, $completed, true)) {
+                    self::completeCandidature($candidature, $data, $by);
+                    $notes[] = 'Candidature complétée.';
+                }
+                // Sent on the meeting day: the candidate is there.
+                if ($candidature !== null && $candidature->info_meeting_id === $meeting->id && $candidature->info_meeting_attendance === null
+                    && $locked->submitted_at->setTimezone('Europe/Paris')->format('Y-m-d') === $meeting->day()) {
+                    $candidature->update(['info_meeting_attendance' => 'present']);
+                }
             }
 
             $locked->forceFill([
@@ -335,10 +357,50 @@ final class EntryReview
         return $userId !== null && User::query()->whereKey($userId)->whereNull('deactivated_at')->exists() ? $userId : null;
     }
 
-    private static function openCandidature(string $personId, string $trainingId): bool
+    /**
+     * The candidate of a personal record: its candidature and person.
+     *
+     * @return array{candidature_id: string, person_id: string, number: string, label: string}|null
+     */
+    public static function linked(InfoMeetingEntry $entry): ?array
+    {
+        $candidature = $entry->candidature_id === null ? null : Candidature::query()->find($entry->candidature_id, ['id', 'person_id', 'number']);
+        if ($candidature === null) {
+            return null;
+        }
+        $label = app(Fiches::class)->personLabels([$candidature->person_id])[$candidature->person_id]['label'] ?? '—';
+
+        return ['candidature_id' => $candidature->id, 'person_id' => $candidature->person_id, 'number' => $candidature->number, 'label' => $label];
+    }
+
+    /**
+     * Fills the empty values of an open candidature from the record (France
+     * Travail id, last diploma, additional fields), never replacing one.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function completeCandidature(Candidature $candidature, array $data, User $by): void
+    {
+        $values = [];
+        foreach (['france_travail_id', 'last_diploma'] as $key) {
+            if (($candidature->{$key} === null || $candidature->{$key} === '') && is_string($data[$key] ?? null) && $data[$key] !== '') {
+                $values[$key] = $data[$key];
+            }
+        }
+        $custom = self::stillValid((array) ($data['custom_values'] ?? []), $by);
+        $missing = array_diff_key($custom, $candidature->custom_values ?? []);
+        if ($missing !== []) {
+            $values['custom_values'] = [...($candidature->custom_values ?? []), ...$missing];
+        }
+        if ($values !== []) {
+            $candidature->update($values);
+        }
+    }
+
+    private static function openCandidature(string $personId, string $trainingId): ?Candidature
     {
         return Candidature::query()->where('person_id', $personId)->where('training_id', $trainingId)
-            ->whereNotIn('status', [CandidatureStatus::Rejected->value, CandidatureStatus::Withdrawn->value])->exists();
+            ->whereNotIn('status', [CandidatureStatus::Rejected->value, CandidatureStatus::Withdrawn->value])->orderBy('created_at')->first();
     }
 
     private static function same(string $field, string $a, string $b): bool

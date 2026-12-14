@@ -15,6 +15,7 @@ use App\Modules\Admissions\InfoMeetings\EntryReviewController;
 use App\Modules\Admissions\InfoMeetings\IdScan\IdScanController;
 use App\Modules\Admissions\InfoMeetings\IdScan\PublicIdScanController;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingController;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingInvitationController;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingLinkController;
 use App\Modules\Admissions\InfoMeetings\PublicInfoMeetingController;
 use App\Modules\Admissions\OnlineTests\OnlinePassage;
@@ -110,6 +111,10 @@ Route::middleware(['auth'])->prefix('admissions/infos-collectives')->name('admis
     Route::delete('{infoMeeting}', [InfoMeetingController::class, 'destroy'])->middleware('can:admissions.candidatures.delete')->name('destroy');
     Route::put('{infoMeeting}/registrations/{candidatureId}', [InfoMeetingController::class, 'attendance'])->middleware('can:admissions.candidatures.update')->name('registrations.attendance');
     Route::delete('{infoMeeting}/registrations/{candidatureId}', [InfoMeetingController::class, 'unregister'])->middleware('can:admissions.candidatures.update')->name('registrations.destroy');
+    Route::get('{infoMeeting}/registrations/{candidatureId}/invitation', [InfoMeetingInvitationController::class, 'show'])->middleware('can:admissions.candidatures.update')->name('invitations.show');
+    Route::post('{infoMeeting}/registrations/{candidatureId}/invitation/email', [InfoMeetingInvitationController::class, 'email'])->middleware('can:admissions.candidatures.update')->name('invitations.email');
+    Route::post('{infoMeeting}/invitations/email', [InfoMeetingInvitationController::class, 'emailAll'])->middleware('can:admissions.candidatures.update')->name('invitations.email-all');
+    Route::get('{infoMeeting}/convocations.pdf', [InfoMeetingInvitationController::class, 'convocations'])->middleware('can:admissions.candidatures.update')->name('invitations.convocations');
     Route::post('{infoMeeting}/link', [InfoMeetingLinkController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('link.store');
     Route::delete('{infoMeeting}/link', [InfoMeetingLinkController::class, 'destroy'])->middleware('can:admissions.candidatures.update')->name('link.destroy');
     Route::post('{infoMeeting}/entries', [EntryReviewController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('entries.store');
@@ -126,6 +131,9 @@ Route::middleware(['auth'])->prefix('admissions/infos-collectives')->name('admis
 // The public form of an information meeting (no account; the host gives the organisme):
 // limited per link and address (a room shares one address), the same page for any invalid link.
 Route::prefix('info-collective')->name('info-meeting.public.')->group(function () {
+    // The personal link of a registered candidate (« Faire remplir sa fiche »).
+    Route::get('fiche/{token}', [PublicInfoMeetingController::class, 'showInvitation'])->middleware('throttle:info-meeting-public')->where('token', '[A-Za-z0-9]{40}')->name('invitation.show');
+    Route::post('fiche/{token}', [PublicInfoMeetingController::class, 'storeInvitation'])->middleware('throttle:info-meeting-public-post')->where('token', '[A-Za-z0-9]{40}')->name('invitation.store');
     Route::get('{token}', [PublicInfoMeetingController::class, 'show'])->middleware('throttle:info-meeting-public')->where('token', '[A-Za-z0-9]{40}')->name('show');
     Route::post('{token}', [PublicInfoMeetingController::class, 'store'])->middleware('throttle:info-meeting-public-post')->where('token', '[A-Za-z0-9]{40}')->name('store');
 });

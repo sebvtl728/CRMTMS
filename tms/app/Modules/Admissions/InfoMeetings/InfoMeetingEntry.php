@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $reviewed_by
  * @property CarbonImmutable|null $reviewed_at
  * @property string|null $discard_reason
+ * @property string|null $candidature_id the candidature of a personal link (« Faire remplir sa fiche »)
  * @property string|null $person_id
  * @property list<string> $candidature_ids
  * @property-read InfoMeeting|null $meeting
@@ -45,7 +46,7 @@ class InfoMeetingEntry extends Model
     public const STAFF = 'staff';
 
     /** @var list<string> */
-    protected $fillable = ['status', 'source', 'data', 'consent_at', 'submitted_at', 'entered_by'];
+    protected $fillable = ['status', 'source', 'data', 'consent_at', 'submitted_at', 'entered_by', 'candidature_id'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => self::PENDING, 'candidature_ids' => '[]'];

@@ -5,6 +5,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- Infos collectives : « Faire remplir sa fiche ». Chaque inscrit reçoit un lien personnel (valable 30 jours, fermé une fois la fiche envoyée) par e-mail, sur une convocation imprimée avec son QR code ou par un QR code à l'écran. La fiche reçue va directement à sa candidature : la personne et la candidature sont complétées sans rien écraser, et une fiche envoyée le jour de la réunion note le candidat présent. La section « Inscrits » montre où en est chaque fiche.
+
+### Modifié
+
+- Infos collectives : à la vérification d'une fiche reçue par le QR commun, une candidature déjà ouverte pour la formation cochée est complétée (identifiant France Travail, dernier diplôme, informations complémentaires vides) au lieu d'être ignorée.
+
 ## [0.15.85] - 2026-12-14
 
 ### Ajouté

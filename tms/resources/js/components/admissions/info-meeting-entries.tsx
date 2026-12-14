@@ -145,7 +145,8 @@ function ReviewDialog({ base, entry, fields, onClose }: { base: string; entry: I
         sendJson<EntryPreview>('GET', `${base}/entries/${entry.id}/preview${query}`).then((answer) => {
             if (answer.ok && answer.data) {
                 setPreview(answer.data);
-                if (personId === undefined && answer.data.similar.length === 0) setPersonId(null);
+                if (answer.data.linked) setPersonId(answer.data.linked.person_id);
+                else if (personId === undefined && answer.data.similar.length === 0) setPersonId(null);
             } else setError(answer.message);
         });
         setReplace([]);
@@ -180,23 +181,33 @@ function ReviewDialog({ base, entry, fields, onClose }: { base: string; entry: I
                 ) : (
                     <div className="flex flex-col gap-4 text-sm">
                         <TypedRecord typed={preview.entry} onCorrect={() => setCorrecting(true)} />
-                        <fieldset className="flex flex-col gap-2">
-                            <legend className="mb-1 font-semibold">Personne</legend>
-                            {preview.similar.length === 0 && <p className="text-muted-foreground">Aucune personne semblable dans le CRM.</p>}
-                            <label className="flex items-center gap-2">
-                                <input type="radio" name="person" checked={personId === null} onChange={() => setPersonId(null)} />
-                                Créer une nouvelle personne
-                            </label>
-                            {preview.similar.map((p) => (
-                                <label key={p.id} className="flex items-center gap-2">
-                                    <input type="radio" name="person" checked={personId === p.id} onChange={() => setPersonId(p.id)} />
-                                    {[p.first_name, p.last_name].filter(Boolean).join(' ')}
-                                    {p.birth_date &&
-                                        ` · né(e) le ${new Date(`${p.birth_date}T00:00:00Z`).toLocaleDateString('fr-FR', { timeZone: 'UTC' })}`}
-                                    {p.organisation_label && ` · ${p.organisation_label}`}
+                        {preview.linked ? (
+                            <div className="flex flex-col gap-1">
+                                <p className="font-semibold">Personne</p>
+                                <p>
+                                    Fiche remplie sur son lien personnel : {preview.linked.label} ({preview.linked.number}). La candidature sera
+                                    complétée.
+                                </p>
+                            </div>
+                        ) : (
+                            <fieldset className="flex flex-col gap-2">
+                                <legend className="mb-1 font-semibold">Personne</legend>
+                                {preview.similar.length === 0 && <p className="text-muted-foreground">Aucune personne semblable dans le CRM.</p>}
+                                <label className="flex items-center gap-2">
+                                    <input type="radio" name="person" checked={personId === null} onChange={() => setPersonId(null)} />
+                                    Créer une nouvelle personne
                                 </label>
-                            ))}
-                        </fieldset>
+                                {preview.similar.map((p) => (
+                                    <label key={p.id} className="flex items-center gap-2">
+                                        <input type="radio" name="person" checked={personId === p.id} onChange={() => setPersonId(p.id)} />
+                                        {[p.first_name, p.last_name].filter(Boolean).join(' ')}
+                                        {p.birth_date &&
+                                            ` · né(e) le ${new Date(`${p.birth_date}T00:00:00Z`).toLocaleDateString('fr-FR', { timeZone: 'UTC' })}`}
+                                        {p.organisation_label && ` · ${p.organisation_label}`}
+                                    </label>
+                                ))}
+                            </fieldset>
+                        )}
                         {personId && (
                             <div className="flex flex-col gap-2">
                                 <p className="font-semibold">Différences avec la fiche du CRM</p>

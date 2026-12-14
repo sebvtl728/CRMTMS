@@ -117,7 +117,7 @@ it('does not open a second candidature for the same training', function () {
 
     expect(Candidature::query()->where('person_id', $lea->id)->count())->toBe(2)
         ->and($done->candidature_ids)->toHaveCount(1)
-        ->and($notes)->toContain('Candidature déjà ouverte pour CAP Cuisine.');
+        ->and($notes)->toContain('Candidature complétée pour CAP Cuisine.');
 });
 
 it('rattaches without changing the person when the user may not update that record', function () {

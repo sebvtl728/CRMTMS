@@ -32,6 +32,39 @@ class PublicInfoMeetingController extends Controller
         ])->toResponse($request);
     }
 
+    /** The personal form of a registered candidate: same page, greeted by first name. */
+    public function showInvitation(Request $request, string $token): SymfonyResponse
+    {
+        $invitation = InfoMeetingInvitations::findByToken($token);
+        $meeting = $invitation === null ? null : InfoMeeting::query()->find($invitation->info_meeting_id);
+        if ($invitation === null || $meeting === null) {
+            return $request->session()->get('info_meeting_submitted') === true
+                ? Inertia::render('public/info-meeting', ['state' => 'submitted'])->toResponse($request)
+                : Inertia::render('public/info-meeting', ['state' => 'invalid'])->toResponse($request)->setStatusCode(404);
+        }
+
+        return Inertia::render('public/info-meeting', [
+            'state' => 'open',
+            'organisme' => (string) (app(TenantContext::class)->current()->name ?? ''),
+            'title' => $meeting->title,
+            'day' => $meeting->day(),
+            'first_name' => InfoMeetingInvitations::firstName($invitation),
+            'form' => EntryForm::fields($meeting),
+        ])->toResponse($request);
+    }
+
+    public function storeInvitation(Request $request, string $token, InfoMeetingInvitations $invitations): RedirectResponse|SymfonyResponse
+    {
+        $invitation = InfoMeetingInvitations::findByToken($token);
+        $meeting = $invitation === null ? null : InfoMeeting::query()->find($invitation->info_meeting_id);
+        if ($invitation === null || $meeting === null) {
+            return Inertia::render('public/info-meeting', ['state' => 'invalid'])->toResponse($request)->setStatusCode(404);
+        }
+        $invitations->submit($invitation, EntryForm::validate($meeting, $request->all()));
+
+        return redirect()->route('info-meeting.public.invitation.show', $token)->with('info_meeting_submitted', true);
+    }
+
     public function store(Request $request, string $token, InfoMeetingEntries $entries): RedirectResponse|SymfonyResponse
     {
         $meeting = InfoMeetingLink::findByToken($token);
