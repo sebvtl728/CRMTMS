@@ -49,6 +49,7 @@ use Illuminate\Support\Facades\Auth;
  * @property bool $is_active
  * @property bool $follow_up_booklet a follow-up booklet is opened for every enrolled trainee
  * @property bool $positioning_test its candidatures go through the positioning test (Admissions)
+ * @property bool $asks_region_data its information meetings ask the Région data of the candidates (Admissions)
  * @property string|null $created_by
  * @property string|null $updated_by
  * @property string|null $source_system software an import took it from
@@ -77,7 +78,7 @@ class Training extends Model
     /** @var list<string> */
     protected $fillable = [
         'code', 'title', 'das_id', 'duration_hours', 'duration_days', 'centre_hours', 'company_hours', 'audience', 'prerequisites',
-        'price_company', 'price_individual', 'is_active', 'follow_up_booklet', 'positioning_test',
+        'price_company', 'price_individual', 'is_active', 'follow_up_booklet', 'positioning_test', 'asks_region_data',
         'description', 'objectives', 'methods', 'evaluation', 'sanction', 'accessibility', 'access_terms', 'results', 'rncp_code', 'rs_code', 'bpf_objective', 'nsf_code', 'competences', 'custom_values',
     ];
 
@@ -86,6 +87,7 @@ class Training extends Model
         'is_active' => true,
         'follow_up_booklet' => false,
         'positioning_test' => true,
+        'asks_region_data' => false,
         'custom_values' => '{}',
     ];
 
@@ -131,6 +133,7 @@ class Training extends Model
             'is_active' => 'boolean',
             'follow_up_booklet' => 'boolean',
             'positioning_test' => 'boolean',
+            'asks_region_data' => 'boolean',
             'objectives' => 'array',
             'bpf_objective' => BpfObjective::class,
             'competences' => 'array',
