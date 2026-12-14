@@ -827,7 +827,7 @@ export default function CandidatureShow({
                                               ? 'Candidat admis en alternance sans contrat : saisissez le contrat avant de créer son dossier.'
                                               : can.create_dossier
                                                 ? `Candidat admis : créez son dossier pour qu'il devienne ${c.alternance ? 'alternant' : 'stagiaire'}.`
-                                                : 'Candidat admis : dossier à créer par une personne habilitée.'}
+                                                : 'Candidat admis : dossier en cours de création, bientôt disponible. Merci.'}
                                     </p>
                                 )}
                                 {!c.dossier && can.create_dossier && (
