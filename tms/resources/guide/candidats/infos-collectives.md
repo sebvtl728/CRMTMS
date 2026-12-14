@@ -26,6 +26,8 @@ Quand la fiche d'un inscrit ne contient que son nom, laissez-le la compléter lu
 - **Imprimer les convocations** produit une page par inscrit (date, heure, lieu et son QR code personnel) ;
 - **QR code** affiche son QR code à l'écran, à scanner sur place.
 
+Le formulaire du lien personnel est pré-rempli avec ce que vous connaissez déjà du candidat : il corrige ou complète, puis envoie. Ne transmettez donc ce lien qu'au candidat lui-même.
+
 Chaque ligne indique où en est la fiche : non envoyée, envoyée par e-mail, remplie, validée. La fiche remplie arrive dans **Fiches reçues** : à la vérification, elle va directement à la personne du candidat, sans recherche de doublon ; les champs vides de la personne et de la candidature (identifiant France Travail, dernier diplôme, informations complémentaires) sont complétés, sans rien écraser. Une fiche envoyée le jour de la réunion note le candidat **Présent**.
 
 ## Suivre les présences

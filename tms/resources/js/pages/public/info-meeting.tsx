@@ -12,6 +12,8 @@ interface Props {
     title?: string;
     /** Personal link: the candidate's first name, for the greeting. */
     first_name?: string | null;
+    /** Personal link: what is already known of the candidate. */
+    prefill?: Partial<EntryData>;
     day?: string;
     form?: EntryFormFields;
 }
@@ -20,16 +22,8 @@ interface Props {
  * The public form of an information meeting (QR code, no account): the
  * attendee fills in a record, which waits for the manager's check.
  */
-export default function PublicInfoMeeting({ state, organisme, title, day, first_name, form }: Props) {
-    const { data, setData, post, processing, errors } = useForm<EntryData>(emptyEntry());
-
-    if (state === 'invalid' || !form) {
-        return (
-            <AuthLayout title="Lien invalide ou expiré" description="Ce lien ne fonctionne plus. Adressez-vous à l’animateur de la réunion.">
-                <Head title="Info collective" />
-            </AuthLayout>
-        );
-    }
+export default function PublicInfoMeeting({ state, organisme, title, day, first_name, prefill, form }: Props) {
+    const { data, setData, post, processing, errors } = useForm<EntryData>({ ...emptyEntry(), ...prefill, consent: false });
 
     const heading = `${title ?? 'Info collective'}${organisme ? ` - ${organisme}` : ''}`;
 
@@ -42,13 +36,24 @@ export default function PublicInfoMeeting({ state, organisme, title, day, first_
         );
     }
 
+    if (state === 'invalid' || !form) {
+        return (
+            <AuthLayout title="Lien invalide ou expiré" description="Ce lien ne fonctionne plus. Adressez-vous à l’animateur de la réunion.">
+                <Head title="Info collective" />
+            </AuthLayout>
+        );
+    }
+
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         post(window.location.pathname, { preserveScroll: false });
     };
 
     return (
-        <AuthLayout title={heading} description={`${first_name ? `Bonjour ${first_name}. ` : ''}${day ? `${formatDay(day)} · Votre fiche` : 'Votre fiche'}`}>
+        <AuthLayout
+            title={heading}
+            description={`${first_name ? `Bonjour ${first_name}. ` : ''}${day ? `${formatDay(day)} · Votre fiche` : 'Votre fiche'}`}
+        >
             <Head title="Info collective" />
             <form onSubmit={submit} className="grid gap-6" noValidate>
                 <InfoMeetingEntryForm
