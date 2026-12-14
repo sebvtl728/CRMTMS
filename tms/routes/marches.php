@@ -7,6 +7,7 @@ use App\Modules\Marches\Http\CommitmentReportController;
 use App\Modules\Marches\Http\FollowupController;
 use App\Modules\Marches\Http\MarchesSettingsController;
 use App\Modules\Marches\Http\OrderController;
+use App\Modules\Marches\Http\RegionPrescriberController;
 use App\Modules\Marches\Http\TenderController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +48,8 @@ Route::middleware(['auth', 'can:marches.view'])->prefix('marches')->name('marche
 
     Route::middleware('can:marches.manage')->group(function () {
         Route::put('dossiers/{dossierId}/lot', [CommitmentLinkController::class, 'setDossierLot'])->name('dossiers.lot');
+        Route::get('prescribers/{organisationId}', [RegionPrescriberController::class, 'edit'])->name('prescribers.edit');
+        Route::put('prescribers/{organisationId}', [RegionPrescriberController::class, 'update'])->name('prescribers.update');
         Route::get('create', [CommitmentController::class, 'create'])->name('create');
         Route::post('/', [CommitmentController::class, 'store'])->name('store');
         Route::get('{commitment}/edit', [CommitmentController::class, 'edit'])->name('edit');

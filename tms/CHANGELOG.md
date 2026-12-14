@@ -8,6 +8,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 ### Ajouté
 
 - **Export Région, préparation (Marchés M6b)** : seize **listes Région** (Administration › Référentiels, « Région – … ») livrées avec les valeurs et les clés du fichier d'import de la plateforme Région ; case « Prescripteur » sur les types d'organisation ; référentiel des **communes INSEE** de la Région chargé à chaque mise à jour ; **identité administrative** d'une personne (nom de naissance, nationalité, pays et commune de naissance, n° de sécurité sociale **chiffré**, jamais affiché en clair sur la fiche ni dans l'export RGPD).
+- **Réglages Région des marchés (M6b)** : case « Export plateforme Région » sur un engagement ; sur ses lots, « Action interfacée AGORA », « N° de convention Région », « Objectif général par défaut » et « Action ouverte à rémunération » ; **n° d'action Région** d'une session rattachée (bloc « Marché public » de la session) ; **code prescripteur Région** d'une organisation (type, département, clé), depuis le bloc « Région » de sa fiche.
 
 ## [0.15.83] - 2026-12-14
 

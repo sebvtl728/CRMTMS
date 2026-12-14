@@ -916,6 +916,10 @@ Module `Marches` (spec `docs/superpowers/specs/2026-12-10-marches-m1-socle-desig
 
 `CommitmentLotTraining`, journalisée. `id`, `tenant_id`, `lot_id` (FK, cascade), `training_id` (FK `trainings`), horodatages ; unique (`lot_id`, `training_id`). Aucune ligne = le lot couvre toute formation. Une formation d'un lot ne se supprime pas du catalogue (`TrainingUsage` « marches.lots ») ; une formation retirée d'un lot ne doit pas être celle d'une session rattachée (422).
 
+### `region_prescriber_codes` - codes prescripteurs Région (Marchés M6b)
+
+`RegionPrescriberCode`, journalisée (`region_prescriber_code`). `id`, `tenant_id` · `organisation_id` (FK `organisations`, cascade, **unique** : un code par organisation) · `prescriber_type_id` (FK `reference_items`, « Région – Types de prescripteur ») · `department` char(2), null (`44`, `2A`…) · `region_key` string(20), null (clé du prescripteur dans la liste de la Région) · `updated_by` (FK `users`, null) · horodatages. Écrit par `Marches\Region\PrescriberCodes::save` (page « Code prescripteur Région » d'une organisation, `marches.manage`) ; lu par l'export Région (colonne prescripteur). Bloc « Région » de la fiche organisation si un de ses types porte `meta.prescriber` ou si un code existe.
+
 ### `commitment_session_links` - session rattachée à un lot
 
 `CommitmentSessionLink`, journalisée. `id`, `tenant_id`, `lot_id` (FK), `training_session_id` (FK `training_sessions`, cascade, **unique** : un lot par session), `region_action_number` string(50), null (n° d'action Région, M6b), `created_by`, horodatages. La formation de la session est couverte par le lot. Ce rattachement ne compte aucune place : il range la session et propose le lot aux financements de ses stagiaires.

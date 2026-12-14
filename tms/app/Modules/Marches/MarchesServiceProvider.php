@@ -24,6 +24,7 @@ use App\Modules\Marches\Billing\MarketFundings;
 use App\Modules\Marches\Billing\TraineeAnnex;
 use App\Modules\Marches\Blocks\DossierCommitmentBlock;
 use App\Modules\Marches\Blocks\FunderCommitmentsBlock;
+use App\Modules\Marches\Blocks\PrescriberCodeBlock;
 use App\Modules\Marches\Blocks\SessionCommitmentBlock;
 use App\Modules\Marches\Blocks\TenderBlock;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
@@ -34,6 +35,7 @@ use App\Modules\Marches\Commitments\CommitmentSessionLink;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Links\LotFundingProposal;
 use App\Modules\Marches\Orders\CommitmentOrder;
+use App\Modules\Marches\Region\RegionPrescriberCode;
 use App\Modules\Marches\Tenders\Tender;
 use App\Modules\Marches\Tenders\TenderDocument;
 use App\Modules\Marches\Tenders\TenderLot;
@@ -64,6 +66,7 @@ class MarchesServiceProvider extends ServiceProvider
 
         MorphAliases::register([
             PublicCommitment::MORPH_ALIAS => PublicCommitment::class,
+            RegionPrescriberCode::MORPH_ALIAS => RegionPrescriberCode::class,
             CommitmentLot::MORPH_ALIAS => CommitmentLot::class,
             CommitmentLotTraining::MORPH_ALIAS => CommitmentLotTraining::class,
             CommitmentSessionLink::MORPH_ALIAS => CommitmentSessionLink::class,
@@ -88,6 +91,7 @@ class MarchesServiceProvider extends ServiceProvider
         FundingProposals::register(LotFundingProposal::NAME, LotFundingProposal::propose(...), LotFundingProposal::attach(...));
         DossierBlocks::register('marches.dossier', fn (string $dossierId, User $viewer) => DossierCommitmentBlock::for($dossierId, $viewer), 5);
         FicheBlocks::register('organisation', 'marches.funder', fn (string $id, User $viewer) => FunderCommitmentsBlock::for($id, $viewer));
+        FicheBlocks::register('organisation', 'marches.region-prescriber', fn (string $id, User $viewer) => PrescriberCodeBlock::for($id, $viewer));
         MarchesTodo::register();
         // Billing (M4): Finance keeps the pieces, Marches tells it what the commitments invoice.
         InvoicedElsewhere::register('marches', fn (array $fundingIds) => MarketFundings::invoicedElsewhere($fundingIds));
@@ -136,6 +140,7 @@ class MarchesServiceProvider extends ServiceProvider
         ReferenceUsage::register(ReferenceList::CommitmentBillingMode, 'public_commitments', 'billing_mode_id');
         ReferenceUsage::register(ReferenceList::PricingUnit, 'commitment_lots', 'pricing_unit_id');
         ReferenceUsage::register(ReferenceList::RegionGeneralObjective, 'commitment_lots', 'region_general_objective_id');
+        ReferenceUsage::register(ReferenceList::RegionPrescriberType, 'region_prescriber_codes', 'prescriber_type_id');
         ReferenceUsage::register(ReferenceList::TenderRole, 'tenders', 'own_role_id');
         ReferenceUsage::register(ReferenceList::TenderRole, 'tender_members', 'role_id');
         ReferenceUsage::register(ReferenceList::TenderRole, 'public_commitments', 'own_role_id');
