@@ -7,6 +7,9 @@ use App\Modules\Marches\Http\CommitmentReportController;
 use App\Modules\Marches\Http\FollowupController;
 use App\Modules\Marches\Http\MarchesSettingsController;
 use App\Modules\Marches\Http\OrderController;
+use App\Modules\Marches\Http\RegionFormController;
+use App\Modules\Marches\Http\RegionImportController;
+use App\Modules\Marches\Http\RegionPrescriberController;
 use App\Modules\Marches\Http\TenderController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +41,18 @@ Route::middleware(['auth', 'can:crm.opportunities.view'])->prefix('marches')->na
 Route::middleware('auth')->get('marches/organisations/search', [TenderController::class, 'searchOrganisations'])->name('marches.organisations.search');
 
 /*
+ * Fiche Région of a trainee (M6b): marches.view / marches.manage in the scope
+ * of the commitment, or sessions.dossiers.update on the dossier, checked by
+ * the controller (404 out of reach, 403 to write without the right).
+ */
+Route::middleware('auth')->prefix('marches')->name('marches.')->group(function () {
+    Route::get('region/communes', [RegionFormController::class, 'communes'])->name('region.communes');
+    Route::get('dossiers/{dossierId}/region-forms/{enrolmentId}', [RegionFormController::class, 'show'])->name('region.show');
+    Route::put('dossiers/{dossierId}/region-forms/{enrolmentId}', [RegionFormController::class, 'update'])->name('region.update');
+    Route::post('dossiers/{dossierId}/region-forms/{enrolmentId}/address-proposal', [RegionFormController::class, 'addressProposal'])->name('region.address');
+});
+
+/*
  * Marchés publics: read with marches.view (and its scope: Route::bind
  * « commitment » answers 404 outside it), written with marches.manage.
  */
@@ -47,6 +62,8 @@ Route::middleware(['auth', 'can:marches.view'])->prefix('marches')->name('marche
 
     Route::middleware('can:marches.manage')->group(function () {
         Route::put('dossiers/{dossierId}/lot', [CommitmentLinkController::class, 'setDossierLot'])->name('dossiers.lot');
+        Route::get('prescribers/{organisationId}', [RegionPrescriberController::class, 'edit'])->name('prescribers.edit');
+        Route::put('prescribers/{organisationId}', [RegionPrescriberController::class, 'update'])->name('prescribers.update');
         Route::get('create', [CommitmentController::class, 'create'])->name('create');
         Route::post('/', [CommitmentController::class, 'store'])->name('store');
         Route::get('{commitment}/edit', [CommitmentController::class, 'edit'])->name('edit');
@@ -58,6 +75,7 @@ Route::middleware(['auth', 'can:marches.view'])->prefix('marches')->name('marche
         Route::post('{commitment}/lots/{lotId}/sessions', [CommitmentLinkController::class, 'attachSession'])->name('sessions.attach');
         Route::post('{commitment}/lots/{lotId}/sessions/{sessionId}/fund', [CommitmentLinkController::class, 'fundSession'])->name('sessions.fund');
         Route::delete('{commitment}/sessions/{sessionId}', [CommitmentLinkController::class, 'detachSession'])->name('sessions.detach');
+        Route::put('{commitment}/sessions/{sessionId}/region-action', [CommitmentLinkController::class, 'setRegionAction'])->name('sessions.region-action');
         Route::post('{commitment}/lots/{lotId}/fundings', [CommitmentLinkController::class, 'attachFunding'])->name('fundings.attach');
         Route::post('{commitment}/orders', [OrderController::class, 'save'])->name('orders.save');
         Route::delete('{commitment}/orders/{orderId}', [OrderController::class, 'destroy'])->name('orders.destroy');
@@ -67,6 +85,9 @@ Route::middleware(['auth', 'can:marches.view'])->prefix('marches')->name('marche
     });
 
     // Exports (M6a): the report to readers, the nominative list to managers (checked in the controller).
+    // M6b: the Région trainee import file (managers, checked in the controller).
+    Route::get('{commitment}/import-region.csv', [RegionImportController::class, 'download'])->name('region.import');
+    Route::delete('{commitment}/region-forms/{enrolmentId}/exported', [RegionImportController::class, 'unmark'])->name('region.unmark');
     Route::get('{commitment}/bilan.csv', [CommitmentReportController::class, 'csv'])->name('report.csv');
     Route::get('{commitment}/bilan.pdf', [CommitmentReportController::class, 'pdf'])->name('report.pdf');
     Route::get('{commitment}/stagiaires.csv', [CommitmentReportController::class, 'trainees'])->name('report.trainees');

@@ -7,6 +7,7 @@ use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Funders;
 use App\Modules\Marches\Commitments\CommitmentLot;
+use App\Modules\Marches\Commitments\CommitmentSessionLink;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Consumption\Consumption;
 use App\Modules\Marches\Consumption\Labels;
@@ -38,6 +39,7 @@ final class SessionCommitmentBlock
         $lot = app(SessionLinks::class)->lotsOf([$sessionId])[$sessionId] ?? null;
         $linked = null;
         if ($lot !== null) {
+            $links = CommitmentSessionLink::query()->where('training_session_id', $sessionId)->pluck('region_action_number', 'training_session_id');
             $commitment = $lot->commitment()->first();
             $visible = $commitment !== null && MarchesVisibility::allows($viewer, Permissions::VIEW, $commitment);
             $linked = [
@@ -51,6 +53,8 @@ final class SessionCommitmentBlock
                 'can_open' => $visible,
                 'order' => $visible ? self::order($commitment, $sessionId) : null,
                 'can_detach' => $visible && MarchesVisibility::allows($viewer, Permissions::MANAGE, $commitment),
+                'region_export' => $visible && (bool) $commitment->region_export,
+                'region_action_number' => $visible ? $links[$sessionId] ?? null : null,
                 'funding_plan' => $visible && MarchesVisibility::allows($viewer, Permissions::MANAGE, $commitment) ? self::fundingPlan($lot, $sessionId, $viewer) : null,
             ];
         }

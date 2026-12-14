@@ -1,0 +1,1037 @@
+{
+ "source": "Format_Import_Stagiaire_Generer.xls (Format Import Stag v1.1), reçu le 2026-12-14",
+ "lists": {
+  "region_street_extension": [
+   [
+    "2",
+    "bis"
+   ],
+   [
+    "3",
+    "ter"
+   ],
+   [
+    "4",
+    "quater"
+   ],
+   [
+    "5",
+    "quinquies"
+   ]
+  ],
+  "region_street_type": [
+   [
+    "1",
+    "allée"
+   ],
+   [
+    "27",
+    "ancien chemin"
+   ],
+   [
+    "28",
+    "ancienne route"
+   ],
+   [
+    "2",
+    "avenue"
+   ],
+   [
+    "29",
+    "beguinage"
+   ],
+   [
+    "3",
+    "boulevard"
+   ],
+   [
+    "30",
+    "carrefour"
+   ],
+   [
+    "5",
+    "centre"
+   ],
+   [
+    "6",
+    "centre commercial"
+   ],
+   [
+    "61",
+    "champ"
+   ],
+   [
+    "32",
+    "chateau"
+   ],
+   [
+    "31",
+    "chaussée"
+   ],
+   [
+    "4",
+    "chemin"
+   ],
+   [
+    "33",
+    "chemin vicinal"
+   ],
+   [
+    "52",
+    "cité"
+   ],
+   [
+    "53",
+    "corniche"
+   ],
+   [
+    "34",
+    "coteaux"
+   ],
+   [
+    "35",
+    "cours"
+   ],
+   [
+    "54",
+    "descente"
+   ],
+   [
+    "36",
+    "domaine"
+   ],
+   [
+    "62",
+    "espace"
+   ],
+   [
+    "37",
+    "esplanade"
+   ],
+   [
+    "38",
+    "faubourg"
+   ],
+   [
+    "55",
+    "grande rue"
+   ],
+   [
+    "39",
+    "grille"
+   ],
+   [
+    "7",
+    "hameau"
+   ],
+   [
+    "8",
+    "immeuble(s)"
+   ],
+   [
+    "9",
+    "impasse"
+   ],
+   [
+    "10",
+    "lieu-dit"
+   ],
+   [
+    "11",
+    "lotissement"
+   ],
+   [
+    "49",
+    "mail"
+   ],
+   [
+    "40",
+    "montée"
+   ],
+   [
+    "63",
+    "parc"
+   ],
+   [
+    "42",
+    "parvis"
+   ],
+   [
+    "12",
+    "passage"
+   ],
+   [
+    "13",
+    "place"
+   ],
+   [
+    "56",
+    "plan"
+   ],
+   [
+    "41",
+    "promenade"
+   ],
+   [
+    "25",
+    "quai"
+   ],
+   [
+    "26",
+    "quartier"
+   ],
+   [
+    "14",
+    "résidence"
+   ],
+   [
+    "15",
+    "rond-point"
+   ],
+   [
+    "44",
+    "rotonde"
+   ],
+   [
+    "16",
+    "route"
+   ],
+   [
+    "17",
+    "rue"
+   ],
+   [
+    "43",
+    "ruelle"
+   ],
+   [
+    "18",
+    "sentier"
+   ],
+   [
+    "19",
+    "square"
+   ],
+   [
+    "57",
+    "terre-plein"
+   ],
+   [
+    "45",
+    "traverse"
+   ],
+   [
+    "46",
+    "venelle"
+   ],
+   [
+    "47",
+    "vieille route"
+   ],
+   [
+    "51",
+    "villa"
+   ],
+   [
+    "20",
+    "village"
+   ],
+   [
+    "50",
+    "voie"
+   ],
+   [
+    "21",
+    "zone d'activité"
+   ],
+   [
+    "22",
+    "zone d'aménagement concerté"
+   ],
+   [
+    "23",
+    "zone d'aménagement différé"
+   ],
+   [
+    "58",
+    "plateau"
+   ],
+   [
+    "24",
+    "zone industrielle"
+   ],
+   [
+    "59",
+    "rocade"
+   ],
+   [
+    "48",
+    "zone urbanisation prioritaire"
+   ],
+   [
+    "60",
+    "terre-plein"
+   ]
+  ],
+  "region_general_objective": [
+   [
+    "1",
+    "Mobilisation, remobilisation, aide à l'élaboration d'un projet professionnel & bilans (notamment bilan de compétences)"
+   ],
+   [
+    "2",
+    "Compétences clés, illettrisme, savoirs de base"
+   ],
+   [
+    "3",
+    "Acquisition de compétences préalable à l’emploi"
+   ],
+   [
+    "4",
+    "Préparation à l’accès à la qualification"
+   ],
+   [
+    "5",
+    "Formations qualifiantes / certifiantes au service du retour à l'emploi "
+   ],
+   [
+    "6",
+    "Adaptation au poste / maintien dans l'emploi "
+   ],
+   [
+    "7",
+    "Développement des compétences professionnelles des salariés"
+   ],
+   [
+    "8",
+    "Reconversion"
+   ],
+   [
+    "9",
+    "Appui à la création / reprise d'entreprise"
+   ],
+   [
+    "10",
+    "Autres"
+   ]
+  ],
+  "region_professional_situation": [
+   [
+    "2",
+    "- - Salariés"
+   ],
+   [
+    "1",
+    "- - Indépendants"
+   ],
+   [
+    "4",
+    "4 - demandeur d'emploi (hors longue durée)"
+   ],
+   [
+    "3",
+    "3 - demandeur d'emploi longue durée"
+   ],
+   [
+    "5",
+    "5 - Inactifs (hors en formation), scolaires, retraités"
+   ],
+   [
+    "6",
+    "6 - Inactifs en formation"
+   ],
+   [
+    "7",
+    "- - congés de reclassement "
+   ],
+   [
+    "8",
+    "- - CSP (Contrat de Securisation Professionnelle) "
+   ],
+   [
+    "9",
+    "0 - DE licenciés éco non adhérent CSP "
+   ],
+   [
+    "10",
+    "- - Inactif ne suivant ni enseignement ni formation "
+   ],
+   [
+    "11",
+    "- - Jeune suivi par une PSAD "
+   ],
+   [
+    "12",
+    "0 - Inactif sous main de justice"
+   ]
+  ],
+  "region_boe": [
+   [
+    "1",
+    "Oui"
+   ],
+   [
+    "2",
+    "Non"
+   ],
+   [
+    "3",
+    "Non connu"
+   ],
+   [
+    "4",
+    "En cours de reconnaissance"
+   ]
+  ],
+  "region_school_level": [
+   [
+    "7",
+    "NIVEAU 1 (Sans niveau spécifique)"
+   ],
+   [
+    "8",
+    "Niveau 2 : 1ère année de CAP, BEP"
+   ],
+   [
+    "6",
+    "Niveau 3 : CAP, BEP"
+   ],
+   [
+    "4",
+    "Niveau 4 : Bac"
+   ],
+   [
+    "3",
+    "Niveau 5 : Bac +2"
+   ],
+   [
+    "2",
+    "Niveau 6 : Bac +3/4"
+   ],
+   [
+    "1",
+    "Niveau 7 : Bac +5"
+   ],
+   [
+    "9",
+    "Niveau 8 : Bac +8"
+   ],
+   [
+    "10",
+    "Ne détient aucune certification connue"
+   ],
+   [
+    "12",
+    "Information non communiquée"
+   ]
+  ],
+  "region_last_class": [
+   [
+    "6",
+    "1 - Primaire, 6e, 5e, 4e, CPA, CPPN ou CLIPA', 'Primaire, 6e, 5e, 4e, CPA, CPPN ou CLIPA"
+   ],
+   [
+    "7",
+    "2 - 3e ou première année de CAP ou BEP', '3e ou première année de CAP ou BEP"
+   ],
+   [
+    "1",
+    "3 - 2de, 1ère de l\\'enseignement général ou 2e année de CAP ou BEP', '2de, 1ère de l\\'enseignement général'"
+   ],
+   [
+    "2",
+    "4 - Terminale"
+   ],
+   [
+    "3",
+    "5 - 1ère ou 2e année de DEUG, DUT, BTS, école des formations sanitaires et sociales"
+   ],
+   [
+    "4",
+    "6 - Classes de 2e ou 3e cycle de l\\'enseignement supérieur"
+   ],
+   [
+    "5",
+    "7 - Information non communiquée"
+   ]
+  ],
+  "region_certification": [
+   [
+    "67",
+    "1 - Aucune"
+   ],
+   [
+    "70",
+    "2 - Niveau 1 - Certification de Formation Générale"
+   ],
+   [
+    "71",
+    "3 - Niveau 1 - CléA"
+   ],
+   [
+    "68",
+    "4 - Niveau 2 - Diplôme National du Brevet"
+   ],
+   [
+    "66",
+    "5 - Niveau 2 - Validation partielle"
+   ],
+   [
+    "53",
+    "6 - Niveau 3 - Brevet d'Aptitude Professionnelle"
+   ],
+   [
+    "55",
+    "7 - Niveau 3 - Brevet d'Etat"
+   ],
+   [
+    "56",
+    "8 - Niveau 3 - Brevet d'Etudes Professionnelles"
+   ],
+   [
+    "54",
+    "9 - Niveau 3 - Brevet de compagnon professionnel"
+   ],
+   [
+    "58",
+    "10 - Niveau 3 - Certificat d'aptitude"
+   ],
+   [
+    "59",
+    "11 - Niveau 3 - Certificat d'Aptitude Professionnelle"
+   ],
+   [
+    "60",
+    "12 - Niveau 3 - Certificat de qualification professionnelle"
+   ],
+   [
+    "61",
+    "13 - Niveau 3 - Certificat de Spécialisation"
+   ],
+   [
+    "62",
+    "14 - Niveau 3 - Diplôme d'Etat"
+   ],
+   [
+    "63",
+    "15 - Niveau 3 - Mention Complémentaire"
+   ],
+   [
+    "64",
+    "16 - Niveau 3 - Titre"
+   ],
+   [
+    "65",
+    "17 - Niveau 3 - Titre professionnel"
+   ],
+   [
+    "39",
+    "18 - Niveau 4 - Baccalauréat général"
+   ],
+   [
+    "40",
+    "19 - Niveau 4 - Baccalauréat Professionnel"
+   ],
+   [
+    "41",
+    "20 - Niveau 4 - Baccalauréat technologique (BTn)"
+   ],
+   [
+    "44",
+    "21 - Niveau 4 - Brevet d'Etat"
+   ],
+   [
+    "42",
+    "22 - Niveau 4 - Brevet de technicien"
+   ],
+   [
+    "43",
+    "23 - Niveau 4 - Brevet des métiers d'art"
+   ],
+   [
+    "57",
+    "24 - Niveau 4 - Brevet Professionnel"
+   ],
+   [
+    "45",
+    "25 - Niveau 4 - Brevet technique des métiers"
+   ],
+   [
+    "46",
+    "26 - Niveau 4 - Certificat de qualification professionnelle"
+   ],
+   [
+    "47",
+    "27 - Niveau 4 - Certificat de Spécialisation"
+   ],
+   [
+    "48",
+    "28 - Niveau 4 - Diplôme d'accès aux études universitaires"
+   ],
+   [
+    "49",
+    "29 - Niveau 4 - Diplôme d'Etat"
+   ],
+   [
+    "50",
+    "30 - Niveau 4 - Mention Complémentaire"
+   ],
+   [
+    "51",
+    "31 - Niveau 4 - Titre"
+   ],
+   [
+    "52",
+    "32 - Niveau 4 - Titre professionnel"
+   ],
+   [
+    "25",
+    "33 - Niveau 5 - Brevet de Maïtrise"
+   ],
+   [
+    "26",
+    "34 - Niveau 5 - Brevet de Maïtrise Supérieur"
+   ],
+   [
+    "27",
+    "35 - Niveau 5 - Brevet de technicien supérieur"
+   ],
+   [
+    "28",
+    "36 - Niveau 5 - Brevet technique des métiers supérieur"
+   ],
+   [
+    "29",
+    "37 - Niveau 5 - Certificat de qualification professionnelle"
+   ],
+   [
+    "30",
+    "38 - Niveau 5 - Certificat de Spécialisation"
+   ],
+   [
+    "32",
+    "39 - Niveau 5 - Diplôme d'Etat"
+   ],
+   [
+    "33",
+    "40 - Niveau 5 - Diplôme d'études universitaires scientifiques et techniques"
+   ],
+   [
+    "31",
+    "41 - Niveau 5 - Diplôme des métiers d'art"
+   ],
+   [
+    "34",
+    "42 - Niveau 5 - Diplôme supérieur de technicien"
+   ],
+   [
+    "35",
+    "43 - Niveau 5 - Diplôme Universitaire"
+   ],
+   [
+    "36",
+    "44 - Niveau 5 - Diplôme Universitaire de Technologie"
+   ],
+   [
+    "37",
+    "45 - Niveau 5 - Titre"
+   ],
+   [
+    "38",
+    "46 - Niveau 5 - Titre professionnel"
+   ],
+   [
+    "12",
+    "47 - Niveau 6 - Brevet d'Etat"
+   ],
+   [
+    "13",
+    "48 - Niveau 6 - Certificat d'aptitude"
+   ],
+   [
+    "14",
+    "49 - Niveau 6 - Certificat de qualification professionnelle"
+   ],
+   [
+    "15",
+    "50 - Niveau 6 - Diplôme d'Etat"
+   ],
+   [
+    "16",
+    "51 - Niveau 6 - Diplôme d'études supérieures d'université"
+   ],
+   [
+    "17",
+    "52 - Niveau 6 - Diplôme supérieur d'art appliqué"
+   ],
+   [
+    "18",
+    "53 - Niveau 6 - Diplôme Universitaire"
+   ],
+   [
+    "19",
+    "54 - Niveau 6 - DSTS (diplôme supérieur en travail social)"
+   ],
+   [
+    "20",
+    "55 - Niveau 6 - licence"
+   ],
+   [
+    "21",
+    "56 - Niveau 6 - Maitrise"
+   ],
+   [
+    "8",
+    "57 - Niveau 6 - Master"
+   ],
+   [
+    "22",
+    "58 - Niveau 6 - Master 1"
+   ],
+   [
+    "23",
+    "59 - Niveau 6 - Titre"
+   ],
+   [
+    "24",
+    "60 - Niveau 6 - Titre professionnel"
+   ],
+   [
+    "1",
+    "61 - Niveau 7 - Brevet d'Etat"
+   ],
+   [
+    "2",
+    "62 - Niveau 7 - Certificat d'aptitude"
+   ],
+   [
+    "3",
+    "63 - Niveau 7 - Certificat de qualification professionnelle"
+   ],
+   [
+    "4",
+    "64 - Niveau 7 - DEA"
+   ],
+   [
+    "6",
+    "65 - Niveau 7 - DESS"
+   ],
+   [
+    "5",
+    "66 - Niveau 7 - Diplôme d'Etat"
+   ],
+   [
+    "7",
+    "67 - Niveau 7 - Diplôme d'ingénieur"
+   ],
+   [
+    "9",
+    "68 - Niveau 7 - Master 2"
+   ],
+   [
+    "10",
+    "69 - Niveau 7 - Titre"
+   ],
+   [
+    "11",
+    "70 - Niveau 7 - Titre professionnel"
+   ],
+   [
+    "69",
+    "71 - Niveau 8 - Doctorat"
+   ]
+  ],
+  "region_socio_category": [
+   [
+    "1",
+    "1 - Agriculteur exploitants"
+   ],
+   [
+    "2",
+    "2 - Artisans – Commerçants – Chefs d’entreprises"
+   ],
+   [
+    "3",
+    "3 - Cadres et prof. Intellectuelles supérieures"
+   ],
+   [
+    "4",
+    "4 - Professions intermédiaires"
+   ],
+   [
+    "5",
+    "5 - Employés"
+   ],
+   [
+    "6",
+    "6 - Ouvriers"
+   ],
+   [
+    "7",
+    "7 - Retraités"
+   ],
+   [
+    "8",
+    "8 - Autres personnes sans activité professionnelle"
+   ],
+   [
+    "9",
+    " - -  Sans informations"
+   ]
+  ],
+  "region_contract_type": [
+   [
+    "10",
+    "10 - Intérim"
+   ],
+   [
+    "9",
+    "9 - Indépendant (chef d'entreprise, exploitant agricole, associé d'exploitation,…)"
+   ],
+   [
+    "8",
+    "8 - Emploi-tremplin"
+   ],
+   [
+    "7",
+    "7 - Contrat de professionnalisation"
+   ],
+   [
+    "6",
+    "6 - Contrat d'apprentissage"
+   ],
+   [
+    "5",
+    "5 - Contrat à durée indéterminée"
+   ],
+   [
+    "2",
+    "2 - Contrat à durée déterminée < 3 mois"
+   ],
+   [
+    "4",
+    "4 - Contrat à durée déterminée compris entre 3 et 6 mois"
+   ],
+   [
+    "3",
+    "3 - Contrat à durée déterminée > 6 mois"
+   ],
+   [
+    "1",
+    "1 - Autre contrat aidé (Contrat initiative emploi, Contrat d'accompagnement vers l'Emploi, Contrat d'insertion / RMA, Contrat d'avenir, Emploi Jeune,…)"
+   ],
+   [
+    "",
+    " - -  Sans informations"
+   ]
+  ],
+  "region_contract_duration": [
+   [
+    "1",
+    "1 - 0 à 3 mois"
+   ],
+   [
+    "2",
+    "2 - 3 à 6 mois"
+   ],
+   [
+    "3",
+    "3 - 6 mois à 1 an"
+   ],
+   [
+    "4",
+    "4 - 1 à 2 ans"
+   ],
+   [
+    "5",
+    "5 - plus de 2 ans"
+   ]
+  ],
+  "region_professional_domain": [
+   [
+    "22",
+    "22 - Travail du bois"
+   ],
+   [
+    "21",
+    "21 - Travail des matériaux – Industries de process – Laboratoire"
+   ],
+   [
+    "20",
+    "20 - Transports – Conduite – Manutention – Magasinage"
+   ],
+   [
+    "19",
+    "19 - Textile – habillement – Cuir"
+   ],
+   [
+    "18",
+    "18 - Tertiaire de bureau – Tertiaire spécialisé"
+   ],
+   [
+    "17",
+    "17 - Techniques graphiques – Impression"
+   ],
+   [
+    "16",
+    "16 - Techniques de la communication – Média"
+   ],
+   [
+    "15",
+    "15 - Structures métalliques – Travail des métaux – Fonderie"
+   ],
+   [
+    "14",
+    "14 - Production alimentaire – Cuisine"
+   ],
+   [
+    "13",
+    "13 - Pêche - mer - Aquaculture"
+   ],
+   [
+    "12",
+    "12 - Paramédical – Travail social – Soins personnels"
+   ],
+   [
+    "11",
+    "11 - Nettoyage – Assainissement – Environnement – Sécurité"
+   ],
+   [
+    "10",
+    "10 - Mécaniques – Automatismes"
+   ],
+   [
+    "9",
+    "9 - Hôtellerie – Restauration – Tourisme – Loisirs"
+   ],
+   [
+    "8",
+    "8 - Formations générales – Généralistes – Développement personnel"
+   ],
+   [
+    "7",
+    "7 - Formations d'aide à l'insertion sociale et professionnelle"
+   ],
+   [
+    "6",
+    "6 - Electricité – Electrotechnique – Electronique"
+   ],
+   [
+    "5",
+    "5 - Commerce et distribution"
+   ],
+   [
+    "4",
+    "4 - Bâtiment gros œuvre – Génie civil - Extraction"
+   ],
+   [
+    "3",
+    "3 - Bâtiment : équipements et finitions"
+   ],
+   [
+    "2",
+    "2 - Arts appliqués – Arts du spectacle"
+   ],
+   [
+    "1",
+    "1 - Agriculture"
+   ]
+  ],
+  "region_public_category": [
+   [
+    "1",
+    "Sans objet"
+   ]
+  ],
+  "region_remuneration_type": [
+   [
+    "3",
+    "Région RS1 / P2S"
+   ],
+   [
+    "2",
+    "Pôle emploi"
+   ],
+   [
+    "4",
+    "RSA"
+   ],
+   [
+    "1",
+    "Autre"
+   ]
+  ],
+  "region_social_protection": [
+   [
+    "166",
+    "Régime général"
+   ],
+   [
+    "168",
+    "MSA"
+   ]
+  ],
+  "region_prescriber_type": [
+   [
+    "1",
+    "Aucun"
+   ],
+   [
+    "2",
+    "Mission locale"
+   ],
+   [
+    "3",
+    "France Travail"
+   ],
+   [
+    "4",
+    "Cap Emploi"
+   ],
+   [
+    "5",
+    "Conseil départemental 44"
+   ],
+   [
+    "6",
+    "Conseil départemental 49"
+   ],
+   [
+    "7",
+    "Conseil départemental 53"
+   ],
+   [
+    "8",
+    "Conseil départemental 72"
+   ],
+   [
+    "9",
+    "Conseil départemental 85"
+   ],
+   [
+    "10",
+    "SIAE associatifs"
+   ],
+   [
+    "11",
+    "APEC"
+   ],
+   [
+    "12",
+    "OPACIF"
+   ],
+   [
+    "16",
+    "EPIDE"
+   ],
+   [
+    "17",
+    "Titulaire / candidat"
+   ],
+   [
+    "18",
+    "Organisme de formation"
+   ]
+  ]
+ }
+}

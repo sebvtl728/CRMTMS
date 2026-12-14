@@ -52,11 +52,14 @@ class PublicCommitment extends Model
 
     /** @var list<string> */
     protected $fillable = ['type_id', 'buyer_organisation_id', 'reference', 'title', 'das_id', 'starts_on', 'ends_on', 'max_amount',
-        'billing_mode_id', 'own_role_id', 'responsible_user_id', 'notes', 'created_by', 'updated_by', 'company_id'];
+        'billing_mode_id', 'own_role_id', 'responsible_user_id', 'notes', 'created_by', 'updated_by', 'company_id', 'region_export'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['region_export' => false];
 
     protected function casts(): array
     {
-        return ['starts_on' => 'immutable_date', 'ends_on' => 'immutable_date'];
+        return ['starts_on' => 'immutable_date', 'ends_on' => 'immutable_date', 'region_export' => 'boolean'];
     }
 
     /** @return HasMany<CommitmentLot, $this> */

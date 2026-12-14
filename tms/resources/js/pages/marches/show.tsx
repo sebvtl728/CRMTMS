@@ -4,6 +4,9 @@ import { LotOrientationSection, type LotOrientation } from '@/components/marches
 import { AttachSession, LotDialog, type LotFields } from '@/components/marches/lots-editor';
 import { LotOrders, OrderDialog, type LotConsumption, type Order, type QuantityLabels } from '@/components/marches/orders';
 import { PlacesBadge, PlacesBar, PlacesDetail, type PlaceCounts } from '@/components/marches/places-badge';
+import { RegionEntryFormDialog } from '@/components/marches/region-entry-form-dialog';
+import { RegionExportDialog } from '@/components/marches/region-export-dialog';
+import { RegionLotTrainees, type RegionLotLine } from '@/components/marches/region-lot-trainees';
 import { type Option } from '@/components/qualite/register-fields';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -39,6 +42,7 @@ interface Commitment {
     own_role: string | null;
     members: { label: string; role: string | null; share: string | null }[];
     tender: { opportunity_id: string; reference: string | null } | null;
+    region_export: boolean;
 }
 
 interface Lot extends LotFields {
@@ -61,6 +65,7 @@ interface Lot extends LotFields {
     orders: Order[];
     consumption: LotConsumption;
     orientation: LotOrientation;
+    region: RegionLotLine[] | null;
 }
 
 /** Marchés publics › a commitment: its lots, their places, sessions and fundings. */
@@ -76,12 +81,14 @@ export default function CommitmentShow({
     billing: Billing;
     alerts: { kind: 'overrun' | 'ending'; label: string }[];
     lots: Lot[];
-    options: { pricing_units: Option[]; training_choices: Option[] };
+    options: { pricing_units: Option[]; training_choices: Option[]; region_objectives: Option[] };
     can: { manage: boolean };
 }) {
     const [editing, setEditing] = useState<Lot | 'new' | null>(null);
     const [ordering, setOrdering] = useState<{ lotId: string; order: Order | null } | null>(null);
     const [attaching, setAttaching] = useState<Lot | null>(null);
+    const [regionExport, setRegionExport] = useState(false);
+    const [regionForm, setRegionForm] = useState<RegionLotLine | null>(null);
     const orderLot = lots.find((l) => l.id === ordering?.lotId);
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Marchés publics', href: '/marches' },
@@ -140,6 +147,9 @@ export default function CommitmentShow({
                                         <DropdownMenuItem asChild>
                                             <a href={`/marches/${commitment.id}/stagiaires.csv`}>Liste des stagiaires (CSV)</a>
                                         </DropdownMenuItem>
+                                    )}
+                                    {can.manage && commitment.region_export && (
+                                        <DropdownMenuItem onSelect={() => setRegionExport(true)}>Fichier d'import Région</DropdownMenuItem>
                                     )}
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -351,6 +361,18 @@ export default function CommitmentShow({
 
                             <LotOrientationSection lotNumber={lot.number} orientation={lot.orientation} />
 
+                            {lot.region && (
+                                <section className="border-t pt-4" aria-label={`Fiches Région du lot ${lot.number}`}>
+                                    <RegionLotTrainees
+                                        commitmentId={commitment.id}
+                                        lotId={lot.id}
+                                        lotNumber={lot.number}
+                                        lines={lot.region}
+                                        canManage={can.manage}
+                                    />
+                                </section>
+                            )}
+
                             <section className="grid gap-2 border-t pt-4" aria-label={`Sessions du lot ${lot.number}`}>
                                 <div className="flex items-center justify-between gap-2">
                                     <h4 className="text-sm font-semibold">
@@ -451,6 +473,7 @@ export default function CommitmentShow({
                 open={editing !== null}
                 onClose={() => setEditing(null)}
                 options={options}
+                regionExport={commitment.region_export}
             />
             <Dialog open={attaching !== null} onOpenChange={(o) => !o && setAttaching(null)}>
                 <DialogContent className="sm:max-w-lg">
@@ -488,6 +511,29 @@ export default function CommitmentShow({
                           Math.round(Number((ordering?.order?.amount ?? '0').replace(/[\s\u00A0\u202F]/g, '').replace(',', '.')) * 100)
                 }
             />
+            {regionExport && (
+                <RegionExportDialog
+                    commitmentId={commitment.id}
+                    lotId={null}
+                    title="Tous les lots"
+                    lines={lots.flatMap((l) => l.region ?? [])}
+                    open
+                    onClose={() => setRegionExport(false)}
+                    onOpenForm={(l) => {
+                        setRegionExport(false);
+                        setRegionForm(l);
+                    }}
+                />
+            )}
+            {regionForm && (
+                <RegionEntryFormDialog
+                    dossierId={regionForm.dossier_id}
+                    enrolmentId={regionForm.enrolment_id}
+                    name={regionForm.name}
+                    open
+                    onClose={() => setRegionForm(null)}
+                />
+            )}
         </AppLayout>
     );
 }

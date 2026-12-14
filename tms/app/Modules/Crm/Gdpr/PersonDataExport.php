@@ -5,6 +5,7 @@ namespace App\Modules\Crm\Gdpr;
 use App\Modules\Catalogue\Brochures;
 use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Access\Scopes;
+use App\Modules\Core\Geo\Countries;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Activities\Activity;
@@ -99,6 +100,12 @@ final class PersonDataExport
                 'prenom' => $person->first_name,
                 'nom' => $person->last_name,
                 'date_de_naissance' => $person->birth_date?->toDateString(),
+                'nom_de_naissance' => $person->birth_name,
+                'nationalite' => Countries::label($person->nationality),
+                'pays_de_naissance' => Countries::label($person->birth_country),
+                'commune_de_naissance' => $person->birth_place,
+                'code_insee_naissance' => $person->birth_insee_code,
+                'nir' => $person->getRawOriginal('nir') === null ? null : 'renseigné',
                 'particulier' => $person->is_individual,
                 'projet' => $person->project,
                 'besoins_futurs' => $person->future_needs,

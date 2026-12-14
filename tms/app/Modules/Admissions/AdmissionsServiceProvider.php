@@ -8,6 +8,7 @@ use App\Modules\Admissions\Booklet\BookletEvaluation;
 use App\Modules\Admissions\Booklet\BookletMonth;
 use App\Modules\Admissions\Booklet\BookletVisit;
 use App\Modules\Admissions\Candidatures\Candidature;
+use App\Modules\Admissions\Candidatures\CandidatureEntryFacts;
 use App\Modules\Admissions\Candidatures\CandidatureFile;
 use App\Modules\Admissions\Candidatures\CandidaturePrescriptions;
 use App\Modules\Admissions\Crm\CandidatureLinks;
@@ -40,6 +41,7 @@ use App\Modules\Crm\Public\FicheLinks;
 use App\Modules\Sessions\Public\Admission;
 use App\Modules\Sessions\Public\DossierBlocks;
 use App\Modules\Sessions\Public\DossierListNotices;
+use App\Modules\Sessions\Public\EntryFacts;
 use App\Modules\Sessions\Public\FollowUpBooklets;
 use App\Modules\Sessions\Public\Paperwork;
 use App\Modules\Sessions\Public\Prescriptions;
@@ -118,6 +120,8 @@ class AdmissionsServiceProvider extends ServiceProvider
         // The documents of a dossier know its alternance contract (convention d'apprentissage / de professionnalisation).
         // Marchés M5: the prescription of a candidature, read by Marches and Documents through Sessions.
         Prescriptions::register(fn (array $dossierIds): array => CandidaturePrescriptions::forDossiers($dossierIds));
+        // Marchés M6b: France Travail id, RQTH and NIR of a candidature, read by the Région export through Sessions.
+        EntryFacts::register(fn (array $dossierIds): array => CandidatureEntryFacts::forDossiers($dossierIds));
         Paperwork::registerAlternance(fn (string $dossierId): ?array => AlternanceFacts::forDossier($dossierId));
         Paperwork::registerAlternanceMany(fn (array $dossierIds): array => AlternanceFacts::forDossiers($dossierIds));
         Paperwork::registerAlternanceApprentices(fn (array $dossierIds): array => AlternanceFacts::apprentices($dossierIds));

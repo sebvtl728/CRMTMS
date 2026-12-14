@@ -81,6 +81,8 @@ class Person extends Model
     public const PERSONAL_FIELDS = [
         'first_name', 'last_name', 'email', 'email_secondary', 'phone', 'mobile',
         'address_line1', 'address_line2', 'postal_code', 'city', 'birth_date', 'project', 'future_needs',
+        // Administrative identity (Marchés M6b, Région trainee import).
+        'birth_name', 'nationality', 'birth_country', 'birth_place', 'birth_insee_code', 'nir',
     ];
 
     /** @var list<string> */
@@ -99,7 +101,7 @@ class Person extends Model
      *
      * @var list<string>
      */
-    protected $hidden = ['search_vector', 'dup_email', 'dup_email_secondary', 'dup_postal_code', 'dup_city'];
+    protected $hidden = ['search_vector', 'dup_email', 'dup_email_secondary', 'dup_postal_code', 'dup_city', 'nir'];
 
     /** @var list<string> */
     protected $fillable = [
@@ -107,6 +109,7 @@ class Person extends Model
         'address_line1', 'address_line2', 'postal_code', 'city', 'country', 'birth_date', 'is_individual', 'project',
         'professional_situation_id', 'education_level_id', 'funding_mode_id', 'origin_id', 'status', 'responsible_user_id', 'future_needs',
         'last_contact_at', 'source_system', 'source_id', 'legal_basis',
+        'birth_name', 'nationality', 'birth_country', 'birth_place', 'birth_insee_code', 'nir',
     ];
 
     /** @var array<string, mixed> */
@@ -167,6 +170,8 @@ class Person extends Model
             'legal_basis' => LegalBasis::class,
             'prospecting_opt_out_at' => 'datetime',
             'gdpr_kept_until' => 'datetime',
+            // Read in clear only by Crm\Public\Trainees::identities.
+            'nir' => 'encrypted',
         ];
     }
 

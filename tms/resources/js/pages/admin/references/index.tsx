@@ -25,6 +25,8 @@ type ReferenceMeta = {
     funding_type_id?: string | null;
     opco?: boolean;
     client?: boolean;
+    prescriber?: boolean;
+    region_key?: string | null;
 };
 
 /** Place of an action type in the CRM planning (meta.planning). */
@@ -57,6 +59,8 @@ interface ReferenceListData {
     has_funding_type: boolean;
     has_opco: boolean;
     has_client: boolean;
+    is_region: boolean;
+    has_prescriber: boolean;
     items: ReferenceItem[];
 }
 
@@ -79,6 +83,8 @@ interface EditorState {
     fundingType: string; // '' = none
     opco: boolean;
     client: boolean;
+    prescriber: boolean;
+    regionKey: string; // '' = none
 }
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Référentiels', href: '/admin/references' }];
@@ -127,6 +133,8 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
             fundingType: item?.meta.funding_type_id ?? '',
             opco: item?.meta.opco === true,
             client: item?.meta.client === true,
+            prescriber: item?.meta.prescriber === true,
+            regionKey: item?.meta.region_key ?? '',
         });
 
     const closing = editor?.item?.meta.outcome != null; // won / lost: fixed probability
@@ -146,6 +154,8 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
         if (list.has_opco) meta.opco = editor.opco;
         if (list.has_funding_type) meta.funding_type_id = editor.fundingType === '' ? null : editor.fundingType;
         if (list.has_client) meta.client = editor.client;
+        if (list.has_prescriber) meta.prescriber = editor.prescriber;
+        if (list.is_region) meta.region_key = editor.regionKey.trim() === '' ? null : editor.regionKey.trim();
         const payload = { label: editor.label, meta };
         const options = {
             preserveScroll: true,
@@ -270,6 +280,8 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
                                     <Badge variant="outline">Dossier : {fundingTypeLabel(item.meta.funding_type_id)}</Badge>
                                 )}
                                 {list.has_client && item.meta.client && <Badge variant="outline">Affiche le statut commercial</Badge>}
+                                {list.has_prescriber && item.meta.prescriber && <Badge variant="outline">Prescripteur</Badge>}
+                                {list.is_region && item.meta.region_key && <Badge variant="outline">Clé {item.meta.region_key}</Badge>}
                                 {item.is_system && <Badge variant="secondary">Système</Badge>}
                                 {item.in_use && <Badge variant="secondary">Utilisée</Badge>}
                                 {!item.is_active && (
@@ -504,6 +516,41 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
                                     sous-traitant ne le montre pas.
                                 </p>
                                 <InputError message={errors['meta.client']} />
+                            </div>
+                        )}
+
+                        {list.has_prescriber && (
+                            <div className="grid gap-1">
+                                <label className="flex items-center gap-2 text-sm">
+                                    <input
+                                        type="checkbox"
+                                        checked={editor?.prescriber ?? false}
+                                        onChange={(e) => setEditor((s) => s && { ...s, prescriber: e.target.checked })}
+                                    />
+                                    Prescripteur : oriente des stagiaires
+                                </label>
+                                <p className="text-muted-foreground text-xs">
+                                    Une organisation de ce type reçoit son code prescripteur Région (fichier d'import des stagiaires).
+                                </p>
+                                <InputError message={errors['meta.prescriber']} />
+                            </div>
+                        )}
+
+                        {list.is_region && (
+                            <div className="grid gap-1">
+                                <label htmlFor="region-key" className="text-sm font-medium">
+                                    Clé Région
+                                </label>
+                                <Input
+                                    id="region-key"
+                                    value={editor?.regionKey ?? ''}
+                                    maxLength={10}
+                                    onChange={(e) => setEditor((s) => s && { ...s, regionKey: e.target.value })}
+                                />
+                                <p className="text-muted-foreground text-xs">
+                                    Code de cette valeur dans le fichier d'import de la plateforme Région.
+                                </p>
+                                <InputError message={errors['meta.region_key']} />
                             </div>
                         )}
 

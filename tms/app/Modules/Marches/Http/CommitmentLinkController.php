@@ -99,6 +99,16 @@ class CommitmentLinkController extends Controller
         return back()->with('status', 'Session détachée du lot.');
     }
 
+    /** « N° d'action Région » of a filed session (export plateforme Région, M6b). */
+    public function setRegionAction(Request $request, PublicCommitment $commitment, string $sessionId): RedirectResponse
+    {
+        CommitmentController::manageable($request, $commitment);
+        abort_unless(Str::isUuid($sessionId), 404);
+        $this->sessions->setRegionActionNumber($commitment, $sessionId, (string) $request->input('region_action_number', ''), CommitmentController::user($request));
+
+        return back()->with('status', 'N° d\'action Région enregistré.');
+    }
+
     public function attachFunding(Request $request, PublicCommitment $commitment, string $lotId): RedirectResponse
     {
         CommitmentController::manageable($request, $commitment);
