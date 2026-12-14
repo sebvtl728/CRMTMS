@@ -4,10 +4,7 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureStatus;
 use App\Modules\Admissions\CustomFields\CustomFieldValues;
-use App\Modules\Admissions\InfoMeetings\EntryForm;
 use App\Modules\Admissions\InfoMeetings\EntryReview;
-use App\Modules\Admissions\InfoMeetings\InfoMeeting;
-use App\Modules\Admissions\InfoMeetings\InfoMeetingEntries;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingEntry;
 use App\Modules\Admissions\Permissions;
 use App\Modules\Catalogue\Training;
@@ -27,27 +24,6 @@ beforeEach(function () {
     adSetUp();
     $this->travelTo(CarbonImmutable::parse('2026-12-15 16:30', 'Europe/Paris'));
 });
-
-function irSituation(): ReferenceItem
-{
-    return ReferenceItem::query()->where('list', ReferenceList::ProfessionalSituation->value)->where('is_active', true)->orderBy('position')->firstOrFail();
-}
-
-/** A pending public entry of $meeting typed with $overrides. */
-function irEntry(InfoMeeting $meeting, array $overrides = []): InfoMeetingEntry
-{
-    $clean = EntryForm::validate($meeting, [
-        'first_name' => 'Léa', 'last_name' => 'Martin', 'birth_date' => '2001-04-03', 'mobile' => '0611223344',
-        'email' => 'lea.martin@example.test', 'address_line1' => '3 rue des Lilas', 'postal_code' => '69001', 'city' => 'Lyon',
-        'professional_situation_id' => irSituation()->id,
-        'education_level_id' => crmItem(ReferenceList::EducationLevel, 'Niveau 4 (baccalauréat)')->id,
-        'last_diploma' => 'Bac pro', 'france_travail_id' => '1234567A',
-        'training_ids' => $meeting->trainingIds(), 'consent' => true,
-        ...$overrides,
-    ]);
-
-    return app(InfoMeetingEntries::class)->submit($meeting, $clean, InfoMeetingEntry::PUBLIC, null);
-}
 
 it('keeps public records pending until a manager validates them', function () {
     $meeting = imMeeting();
@@ -117,7 +93,7 @@ it('does not open a second candidature for the same training', function () {
 
     expect(Candidature::query()->where('person_id', $lea->id)->count())->toBe(2)
         ->and($done->candidature_ids)->toHaveCount(1)
-        ->and($notes)->toContain('Candidature déjà ouverte pour CAP Cuisine.');
+        ->and($notes)->toContain('Candidature complétée pour CAP Cuisine.');
 });
 
 it('rattaches without changing the person when the user may not update that record', function () {

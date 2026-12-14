@@ -37,9 +37,12 @@ final class CandidatureListQuery
      */
     public const TO_CREATE = 'a_creer';
 
+    /** Info meeting filter: registered to one, then present, absent or not marked. */
+    public const INFO_MEETING = ['inscrit', 'present', 'absent', 'non_note'];
+
     /**
      * @param  array<string, mixed>  $input
-     * @return array{onglet: string, etape: ?string, formation: ?string, das: ?string, responsable: ?string, contrat: ?string, parcours: ?string, test_par: ?string, dossier: ?string, q: ?string}
+     * @return array{onglet: string, etape: ?string, formation: ?string, das: ?string, responsable: ?string, contrat: ?string, parcours: ?string, test_par: ?string, dossier: ?string, info_coll: ?string, q: ?string}
      */
     public static function filters(array $input): array
     {
@@ -63,12 +66,13 @@ final class CandidatureListQuery
             // The positioning test sent back by the candidate on a link this user generated (« À traiter »).
             'test_par' => $uuid('test_par'),
             'dossier' => $text('dossier') === self::TO_CREATE ? self::TO_CREATE : null,
+            'info_coll' => in_array($text('info_coll'), self::INFO_MEETING, true) ? $text('info_coll') : null,
             'q' => $text('q'),
         ];
     }
 
     /**
-     * @param  array{onglet: string, etape: ?string, formation: ?string, das: ?string, responsable: ?string, contrat: ?string, parcours: ?string, test_par: ?string, dossier: ?string, q: ?string}  $filters
+     * @param  array{onglet: string, etape: ?string, formation: ?string, das: ?string, responsable: ?string, contrat: ?string, parcours: ?string, test_par: ?string, dossier: ?string, info_coll: ?string, q: ?string}  $filters
      * @return Builder<Candidature>
      */
     public static function build(User $user, array $filters): Builder
@@ -97,6 +101,11 @@ final class CandidatureListQuery
                 : $q->where('candidatures.pathway', $v))
             ->when($filters['test_par'] ?? null, fn (Builder $q, string $v) => $q->whereIn('candidatures.id', PositioningSending::query()
                 ->whereNotNull('submitted_at')->where('created_by', $v)->select('candidature_id')))
+            ->when($filters['info_coll'] ?? null, fn (Builder $q, string $v) => match ($v) {
+                'present', 'absent' => $q->where('candidatures.info_meeting_attendance', $v),
+                'non_note' => $q->whereNotNull('candidatures.info_meeting_id')->whereNull('candidatures.info_meeting_attendance'),
+                default => $q->whereNotNull('candidatures.info_meeting_id'),
+            })
             ->when(($filters['dossier'] ?? null) === self::TO_CREATE, fn (Builder $q) => self::toCreate($q, $user, $live))
             ->when($filters['q'], function (Builder $q, string $v): void {
                 $people = app(Trainees::class)->matchingIds($v);
@@ -123,7 +132,7 @@ final class CandidatureListQuery
     /**
      * Number of candidatures of each tab under the same filters.
      *
-     * @param  array{onglet: string, etape: ?string, formation: ?string, das: ?string, responsable: ?string, contrat: ?string, parcours: ?string, test_par: ?string, dossier: ?string, q: ?string}  $filters
+     * @param  array{onglet: string, etape: ?string, formation: ?string, das: ?string, responsable: ?string, contrat: ?string, parcours: ?string, test_par: ?string, dossier: ?string, info_coll: ?string, q: ?string}  $filters
      * @return array<string, int>
      */
     public static function counts(User $user, array $filters): array

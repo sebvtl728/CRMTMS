@@ -26,6 +26,8 @@ interface Filters {
     test_par: string | null;
     /** « a_creer »: admitted, no live dossier, and this user may create it (« À traiter »). */
     dossier: string | null;
+    /** Info meeting: inscrit, present, absent or non_note. */
+    info_coll: string | null;
     q: string | null;
 }
 
@@ -83,7 +85,8 @@ export default function CandidaturesIndex({ rows, filters, counts, options, can 
             filters.contrat ||
             filters.parcours ||
             filters.test_par ||
-            filters.dossier,
+            filters.dossier ||
+            filters.info_coll,
     );
     const exportUrl = `/admissions/candidatures/export?${new URLSearchParams(listQuery(filters))}`;
 
@@ -175,6 +178,17 @@ export default function CandidaturesIndex({ rows, filters, counts, options, can 
                         options={[{ value: 'a_creer', label: 'Admis, dossier à créer' }]}
                         onChange={(v) => visit({ dossier: v })}
                     />
+                    <FilterSelect
+                        label="Info collective"
+                        value={filters.info_coll}
+                        options={[
+                            { value: 'inscrit', label: 'Inscrit' },
+                            { value: 'present', label: 'Présent' },
+                            { value: 'absent', label: 'Absent' },
+                            { value: 'non_note', label: 'Présence non notée' },
+                        ]}
+                        onChange={(v) => visit({ info_coll: v })}
+                    />
                     {filters.test_par && (
                         <div className="flex items-end">
                             <Button type="button" variant="outline" size="sm" onClick={() => visit({ test_par: null })} title="Retirer ce filtre">
@@ -202,6 +216,7 @@ export default function CandidaturesIndex({ rows, filters, counts, options, can 
                                             parcours: null,
                                             test_par: null,
                                             dossier: null,
+                                            info_coll: null,
                                             q: null,
                                         }),
                                     )

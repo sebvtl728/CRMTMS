@@ -64,13 +64,16 @@ final class InfoMeetingRegistrations
     /**
      * The candidatures registered to the meeting, by name.
      *
-     * @return list<array{candidature_id: string, number: string, name: string, training: ?string, attendance: ?string, url: string}>
+     * @return list<array{candidature_id: string, number: string, name: string, training: ?string, attendance: ?string, form: string, has_email: bool, url: string}>
      */
     public static function forMeeting(InfoMeeting $meeting): array
     {
         $rows = Candidature::query()->where('info_meeting_id', $meeting->id)
             ->get(['id', 'number', 'person_id', 'training_id', 'info_meeting_attendance']);
-        $names = app(Fiches::class)->personLabels($rows->pluck('person_id')->unique()->values()->all());
+        $personIds = $rows->pluck('person_id')->unique()->values()->all();
+        $names = app(Fiches::class)->personLabels($personIds);
+        $emails = app(Fiches::class)->personEmails($personIds);
+        $forms = InfoMeetingInvitations::states($meeting, $rows->modelKeys());
         $titles = [];
         foreach (app(Trainings::class)->findMany($rows->pluck('training_id')->filter()->unique()->values()->all()) as $training) {
             $titles[$training->id] = $training->title;
@@ -82,6 +85,9 @@ final class InfoMeetingRegistrations
             'name' => $names[$c->person_id]['label'] ?? '—',
             'training' => $c->training_id !== null ? ($titles[$c->training_id] ?? null) : null,
             'attendance' => $c->info_meeting_attendance,
+            // The personal record: none, sent (by e-mail), submitted, validated.
+            'form' => $forms[$c->id] ?? 'none',
+            'has_email' => ($emails[$c->person_id] ?? null) !== null,
             'url' => route('admissions.candidatures.show', $c->id),
         ])->sortBy(fn (array $r) => Str::lower(Str::ascii($r['name'])))->values()->all();
     }

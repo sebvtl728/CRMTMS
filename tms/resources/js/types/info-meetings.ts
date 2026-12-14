@@ -20,6 +20,20 @@ export interface InfoMeetingRow extends InfoMeetingSummary {
     das: string | null;
     responsible: string | null;
     counts: InfoMeetingCounts;
+    /** Candidatures registered to the meeting and their attendance. */
+    attendance: { registered: number; present: number; absent: number };
+}
+
+/** Figures of one meeting (« Bilan »). */
+export interface InfoMeetingStats {
+    registered: number;
+    present: number;
+    absent: number;
+    unmarked: number;
+    /** Present among the marked, in %; null while nobody is marked. */
+    rate: number | null;
+    forms_filled: number;
+    qr_candidatures: number;
 }
 
 export interface InfoMeetingDetail extends InfoMeetingSummary {
@@ -145,4 +159,6 @@ export interface EntryPreview {
     similar: SimilarPerson[];
     differences: { field: string; label: string; crm: string; entry: string }[];
     can_update_person: boolean;
+    /** Personal link (« Faire remplir sa fiche »): the record goes to this candidate. */
+    linked: { candidature_id: string; person_id: string; number: string; label: string } | null;
 }

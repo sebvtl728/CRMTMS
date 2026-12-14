@@ -20,9 +20,9 @@ final class InfoMeetingEntries
     /**
      * @param  array<string, mixed>  $clean  EntryForm::validate()
      */
-    public function submit(InfoMeeting $meeting, array $clean, string $source, ?User $by): InfoMeetingEntry
+    public function submit(InfoMeeting $meeting, array $clean, string $source, ?User $by, ?string $candidatureId = null): InfoMeetingEntry
     {
-        return DB::transaction(function () use ($meeting, $clean, $source, $by): InfoMeetingEntry {
+        return DB::transaction(function () use ($meeting, $clean, $source, $by, $candidatureId): InfoMeetingEntry {
             $locked = InfoMeeting::query()->lockForUpdate()->findOrFail($meeting->id);
             if ($locked->entries()->count() >= self::MAX) {
                 throw new UserFacingHttpException(409, self::FULL);
@@ -35,6 +35,7 @@ final class InfoMeetingEntries
                 'consent_at' => $now,
                 'submitted_at' => $now,
                 'entered_by' => $by?->id,
+                'candidature_id' => $candidatureId,
             ]);
         });
     }
