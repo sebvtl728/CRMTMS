@@ -36,6 +36,7 @@ final class CandidatureWriter
         'prescriber_organisation_id', 'prescription_number', 'prescribed_on', 'france_travail_id', 'last_diploma', 'legal_representative', 'rqth',
         'adaptation_needs', 'positioning_sent_on', 'positioning_received_on', 'positioning_result', 'positioning_required', 'interview_at',
         'interviewer_user_id', 'interview_report', 'pathway',
+        ...EntrySituation::FIELDS,
     ];
 
     /** Kept on the CRM person. */
@@ -143,10 +144,11 @@ final class CandidatureWriter
             'pathway' => ['nullable', Rule::enum(Pathway::class)],
             'education_level_id' => ['nullable', 'uuid'],
             'professional_situation_id' => ['nullable', 'uuid'],
+            ...EntrySituation::rules($current),
         ];
 
         $applied = array_filter($rules, fn (string $key) => array_key_exists(explode('.', $key)[0], $present), ARRAY_FILTER_USE_KEY);
-        $validator = Validator::make($present, $applied, self::messages());
+        $validator = Validator::make($present, $applied, [...self::messages(), ...EntrySituation::messages()]);
         $training = null;
         $validator->after(function ($v) use ($present, $current, &$training): void {
             if (($present['training_id'] ?? null) !== null) {
@@ -200,7 +202,7 @@ final class CandidatureWriter
         }
 
         $profile = array_intersect_key($validated, array_flip(self::PROFILE));
-        $values = array_intersect_key($validated, array_flip(self::FIELDS));
+        $values = EntrySituation::cast(array_intersect_key($validated, array_flip(self::FIELDS)));
 
         // The training brings its RNCP code (unless one is typed); with a training, the DAS is the training's.
         if (array_key_exists('training_id', $values) && $values['training_id'] !== ($current?->training_id)) {

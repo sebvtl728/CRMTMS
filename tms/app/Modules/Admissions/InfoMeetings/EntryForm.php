@@ -2,14 +2,19 @@
 
 namespace App\Modules\Admissions\InfoMeetings;
 
+use App\Modules\Admissions\Candidatures\EntrySituation;
 use App\Modules\Admissions\CustomFields\CustomFieldValues;
 use App\Modules\Admissions\Support\Rules;
+use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\CustomFields\CustomFieldDefinition;
 use App\Modules\Core\CustomFields\CustomFieldDefinitions;
 use App\Modules\Core\CustomFields\CustomFieldType;
+use App\Modules\Core\Geo\Countries;
+use App\Modules\Core\Identity\Nir;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Crm\Public\Trainees;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -18,6 +23,10 @@ use Illuminate\Validation\Rule;
  * The record of an attendee (spec § 5.3): the same fields on the public
  * form and in « Ajouter une personne ». Custom fields of the candidatures,
  * neither file nor sensitive (social security number), all optional here.
+ * When a training of the meeting asks the Région data (Trainings::
+ * asksRegionData), the « Votre situation » part (key « region »): the
+ * administrative identity of the person (NIR included) and the situation at
+ * entry of the candidature (EntrySituation), all optional.
  */
 final class EntryForm
 {
@@ -27,15 +36,44 @@ final class EntryForm
         'address_line1', 'address_line2', 'postal_code', 'city', 'professional_situation_id', 'education_level_id',
     ];
 
+    /** Labels of the « Votre situation » part, for the review. */
+    private const REGION_LABELS = [
+        'birth_name' => 'Nom de naissance',
+        'nationality' => 'Nationalité',
+        'birth_country' => 'Pays de naissance',
+        'birth_place' => 'Commune de naissance',
+        'birth_insee_code' => 'Code INSEE de la commune de naissance',
+        'nir' => 'N° de sécurité sociale',
+        'france_travail_registered' => 'Inscrit(e) à France Travail',
+        'france_travail_registered_on' => 'Date d\'inscription à France Travail',
+        'are_beneficiary' => 'Bénéficiaire de l\'ARE',
+        'rsa_beneficiary' => 'Bénéficiaire du RSA',
+        'aah_beneficiary' => 'Bénéficiaire de l\'AAH',
+        'other_allowance_beneficiary' => 'Bénéficiaire d\'une autre allocation',
+        'recent_school_leaver' => 'Sorti(e) du système scolaire depuis moins d\'un an',
+        'last_class_id' => 'Dernière classe suivie',
+        'last_class_year' => 'Année de la dernière classe',
+        'certification_id' => 'Certification la plus élevée obtenue',
+        'certification_level_id' => 'Niveau de cette certification',
+        'certification_year' => 'Année d\'obtention',
+        'last_job_title' => 'Dernier emploi occupé',
+        'socio_category_id' => 'Catégorie socioprofessionnelle de ce dernier emploi',
+        'contract_type_id' => 'Type de contrat',
+        'contract_duration_id' => 'Durée du dernier contrat',
+        'contract_end_year' => 'Année de fin de ce contrat',
+        'professional_domain_id' => 'Domaine de la plus longue expérience professionnelle',
+    ];
+
     /** Fields kept for the candidatures. */
     public const CANDIDATURE_FIELDS = ['last_diploma', 'france_travail_id', 'custom_values', 'training_ids'];
 
     /**
-     * Props of the form.
+     * Props of the form; the NIR field only $withNir (the public form, or a
+     * user with admissions.sensitive.view).
      *
      * @return array<string, mixed>
      */
-    public static function fields(InfoMeeting $meeting): array
+    public static function fields(InfoMeeting $meeting, bool $withNir = true): array
     {
         $items = fn (ReferenceList $list) => ReferenceItem::options($list)->map(fn (ReferenceItem $i) => ['value' => $i->id, 'label' => $i->label])->values()->all();
 
@@ -50,7 +88,45 @@ final class EntryForm
                 'type' => $f->type->value,
                 'options' => $f->options,
             ])->values()->all(),
+            // « Votre situation »: null when no training of the meeting asks the Région data.
+            'region' => self::asksRegionData($meeting) ? ['lists' => EntrySituation::options(), 'countries' => Countries::all(), 'nir' => $withNir] : null,
         ];
+    }
+
+    public static function asksRegionData(InfoMeeting $meeting): bool
+    {
+        return app(Trainings::class)->asksRegionData($meeting->trainingIds());
+    }
+
+    /**
+     * The « Votre situation » part typed, labelled for the review: answered
+     * values only, lists and countries by their labels, the NIR as « renseigné ».
+     *
+     * @param  array<string, mixed>  $region
+     * @return list<array{label: string, value: string}>
+     */
+    public static function regionRows(array $region): array
+    {
+        $ids = array_values(array_filter(array_map(fn (string $k) => $region[$k] ?? null, array_keys(EntrySituation::LISTS)), 'is_string'));
+        $labels = $ids === [] ? [] : ReferenceItem::withTrashed()->whereKey($ids)->pluck('label', 'id')->all();
+        $rows = [];
+        foreach (self::REGION_LABELS as $key => $label) {
+            $value = $region[$key] ?? null;
+            if ($value === null || $value === '') {
+                continue;
+            }
+            $shown = match (true) {
+                $key === 'nir' => 'renseigné',
+                in_array($key, ['nationality', 'birth_country'], true) => Countries::label((string) $value) ?? (string) $value,
+                array_key_exists($key, EntrySituation::LISTS) => $labels[$value] ?? '-',
+                is_bool($value) => $value ? 'Oui' : 'Non',
+                $key === 'france_travail_registered_on' => CarbonImmutable::parse((string) $value)->format('d/m/Y'),
+                default => (string) $value,
+            };
+            $rows[] = ['label' => $label, 'value' => $shown];
+        }
+
+        return $rows;
     }
 
     /**
@@ -85,7 +161,24 @@ final class EntryForm
         if ($requireConsent) {
             $rules['consent'] = ['accepted'];
         }
+        $region = self::asksRegionData($meeting) && is_array($input['region'] ?? null) ? self::trimmed($input['region']) : null;
+        $regionMessages = [];
+        if ($region !== null) {
+            $data['region'] = $region;
+            $rules['region'] = ['array'];
+            foreach ([...Trainees::identityRules(), ...EntrySituation::rules()] as $key => $keyRules) {
+                $rules["region.{$key}"] = $keyRules;
+            }
+            foreach ([...Trainees::IDENTITY_MESSAGES, ...EntrySituation::messages()] as $key => $message) {
+                $regionMessages["region.{$key}"] = $message;
+            }
+        }
         $valid = Validator::make($data, $rules, [
+            ...$regionMessages,
+            'region.*.boolean' => 'Valeur invalide.',
+            'region.*.uuid' => 'Valeur inconnue.',
+            'region.*.exists' => 'Valeur inconnue.',
+            'region.*.date_format' => 'Date invalide.',
             'first_name.required' => 'Indiquez le prénom.',
             'last_name.required' => 'Indiquez le nom.',
             'birth_date.required' => 'Indiquez la date de naissance.',
@@ -120,8 +213,48 @@ final class EntryForm
         }
         $clean['training_ids'] = array_values(array_unique($valid['training_ids']));
         $clean['custom_values'] = $custom;
+        if ($region !== null) {
+            $clean['region'] = self::cleanRegion(array_intersect_key($valid['region'] ?? [], array_flip([...Trainees::ADMINISTRATIVE, ...EntrySituation::FIELDS])));
+        }
 
         return $clean;
+    }
+
+    /**
+     * @param  array<mixed>  $values
+     * @return array<string, mixed>
+     */
+    private static function trimmed(array $values): array
+    {
+        $out = [];
+        foreach ($values as $key => $value) {
+            if (is_string($value)) {
+                $value = trim($value);
+                $value = $value === '' ? null : $value;
+            }
+            $out[(string) $key] = $value;
+        }
+
+        return $out;
+    }
+
+    /**
+     * The checked « Votre situation » values to keep: NIR on 13 characters,
+     * INSEE code uppercased, booleans and years cast, unanswered ones dropped.
+     *
+     * @param  array<string, mixed>  $region
+     * @return array<string, mixed>
+     */
+    private static function cleanRegion(array $region): array
+    {
+        if (isset($region['nir'])) {
+            $region['nir'] = Nir::parse((string) $region['nir']);
+        }
+        if (isset($region['birth_insee_code'])) {
+            $region['birth_insee_code'] = strtoupper((string) $region['birth_insee_code']);
+        }
+
+        return array_filter(EntrySituation::cast($region), fn ($v) => $v !== null);
     }
 
     /**

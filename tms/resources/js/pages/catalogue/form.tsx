@@ -35,6 +35,7 @@ interface FormProps {
         price_individual: string | null;
         is_active: boolean;
         follow_up_booklet: boolean;
+        asks_region_data: boolean;
         positioning_test: boolean;
         description: string | null;
         objectives: string[];
@@ -98,6 +99,7 @@ type TrainingForm = {
     price_company: string;
     price_individual: string;
     follow_up_booklet: boolean;
+    asks_region_data: boolean;
     positioning_test: boolean;
     funding_mode_ids: string[];
     custom_values: Record<string, string>;
@@ -140,6 +142,7 @@ export default function TrainingFormPage({ training, options, assistant, brochur
         price_company: amountInput(training?.price_company),
         price_individual: amountInput(training?.price_individual),
         follow_up_booklet: training?.follow_up_booklet ?? false,
+        asks_region_data: training?.asks_region_data ?? false,
         positioning_test: training?.positioning_test ?? true,
         funding_mode_ids: training?.funding_mode_ids ?? [],
         // Every visible field is sent, an empty one clears its value.
@@ -737,6 +740,15 @@ export default function TrainingFormPage({ training, options, assistant, brochur
                                 Les candidats de cette formation passent un test avant l’entretien (modifiable candidat par candidat)
                             </p>
                             <InputError message={errors.positioning_test} />
+                            <Label className="flex items-center gap-2 font-normal">
+                                <Checkbox checked={data.asks_region_data} onCheckedChange={(v) => setData('asks_region_data', v === true)} />
+                                Demander les renseignements Région à l’info collective
+                            </Label>
+                            <p className="text-muted-foreground text-sm">
+                                La fiche de l’info collective demande la situation du candidat (identité administrative, France Travail, allocations,
+                                scolarité, dernier emploi). Automatique pour une formation d’un lot d’un marché Région en cours.
+                            </p>
+                            <InputError message={errors.asks_region_data} />
                         </fieldset>
 
                         {editing && (

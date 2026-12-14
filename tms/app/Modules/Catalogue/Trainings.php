@@ -119,6 +119,24 @@ final class Trainings
     }
 
     /**
+     * Whether an information meeting presenting these trainings asks the
+     * Région data of the candidates: one of them is ticked « Demander les
+     * renseignements Région », or declared by a module (RegionDataTrainings).
+     *
+     * @param  array<mixed>  $trainingIds
+     */
+    public function asksRegionData(array $trainingIds): bool
+    {
+        $ids = array_values(array_unique(array_filter($trainingIds, fn ($id) => is_string($id) && Str::isUuid($id))));
+        if ($ids === []) {
+            return false;
+        }
+
+        return Training::withTrashed()->whereIn('trainings.id', $ids)->where('trainings.asks_region_data', true)->exists()
+            || RegionDataTrainings::declares($ids);
+    }
+
+    /**
      * Ticks « Livret de suivi » on these trainings (active or not, archived
      * included), audited one by one; returns how many were changed.
      *

@@ -5,6 +5,7 @@ namespace App\Modules\Crm\People;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Crm\Gdpr\LegalBasis;
 use App\Modules\Crm\Organisations\OrganisationStatus;
+use App\Modules\Crm\Public\Trainees;
 use App\Modules\Crm\Support\ReferenceRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -15,7 +16,8 @@ use Illuminate\Validation\Rule;
  */
 class PersonRequest extends FormRequest
 {
-    private const TEXT = ['civility', 'first_name', 'last_name', 'email', 'email_secondary', 'phone', 'mobile', 'address_line1', 'address_line2', 'postal_code', 'city', 'country', 'birth_date', 'project'];
+    private const TEXT = ['civility', 'first_name', 'last_name', 'email', 'email_secondary', 'phone', 'mobile', 'address_line1', 'address_line2', 'postal_code', 'city', 'country', 'birth_date', 'project',
+        'birth_name', 'nationality', 'birth_country', 'birth_place', 'birth_insee_code', 'nir'];
 
     public function authorize(): bool
     {
@@ -109,6 +111,8 @@ class PersonRequest extends FormRequest
             'responsible_user_id' => ['nullable', ...ReferenceRules::responsible($current?->responsible_user_id)],
             'das_ids' => ['sometimes', 'array'],
             'das_ids.*' => ['distinct', ...ReferenceRules::item(ReferenceList::Das, $current?->das()->pluck('reference_items.id')->all())],
+            // Administrative identity (Région trainee import): kept unless sent.
+            ...array_map(fn (array $rules) => ['sometimes', ...$rules], Trainees::identityRules()),
         ];
     }
 
@@ -117,7 +121,7 @@ class PersonRequest extends FormRequest
      */
     public function messages(): array
     {
-        return self::validationMessages();
+        return [...self::validationMessages(), ...Trainees::IDENTITY_MESSAGES];
     }
 
     /**

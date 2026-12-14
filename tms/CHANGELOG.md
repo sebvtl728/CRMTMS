@@ -7,6 +7,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Ajouté
 
+- Renseignements Région saisis tôt et une seule fois : carte « Situation à l'entrée » sur la candidature (France Travail, allocations, scolarité, certification, dernier emploi) ; partie « Votre situation » du formulaire de l'info collective, remplie par le candidat (identité administrative, n° de sécurité sociale, situation) quand une formation présentée la demande (nouvelle case du catalogue « Demander les renseignements Région à l'info collective », automatique pour une formation d'un lot d'un marché Région en cours) ; à la validation, la personne et les candidatures sont complétées sans rien écraser ; la fiche Région du dossier reprend ces valeurs comme propositions. La fiche personne du CRM permet de modifier l'identité administrative (le n° de sécurité sociale avec le droit aux données sensibles, jamais réaffiché).
+
+## [0.15.88] - 2026-12-14
+
+### Ajouté
+
 - Infos collectives : section « Suite de l'info collective » à partir du jour de la réunion. Les présents sont classés par étape (test à envoyer, en attente, à corriger, entretien à faire, terminé) avec « Envoyer le test à tous » ; les absents se réinscrivent à une autre info collective de leur formation ou se relancent par e-mail (modèle modifiable « Relance après une info collective manquée », qui liste les prochaines dates). L'info collective d'origine garde ses absents réinscrits dans son bilan, qui compte aussi les tests envoyés et les entretiens. « À traiter » rappelle les tests à envoyer et les absents à relancer. Un présent sans parcours se règle d'un clic (Stagiaire / Alternance) avant l'envoi du test ; une candidature créée depuis une fiche de l'info collective y est inscrite, présente si la fiche est envoyée le jour même.
 
 ## [0.15.87] - 2026-12-14

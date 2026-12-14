@@ -2,6 +2,7 @@
 
 namespace App\Modules\Marches;
 
+use App\Modules\Catalogue\RegionDataTrainings;
 use App\Modules\Catalogue\TrainingUsage;
 use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Audit\MorphAliases;
@@ -40,6 +41,7 @@ use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Marches\Region\RegionEntryForm;
 use App\Modules\Marches\Region\RegionPersonData;
 use App\Modules\Marches\Region\RegionPrescriberCode;
+use App\Modules\Marches\Region\RegionTrainings;
 use App\Modules\Marches\Tenders\Tender;
 use App\Modules\Marches\Tenders\TenderDocument;
 use App\Modules\Marches\Tenders\TenderLot;
@@ -101,6 +103,8 @@ class MarchesServiceProvider extends ServiceProvider
         FicheLinks::registerAnonymisation('marches.region_forms', fn (array $personIds) => RegionPersonData::anonymise($personIds));
         FicheLinks::registerMerge('marches.region_forms', fn (string $type, string $keepId, string $dropId) => RegionPersonData::merge($type, $keepId, $dropId));
         FicheLinks::registerExport('marches.region_forms', fn (string $personId): array => RegionPersonData::export($personId), [Permissions::VIEW]);
+        // The information meetings of a training under a live Région lot ask the Région data of the candidates.
+        RegionDataTrainings::register('marches.region', fn () => RegionTrainings::declared());
         FicheBlocks::register('organisation', 'marches.region-prescriber', fn (string $id, User $viewer) => PrescriberCodeBlock::for($id, $viewer));
         MarchesTodo::register();
         // Billing (M4): Finance keeps the pieces, Marches tells it what the commitments invoice.

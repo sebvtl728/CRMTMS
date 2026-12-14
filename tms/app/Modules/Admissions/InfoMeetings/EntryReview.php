@@ -7,6 +7,7 @@ use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureStatus;
 use App\Modules\Admissions\Candidatures\CandidatureWriter;
+use App\Modules\Admissions\Candidatures\EntrySituation;
 use App\Modules\Admissions\CustomFields\CustomFieldValues;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\References\ReferenceItem;
@@ -97,10 +98,15 @@ final class EntryReview
     public function correct(InfoMeetingEntry $entry, array $input, User $by): InfoMeetingEntry
     {
         $meeting = $entry->meeting()->firstOrFail();
-        $clean = EntryForm::validate($meeting, $input, requireConsent: false);
+        $clean = EntryForm::validate($meeting, self::withoutNir($input, $by), requireConsent: false);
 
         return DB::transaction(function () use ($entry, $clean): InfoMeetingEntry {
             $locked = $this->lock($entry);
+            // The NIR is never shown back to the reviewer: a correction keeps the one typed.
+            $nir = $locked->data['region']['nir'] ?? null;
+            if (is_string($nir) && isset($clean['region']) && ! isset($clean['region']['nir'])) {
+                $clean['region']['nir'] = $nir;
+            }
             $locked->forceFill(['data' => $clean])->save();
 
             return $locked;
@@ -127,6 +133,9 @@ final class EntryReview
             'education_level' => $labels[$data['education_level_id'] ?? ''] ?? null,
             'professional_situation' => $labels[$data['professional_situation_id'] ?? ''] ?? null,
             'training_titles' => $titles,
+            // « Votre situation »: values to correct (never the NIR) and labelled rows.
+            'region' => is_array($data['region'] ?? null) ? array_diff_key($data['region'], ['nir' => true]) : null,
+            'region_rows' => is_array($data['region'] ?? null) ? EntryForm::regionRows($data['region']) : [],
         ];
     }
 
@@ -153,6 +162,7 @@ final class EntryReview
             $linked = self::linked($locked);
             $personId = $linked['person_id'] ?? ($choice['person_id'] ?? null);
             $notes = [];
+            $mayWritePerson = true;
 
             if ($personId === null) {
                 $personId = $this->trainees->create([
@@ -171,8 +181,12 @@ final class EntryReview
                         $this->trainees->addDas($personId, $meeting->das_id);
                     }
                 } else {
+                    $mayWritePerson = false;
                     $notes[] = 'Fiche de la personne non modifiée : vous n\'avez pas le droit de la modifier.';
                 }
+            }
+            if ($mayWritePerson && is_array($data['region'] ?? null)) {
+                $this->completeIdentity($personId, $data['region']);
             }
 
             $ids = [];
@@ -201,6 +215,7 @@ final class EntryReview
                     'france_travail_id' => $data['france_travail_id'] ?? null,
                     'last_diploma' => $data['last_diploma'] ?? null,
                     'custom_values' => self::stillValid((array) ($data['custom_values'] ?? []), $by),
+                    ...self::situation($data),
                 ], $by), $meeting, $locked)->id;
             }
 
@@ -278,7 +293,7 @@ final class EntryReview
      */
     public function addByStaff(InfoMeeting $meeting, array $input, User $by): array
     {
-        $clean = EntryForm::validate($meeting, $input, requireConsent: false);
+        $clean = EntryForm::validate($meeting, self::withoutNir($input, $by), requireConsent: false);
 
         return DB::transaction(function () use ($meeting, $clean, $by): array {
             $entry = app(InfoMeetingEntries::class)->submit($meeting, $clean, InfoMeetingEntry::STAFF, $by);
@@ -321,6 +336,11 @@ final class EntryReview
         foreach (self::REFERENCES as $key) {
             if (is_string($data[$key] ?? null)) {
                 $data[$key] = self::active($data[$key]);
+            }
+        }
+        foreach (array_keys(EntrySituation::LISTS) as $key) {
+            if (is_string($data['region'][$key] ?? null) && self::active($data['region'][$key]) === null) {
+                unset($data['region'][$key]);
             }
         }
 
@@ -376,7 +396,8 @@ final class EntryReview
 
     /**
      * Fills the empty values of an open candidature from the record (France
-     * Travail id, last diploma, additional fields), never replacing one.
+     * Travail id, last diploma, situation at entry, additional fields), never
+     * replacing one.
      *
      * @param  array<string, mixed>  $data
      */
@@ -386,6 +407,11 @@ final class EntryReview
         foreach (['france_travail_id', 'last_diploma'] as $key) {
             if (($candidature->{$key} === null || $candidature->{$key} === '') && is_string($data[$key] ?? null) && $data[$key] !== '') {
                 $values[$key] = $data[$key];
+            }
+        }
+        foreach (self::situation($data) as $key => $value) {
+            if ($candidature->getAttribute($key) === null) {
+                $values[$key] = $value;
             }
         }
         $custom = self::stillValid((array) ($data['custom_values'] ?? []), $by);
@@ -417,6 +443,56 @@ final class EntryReview
     {
         return Candidature::query()->where('person_id', $personId)->where('training_id', $trainingId)
             ->whereNotIn('status', [CandidatureStatus::Rejected->value, CandidatureStatus::Withdrawn->value])->orderBy('created_at')->first();
+    }
+
+    /**
+     * A record typed by a user: the NIR only with admissions.sensitive.view
+     * (as on the Région form).
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private static function withoutNir(array $input, User $by): array
+    {
+        if (is_array($input['region'] ?? null) && ! AdmissionsVisibility::sensitive($by)) {
+            unset($input['region']['nir']);
+        }
+
+        return $input;
+    }
+
+    /**
+     * The situation at entry typed in « Votre situation » (EntrySituation keys).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function situation(array $data): array
+    {
+        return is_array($data['region'] ?? null) ? array_intersect_key($data['region'], array_flip(EntrySituation::FIELDS)) : [];
+    }
+
+    /**
+     * Fills the empty administrative identity of the person from « Votre
+     * situation » (never replacing a value), through Crm\Public\Trainees.
+     *
+     * @param  array<string, mixed>  $region
+     */
+    private function completeIdentity(string $personId, array $region): void
+    {
+        $current = $this->trainees->identities([$personId])[$personId] ?? null;
+        if ($current === null) {
+            return;
+        }
+        $changes = [];
+        foreach (Trainees::ADMINISTRATIVE as $key) {
+            if (is_string($region[$key] ?? null) && $region[$key] !== '' && ($current[$key] ?? null) === null) {
+                $changes[$key] = $region[$key];
+            }
+        }
+        if ($changes !== []) {
+            $this->trainees->updateProfile($personId, $changes);
+        }
     }
 
     private static function same(string $field, string $a, string $b): bool

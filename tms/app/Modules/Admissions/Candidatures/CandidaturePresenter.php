@@ -69,6 +69,7 @@ final class CandidaturePresenter
             'france_travail_id' => $c->france_travail_id,
             'last_diploma' => $c->last_diploma,
             'legal_representative' => $c->legal_representative,
+            'situation' => EntrySituation::of($c),
             'positioning_sent_on' => $c->positioning_sent_on?->toDateString(),
             'positioning_received_on' => $c->positioning_received_on?->toDateString(),
             'positioning_result' => $c->positioning_result,

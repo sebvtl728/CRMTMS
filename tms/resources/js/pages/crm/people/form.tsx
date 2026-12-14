@@ -37,6 +37,13 @@ type PersonForm = {
     das_ids: string[];
     project: string;
     legal_basis: string;
+    birth_name: string;
+    nationality: string;
+    birth_country: string;
+    birth_place: string;
+    birth_insee_code: string;
+    /** Typed to change it, never shown back (empty: unchanged). */
+    nir: string;
 };
 
 interface PersonData extends Record<string, string | boolean | string[] | null> {
@@ -57,6 +64,8 @@ interface FormProps {
         responsible: Option[];
         legal_basis: Option[];
     };
+    /** Administrative identity (Région trainee import): countries, and whether the NIR may be typed. */
+    identity: { countries: { code: string; label: string }[]; can_nir: boolean };
     duplicates: DuplicateCandidate[];
     canMerge: boolean;
 }
@@ -94,7 +103,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     );
 }
 
-export default function PersonFormPage({ person, options, duplicates, canMerge }: FormProps) {
+export default function PersonFormPage({ person, options, identity, duplicates, canMerge }: FormProps) {
     const editing = person !== null;
     const str = (key: string, fallback = '') => (person?.[key] as string | null | undefined) ?? fallback;
 
@@ -123,7 +132,14 @@ export default function PersonFormPage({ person, options, duplicates, canMerge }
         das_ids: person?.das_ids ?? [],
         project: str('project'),
         legal_basis: str('legal_basis'),
+        birth_name: str('birth_name'),
+        nationality: str('nationality'),
+        birth_country: str('birth_country'),
+        birth_place: str('birth_place'),
+        birth_insee_code: str('birth_insee_code'),
+        nir: '',
     });
+    const countries: Option[] = identity.countries.map((c) => ({ value: c.code, label: c.label }));
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Interlocuteurs', href: '/crm/people' },
@@ -262,6 +278,21 @@ export default function PersonFormPage({ person, options, duplicates, canMerge }
                             className="border-input bg-background focus:ring-ring w-full rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-hidden"
                         />
                     </Field>
+                </Section>
+
+                <Section title="Identité administrative">
+                    {text('birth_name', 'Nom de naissance', { autoComplete: 'off' })}
+                    {pick('nationality', 'Nationalité', countries)}
+                    {pick('birth_country', 'Pays de naissance', countries)}
+                    {text('birth_place', 'Commune de naissance', { autoComplete: 'off' })}
+                    {text('birth_insee_code', 'Code INSEE de la commune de naissance', { maxLength: 5, autoComplete: 'off' })}
+                    {identity.can_nir ? (
+                        text('nir', `N° de sécurité sociale${editing ? ` (${str('nir_state', 'à renseigner')} ; saisir pour le changer)` : ''}`, {
+                            autoComplete: 'off',
+                        })
+                    ) : (
+                        <p className="text-muted-foreground self-end text-sm">N° de sécurité sociale : {str('nir_state', 'à renseigner')}</p>
+                    )}
                 </Section>
 
                 {duplicateError && (

@@ -1,4 +1,5 @@
-import { OptionSelect, textareaClass } from '@/components/admissions/fields';
+import { EntrySituationFields, type SituationValues } from '@/components/admissions/entry-situation-fields';
+import { OptionSelect, TextField, textareaClass } from '@/components/admissions/fields';
 import InputError from '@/components/input-error';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -39,6 +40,23 @@ export function InfoMeetingEntryForm({
     );
     const trainingError = errors.training_ids ?? Object.entries(errors).find(([k]) => k.startsWith('training_ids.'))?.[1];
     const setCustom = (id: string, value: string | boolean) => setField('custom_values', { ...data.custom_values, [id]: value });
+    const region = data.region ?? {};
+    const setRegion = (key: string, value: string | boolean | null) => setField('region', { ...region, [key]: value });
+    const regionErrors = Object.fromEntries(
+        Object.entries(errors)
+            .filter(([k]) => k.startsWith('region.'))
+            .map(([k, v]) => [k.slice('region.'.length), v]),
+    );
+    const countries = (fields.region?.countries ?? []).map((c) => ({ value: c.code, label: c.label }));
+    const regionText = (key: string, label: string) => (
+        <TextField
+            id={`entry-region-${key}`}
+            label={label}
+            value={(region[key] as string | null | undefined) ?? ''}
+            onChange={(v) => setRegion(key, v)}
+            error={regionErrors[key]}
+        />
+    );
 
     return (
         <div className="grid gap-4">
@@ -151,6 +169,42 @@ export function InfoMeetingEntryForm({
                     </div>
                 );
             })}
+
+            {fields.region && (
+                <fieldset className="grid gap-4">
+                    <legend className="mb-1 text-sm font-medium">Votre situation (facultatif)</legend>
+                    <p className="text-muted-foreground text-sm">
+                        Ces renseignements sont demandés par le financeur de la formation. Vous pourrez les compléter plus tard.
+                    </p>
+                    {regionText('birth_name', 'Nom de naissance (s’il diffère)')}
+                    <OptionSelect
+                        id="entry-region-nationality"
+                        label="Nationalité"
+                        value={(region.nationality as string | null | undefined) ?? null}
+                        options={countries}
+                        onChange={(v) => setRegion('nationality', v)}
+                        error={regionErrors.nationality}
+                    />
+                    <OptionSelect
+                        id="entry-region-birth_country"
+                        label="Pays de naissance"
+                        value={(region.birth_country as string | null | undefined) ?? null}
+                        options={countries}
+                        onChange={(v) => setRegion('birth_country', v)}
+                        error={regionErrors.birth_country}
+                    />
+                    {regionText('birth_place', 'Commune de naissance')}
+                    {regionText('birth_insee_code', 'Code INSEE de la commune de naissance (si vous le connaissez)')}
+                    {fields.region.nir && regionText('nir', 'N° de sécurité sociale')}
+                    <EntrySituationFields
+                        values={region as SituationValues}
+                        set={(key, value) => setRegion(key, value)}
+                        lists={fields.region.lists}
+                        errors={regionErrors}
+                        idPrefix="entry-region"
+                    />
+                </fieldset>
+            )}
 
             {withConsent && (
                 <div className="grid gap-1">

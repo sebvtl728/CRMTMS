@@ -5,6 +5,7 @@ namespace App\Modules\Admissions\Gdpr;
 use App\Modules\Admissions\Booklet\BookletAnonymisation;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureFiles;
+use App\Modules\Admissions\Candidatures\EntrySituation;
 use App\Modules\Admissions\OnlineTests\OnlineAttempt;
 use App\Modules\Admissions\Positioning\PositioningSending;
 use App\Modules\Sessions\Public\FollowUpBooklets;
@@ -48,6 +49,7 @@ final class CandidatureAnonymisation
                 'prescribed_on' => null,
                 'last_diploma' => null,
                 'custom_values' => [],
+                ...array_fill_keys(EntrySituation::FIELDS, null),
                 'anonymised_at' => now(),
             ])->save();
         });

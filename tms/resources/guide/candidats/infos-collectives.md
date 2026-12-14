@@ -49,6 +49,8 @@ La page **À traiter** rappelle les tests à envoyer et les absents à relancer.
 
 La veille ou le jour de l'info collective, ouvrez sa page et cliquez sur **Ouvrir le lien** (la veille, pour l'imprimer ou le préparer ; le lien ne marche plus le lendemain). Un QR code s'affiche : projetez-le ou montrez-le. Chaque participant le scanne et remplit sa fiche sur son téléphone : identité, coordonnées, situation, niveau de diplôme, formations qui l'intéressent et vos informations complémentaires. Il donne son accord avant d'envoyer.
 
+Si une formation présentée le demande (case **Demander les renseignements Région à l'info collective** de la formation, ou formation d'un marché Région en cours), la fiche ajoute une partie facultative **Votre situation** : nom de naissance, nationalité, lieu de naissance, n° de sécurité sociale, inscription à France Travail, allocations, scolarité, dernier emploi. Ces renseignements complètent, à la validation, la fiche de la personne et la carte **Situation à l'entrée** de ses candidatures, sans rien écraser ; la fiche Région du dossier les reprendra.
+
 Le lien fonctionne la veille et le jour de la réunion. Vous pouvez le fermer à tout moment avec **Fermer le lien**.
 
 Pour une personne qui ne peut pas remplir seule sa fiche (langue, pas de téléphone), cliquez sur **Ajouter une personne** et remplissez la fiche avec elle, après avoir recueilli son accord à l'oral. Si personne de semblable n'existe dans le CRM, la fiche est validée tout de suite.

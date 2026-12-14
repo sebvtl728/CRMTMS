@@ -1,4 +1,5 @@
 import { type Option } from '@/lib/crm';
+import { type RegionLists } from '@/types/admissions';
 
 export interface InfoMeetingCounts {
     pending: number;
@@ -79,7 +80,12 @@ export interface EntryFormFields {
     education_levels: Option[];
     civilities: Option[];
     custom_fields: { id: string; label: string; type: 'text' | 'textarea' | 'number' | 'date' | 'boolean' | 'choice'; options: string[] | null }[];
+    /** « Votre situation » (Région data): null when no training of the meeting asks it. */
+    region: { lists: RegionLists; countries: { code: string; label: string }[]; nir: boolean } | null;
 }
+
+/** « Votre situation »: administrative identity and situation at entry, all optional. */
+export type RegionEntry = Record<string, string | boolean | number | null>;
 
 export type EntryData = {
     civility: string | null;
@@ -98,6 +104,7 @@ export type EntryData = {
     france_travail_id: string;
     training_ids: string[];
     custom_values: Record<string, string | boolean>;
+    region: RegionEntry;
     consent: boolean;
 };
 
@@ -118,6 +125,7 @@ export const emptyEntry = (): EntryData => ({
     france_travail_id: '',
     training_ids: [],
     custom_values: {},
+    region: {},
     consent: false,
 });
 
@@ -146,6 +154,8 @@ export type TypedEntry = Partial<Omit<EntryData, 'consent'>> & {
     education_level: string | null;
     professional_situation: string | null;
     training_titles: string[];
+    /** « Votre situation » typed, labelled (the NIR as « renseigné »). */
+    region_rows: { label: string; value: string }[];
 };
 
 export interface SimilarPerson {

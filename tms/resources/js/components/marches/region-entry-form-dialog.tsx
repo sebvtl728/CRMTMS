@@ -210,7 +210,7 @@ export function RegionEntryFormDialog({
     const yesNo = (key: string, label: string) => (
         <Choice
             id={`rg-${key}`}
-            label={label}
+            label={`${label}${proposed(key)}`}
             value={values[key] ?? ''}
             options={BOOLEAN_OPTIONS}
             onChange={set(key)}
@@ -405,7 +405,7 @@ export function RegionEntryFormDialog({
                             {yesNo('france_travail_registered', 'Inscrit à France Travail')}
                             <Field
                                 id="rg-ft-date"
-                                label="Date d'inscription"
+                                label={`Date d'inscription${proposed('france_travail_registered_on')}`}
                                 type="date"
                                 value={values.france_travail_registered_on ?? ''}
                                 onChange={set('france_travail_registered_on')}

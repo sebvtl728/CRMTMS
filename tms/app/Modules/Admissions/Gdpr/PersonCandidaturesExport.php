@@ -5,6 +5,7 @@ namespace App\Modules\Admissions\Gdpr;
 use App\Modules\Admissions\Alternance\AlternanceContract;
 use App\Modules\Admissions\Booklet\BookletAnonymisation;
 use App\Modules\Admissions\Candidatures\Candidature;
+use App\Modules\Admissions\Candidatures\EntrySituation;
 use App\Modules\Admissions\CustomFields\CustomFieldValues;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\CustomFields\CustomFieldDefinition;
@@ -47,6 +48,7 @@ final class PersonCandidaturesExport
                 'date_prescription' => $c->prescribed_on?->toDateString(),
                 'identifiant_france_travail' => $c->france_travail_id,
                 'dernier_diplome' => $c->last_diploma,
+                'situation_entree' => EntrySituation::export($c),
                 'representant_legal' => $c->legal_representative,
                 'rqth' => $c->rqth,
                 'besoins_adaptation' => $c->adaptation_needs,
