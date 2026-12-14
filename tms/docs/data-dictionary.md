@@ -981,3 +981,7 @@ qu'une fois, même si la tâche est relancée. Aucune donnée personnelle.
 ### `rncp_certifications` - répertoire RNCP et RS (commun, sans tenant)
 
 `code` (PK, `RNCP` ou `RS` + chiffres) · `title` · `level` (3 à 8, null) · `active` · `end_on` (fin d'enregistrement) · `nsf_codes` (jsonb, codes NSF de la fiche) · `blocks` (jsonb, `[{code, label}]`) · `synced_at`. Remplie par `tms:rncp:sync` (`Catalogue\Rncp\RncpSync`, téléchargement par `Connectors\OpenData\RncpExport`), lue par `Catalogue\Rncp\RncpDirectory`. Dans `tms.tenancy.unscoped_tables`.
+
+### `insee_communes` - communes INSEE de la Région (commun, sans tenant, Marchés M6b)
+
+`postal_code` (char 5) · `insee_code` (char 5, `2A`/`2B` pour la Corse) · `name` (majuscules) ; clé primaire (`postal_code`, `insee_code`, `name`), index `insee_code`. Référentiel public fourni par la Région (`database/data/insee_communes.csv`), rechargé en entier par `tms:region:load-communes` (`Marches\Region\InseeCommunes::load`, codes complétés à 5 caractères, doublons ignorés) depuis `ops/migrate.sh`, avec le rôle propriétaire : **lecture seule** pour `tms_app`. Dans `tms.tenancy.unscoped_tables`.
