@@ -263,7 +263,14 @@ export default function CandidatureShow({
                         <div className="flex flex-wrap items-center gap-2">
                             <Badge variant={stageVariant(c.status)}>{c.status_label}</Badge>
                             {c.dossier && !c.dossier.trashed && <Badge variant="secondary">{c.alternance ? 'Alternant' : 'Stagiaire'}</Badge>}
-                            {dossierToCreate && <Badge variant="outline">Dossier à créer</Badge>}
+                            {dossierToCreate && (
+                                <Badge
+                                    variant="outline"
+                                    className="border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
+                                >
+                                    Dossier à créer
+                                </Badge>
+                            )}
                             {c.decision_reason_label && <span className="text-muted-foreground text-sm">Motif : {c.decision_reason_label}</span>}
                             {c.deleted_at && <Badge variant="outline">Corbeille</Badge>}
                         </div>
@@ -800,7 +807,11 @@ export default function CandidatureShow({
 
                         {/* After the contract and the apprenticeship booklet: the next step of the path, once the interview report PDF is archived. */}
                         {(c.dossier || c.interview_report_archived) && (
-                            <Card title="Dossier de formation" id="carte-dossier">
+                            <Card
+                                title="Dossier de formation"
+                                id="carte-dossier"
+                                className={dossierToCreate ? 'border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/40' : undefined}
+                            >
                                 {c.dossier ? (
                                     <p className="text-sm">
                                         <Link href={c.dossier.href} className="font-medium hover:underline">
@@ -816,7 +827,7 @@ export default function CandidatureShow({
                                               ? 'Candidat admis en alternance sans contrat : saisissez le contrat avant de créer son dossier.'
                                               : can.create_dossier
                                                 ? `Candidat admis : créez son dossier pour qu'il devienne ${c.alternance ? 'alternant' : 'stagiaire'}.`
-                                                : 'Candidat admis : dossier à créer par une personne habilitée.'}
+                                                : 'Candidat admis : dossier en cours de création, bientôt disponible. Merci.'}
                                     </p>
                                 )}
                                 {!c.dossier && can.create_dossier && (

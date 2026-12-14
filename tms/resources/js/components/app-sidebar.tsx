@@ -153,7 +153,8 @@ const adminNavItems: (NavItem & { permission: string; section: AdminSection })[]
 ];
 
 export function AppSidebar() {
-    const { auth, todo_count, todo_menu, todo_total, candidates_badge, backups_enabled, backup_alert, sandbox } = usePage<SharedData>().props;
+    const { auth, todo_count, todo_menu, todo_total, candidates_badge, dossiers_to_create_badge, backups_enabled, backup_alert, sandbox } =
+        usePage<SharedData>().props;
     const commercialItems = commercialNavItems
         .filter((item) => auth.permissions.includes(item.permission))
         .map((item) => (item.url === '/crm/todo' ? { ...item, badge: todo_count } : item));
@@ -171,7 +172,15 @@ export function AppSidebar() {
                           badgeAlert: true,
                           badgeLabel: `${candidates_badge} candidature(s) identifiée(s) dans vos DAS`,
                       }
-                    : item,
+                    : // Who may create them: the admitted candidates still without a dossier, in orange.
+                      item.url === '/dossiers'
+                      ? {
+                            ...item,
+                            badge: dossiers_to_create_badge,
+                            badgeWarning: true,
+                            badgeLabel: `${dossiers_to_create_badge} candidat(s) admis : dossier à créer`,
+                        }
+                      : item,
             ),
     ];
     const financeItems = financeNavItems.filter((item) => auth.permissions.includes(item.permission));

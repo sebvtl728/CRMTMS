@@ -30,7 +30,7 @@ interface IndexProps {
     options: { status: Option[]; das: Option[]; responsible: Option[]; sort: Option[] };
     can: { create: boolean; trash: boolean; export: boolean };
     /** Banners declared by other modules (Admissions: admitted candidates whose dossier is still to create). */
-    notices: { key: string; text: string; href: string }[];
+    notices: { key: string; text: string; href: string; rows: { label: string; detail: string | null; href: string }[] }[];
     status?: string;
 }
 
@@ -52,6 +52,8 @@ function dossiersQuery(filters: Filters): Record<string, string> {
 }
 
 export default function DossiersIndex({ dossiers, filters, options, can, notices }: IndexProps) {
+    // Admitted candidates whose dossier is still to create: orange rows at the head of the list.
+    const pending = notices.flatMap((notice) => notice.rows.map((row) => ({ ...row, key: `${notice.key}:${row.href}` })));
     const [search, setSearch] = useState(filters.q);
     const [checking, setChecking] = useState(false);
     const [refusal, setRefusal] = useState<string | null>(null);
@@ -150,7 +152,10 @@ export default function DossiersIndex({ dossiers, filters, options, can, notices
                 </div>
 
                 {notices.map((notice) => (
-                    <Alert key={notice.key}>
+                    <Alert
+                        key={notice.key}
+                        className="border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
+                    >
                         <AlertTriangle className="h-4 w-4" aria-hidden />
                         <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
                             <span className="font-medium">{notice.text}</span>
@@ -201,7 +206,7 @@ export default function DossiersIndex({ dossiers, filters, options, can, notices
                     {dossiers.total} dossier{dossiers.total > 1 ? 's' : ''}
                 </p>
 
-                {dossiers.data.length === 0 ? (
+                {dossiers.data.length === 0 && pending.length === 0 ? (
                     <div className="text-muted-foreground bg-muted rounded-lg p-8 text-center text-sm">
                         {filtered ? 'Aucun dossier ne correspond à ces filtres.' : 'Aucun dossier pour le moment.'}
                     </div>
@@ -221,6 +226,28 @@ export default function DossiersIndex({ dossiers, filters, options, can, notices
                                     </tr>
                                 </thead>
                                 <tbody>
+                                    {pending.map((row) => (
+                                        <tr
+                                            key={row.key}
+                                            className="border-t border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40"
+                                        >
+                                            <td className="px-3 py-2.5 whitespace-nowrap">
+                                                <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-medium text-white dark:bg-amber-600">
+                                                    À créer
+                                                </span>
+                                            </td>
+                                            <td className="px-3 py-2.5">
+                                                {row.label}
+                                                <div className="text-muted-foreground text-xs">Candidat admis</div>
+                                            </td>
+                                            <td className="px-3 py-2.5">{row.detail ?? '-'}</td>
+                                            <td colSpan={4} className="px-3 py-2.5 text-right">
+                                                <Link href={row.href} className="text-primary font-medium hover:underline">
+                                                    Créer le dossier
+                                                </Link>
+                                            </td>
+                                        </tr>
+                                    ))}
                                     {dossiers.data.map((d) => (
                                         <tr key={d.id} className="hover:bg-muted/60 border-t">
                                             <td className="px-3 py-2.5 whitespace-nowrap">
@@ -251,6 +278,23 @@ export default function DossiersIndex({ dossiers, filters, options, can, notices
                         </div>
 
                         <ul className="grid gap-2 md:hidden">
+                            {pending.map((row) => (
+                                <li
+                                    key={row.key}
+                                    className="grid gap-1 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-700 dark:bg-amber-950/40"
+                                >
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="font-semibold">{row.label}</span>
+                                        <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-medium text-white dark:bg-amber-600">
+                                            À créer
+                                        </span>
+                                    </div>
+                                    {row.detail && <div className="text-muted-foreground">{row.detail}</div>}
+                                    <Link href={row.href} className="text-primary font-medium hover:underline">
+                                        Créer le dossier
+                                    </Link>
+                                </li>
+                            ))}
                             {dossiers.data.map((d) => (
                                 <li key={d.id} className="grid gap-1 rounded-xl border p-3 text-sm">
                                     <div className="flex items-center justify-between gap-2">

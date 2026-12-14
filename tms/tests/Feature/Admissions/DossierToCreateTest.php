@@ -5,6 +5,7 @@ use App\Modules\Admissions\Candidatures\CandidatureListQuery;
 use App\Modules\Admissions\Candidatures\CandidatureStatus;
 use App\Modules\Admissions\Candidatures\CandidatureTransitions;
 use App\Modules\Admissions\Candidatures\DossierCreation;
+use App\Modules\Admissions\Candidatures\DossierToCreateBadge;
 use App\Modules\Admissions\Permissions;
 use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Companies\Company;
@@ -146,9 +147,13 @@ it('filters the candidature list and shows the banner on the dossier list', func
     $this->actingAs($creator)->get(DTC_LINK)
         ->assertInertia(fn (Assert $p) => $p->where('filters.dossier', 'a_creer')->where('rows.total', 2));
     $this->actingAs($creator)->get('/dossiers')
-        ->assertInertia(fn (Assert $p) => $p->where('notices', [[
-            'key' => 'admissions.dossier_to_create', 'text' => '2 candidats admis : dossier à créer', 'href' => DTC_LINK,
-        ]]));
+        ->assertInertia(fn (Assert $p) => $p->where('notices.0.key', 'admissions.dossier_to_create')
+            ->where('notices.0.text', '2 candidats admis : dossier à créer')->where('notices.0.href', DTC_LINK)
+            // One orange row per candidate at the head of the list, to its candidature page.
+            ->has('notices.0.rows', 2)
+            ->where('notices.0.rows', fn ($rows) => collect($rows)->pluck('label')->sort()->values()->all() === ['Léa Durand', 'Léa Martin']
+                && collect($rows)->firstWhere('label', 'Léa Durand')['href'] === '/admissions/candidatures/'.$c->id
+                && collect($rows)->firstWhere('label', 'Léa Durand')['detail'] === 'CAP Cuisine'));
 
     app(DossierCreation::class)->create($c, app(DossierCreation::class)->defaults($c), admin());
     expect(DossierListNotices::for($creator)[0]['text'])->toBe('1 candidat admis : dossier à créer');
@@ -179,4 +184,25 @@ it('reads the linked list with a number of queries independent of its candidatur
     dtcAdmitted(lastName: 'Leroy');
 
     expect($queries())->toBe($few);
+});
+
+it('shows the dossiers to create as an orange counter of « Dossiers » in the menu, to who may create them', function () {
+    dtcAdmitted();
+    dtcAdmitted(lastName: 'Martin');
+    $creator = dtcCreator();
+    $reader = adUser([Permissions::CANDIDATURES_VIEW => null, Permissions::CANDIDATURES_UPDATE => null, SessionsPermissions::DOSSIERS_VIEW => null]);
+
+    $this->actingAs($creator)->get('/dossiers')->assertInertia(fn (Assert $p) => $p->where('dossiers_to_create_badge', 2));
+    $this->actingAs($reader)->get('/admissions/candidatures')->assertInertia(fn (Assert $p) => $p->where('dossiers_to_create_badge', 0));
+});
+
+it('caches the menu counter 60 seconds under the tenant', function () {
+    $creator = dtcCreator();
+    dtcAdmitted();
+    expect(DossierToCreateBadge::count($creator))->toBe(1);
+
+    dtcAdmitted(lastName: 'Martin');
+    expect(DossierToCreateBadge::count($creator))->toBe(1);
+    $this->travel(61)->seconds();
+    expect(DossierToCreateBadge::count($creator))->toBe(2);
 });
