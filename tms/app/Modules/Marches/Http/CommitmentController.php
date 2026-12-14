@@ -228,6 +228,10 @@ class CommitmentController extends Controller
                 'hours' => $lot->hours === null ? null : str_replace('.', ',', (string) $lot->hours),
                 'hours_label' => $lot->hours === null ? null : CommitmentAlerts::hours(BigDecimal::of((string) $lot->hours)->multipliedBy(60)->toScale(0, RoundingMode::HALF_UP)->toInt()),
                 'training_ids' => ($lotTrainings[$lot->id] ?? collect())->pluck('training_id')->values()->all(),
+                'region_agora' => (bool) $lot->region_agora,
+                'region_contract_number' => $lot->region_contract_number,
+                'region_general_objective_id' => $lot->region_general_objective_id,
+                'region_remuneration_open' => (bool) $lot->region_remuneration_open,
                 'covered_trainings' => ($lotTrainings[$lot->id] ?? collect())->map(fn ($t) => $trainings[$t->training_id] ?? null)->filter()
                     ->map(fn ($t) => ['id' => $t->id, 'title' => $t->title])->sortBy('title')->values()->all(),
                 'counts' => $counts[$lot->id],
@@ -272,6 +276,7 @@ class CommitmentController extends Controller
             ])->values()->all(),
             'options' => [
                 'pricing_units' => self::options(ReferenceList::PricingUnit),
+                'region_objectives' => self::options(ReferenceList::RegionGeneralObjective),
                 'training_choices' => array_map(fn ($t) => ['value' => $t->id, 'label' => $t->title], app(Trainings::class)->options()),
             ],
             'can' => ['manage' => $user->can(Permissions::MANAGE) && MarchesVisibility::allows($user, Permissions::MANAGE, $commitment)],
@@ -296,6 +301,7 @@ class CommitmentController extends Controller
             'notes' => $c->notes,
             'own_role_id' => $c->own_role_id,
             'members' => self::members($c->id),
+            'region_export' => (bool) $c->region_export,
         ];
     }
 

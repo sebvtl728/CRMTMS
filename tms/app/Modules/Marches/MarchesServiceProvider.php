@@ -135,6 +135,7 @@ class MarchesServiceProvider extends ServiceProvider
         ReferenceUsage::register(ReferenceList::Das, 'public_commitments', 'das_id');
         ReferenceUsage::register(ReferenceList::CommitmentBillingMode, 'public_commitments', 'billing_mode_id');
         ReferenceUsage::register(ReferenceList::PricingUnit, 'commitment_lots', 'pricing_unit_id');
+        ReferenceUsage::register(ReferenceList::RegionGeneralObjective, 'commitment_lots', 'region_general_objective_id');
         ReferenceUsage::register(ReferenceList::TenderRole, 'tenders', 'own_role_id');
         ReferenceUsage::register(ReferenceList::TenderRole, 'tender_members', 'role_id');
         ReferenceUsage::register(ReferenceList::TenderRole, 'public_commitments', 'own_role_id');

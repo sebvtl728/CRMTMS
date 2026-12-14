@@ -39,6 +39,7 @@ interface Commitment {
     own_role: string | null;
     members: { label: string; role: string | null; share: string | null }[];
     tender: { opportunity_id: string; reference: string | null } | null;
+    region_export: boolean;
 }
 
 interface Lot extends LotFields {
@@ -76,7 +77,7 @@ export default function CommitmentShow({
     billing: Billing;
     alerts: { kind: 'overrun' | 'ending'; label: string }[];
     lots: Lot[];
-    options: { pricing_units: Option[]; training_choices: Option[] };
+    options: { pricing_units: Option[]; training_choices: Option[]; region_objectives: Option[] };
     can: { manage: boolean };
 }) {
     const [editing, setEditing] = useState<Lot | 'new' | null>(null);
@@ -451,6 +452,7 @@ export default function CommitmentShow({
                 open={editing !== null}
                 onClose={() => setEditing(null)}
                 options={options}
+                regionExport={commitment.region_export}
             />
             <Dialog open={attaching !== null} onOpenChange={(o) => !o && setAttaching(null)}>
                 <DialogContent className="sm:max-w-lg">

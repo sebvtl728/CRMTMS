@@ -26,5 +26,5 @@ class CommitmentSessionLink extends Model
     protected $table = 'commitment_session_links';
 
     /** @var list<string> */
-    protected $fillable = ['lot_id', 'training_session_id', 'created_by'];
+    protected $fillable = ['lot_id', 'training_session_id', 'created_by', 'region_action_number'];
 }

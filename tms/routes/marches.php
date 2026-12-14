@@ -58,6 +58,7 @@ Route::middleware(['auth', 'can:marches.view'])->prefix('marches')->name('marche
         Route::post('{commitment}/lots/{lotId}/sessions', [CommitmentLinkController::class, 'attachSession'])->name('sessions.attach');
         Route::post('{commitment}/lots/{lotId}/sessions/{sessionId}/fund', [CommitmentLinkController::class, 'fundSession'])->name('sessions.fund');
         Route::delete('{commitment}/sessions/{sessionId}', [CommitmentLinkController::class, 'detachSession'])->name('sessions.detach');
+        Route::put('{commitment}/sessions/{sessionId}/region-action', [CommitmentLinkController::class, 'setRegionAction'])->name('sessions.region-action');
         Route::post('{commitment}/lots/{lotId}/fundings', [CommitmentLinkController::class, 'attachFunding'])->name('fundings.attach');
         Route::post('{commitment}/orders', [OrderController::class, 'save'])->name('orders.save');
         Route::delete('{commitment}/orders/{orderId}', [OrderController::class, 'destroy'])->name('orders.destroy');

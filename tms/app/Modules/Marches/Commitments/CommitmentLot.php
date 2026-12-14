@@ -38,11 +38,15 @@ class CommitmentLot extends Model
     protected $table = 'commitment_lots';
 
     /** @var list<string> */
-    protected $fillable = ['commitment_id', 'number', 'title', 'places', 'unit_price', 'pricing_unit_id', 'hours', 'position'];
+    protected $fillable = ['commitment_id', 'number', 'title', 'places', 'unit_price', 'pricing_unit_id', 'hours', 'position',
+        'region_agora', 'region_contract_number', 'region_general_objective_id', 'region_remuneration_open'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['region_agora' => true, 'region_remuneration_open' => false];
 
     protected function casts(): array
     {
-        return ['places' => 'integer', 'position' => 'integer'];
+        return ['places' => 'integer', 'position' => 'integer', 'region_agora' => 'boolean', 'region_remuneration_open' => 'boolean'];
     }
 
     /** @return BelongsTo<PublicCommitment, $this> */
