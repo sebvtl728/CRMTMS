@@ -34,6 +34,8 @@ export interface InfoMeetingStats {
     rate: number | null;
     forms_filled: number;
     qr_candidatures: number;
+    tests_sent: number;
+    interviews: number;
 }
 
 export interface InfoMeetingDetail extends InfoMeetingSummary {

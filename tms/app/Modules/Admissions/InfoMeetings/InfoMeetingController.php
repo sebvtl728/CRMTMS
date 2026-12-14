@@ -2,6 +2,7 @@
 
 namespace App\Modules\Admissions\InfoMeetings;
 
+use App\Exceptions\UserFacingHttpException;
 use App\Http\Controllers\Controller;
 use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Candidatures\Candidature;
@@ -98,7 +99,8 @@ class InfoMeetingController extends Controller
     {
         self::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);
         abort_if($infoMeeting->trashed() || ! Str::isUuid($candidatureId), 404);
-        $registered = Candidature::query()->where('info_meeting_id', $infoMeeting->id)->findOrFail($candidatureId);
+        abort_unless(InfoMeetingRegistration::query()->where('info_meeting_id', $infoMeeting->id)->where('candidature_id', $candidatureId)->exists(), 404);
+        $registered = Candidature::query()->findOrFail($candidatureId);
         InfoMeetingRegistrations::mark($infoMeeting, $registered, $request->input('attendance'));
 
         return back()->with('status', 'Présence enregistrée.');
@@ -113,6 +115,75 @@ class InfoMeetingController extends Controller
             ->update(['info_meeting_id' => null, 'info_meeting_attendance' => null]);
 
         return back()->with('status', 'Candidat retiré de l\'info collective.');
+    }
+
+    /** « Envoyer le test à tous » : the present candidates still « Identifié ». */
+    public function sendTests(Request $request, InfoMeeting $infoMeeting, InfoMeetingFollowUp $followUp): RedirectResponse
+    {
+        self::authorizeFollowUp($request, $infoMeeting);
+        $result = $followUp->sendTests($infoMeeting, $request->user());
+        $skipped = collect($result['skipped'])->map(fn (string $why, string $name) => $name.' ('.$why.')')->implode(', ');
+
+        return back()->with('status', $result['sent'].' test(s) envoyé(s).'.($skipped === '' ? '' : ' Non envoyé : '.$skipped.'.'));
+    }
+
+    /** « Réinscrire » one absent candidate to another meeting. */
+    public function move(Request $request, InfoMeeting $infoMeeting, string $candidatureId): RedirectResponse
+    {
+        self::authorizeFollowUp($request, $infoMeeting);
+        $candidature = self::absent($infoMeeting, $candidatureId);
+        InfoMeetingRegistrations::move($infoMeeting, $candidature, (string) $request->input('info_meeting_id'), $request->user());
+
+        return back()->with('status', 'Candidat réinscrit.');
+    }
+
+    /** « Réinscrire tous les absents ». */
+    public function moveAbsents(Request $request, InfoMeeting $infoMeeting, InfoMeetingFollowUp $followUp): RedirectResponse
+    {
+        self::authorizeFollowUp($request, $infoMeeting);
+        $result = $followUp->moveAbsents($infoMeeting, (string) $request->input('info_meeting_id'), $request->user());
+
+        return back()->with('status', $result['moved'].' absent(s) réinscrit(s).'
+            .($result['skipped'] > 0 ? ' '.$result['skipped'].' non réinscrit(s) : leur formation n\'est pas présentée à cette info collective.' : ''));
+    }
+
+    /** « Relancer » one absent candidate by e-mail. */
+    public function remind(Request $request, InfoMeeting $infoMeeting, string $candidatureId, InfoMeetingFollowUp $followUp): RedirectResponse
+    {
+        self::authorizeFollowUp($request, $infoMeeting);
+        $followUp->remind($infoMeeting, self::absent($infoMeeting, $candidatureId));
+
+        return back()->with('status', 'Relance envoyée.');
+    }
+
+    /** « Relancer tous les absents » not reminded yet. */
+    public function remindAbsents(Request $request, InfoMeeting $infoMeeting, InfoMeetingFollowUp $followUp): RedirectResponse
+    {
+        self::authorizeFollowUp($request, $infoMeeting);
+        $result = $followUp->remindAbsents($infoMeeting);
+
+        return back()->with('status', $result['sent'].' relance(s) envoyée(s).'
+            .($result['without_email'] > 0 ? ' '.$result['without_email'].' absent sans adresse e-mail.' : ''));
+    }
+
+    private static function authorizeFollowUp(Request $request, InfoMeeting $meeting): void
+    {
+        self::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $meeting);
+        if (! InfoMeetingFollowUp::open($meeting)) {
+            throw new UserFacingHttpException(409, 'La suite d\'une info collective se fait à partir de son jour.');
+        }
+    }
+
+    /** An absent candidate still registered to the meeting (409 otherwise). */
+    private static function absent(InfoMeeting $meeting, string $candidatureId): Candidature
+    {
+        abort_unless(Str::isUuid($candidatureId), 404);
+        $candidature = Candidature::query()->findOrFail($candidatureId);
+        if ($candidature->info_meeting_id !== $meeting->id || $candidature->info_meeting_attendance !== 'absent') {
+            throw new UserFacingHttpException(409, 'Ce candidat n\'est pas absent de cette info collective, ou il a déjà été réinscrit.');
+        }
+
+        return $candidature;
     }
 
     public static function authorizeOn(Request $request, string $permission, InfoMeeting $meeting): void

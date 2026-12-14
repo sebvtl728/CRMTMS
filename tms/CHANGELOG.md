@@ -7,6 +7,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Ajouté
 
+- Infos collectives : section « Suite de l'info collective » à partir du jour de la réunion. Les présents sont classés par étape (test à envoyer, en attente, à corriger, entretien à faire, terminé) avec « Envoyer le test à tous » ; les absents se réinscrivent à une autre info collective de leur formation ou se relancent par e-mail (modèle modifiable « Relance après une info collective manquée », qui liste les prochaines dates). L'info collective d'origine garde ses absents réinscrits dans son bilan, qui compte aussi les tests envoyés et les entretiens. « À traiter » rappelle les tests à envoyer et les absents à relancer.
+
+## [0.15.87] - 2026-12-14
+
+### Ajouté
+
 - Infos collectives : « Faire remplir sa fiche ». Chaque inscrit reçoit un lien personnel (valable 30 jours, fermé une fois la fiche envoyée) par e-mail, sur une convocation imprimée avec son QR code ou par un QR code à l'écran. Le formulaire est pré-rempli avec ce qui est déjà connu (identité, coordonnées, situation, diplôme, identifiant France Travail, formation, informations complémentaires) : le candidat corrige ou complète. La fiche reçue va directement à sa candidature : la personne et la candidature sont complétées sans rien écraser, et une fiche envoyée le jour de la réunion note le candidat présent. La section « Inscrits » montre où en est chaque fiche.
 
 - Infos collectives, statistiques : bandeau « Bilan » sur chaque info collective (inscrits, présents, absents, présence non notée, taux de présence, fiches remplies, candidatures ouvertes par les fiches reçues) ; colonnes Inscrits, Présents, Absents dans la liste des infos collectives ; filtre « Info collective » (inscrit, présent, absent, présence non notée) dans la liste Candidats, et deux colonnes « Info collective » et « Présence info collective » dans son export CSV. Un absent reste candidat : son étape ne change pas.

@@ -19,6 +19,7 @@ use App\Modules\Admissions\Gdpr\CandidatureAnonymisation;
 use App\Modules\Admissions\Gdpr\PersonCandidaturesExport;
 use App\Modules\Admissions\History\CandidatureHistory;
 use App\Modules\Admissions\InfoMeetings\InfoMeeting;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingFollowUp;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingInvitations;
 use App\Modules\Admissions\OnlineTests\OnlineAttempt;
 use App\Modules\Admissions\OnlineTests\OnlineTest;
@@ -93,6 +94,7 @@ class AdmissionsServiceProvider extends ServiceProvider
 
         PositioningSendings::registerTemplate();
         InfoMeetingInvitations::registerTemplate();
+        InfoMeetingFollowUp::registerTemplate();
     }
 
     public function boot(): void

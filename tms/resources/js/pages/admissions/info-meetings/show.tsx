@@ -1,4 +1,5 @@
 import { InfoMeetingEntries } from '@/components/admissions/info-meeting-entries';
+import { InfoMeetingFollowUp, type FollowUpMeeting } from '@/components/admissions/info-meeting-follow-up';
 import { InfoMeetingQrPanel } from '@/components/admissions/info-meeting-qr';
 import { InfoMeetingRegistrations, type RegistrationRow } from '@/components/admissions/info-meeting-registrations';
 import { InfoMeetingStatsBand } from '@/components/admissions/info-meeting-stats';
@@ -30,6 +31,8 @@ export interface ShowProps {
     registrations: RegistrationRow[];
     stats: InfoMeetingStats;
     can_mark_attendance: boolean;
+    can_follow_up: boolean;
+    follow_up_meetings: FollowUpMeeting[];
     can: { update: boolean; delete: boolean };
     status?: string;
 }
@@ -45,6 +48,8 @@ export default function InfoMeetingShow({
     registrations,
     stats,
     can_mark_attendance,
+    can_follow_up,
+    follow_up_meetings,
     can,
     status,
 }: ShowProps) {
@@ -111,6 +116,7 @@ export default function InfoMeetingShow({
                 </dl>
 
                 <InfoMeetingQrPanel meetingId={meeting.id} link={link} canOpen={can_open_link} canUpdate={can.update} />
+                {can_follow_up && <InfoMeetingFollowUp meetingId={meeting.id} rows={registrations} meetings={follow_up_meetings} />}
 
                 <InfoMeetingStatsBand stats={stats} />
                 <InfoMeetingRegistrations meetingId={meeting.id} rows={registrations} canMark={can_mark_attendance} canUpdate={can.update} />

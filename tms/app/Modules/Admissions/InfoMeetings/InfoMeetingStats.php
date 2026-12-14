@@ -3,6 +3,7 @@
 namespace App\Modules\Admissions\InfoMeetings;
 
 use App\Modules\Admissions\Candidatures\Candidature;
+use App\Modules\Admissions\Candidatures\CandidatureStatus;
 
 /**
  * Figures of information meetings: the candidatures registered to them and
@@ -12,12 +13,12 @@ use App\Modules\Admissions\Candidatures\Candidature;
 final class InfoMeetingStats
 {
     /**
-     * @return array{registered: int, present: int, absent: int, unmarked: int, rate: int|null, forms_filled: int, qr_candidatures: int}
+     * @return array{registered: int, present: int, absent: int, unmarked: int, rate: int|null, forms_filled: int, qr_candidatures: int, tests_sent: int, interviews: int}
      */
     public static function forMeeting(InfoMeeting $meeting): array
     {
         $attendance = self::attendance([$meeting->id])[$meeting->id];
-        $registered = Candidature::query()->where('info_meeting_id', $meeting->id)->select('id');
+        $registered = InfoMeetingRegistration::query()->where('info_meeting_id', $meeting->id)->select('candidature_id');
         $marked = $attendance['present'] + $attendance['absent'];
         $created = 0;
         foreach (InfoMeetingEntry::query()->where('info_meeting_id', $meeting->id)->where('status', InfoMeetingEntry::VALIDATED)
@@ -33,6 +34,11 @@ final class InfoMeetingStats
             'forms_filled' => InfoMeetingInvitation::query()->where('info_meeting_id', $meeting->id)
                 ->whereNotNull('submitted_at')->whereIn('candidature_id', $registered)->count(),
             'qr_candidatures' => $created,
+            // Conversion of the present (moved away or not): test sent, then interview or admitted.
+            'tests_sent' => Candidature::query()->whereIn('id', $present = InfoMeetingRegistration::query()->where('info_meeting_id', $meeting->id)
+                ->where('attendance', 'present')->select('candidature_id'))->whereNotNull('positioning_sent_on')->count(),
+            'interviews' => Candidature::query()->whereIn('id', $present)
+                ->whereIn('status', [CandidatureStatus::Interview->value, CandidatureStatus::Admitted->value])->count(),
         ];
     }
 
@@ -48,13 +54,13 @@ final class InfoMeetingStats
         if ($meetingIds === []) {
             return $out;
         }
-        $rows = Candidature::query()->whereIn('info_meeting_id', $meetingIds)->toBase()
-            ->selectRaw('info_meeting_id, info_meeting_attendance, count(*) as n')
-            ->groupBy('info_meeting_id', 'info_meeting_attendance')->get();
+        $rows = InfoMeetingRegistration::query()->whereIn('info_meeting_id', $meetingIds)->toBase()
+            ->selectRaw('info_meeting_id, attendance, count(*) as n')
+            ->groupBy('info_meeting_id', 'attendance')->get();
         foreach ($rows as $row) {
             $out[$row->info_meeting_id]['registered'] += (int) $row->n;
-            if (in_array($row->info_meeting_attendance, InfoMeetingRegistrations::ATTENDANCES, true)) {
-                $out[$row->info_meeting_id][$row->info_meeting_attendance] += (int) $row->n;
+            if (in_array($row->attendance, InfoMeetingRegistrations::ATTENDANCES, true)) {
+                $out[$row->info_meeting_id][$row->attendance] += (int) $row->n;
             }
         }
 
