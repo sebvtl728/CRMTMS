@@ -26,6 +26,7 @@ use App\Modules\Marches\Billing\TraineeAnnex;
 use App\Modules\Marches\Blocks\DossierCommitmentBlock;
 use App\Modules\Marches\Blocks\FunderCommitmentsBlock;
 use App\Modules\Marches\Blocks\PrescriberCodeBlock;
+use App\Modules\Marches\Blocks\RegionDossierBlock;
 use App\Modules\Marches\Blocks\SessionCommitmentBlock;
 use App\Modules\Marches\Blocks\TenderBlock;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
@@ -94,6 +95,7 @@ class MarchesServiceProvider extends ServiceProvider
         // « Inscrire des particuliers » on a session filed under a lot: funded by the market at the price of the lot.
         FundingProposals::register(LotFundingProposal::NAME, LotFundingProposal::propose(...), LotFundingProposal::attach(...));
         DossierBlocks::register('marches.dossier', fn (string $dossierId, User $viewer) => DossierCommitmentBlock::for($dossierId, $viewer), 5);
+        DossierBlocks::register('marches.region', fn (string $dossierId, User $viewer) => RegionDossierBlock::for($dossierId, $viewer), 6);
         FicheBlocks::register('organisation', 'marches.funder', fn (string $id, User $viewer) => FunderCommitmentsBlock::for($id, $viewer));
         // Marchés M6b: the Région forms of a person follow her anonymisation, merge and GDPR export.
         FicheLinks::registerAnonymisation('marches.region_forms', fn (array $personIds) => RegionPersonData::anonymise($personIds));

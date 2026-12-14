@@ -7,6 +7,7 @@ use App\Modules\Marches\Http\CommitmentReportController;
 use App\Modules\Marches\Http\FollowupController;
 use App\Modules\Marches\Http\MarchesSettingsController;
 use App\Modules\Marches\Http\OrderController;
+use App\Modules\Marches\Http\RegionFormController;
 use App\Modules\Marches\Http\RegionPrescriberController;
 use App\Modules\Marches\Http\TenderController;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +38,18 @@ Route::middleware(['auth', 'can:crm.opportunities.view'])->prefix('marches')->na
 
 // The entreprises a groupement may name (commitment form, appel d'offres).
 Route::middleware('auth')->get('marches/organisations/search', [TenderController::class, 'searchOrganisations'])->name('marches.organisations.search');
+
+/*
+ * Fiche Région of a trainee (M6b): marches.view / marches.manage in the scope
+ * of the commitment, or sessions.dossiers.update on the dossier, checked by
+ * the controller (404 out of reach, 403 to write without the right).
+ */
+Route::middleware('auth')->prefix('marches')->name('marches.')->group(function () {
+    Route::get('region/communes', [RegionFormController::class, 'communes'])->name('region.communes');
+    Route::get('dossiers/{dossierId}/region-forms/{enrolmentId}', [RegionFormController::class, 'show'])->name('region.show');
+    Route::put('dossiers/{dossierId}/region-forms/{enrolmentId}', [RegionFormController::class, 'update'])->name('region.update');
+    Route::post('dossiers/{dossierId}/region-forms/{enrolmentId}/address-proposal', [RegionFormController::class, 'addressProposal'])->name('region.address');
+});
 
 /*
  * Marchés publics: read with marches.view (and its scope: Route::bind

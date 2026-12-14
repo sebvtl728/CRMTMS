@@ -4,6 +4,7 @@ import { LotOrientationSection, type LotOrientation } from '@/components/marches
 import { AttachSession, LotDialog, type LotFields } from '@/components/marches/lots-editor';
 import { LotOrders, OrderDialog, type LotConsumption, type Order, type QuantityLabels } from '@/components/marches/orders';
 import { PlacesBadge, PlacesBar, PlacesDetail, type PlaceCounts } from '@/components/marches/places-badge';
+import { RegionLotTrainees, type RegionLotLine } from '@/components/marches/region-lot-trainees';
 import { type Option } from '@/components/qualite/register-fields';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -62,6 +63,7 @@ interface Lot extends LotFields {
     orders: Order[];
     consumption: LotConsumption;
     orientation: LotOrientation;
+    region: RegionLotLine[] | null;
 }
 
 /** Marchés publics › a commitment: its lots, their places, sessions and fundings. */
@@ -351,6 +353,12 @@ export default function CommitmentShow({
                             </section>
 
                             <LotOrientationSection lotNumber={lot.number} orientation={lot.orientation} />
+
+                            {lot.region && (
+                                <section className="border-t pt-4" aria-label={`Fiches Région du lot ${lot.number}`}>
+                                    <RegionLotTrainees lines={lot.region} />
+                                </section>
+                            )}
 
                             <section className="grid gap-2 border-t pt-4" aria-label={`Sessions du lot ${lot.number}`}>
                                 <div className="flex items-center justify-between gap-2">

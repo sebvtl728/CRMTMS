@@ -29,6 +29,7 @@ use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Marches\Orientation\LotOrientation;
 use App\Modules\Marches\Permissions;
 use App\Modules\Marches\Places\PlaceCounts;
+use App\Modules\Marches\Region\RegionLines;
 use App\Modules\Marches\Tenders\Tender;
 use App\Modules\Marches\Tenders\TenderLot;
 use App\Modules\Marches\Tenders\TenderMember;
@@ -186,6 +187,8 @@ class CommitmentController extends Controller
         $coverage = Billing::fundingCoverage($fundingLinks->flatten()->pluck('funding_id')->all());
         $numbers = Billing::numbers(array_values(array_unique(array_column($coverage, 'dossier_id'))));
         $counts = PlaceCounts::forLots($lotIds);
+        // M6b: the trainees of each lot and the state of their Région form (never their values).
+        $region = $commitment->region_export ? collect(RegionLines::forLots($lotIds))->groupBy('lot_id') : null;
         $unfunded = PlaceCounts::unfundedInSessions($lotIds);
         $labels = self::labels([ReferenceList::CommitmentType, ReferenceList::Das, ReferenceList::CommitmentBillingMode, ReferenceList::PricingUnit, ReferenceList::TenderRole]);
         // meta.unit of the pricing units of the lots (hour, place, flat): the order dialog computes its amount from it.
@@ -232,6 +235,15 @@ class CommitmentController extends Controller
                 'region_contract_number' => $lot->region_contract_number,
                 'region_general_objective_id' => $lot->region_general_objective_id,
                 'region_remuneration_open' => (bool) $lot->region_remuneration_open,
+                'region' => $region === null ? null : ($region[$lot->id] ?? collect())->map(fn (array $l) => [
+                    'enrolment_id' => $l['enrolment_id'],
+                    'dossier_id' => $l['dossier_id'],
+                    'name' => $l['name'],
+                    'complete' => $l['complete'],
+                    'missing' => count($l['errors']),
+                    'messages' => array_column($l['errors'], 'message'),
+                    'exported_at' => $l['exported_at'],
+                ])->values()->all(),
                 'covered_trainings' => ($lotTrainings[$lot->id] ?? collect())->map(fn ($t) => $trainings[$t->training_id] ?? null)->filter()
                     ->map(fn ($t) => ['id' => $t->id, 'title' => $t->title])->sortBy('title')->values()->all(),
                 'counts' => $counts[$lot->id],
