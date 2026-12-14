@@ -145,5 +145,22 @@ Bouton **Exporter** en haut de la page d'un engagement :
 - **Bilan (CSV)** : les mêmes chiffres, une ligne par lot et une ligne « Total », pour un tableur (« ; », dates JJ/MM/AAAA, heures décimales « 12,5 »).
 - **Liste des stagiaires (CSV)** : une ligne par stagiaire financé par un lot (liste d'attente comprise) : session, nom, prénom, prescripteur et prescription, état, financement accordé, entrée, sortie (seulement une fois passée ; date et motif d'un abandon), heures prévues et réalisées, situations à la sortie et à 6 mois. **Réservée à qui peut gérer l'engagement** (donnée personnelle).
 
-Un total est « — » dès qu'un lot n'a pas la donnée (par exemple des places achetées non saisies). Les montants facturés n'y figurent pas (section Facturation). Chaque export est inscrit au journal d'audit. Un bilan à une date passée n'est pas possible ; l'export au format d'import de la plateforme Région viendra avec sa notice.
+Un total est « — » dès qu'un lot n'a pas la donnée (par exemple des places achetées non saisies). Les montants facturés n'y figurent pas (section Facturation). Chaque export est inscrit au journal d'audit. Un bilan à une date passée n'est pas possible. L'export au format d'import de la plateforme Région est au § 14.
 
+## 14. Fiche Région et fichier d'import (M6b)
+
+La plateforme Région (Atexo) importe les stagiaires d'une action par un fichier de 58 colonnes. Octopus le produit à partir de la **fiche Région** de chaque stagiaire.
+
+**Préparer l'engagement.** Dans **Modifier**, cochez **Export plateforme Région (fichier d'import des stagiaires)**. Sur chaque lot : **Action interfacée AGORA** (cochée par défaut : le NIR devient obligatoire), **Action ouverte à rémunération**, **N° de convention Région** s'il diffère du n° de l'engagement, **Objectif général par défaut** (proposé dans chaque fiche). Sur chaque session rangée sous le lot, saisissez le **N° d'action Région** (bloc Marché public de la session).
+
+**Codes prescripteurs.** Sur la fiche d'une organisation dont le type est prescripteur, l'action **Code prescripteur Région** donne son type, son département et sa clé Région. On peut aussi les saisir depuis la fiche Région d'un stagiaire, la première fois. Sans prescription, le fichier porte « Aucun » (type 1, département 00).
+
+**Remplir la fiche.** Sur le dossier, le bloc **Fiche Région** liste les stagiaires d'un lot Région : **Compléter** ouvre la fiche (identité, adresse, prescription, situation, France Travail et allocations, scolarité, dernier emploi, rémunération). Octopus **propose** ce qu'il sait déjà (adresse découpée de la fiche personne, code INSEE et ville d'après le code postal, situation et niveau, objectif du lot, identifiant France Travail et BOE d'après la candidature, NIR du champ de la candidature) : ces champs sont marqués « proposé » tant que personne n'a enregistré. La ville se choisit parmi les communes du code postal. Ouvrent la fiche : qui peut modifier le dossier, ou consulter les marchés (lecture) et les gérer (saisie). Le **n° de sécurité sociale** en clair et l'**obligation d'emploi (BOE)** exigent le droit « données sensibles » ; sans lui, on lit seulement « renseigné » ou « à renseigner ».
+
+**Complète** veut dire : la ligne passe tous les contrôles de la notice Région (champs obligatoires, formats, âge de 15 à 100 ans, couple code postal / INSEE / ville, cohérences France Travail et rémunération, NIR pour une action AGORA…). La fiche affiche en tête ce qui manque, colonne par colonne. Sur l'engagement, chaque lot montre « N complètes sur M » et les manques de chacun.
+
+**Télécharger.** Bouton **Fichier d'import Région** sur un lot, ou **Exporter › Fichier d'import Région** pour tous les lots (réservé à qui gère l'engagement). Seuls les stagiaires complets partent ; **Seulement ceux jamais exportés** est coché par défaut. Le fichier (`import_stagiaires_<n° d'engagement>_<date>.csv`, « ; », Windows-1252, sans guillemets) se dépose tel quel sur la plateforme. Les stagiaires écrits sont marqués « exporté le … » ; chaque téléchargement est inscrit au journal d'audit.
+
+**Renvoyer une ligne rejetée.** Corrigez la fiche, puis **Marquer comme non exporté** sur la ligne du lot : elle repartira au prochain fichier « jamais exportés ».
+
+**Points ouverts avec la Région** : la liste officielle des prescripteurs (colonne 27) manque, la clé se saisit à la main ; la commune de naissance (57) est écrite en code INSEE ; les colonnes 32, 33, 56, 57 et 58 sont traitées comme facultatives ; « interfacée AGORA » se confirme action par action ; un prescripteur corse (2A, 2B) bloque la ligne (contrôle 322) en attendant la réponse de la Région.

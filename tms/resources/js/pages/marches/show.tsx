@@ -4,6 +4,8 @@ import { LotOrientationSection, type LotOrientation } from '@/components/marches
 import { AttachSession, LotDialog, type LotFields } from '@/components/marches/lots-editor';
 import { LotOrders, OrderDialog, type LotConsumption, type Order, type QuantityLabels } from '@/components/marches/orders';
 import { PlacesBadge, PlacesBar, PlacesDetail, type PlaceCounts } from '@/components/marches/places-badge';
+import { RegionEntryFormDialog } from '@/components/marches/region-entry-form-dialog';
+import { RegionExportDialog } from '@/components/marches/region-export-dialog';
 import { RegionLotTrainees, type RegionLotLine } from '@/components/marches/region-lot-trainees';
 import { type Option } from '@/components/qualite/register-fields';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -85,6 +87,8 @@ export default function CommitmentShow({
     const [editing, setEditing] = useState<Lot | 'new' | null>(null);
     const [ordering, setOrdering] = useState<{ lotId: string; order: Order | null } | null>(null);
     const [attaching, setAttaching] = useState<Lot | null>(null);
+    const [regionExport, setRegionExport] = useState(false);
+    const [regionForm, setRegionForm] = useState<RegionLotLine | null>(null);
     const orderLot = lots.find((l) => l.id === ordering?.lotId);
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Marchés publics', href: '/marches' },
@@ -143,6 +147,9 @@ export default function CommitmentShow({
                                         <DropdownMenuItem asChild>
                                             <a href={`/marches/${commitment.id}/stagiaires.csv`}>Liste des stagiaires (CSV)</a>
                                         </DropdownMenuItem>
+                                    )}
+                                    {can.manage && commitment.region_export && (
+                                        <DropdownMenuItem onSelect={() => setRegionExport(true)}>Fichier d'import Région</DropdownMenuItem>
                                     )}
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -356,7 +363,13 @@ export default function CommitmentShow({
 
                             {lot.region && (
                                 <section className="border-t pt-4" aria-label={`Fiches Région du lot ${lot.number}`}>
-                                    <RegionLotTrainees lines={lot.region} />
+                                    <RegionLotTrainees
+                                        commitmentId={commitment.id}
+                                        lotId={lot.id}
+                                        lotNumber={lot.number}
+                                        lines={lot.region}
+                                        canManage={can.manage}
+                                    />
                                 </section>
                             )}
 
@@ -498,6 +511,29 @@ export default function CommitmentShow({
                           Math.round(Number((ordering?.order?.amount ?? '0').replace(/[\s\u00A0\u202F]/g, '').replace(',', '.')) * 100)
                 }
             />
+            {regionExport && (
+                <RegionExportDialog
+                    commitmentId={commitment.id}
+                    lotId={null}
+                    title="Tous les lots"
+                    lines={lots.flatMap((l) => l.region ?? [])}
+                    open
+                    onClose={() => setRegionExport(false)}
+                    onOpenForm={(l) => {
+                        setRegionExport(false);
+                        setRegionForm(l);
+                    }}
+                />
+            )}
+            {regionForm && (
+                <RegionEntryFormDialog
+                    dossierId={regionForm.dossier_id}
+                    enrolmentId={regionForm.enrolment_id}
+                    name={regionForm.name}
+                    open
+                    onClose={() => setRegionForm(null)}
+                />
+            )}
         </AppLayout>
     );
 }

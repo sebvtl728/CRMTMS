@@ -8,6 +8,7 @@ use App\Modules\Marches\Http\FollowupController;
 use App\Modules\Marches\Http\MarchesSettingsController;
 use App\Modules\Marches\Http\OrderController;
 use App\Modules\Marches\Http\RegionFormController;
+use App\Modules\Marches\Http\RegionImportController;
 use App\Modules\Marches\Http\RegionPrescriberController;
 use App\Modules\Marches\Http\TenderController;
 use Illuminate\Support\Facades\Route;
@@ -84,6 +85,9 @@ Route::middleware(['auth', 'can:marches.view'])->prefix('marches')->name('marche
     });
 
     // Exports (M6a): the report to readers, the nominative list to managers (checked in the controller).
+    // M6b: the Région trainee import file (managers, checked in the controller).
+    Route::get('{commitment}/import-region.csv', [RegionImportController::class, 'download'])->name('region.import');
+    Route::delete('{commitment}/region-forms/{enrolmentId}/exported', [RegionImportController::class, 'unmark'])->name('region.unmark');
     Route::get('{commitment}/bilan.csv', [CommitmentReportController::class, 'csv'])->name('report.csv');
     Route::get('{commitment}/bilan.pdf', [CommitmentReportController::class, 'pdf'])->name('report.pdf');
     Route::get('{commitment}/stagiaires.csv', [CommitmentReportController::class, 'trainees'])->name('report.trainees');
