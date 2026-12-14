@@ -9,13 +9,18 @@ use App\Modules\Admissions\Candidatures\CandidatureStatus;
 use App\Modules\Admissions\InfoMeetings\InfoMeeting;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingEntry;
 use App\Modules\Admissions\Permissions;
+use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Todo\TodoSources;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Public\Admission;
 
 /** What Admissions declares to « À traiter » (2026-11-22). */
 final class AdmissionsTodo
 {
+    /** The rows of the dossier list, at most. */
+    public const DOSSIER_TO_CREATE_ROWS = 20;
+
     public const DOSSIER_TO_CREATE_URL = '/admissions/candidatures?dossier='.CandidatureListQuery::TO_CREATE;
 
     public static function register(): void
@@ -44,6 +49,26 @@ final class AdmissionsTodo
     public static function dossiersToCreate(User $u): int
     {
         return CandidatureListQuery::build($u, CandidatureListQuery::filters(['dossier' => CandidatureListQuery::TO_CREATE]))->reorder()->count();
+    }
+
+    /**
+     * The newest admitted candidates whose dossier $user may create, as rows of
+     * the dossier list (name, training, link to the candidature): 3 queries.
+     *
+     * @return list<array{label: string, detail: ?string, href: string}>
+     */
+    public static function dossierToCreateRows(User $u, int $limit = self::DOSSIER_TO_CREATE_ROWS): array
+    {
+        $rows = CandidatureListQuery::build($u, CandidatureListQuery::filters(['dossier' => CandidatureListQuery::TO_CREATE]))
+            ->limit($limit)->get(['candidatures.id', 'candidatures.person_id', 'candidatures.training_id']);
+        $people = app(Fiches::class)->personLabels($rows->pluck('person_id')->map(fn ($id) => (string) $id)->all());
+        $trainings = app(Trainings::class)->findMany($rows->pluck('training_id')->filter()->map(fn ($id) => (string) $id)->all());
+
+        return $rows->map(fn (Candidature $c): array => [
+            'label' => $people[$c->person_id]['label'] ?? 'Candidat',
+            'detail' => $c->training_id !== null ? ($trainings[$c->training_id]->title ?? null) : null,
+            'href' => '/admissions/candidatures/'.$c->id,
+        ])->values()->all();
     }
 
     /** @return array{etape: string, test_par: string} */

@@ -147,9 +147,13 @@ it('filters the candidature list and shows the banner on the dossier list', func
     $this->actingAs($creator)->get(DTC_LINK)
         ->assertInertia(fn (Assert $p) => $p->where('filters.dossier', 'a_creer')->where('rows.total', 2));
     $this->actingAs($creator)->get('/dossiers')
-        ->assertInertia(fn (Assert $p) => $p->where('notices', [[
-            'key' => 'admissions.dossier_to_create', 'text' => '2 candidats admis : dossier à créer', 'href' => DTC_LINK,
-        ]]));
+        ->assertInertia(fn (Assert $p) => $p->where('notices.0.key', 'admissions.dossier_to_create')
+            ->where('notices.0.text', '2 candidats admis : dossier à créer')->where('notices.0.href', DTC_LINK)
+            // One orange row per candidate at the head of the list, to its candidature page.
+            ->has('notices.0.rows', 2)
+            ->where('notices.0.rows', fn ($rows) => collect($rows)->pluck('label')->sort()->values()->all() === ['Léa Durand', 'Léa Martin']
+                && collect($rows)->firstWhere('label', 'Léa Durand')['href'] === '/admissions/candidatures/'.$c->id
+                && collect($rows)->firstWhere('label', 'Léa Durand')['detail'] === 'CAP Cuisine'));
 
     app(DossierCreation::class)->create($c, app(DossierCreation::class)->defaults($c), admin());
     expect(DossierListNotices::for($creator)[0]['text'])->toBe('1 candidat admis : dossier à créer');
