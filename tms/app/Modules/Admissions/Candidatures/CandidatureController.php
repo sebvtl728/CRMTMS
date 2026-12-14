@@ -162,6 +162,8 @@ class CandidatureController extends Controller
                     && Admission::mayCreateDossier($user, $candidature->das_id),
             ],
             'options' => self::options($candidature),
+            // Planned or running information meetings the candidature may move to (filtered by training on the page).
+            'info_meetings' => InfoMeetingRegistrations::offered($user),
             'positioning' => [
                 'tests' => app(PositioningSendings::class)->offered($candidature),
                 'online_tests' => app(OnlineTests::class)->offered($candidature->training_id, $candidature->das_id),

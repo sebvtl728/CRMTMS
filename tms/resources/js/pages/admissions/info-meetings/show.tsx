@@ -108,7 +108,7 @@ export default function InfoMeetingShow({
 
                 <InfoMeetingQrPanel meetingId={meeting.id} link={link} canOpen={can_open_link} canUpdate={can.update} />
 
-                <InfoMeetingRegistrations meetingId={meeting.id} rows={registrations} canMark={can_mark_attendance} />
+                <InfoMeetingRegistrations meetingId={meeting.id} rows={registrations} canMark={can_mark_attendance} canUpdate={can.update} />
 
                 <div className="flex flex-wrap gap-2 text-sm">
                     <Badge variant={counts.pending > 0 ? 'destructive' : 'outline'}>{counts.pending} à vérifier</Badge>

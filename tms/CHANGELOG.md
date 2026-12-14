@@ -9,7 +9,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Ajouté
 
-- **Inscrire une candidature à une info collective** : à la création d'une candidature, après la formation visée, on peut l'inscrire à une info collective **à venir ou en cours** qui présente cette formation. La page de l'info collective liste les **Inscrits** et, à partir de son jour, on note **Présent** / **Absent** ; la candidature affiche l'info collective et la présence.
+- **Inscrire une candidature à une info collective** : à la création d'une candidature, après la formation visée, on peut l'inscrire à une info collective **à venir ou en cours** qui présente cette formation. La page de l'info collective liste les **Inscrits** et, à partir de son jour, on note **Présent** / **Absent** ; la candidature affiche l'info collective et la présence. Une inscription se corrige : sur la candidature (« Info collective », « Aucune » pour la retirer ; la présence notée est effacée) ou par **Retirer** sur l'info collective.
 
 ### Modifié
 

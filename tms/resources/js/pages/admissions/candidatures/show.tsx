@@ -35,6 +35,8 @@ interface ShowProps {
     follow_up: TrainingFollowUpProps | null;
     /** The « Entreprise » part of the follow-up booklet (Formation › Livrets), null without dossier or right. */
     booklet_url: string | null;
+    /** Planned or running information meetings, with the trainings they present. */
+    info_meetings: { id: string; label: string; day: string; training_ids: string[] }[];
     status?: string;
 }
 
@@ -145,6 +147,7 @@ export default function CandidatureShow({
     follow_up: followUp,
     booklet_url: bookletUrl,
     dossier_to_create: dossierToCreate,
+    info_meetings: infoMeetings,
 }: ShowProps) {
     const errors = usePage().props.errors as Record<string, string | undefined>;
     const [stage, setStage] = useState<string | null>(null);
@@ -172,6 +175,7 @@ export default function CandidatureShow({
         training_id: c.training?.id ?? null,
         rncp_code: c.rncp_code,
         target_session_id: c.target_session?.id ?? null,
+        info_meeting_id: c.info_meeting?.id ?? null,
         das_id: c.das.id,
         responsible_user_id: c.responsible_user_id,
         origin_id: c.origin_id,
@@ -235,6 +239,16 @@ export default function CandidatureShow({
 
     const rep = (orientation.values.legal_representative ?? {}) as Record<string, string>;
     const setRep = (key: string, value: string) => orientation.set('legal_representative', { ...rep, [key]: value });
+    // Meetings presenting the training chosen, plus the current one (even past) so it stays shown.
+    const meetingTraining = orientation.str('training_id');
+    const meetingOptions = [
+        ...(c.info_meeting !== null && !infoMeetings.some((m) => m.id === c.info_meeting?.id)
+            ? [{ value: c.info_meeting.id, label: `${c.info_meeting.title} · ${formatDay(c.info_meeting.day)} ${c.info_meeting.starts}` }]
+            : []),
+        ...infoMeetings
+            .filter((m) => meetingTraining !== '' && m.training_ids.includes(meetingTraining))
+            .map((m) => ({ value: m.id, label: m.label })),
+    ];
     const sessions = options.sessions.map((s) => ({ value: s.id, label: `${s.label} · ${formatDate(s.starts_on)}` }));
     const customValues = (custom.values.custom_values ?? {}) as Record<string, unknown>;
     const setCustom = (id: string, value: unknown) => custom.set('custom_values', { ...customValues, [id]: value });
@@ -389,9 +403,20 @@ export default function CandidatureShow({
                                         orientation.values.das_id !== c.das.id
                                     }
                                 />
+                                {(c.info_meeting !== null || meetingOptions.length > 0) && (
+                                    <OptionSelect
+                                        id="info_meeting_id"
+                                        label="Info collective"
+                                        value={orientation.str('info_meeting_id') || null}
+                                        options={meetingOptions}
+                                        noneLabel="Aucune"
+                                        onChange={(v) => orientation.set('info_meeting_id', v)}
+                                        error={errors.info_meeting_id}
+                                        disabled={disabled}
+                                    />
+                                )}
                                 {c.info_meeting !== null && (
                                     <div className="grid gap-1 text-sm">
-                                        <span>Info collective</span>
                                         <span>
                                             <Link href={c.info_meeting.url} className="text-primary hover:underline">
                                                 {c.info_meeting.title}

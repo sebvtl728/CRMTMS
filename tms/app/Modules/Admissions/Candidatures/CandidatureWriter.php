@@ -81,6 +81,15 @@ final class CandidatureWriter
     {
         unset($data['person_id']);
         [$values, $profile] = $this->validated($data, $candidature, $by);
+        // Another information meeting (planned or running, of the training) or none; the same one changes nothing.
+        if (array_key_exists('info_meeting_id', $data)) {
+            $meetingId = $data['info_meeting_id'] === '' ? null : $data['info_meeting_id'];
+            if ($meetingId !== $candidature->info_meeting_id) {
+                $values['info_meeting_id'] = $meetingId === null ? null
+                    : InfoMeetingRegistrations::check($meetingId, $values['training_id'] ?? $candidature->training_id, $by);
+                $values['info_meeting_attendance'] = null;
+            }
+        }
 
         return DB::transaction(function () use ($candidature, $values, $profile): Candidature {
             if ($profile !== []) {

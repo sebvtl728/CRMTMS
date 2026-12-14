@@ -131,3 +131,57 @@ it('serves the meeting page with a number of queries independent of the register
 
     expect($count())->toBe($few);
 });
+
+it('moves a candidature to another meeting or removes it from its candidature page', function () {
+    $cuisine = adTraining();
+    $wrong = irMeeting('2026-12-16', [$cuisine], ['title' => 'Mauvaise']);
+    $right = irMeeting('2026-12-18', [$cuisine], ['title' => 'Bonne']);
+    $candidature = adCandidature(['info_meeting_id' => $wrong->id]);
+    $candidature->update(['info_meeting_attendance' => 'absent']);
+    $this->actingAs(admin(twoFactor: true));
+
+    $this->get("/admissions/candidatures/{$candidature->id}")->assertInertia(fn (Assert $p) => $p
+        ->where('info_meetings', fn ($m) => collect($m)->pluck('id')->contains($right->id)));
+
+    $this->put("/admissions/candidatures/{$candidature->id}", ['info_meeting_id' => $right->id])->assertSessionHasNoErrors();
+    $candidature->refresh();
+    expect($candidature->info_meeting_id)->toBe($right->id)->and($candidature->info_meeting_attendance)->toBeNull();
+
+    // Sending the same meeting again changes nothing.
+    $candidature->update(['info_meeting_attendance' => 'present']);
+    $this->put("/admissions/candidatures/{$candidature->id}", ['info_meeting_id' => $right->id])->assertSessionHasNoErrors();
+    expect($candidature->fresh()->info_meeting_attendance)->toBe('present');
+
+    $past = irMeeting('2026-12-14', [$cuisine]);
+    $this->put("/admissions/candidatures/{$candidature->id}", ['info_meeting_id' => $past->id])
+        ->assertSessionHasErrors(['info_meeting_id' => 'Choisissez une info collective à venir ou en cours qui présente la formation visée.']);
+
+    $this->put("/admissions/candidatures/{$candidature->id}", ['info_meeting_id' => null])->assertSessionHasNoErrors();
+    $candidature->refresh();
+    expect($candidature->info_meeting_id)->toBeNull()->and($candidature->info_meeting_attendance)->toBeNull();
+});
+
+it('keeps the registration to a past meeting when the candidature is saved', function () {
+    $meeting = irMeeting('2026-12-16', [adTraining()]);
+    $candidature = adCandidature(['info_meeting_id' => $meeting->id]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-20 10:00', 'Europe/Paris'));
+    $this->actingAs(admin(twoFactor: true));
+
+    $this->put("/admissions/candidatures/{$candidature->id}", ['info_meeting_id' => $meeting->id, 'rncp_code' => 'RNCP36004'])->assertSessionHasNoErrors();
+    expect($candidature->fresh()->info_meeting_id)->toBe($meeting->id);
+});
+
+it('removes a registered candidate from the meeting page', function () {
+    $meeting = irMeeting('2026-12-16', [adTraining()]);
+    $candidature = adCandidature(['info_meeting_id' => $meeting->id]);
+    $other = irMeeting('2026-12-17', [adTraining()]);
+    $this->actingAs(admin(twoFactor: true));
+
+    $this->delete("/admissions/infos-collectives/{$other->id}/registrations/{$candidature->id}")->assertNotFound();
+    $this->actingAs(adUser(['admissions.candidatures.view' => null]))
+        ->delete("/admissions/infos-collectives/{$meeting->id}/registrations/{$candidature->id}")->assertForbidden();
+
+    $this->actingAs(admin(twoFactor: true))
+        ->delete("/admissions/infos-collectives/{$meeting->id}/registrations/{$candidature->id}")->assertRedirect();
+    expect($candidature->fresh()->info_meeting_id)->toBeNull();
+});
