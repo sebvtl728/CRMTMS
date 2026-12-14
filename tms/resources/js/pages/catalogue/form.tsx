@@ -745,8 +745,8 @@ export default function TrainingFormPage({ training, options, assistant, brochur
                                 Demander les renseignements Région à l’info collective
                             </Label>
                             <p className="text-muted-foreground text-sm">
-                                La fiche de l’info collective demande la situation du candidat (identité administrative, France Travail,
-                                allocations, scolarité, dernier emploi). Automatique pour une formation d’un lot d’un marché Région en cours.
+                                La fiche de l’info collective demande la situation du candidat (identité administrative, France Travail, allocations,
+                                scolarité, dernier emploi). Automatique pour une formation d’un lot d’un marché Région en cours.
                             </p>
                             <InputError message={errors.asks_region_data} />
                         </fieldset>

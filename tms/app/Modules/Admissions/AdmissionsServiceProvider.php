@@ -9,6 +9,7 @@ use App\Modules\Admissions\Booklet\BookletMonth;
 use App\Modules\Admissions\Booklet\BookletVisit;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureEntryFacts;
+use App\Modules\Admissions\Candidatures\EntrySituation;
 use App\Modules\Admissions\Candidatures\CandidatureFile;
 use App\Modules\Admissions\Candidatures\CandidaturePrescriptions;
 use App\Modules\Admissions\Crm\CandidatureLinks;
@@ -264,6 +265,9 @@ class AdmissionsServiceProvider extends ServiceProvider
         ReferenceUsage::register(ReferenceList::Das, 'candidatures', 'das_id');
         ReferenceUsage::register(ReferenceList::ContactOrigin, 'candidatures', 'origin_id');
         ReferenceUsage::register(ReferenceList::CandidatureRefusalReason, 'candidatures', 'decision_reason_id');
+        foreach (EntrySituation::LISTS as $column => $list) {
+            ReferenceUsage::register($list, 'candidatures', $column);
+        }
         ReferenceUsage::register(ReferenceList::Das, 'online_test_das', 'das_id');
         ReferenceUsage::register(ReferenceList::Das, 'info_meetings', 'das_id');
         ReferenceUsage::register(ReferenceList::ContactOrigin, 'info_meetings', 'origin_id');

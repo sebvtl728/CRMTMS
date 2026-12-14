@@ -9,6 +9,7 @@ use App\Modules\Admissions\OnlineTests\OnlineAttempt;
 use App\Modules\Admissions\Positioning\PositioningSending;
 use App\Modules\Sessions\Public\FollowUpBooklets;
 use Illuminate\Support\Facades\DB;
+use App\Modules\Admissions\Candidatures\EntrySituation;
 
 /**
  * Anonymisation of candidatures: personal, sensitive and custom values and
@@ -48,6 +49,7 @@ final class CandidatureAnonymisation
                 'prescribed_on' => null,
                 'last_diploma' => null,
                 'custom_values' => [],
+                ...array_fill_keys(EntrySituation::FIELDS, null),
                 'anonymised_at' => now(),
             ])->save();
         });

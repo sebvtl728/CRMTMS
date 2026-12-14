@@ -1,5 +1,6 @@
 import { CandidatureSteps } from '@/components/admissions/candidature-steps';
 import { DossierDialog } from '@/components/admissions/dossier-dialog';
+import { EntrySituationFields, type SituationValues } from '@/components/admissions/entry-situation-fields';
 import { CandidatureFiles, OptionSelect, TextField, textareaClass } from '@/components/admissions/fields';
 import { PositioningPanel, type PositioningProps } from '@/components/admissions/positioning-panel';
 import { TrainingFollowUp, type TrainingFollowUpProps } from '@/components/admissions/training-follow-up';
@@ -224,6 +225,7 @@ export default function CandidatureShow({
         interviewer_user_id: c.interviewer_user_id,
         ...(can.sensitive ? { interview_report: c.interview_report ?? '', rqth: c.rqth ?? false, adaptation_needs: c.adaptation_needs ?? '' } : {}),
     });
+    const situation = useCard(c.id, { ...c.situation });
     const custom = useCard(c.id, {
         custom_values: Object.fromEntries(custom_fields.filter((f) => f.type !== 'file' && !f.hidden).map((f) => [f.id, f.value ?? ''])),
     });
@@ -967,6 +969,19 @@ export default function CandidatureShow({
                                 {can.update && <SaveButton onClick={() => orientation.save()} processing={orientation.processing} />}
                             </Card>
                         )}
+                        {/* Not a step: asked once (info meeting form or here), reused by the Région form of the dossier. */}
+                        <Card title="Situation à l'entrée" id="carte-situation">
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <EntrySituationFields
+                                    values={situation.values as SituationValues}
+                                    set={(key, value) => situation.set(key, value)}
+                                    lists={options.region}
+                                    errors={errors}
+                                    disabled={disabled}
+                                />
+                            </div>
+                            {can.update && <SaveButton onClick={() => situation.save()} processing={situation.processing} />}
+                        </Card>
                         {/* Not a step: the organisme's own fields are open from the start. */}
                         {custom_fields.length > 0 && (
                             <Card title="Informations complémentaires">

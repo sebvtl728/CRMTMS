@@ -10,6 +10,7 @@ use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\CustomFields\CustomFieldDefinition;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Admissions\Candidatures\EntrySituation;
 
 /**
  * Section « candidatures » of the RGPD export of a person: every candidature
@@ -47,6 +48,7 @@ final class PersonCandidaturesExport
                 'date_prescription' => $c->prescribed_on?->toDateString(),
                 'identifiant_france_travail' => $c->france_travail_id,
                 'dernier_diplome' => $c->last_diploma,
+                'situation_entree' => EntrySituation::export($c),
                 'representant_legal' => $c->legal_representative,
                 'rqth' => $c->rqth,
                 'besoins_adaptation' => $c->adaptation_needs,

@@ -52,6 +52,24 @@ use Illuminate\Support\Facades\Auth;
  * @property string|null $dossier_id
  * @property list<string>|null $dispensed_module_ids training modules the candidate is exempted from (booklet)
  * @property array<string, mixed> $custom_values
+ * @property bool|null $france_travail_registered situation at entry (EntrySituation): null until answered
+ * @property CarbonImmutable|null $france_travail_registered_on
+ * @property bool|null $are_beneficiary
+ * @property bool|null $rsa_beneficiary
+ * @property bool|null $aah_beneficiary
+ * @property bool|null $other_allowance_beneficiary
+ * @property bool|null $recent_school_leaver
+ * @property string|null $last_class_id référentiel region_last_class
+ * @property int|null $last_class_year
+ * @property string|null $certification_id référentiel region_certification
+ * @property string|null $certification_level_id référentiel region_school_level
+ * @property int|null $certification_year
+ * @property string|null $last_job_title
+ * @property string|null $socio_category_id référentiel region_socio_category
+ * @property string|null $contract_type_id référentiel region_contract_type
+ * @property string|null $contract_duration_id référentiel region_contract_duration
+ * @property int|null $contract_end_year
+ * @property string|null $professional_domain_id référentiel region_professional_domain
  * @property Carbon|null $anonymised_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -74,6 +92,7 @@ class Candidature extends Model
     protected array $auditPersonal = [
         'legal_representative', 'rqth', 'adaptation_needs', 'interview_report', 'positioning_result',
         'france_travail_id', 'last_diploma', 'custom_values', 'prescription_number',
+        ...EntrySituation::PERSONAL,
     ];
 
     /** @var list<string> */
@@ -85,6 +104,7 @@ class Candidature extends Model
         'origin_id', 'prescriber_organisation_id', 'prescription_number', 'prescribed_on', 'france_travail_id', 'last_diploma', 'legal_representative', 'rqth',
         'adaptation_needs', 'positioning_sent_on', 'positioning_received_on', 'positioning_result', 'positioning_required', 'interview_at',
         'interviewer_user_id', 'interview_report', 'decision_reason_id', 'custom_values', 'pathway',
+        ...EntrySituation::FIELDS,
     ];
 
     /** @var array<string, mixed> */
@@ -118,6 +138,9 @@ class Candidature extends Model
             'custom_values' => 'array',
             'dispensed_module_ids' => 'array',
             'anonymised_at' => 'datetime',
+            ...array_fill_keys(EntrySituation::BOOLEANS, 'boolean'),
+            ...array_fill_keys(EntrySituation::YEARS, 'integer'),
+            'france_travail_registered_on' => 'immutable_date',
         ];
     }
 
