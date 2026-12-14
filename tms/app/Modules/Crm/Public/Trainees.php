@@ -2,6 +2,8 @@
 
 namespace App\Modules\Crm\Public;
 
+use App\Modules\Core\Geo\Countries;
+use App\Modules\Core\Identity\Nir;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Affiliations\Affiliation;
@@ -38,7 +40,24 @@ final class Trainees
 
     /** Fields a trainee is created with. */
     /** Fields of the training profile updateProfile() accepts. */
-    private const PROFILE_FIELDS = ['education_level_id', 'professional_situation_id', 'birth_date'];
+    private const PROFILE_FIELDS = [
+        'education_level_id', 'professional_situation_id', 'birth_date',
+        // Administrative identity (Marchés M6b, Région trainee import).
+        'birth_name', 'nationality', 'birth_country', 'birth_place', 'birth_insee_code', 'nir',
+    ];
+
+    /** Columns read by identities(), the only way out of the NIR in clear. */
+    private const IDENTITY = [
+        'civility', 'last_name', 'first_name', 'birth_name', 'birth_date', 'nationality', 'birth_country', 'birth_place', 'birth_insee_code', 'nir',
+        'email', 'phone', 'mobile', 'address_line1', 'address_line2', 'postal_code', 'city', 'professional_situation_id', 'education_level_id',
+    ];
+
+    private const IDENTITY_MESSAGES = [
+        'nationality.in' => 'Pays inconnu.',
+        'birth_country.in' => 'Pays inconnu.',
+        'birth_insee_code.regex' => 'Code INSEE invalide.',
+        'birth_name.regex' => 'Le nom de naissance ne doit pas contenir de chiffres.',
+    ];
 
     private const FIELDS = ['civility', 'first_name', 'last_name', 'email', 'phone', 'mobile', 'address_line1', 'address_line2', 'postal_code', 'city', 'birth_date', 'is_individual'];
 
@@ -215,15 +234,27 @@ final class Trainees
             'education_level_id' => ['nullable', ...ReferenceRules::item(ReferenceList::EducationLevel, $person->education_level_id)],
             'professional_situation_id' => ['nullable', ...ReferenceRules::item(ReferenceList::ProfessionalSituation, $person->professional_situation_id)],
             'birth_date' => PersonRequest::fieldRules()['birth_date'],
+            ...self::identityRules(),
         ], $changes);
 
         /** @var array<string, string|null> $validated */
         $validated = Validator::make(
             $changes,
             $rules,
-            PersonRequest::validationMessages(),
+            [...PersonRequest::validationMessages(), ...self::IDENTITY_MESSAGES],
             ['education_level_id' => 'niveau de diplôme', 'professional_situation_id' => 'situation professionnelle'],
         )->validate();
+        if (array_key_exists('nir', $validated)) {
+            $validated['nir'] = Nir::parse($validated['nir']); // 13 characters, without the key
+        }
+        foreach (['birth_name', 'birth_place'] as $key) {
+            if (array_key_exists($key, $validated)) {
+                $validated[$key] = trim((string) $validated[$key]) === '' ? null : trim((string) $validated[$key]);
+            }
+        }
+        if (isset($validated['birth_insee_code'])) {
+            $validated['birth_insee_code'] = strtoupper($validated['birth_insee_code']);
+        }
 
         DB::transaction(fn () => $person->update($validated));
     }
@@ -350,6 +381,53 @@ final class Trainees
     {
         $person = Person::query()->whereNull('people.anonymised_at')->findOrFail($personId);
         app(DasLinks::class)->add($person, [$dasId]);
+    }
+
+    /**
+     * The administrative identity of people (Région trainee import), NIR in
+     * clear: the only way out of it. One query; anonymised people left out,
+     * the trash included.
+     *
+     * @param  list<string>  $personIds
+     * @return array<string, array{civility: ?string, last_name: string, first_name: ?string, birth_name: ?string, birth_date: ?string, nationality: ?string, birth_country: ?string, birth_place: ?string, birth_insee_code: ?string, nir: ?string, email: ?string, phone: ?string, mobile: ?string, address_line1: ?string, address_line2: ?string, postal_code: ?string, city: ?string, professional_situation_id: ?string, education_level_id: ?string}>
+     */
+    public function identities(array $personIds): array
+    {
+        $ids = array_values(array_filter($personIds, fn ($id) => Str::isUuid($id)));
+        if ($ids === []) {
+            return [];
+        }
+        $rows = [];
+        foreach (Person::withTrashed()->whereIn('people.id', $ids)->whereNull('people.anonymised_at')->get(['id', ...self::IDENTITY]) as $person) {
+            $row = [];
+            foreach (self::IDENTITY as $column) {
+                $value = $person->getAttribute($column);
+                $row[$column] = $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : ($value === null ? null : (string) $value);
+            }
+            $row['last_name'] = (string) $row['last_name'];
+            /** @var array{civility: ?string, last_name: string, first_name: ?string, birth_name: ?string, birth_date: ?string, nationality: ?string, birth_country: ?string, birth_place: ?string, birth_insee_code: ?string, nir: ?string, email: ?string, phone: ?string, mobile: ?string, address_line1: ?string, address_line2: ?string, postal_code: ?string, city: ?string, professional_situation_id: ?string, education_level_id: ?string} $row */
+            $rows[(string) $person->id] = $row;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    private static function identityRules(): array
+    {
+        $country = fn (string $attribute, mixed $value, \Closure $fail) => Countries::exists((string) $value) ? null : $fail('Pays inconnu.');
+
+        return [
+            'birth_name' => ['nullable', 'string', 'max:255', 'regex:/^[^0-9]*$/u'],
+            'nationality' => ['nullable', 'string', $country],
+            'birth_country' => ['nullable', 'string', $country],
+            'birth_place' => ['nullable', 'string', 'max:255'],
+            'birth_insee_code' => ['nullable', 'string', 'regex:/^(\d{5}|2[ABab]\d{3})$/'],
+            'nir' => ['nullable', 'string', fn (string $attribute, mixed $value, \Closure $fail) => Nir::parse((string) $value) === null
+                ? $fail('N° de sécurité sociale invalide (13 caractères, ou 15 avec la clé).') : null],
+        ];
     }
 
     /**

@@ -212,6 +212,10 @@ Conventions communes : UUID v7, `tenant_id`, suppression logique (`deleted_at`) 
 | `email`, `email_secondary`, `phone`, `mobile` | string, null | Coordonnées (téléphones normalisés) |
 | `address_line1`, `address_line2`, `postal_code`, `city`, `country` | | Adresse |
 | `birth_date` | date, null | Date de naissance |
+| `birth_name` | string(255), null | Nom de naissance (Marchés M6b, identité administrative ; donnée personnelle) |
+| `nationality`, `birth_country` | char(3), null | Nationalité, pays de naissance : code ISO 3166 numérique (`Core\Geo\Countries`) |
+| `birth_place`, `birth_insee_code` | string(255) / char(5), null | Commune de naissance et son code INSEE (`2A`/`2B` pour la Corse) |
+| `nir` | text, null | N° de sécurité sociale sur 13 caractères (sans la clé), **chiffré** (cast `encrypted`), jamais indexé ; lu en clair seulement par `Crm\Public\Trainees::identities` ; effacé par l'anonymisation |
 | `is_individual` | bool | Particulier (peut être aussi interlocuteur) |
 | `project` | text, null | Projet de formation |
 | `professional_situation_id`, `funding_mode_id`, `origin_id` | uuid, null | FK `reference_items` |

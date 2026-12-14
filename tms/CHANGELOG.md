@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Export Région, préparation (Marchés M6b)** : seize **listes Région** (Administration › Référentiels, « Région – … ») livrées avec les valeurs et les clés du fichier d'import de la plateforme Région ; case « Prescripteur » sur les types d'organisation ; référentiel des **communes INSEE** de la Région chargé à chaque mise à jour ; **identité administrative** d'une personne (nom de naissance, nationalité, pays et commune de naissance, n° de sécurité sociale **chiffré**, jamais affiché en clair sur la fiche ni dans l'export RGPD).
+
 ## [0.15.83] - 2026-12-14
 
 ### Ajouté
