@@ -41,7 +41,8 @@ it('lets an administrator choose which roles show the status', function () {
 
     $prescripteur = organisationType('prescripteur');
     $this->put("/admin/references/organisation_type/{$prescripteur->id}", ['label' => 'Prescripteur', 'meta' => ['client' => true]])->assertRedirect();
-    expect($prescripteur->refresh()->meta)->toBe(['client' => true]);
+    // Its « prescripteur » flag (Marchés M6b) is kept: the form did not send it.
+    expect($prescripteur->refresh()->meta)->toBe(['client' => true, 'prescriber' => true]);
 
     // The funder flag is kept when the form changes the client flag.
     $opco = organisationType('opco');
