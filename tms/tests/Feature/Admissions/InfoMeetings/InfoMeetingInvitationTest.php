@@ -8,6 +8,7 @@ use App\Modules\Admissions\InfoMeetings\InfoMeetingEntries;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingEntry;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingInvitation;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingInvitationMail;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingInvitations;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
@@ -148,10 +149,13 @@ it('opens the personal form, files the record with its candidature and closes th
     $entry = InfoMeetingEntry::query()->sole();
     expect($entry->candidature_id)->toBe($c->id)->and($entry->status)->toBe(InfoMeetingEntry::PENDING)
         ->and(InfoMeetingInvitation::query()->sole()->submitted_at)->not->toBeNull();
-    // The redirect shows « fiche envoyée » once, then the link is closed.
+    // A used link shows « fiche envoyée », even without the session (lost cookie,
+    // second click), and never files a second record.
     $this->get("/info-collective/fiche/{$token}")->assertOk()->assertInertia(fn (Assert $p) => $p->where('state', 'submitted'));
-    $this->get("/info-collective/fiche/{$token}")->assertNotFound();
-    $this->post("/info-collective/fiche/{$token}", ivForm($meeting))->assertNotFound();
+    $this->flushSession();
+    $this->get("/info-collective/fiche/{$token}")->assertOk()->assertInertia(fn (Assert $p) => $p->where('state', 'submitted')->missing('form'));
+    $this->post("/info-collective/fiche/{$token}", ivForm($meeting))->assertOk()->assertInertia(fn (Assert $p) => $p->where('state', 'submitted'));
+    expect(InfoMeetingEntry::query()->count())->toBe(1);
 });
 
 it('refuses an expired link and the link of a candidature taken off the meeting', function () {
@@ -216,4 +220,18 @@ it('shows where each registered candidate is with the personal record', function
         ->where('registrations.1.candidature_id', $tom->id)
         ->where('registrations.1.form', 'none')
         ->where('registrations.1.has_email', false));
+});
+
+it('files one record only when the same link is sent twice at once', function () {
+    [$meeting, $c] = ivSetUp();
+    $this->actingAs(admin(twoFactor: true));
+    $token = ivToken($meeting, $c);
+    $invitation = InfoMeetingInvitations::findByToken($token);
+    $clean = EntryForm::validate($meeting, ivForm($meeting));
+
+    // Both clicks found the link open; the second is saved after the first.
+    $service = app(InfoMeetingInvitations::class);
+    expect($service->submit($invitation, $clean))->not->toBeNull()
+        ->and($service->submit($invitation, $clean))->toBeNull()
+        ->and(InfoMeetingEntry::query()->count())->toBe(1);
 });

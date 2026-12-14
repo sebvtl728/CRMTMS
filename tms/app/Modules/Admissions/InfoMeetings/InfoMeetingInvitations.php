@@ -156,16 +156,17 @@ final class InfoMeetingInvitations
     }
 
     /**
-     * Files the record with its candidature and closes the link.
+     * Files the record with its candidature and closes the link; null when
+     * the record was already sent (a second click while the first was saved).
      *
      * @param  array<string, mixed>  $clean  EntryForm::validate()
      */
-    public function submit(InfoMeetingInvitation $invitation, array $clean): InfoMeetingEntry
+    public function submit(InfoMeetingInvitation $invitation, array $clean): ?InfoMeetingEntry
     {
-        return DB::transaction(function () use ($invitation, $clean): InfoMeetingEntry {
+        return DB::transaction(function () use ($invitation, $clean): ?InfoMeetingEntry {
             $locked = InfoMeetingInvitation::query()->lockForUpdate()->findOrFail($invitation->id);
             if ($locked->submitted_at !== null) {
-                throw new UserFacingHttpException(404, self::SUBMITTED);
+                return null;
             }
             $meeting = InfoMeeting::query()->findOrFail($locked->info_meeting_id);
             $entry = app(InfoMeetingEntries::class)->submit($meeting, $clean, InfoMeetingEntry::PUBLIC, null, $locked->candidature_id);
@@ -173,6 +174,12 @@ final class InfoMeetingInvitations
 
             return $entry;
         });
+    }
+
+    /** Whether the token is a personal link whose record was already sent (« fiche envoyée », nothing else shown). */
+    public static function isUsed(string $token): bool
+    {
+        return InfoMeetingInvitation::query()->where('token_hash', hash('sha256', $token))->whereNotNull('submitted_at')->exists();
     }
 
     /** The first name of the candidate, for the greeting of the form. */

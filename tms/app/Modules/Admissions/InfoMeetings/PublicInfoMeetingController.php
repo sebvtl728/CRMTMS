@@ -38,7 +38,9 @@ class PublicInfoMeetingController extends Controller
         $invitation = InfoMeetingInvitations::findByToken($token);
         $meeting = $invitation === null ? null : InfoMeeting::query()->find($invitation->info_meeting_id);
         if ($invitation === null || $meeting === null) {
-            return $request->session()->get('info_meeting_submitted') === true
+            // A used link says « fiche envoyée » without relying on the session
+            // (lost cookie, second click on « Envoyer »).
+            return InfoMeetingInvitations::isUsed($token)
                 ? Inertia::render('public/info-meeting', ['state' => 'submitted'])->toResponse($request)
                 : Inertia::render('public/info-meeting', ['state' => 'invalid'])->toResponse($request)->setStatusCode(404);
         }
@@ -58,7 +60,9 @@ class PublicInfoMeetingController extends Controller
         $invitation = InfoMeetingInvitations::findByToken($token);
         $meeting = $invitation === null ? null : InfoMeeting::query()->find($invitation->info_meeting_id);
         if ($invitation === null || $meeting === null) {
-            return Inertia::render('public/info-meeting', ['state' => 'invalid'])->toResponse($request)->setStatusCode(404);
+            return InfoMeetingInvitations::isUsed($token)
+                ? Inertia::render('public/info-meeting', ['state' => 'submitted'])->toResponse($request)
+                : Inertia::render('public/info-meeting', ['state' => 'invalid'])->toResponse($request)->setStatusCode(404);
         }
         $invitations->submit($invitation, EntryForm::validate($meeting, $request->all()));
 
