@@ -58,7 +58,12 @@ interface ShowProps {
     cancel_reasons: Option[];
     enrolments: EnrolmentRow[];
     /** Null without sessions.sessions.update or on a closed dossier. */
-    enrol: { sessions: Record<string, EnrolSessionOption[]> } | null;
+    enrol: {
+        sessions: Record<string, EnrolSessionOption[]>;
+        can_create_session: boolean;
+        /** The session just created from « Créer une session pour ce dossier »: the dialog reopens on it. */
+        preselect: { line_id: string; session_id: string } | null;
+    } | null;
     enrolment_references: EnrolmentReferences | null;
     fundings: FundingRow[];
     balance: FundingBalance;
@@ -200,7 +205,7 @@ export default function DossierShow({
     blocks,
 }: ShowProps) {
     const [cancelling, setCancelling] = useState(false);
-    const [enrolling, setEnrolling] = useState(false);
+    const [enrolling, setEnrolling] = useState(enrol?.preselect != null);
     const trainingLines = dossier.lines.filter((l) => l.kind === 'training');
     const [dated, setDated] = useState<(typeof DATED)[number] | null>(null);
     const breadcrumbs: BreadcrumbItem[] = [
@@ -462,6 +467,8 @@ export default function DossierShow({
                             dossier.account.type === 'person' ? { id: dossier.account.id, label: dossier.account.label ?? 'Particulier' } : null,
                         lines: trainingLines.map((l) => ({ id: l.id, label: l.label })),
                         sessions: enrol.sessions,
+                        canCreateSession: enrol.can_create_session,
+                        preselect: enrol.preselect,
                     }}
                     onClose={() => setEnrolling(false)}
                 />

@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Créer une session depuis un dossier** : dans la fenêtre *Inscrire des stagiaires* d'un dossier, le lien **Créer une session pour ce dossier** (droit « Créer et modifier les sessions et inscriptions ») ouvre la page **Nouvelle session** préremplie depuis la ligne de formation choisie : formation et son DAS, **intra** pour l'entreprise contractante, dates estimées de la ligne du devis d'origine, nombre de places = quantité de la ligne comptée en stagiaires. Le préremplissage est relu sur le dossier (jamais pris dans l'adresse) ; un dossier hors de votre périmètre répond « introuvable ». Une fois la session enregistrée, retour au dossier avec la fenêtre d'inscription rouverte sur la nouvelle session. Plus besoin de quitter le dossier quand aucune session n'existe encore.
+
 ### Modifié
 
 - **Candidats admis : dossier à créer plus visible** : un compteur **orange** sur **Dossiers** dans le menu (candidats admis sans dossier, pour qui peut créer leur dossier) ; sur la page de la candidature, la carte « Dossier de formation » et le badge « Dossier à créer » passent en orange. En tête de la liste des **Dossiers**, une **ligne orange par candidat** (nom, formation, « Créer le dossier ») sous un bandeau orange.
