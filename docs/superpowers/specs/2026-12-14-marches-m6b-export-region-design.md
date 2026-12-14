@@ -1,6 +1,6 @@
 # Marchés M6b : fiche Région et export d'import stagiaires — conception
 
-Date : 2026-12-14. Statut : **approche B choisie par l'utilisateur le 2026-12-14** ; relue par un constructeur (réponses intégrées, choix de conception marqués « *(choix)* ») ; conception à valider.
+Date : 2026-12-14. Statut : **approche B choisie par l'utilisateur le 2026-12-14** ; relue par un constructeur (réponses intégrées, choix de conception marqués « *(choix)* ») ; **validée par l'utilisateur le 2026-12-14**.
 
 Cadrage : `2026-12-10-region-marches-publics-cadrage.md` (§ M6). Incréments précédents : M1 à M5, M6a (`2026-12-12-marches-m6-bilans-design.md`).
 
