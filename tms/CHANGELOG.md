@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Corrigé
+
+- **Envoyer le devis sur un petit écran** : les champs de la fenêtre défilent, le titre et le bouton **Envoyer** restent visibles.
+
 ## [0.15.82] - 2026-12-14
 
 ### Modifié
