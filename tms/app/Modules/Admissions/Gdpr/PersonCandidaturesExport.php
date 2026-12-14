@@ -5,12 +5,12 @@ namespace App\Modules\Admissions\Gdpr;
 use App\Modules\Admissions\Alternance\AlternanceContract;
 use App\Modules\Admissions\Booklet\BookletAnonymisation;
 use App\Modules\Admissions\Candidatures\Candidature;
+use App\Modules\Admissions\Candidatures\EntrySituation;
 use App\Modules\Admissions\CustomFields\CustomFieldValues;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\CustomFields\CustomFieldDefinition;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Crm\Public\Fiches;
-use App\Modules\Admissions\Candidatures\EntrySituation;
 
 /**
  * Section « candidatures » of the RGPD export of a person: every candidature

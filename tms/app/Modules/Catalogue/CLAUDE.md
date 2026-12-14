@@ -21,3 +21,7 @@ Guide : `tms/docs/crm.md` (§ 4 et § 5) ; tables : `tms/docs/data-dictionary.md
 - **Bibliothèque** (`Catalogue/Brochures/`, `Catalogue\Brochures` service public) : plaquettes + versions PDF immuables (une version envoyée ne s'efface jamais) ; les autres modules les lisent par ce service (`forTrainings`, `versions`, `offered`, `sent`, `options`), jamais par les tables. `Brochures::registerSentCheck()` : le Crm déclare « version envoyée » (`quote_brochures`, `brochure_sending_versions`) pour que le téléchargement d'une version envoyée d'une plaquette à la corbeille reste possible (sinon 404).
 - **Devis** : `quote_brochures` garde les versions jointes à l'e-mail ; relance et « Renvoyer » rejoignent les mêmes versions. **Envoi depuis une fiche** (`Crm/Brochures/`) : `brochure_sendings` + `brochure_sending_versions`, `SendBrochure` (`TenantAwareJob`), modèle d'e-mail `brochure`, historique par `BrochureSendingsProvider`, effacé par l'anonymisation.
 - `BrochureAttachments` : limite commune de 20 Mo par e-mail et lecture des fichiers ; les deux e-mails partent en texte simple (vue `mail/plain-text`).
+
+## Renseignements Région (2026-12-14)
+
+- `trainings.asks_region_data` (« Demander les renseignements Région à l'info collective ») et registre `RegionDataTrainings::register(nom, fn (): list<string>|RegionDataTrainings::ALL)` (dans le conteneur) ; `Trainings::asksRegionData(ids)` = case cochée ou formation déclarée. Marches y déclare les formations de ses lots Région en cours ; Catalogue n'importe jamais Marches.

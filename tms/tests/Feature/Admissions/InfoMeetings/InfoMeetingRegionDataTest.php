@@ -2,7 +2,7 @@
 
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\InfoMeetings\EntryReview;
-use App\Modules\Admissions\InfoMeetings\InfoMeetingEntry;
+use App\Modules\Admissions\InfoMeetings\InfoMeeting;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Crm\People\Person;
@@ -39,7 +39,7 @@ function rdRegion(array $over = []): array
     ];
 }
 
-function rdAsking(): \App\Modules\Admissions\InfoMeetings\InfoMeeting
+function rdAsking(): InfoMeeting
 {
     $training = adTraining();
     $training->update(['asks_region_data' => true]);

@@ -123,7 +123,7 @@ final class Trainings
      * Région data of the candidates: one of them is ticked « Demander les
      * renseignements Région », or declared by a module (RegionDataTrainings).
      *
-     * @param  list<string>  $trainingIds
+     * @param  array<mixed>  $trainingIds
      */
     public function asksRegionData(array $trainingIds): bool
     {

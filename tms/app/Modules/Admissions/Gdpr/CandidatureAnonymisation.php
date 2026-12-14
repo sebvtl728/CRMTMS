@@ -5,11 +5,11 @@ namespace App\Modules\Admissions\Gdpr;
 use App\Modules\Admissions\Booklet\BookletAnonymisation;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureFiles;
+use App\Modules\Admissions\Candidatures\EntrySituation;
 use App\Modules\Admissions\OnlineTests\OnlineAttempt;
 use App\Modules\Admissions\Positioning\PositioningSending;
 use App\Modules\Sessions\Public\FollowUpBooklets;
 use Illuminate\Support\Facades\DB;
-use App\Modules\Admissions\Candidatures\EntrySituation;
 
 /**
  * Anonymisation of candidatures: personal, sensitive and custom values and
