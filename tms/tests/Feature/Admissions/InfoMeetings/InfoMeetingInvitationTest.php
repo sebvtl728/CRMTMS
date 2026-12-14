@@ -235,3 +235,30 @@ it('files one record only when the same link is sent twice at once', function ()
         ->and($service->submit($invitation, $clean))->toBeNull()
         ->and(InfoMeetingEntry::query()->count())->toBe(1);
 });
+
+it('fills the personal form in with what is already known, which the candidate may send back as is', function () {
+    [$meeting, $c] = ivSetUp(person: ['email' => 'lea.durand@example.test', 'mobile' => '0611223344', 'city' => 'Lyon', 'birth_date' => '2004-05-12']);
+    $c->update(['france_travail_id' => '7654321B', 'last_diploma' => 'CAP']);
+    $this->actingAs(admin(twoFactor: true));
+    $token = ivToken($meeting, $c);
+    auth()->logout();
+
+    $prefill = null;
+    $this->get("/info-collective/fiche/{$token}")->assertOk()->assertInertia(function (Assert $p) use (&$prefill) {
+        $p->where('prefill.last_name', 'Durand')->where('prefill.first_name', 'Léa')
+            ->where('prefill.email', 'lea.durand@example.test')->where('prefill.city', 'Lyon')->where('prefill.birth_date', '2004-05-12')
+            ->where('prefill.france_travail_id', '7654321B')->where('prefill.last_diploma', 'CAP')
+            ->missing('prefill.consent');
+        $prefill = $p->toArray()['props']['prefill'];
+    });
+    expect($prefill['training_ids'])->toBe([$c->training_id])->and($prefill['mobile'])->not->toBeEmpty();
+
+    // Sent back as is (with the consent and what was missing), the record is valid.
+    $this->post("/info-collective/fiche/{$token}", [...$prefill, ...array_filter(ivForm($meeting), fn ($v, $k) => ($prefill[$k] ?? null) === null || $prefill[$k] === '', ARRAY_FILTER_USE_BOTH), 'consent' => true])
+        ->assertRedirect()->assertSessionHasNoErrors();
+    expect(InfoMeetingEntry::query()->count())->toBe(1);
+
+    // The shared QR code never fills anything in.
+    $meeting->forceFill(['token_hash' => hash('sha256', $shared = str_repeat('Q', 40)), 'token_encrypted' => $shared])->save();
+    $this->get("/info-collective/{$shared}")->assertInertia(fn (Assert $p) => $p->missing('prefill'));
+});

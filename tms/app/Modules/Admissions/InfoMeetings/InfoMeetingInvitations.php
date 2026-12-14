@@ -9,6 +9,7 @@ use App\Modules\Core\Mail\MailTemplateRegistry;
 use App\Modules\Core\Mail\MailTemplates;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Crm\Public\Trainees;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -180,6 +181,46 @@ final class InfoMeetingInvitations
     public static function isUsed(string $token): bool
     {
         return InfoMeetingInvitation::query()->where('token_hash', hash('sha256', $token))->whereNotNull('submitted_at')->exists();
+    }
+
+    /**
+     * What is already known of the candidate, to fill the personal form in:
+     * the person (CRM) and the candidature (France Travail id, last diploma,
+     * additional fields, training if the meeting presents it). Reference
+     * values no longer offered are left out; never the consent.
+     *
+     * @param  array<string, mixed>  $fields  EntryForm::fields()
+     * @return array<string, mixed>
+     */
+    public static function prefill(InfoMeetingInvitation $invitation, InfoMeeting $meeting, array $fields): array
+    {
+        $candidature = Candidature::query()->find($invitation->candidature_id);
+        if ($candidature === null) {
+            return [];
+        }
+        $person = app(Trainees::class)->comparable($candidature->person_id) ?? [];
+        $offered = fn (string $key, ?string $value) => $value !== null && in_array($value, array_column($fields[$key], 'value'), true) ? $value : null;
+        $text = fn (?string $value) => $value ?? '';
+        $customIds = array_column($fields['custom_fields'], 'id');
+
+        return [
+            'civility' => $person['civility'] ?? null,
+            'first_name' => $text($person['first_name'] ?? null),
+            'last_name' => $text($person['last_name'] ?? null),
+            'birth_date' => $text($person['birth_date'] ?? null),
+            'mobile' => $text($person['mobile'] ?? null),
+            'email' => $text($person['email'] ?? null),
+            'address_line1' => $text($person['address_line1'] ?? null),
+            'address_line2' => $text($person['address_line2'] ?? null),
+            'postal_code' => $text($person['postal_code'] ?? null),
+            'city' => $text($person['city'] ?? null),
+            'professional_situation_id' => $offered('situations', $person['professional_situation_id'] ?? null),
+            'education_level_id' => $offered('education_levels', $person['education_level_id'] ?? null),
+            'last_diploma' => $text($candidature->last_diploma),
+            'france_travail_id' => $text($candidature->france_travail_id),
+            'training_ids' => $candidature->training_id !== null && in_array($candidature->training_id, $meeting->trainingIds(), true) ? [$candidature->training_id] : [],
+            'custom_values' => array_intersect_key($candidature->custom_values ?? [], array_flip($customIds)),
+        ];
     }
 
     /** The first name of the candidate, for the greeting of the form. */

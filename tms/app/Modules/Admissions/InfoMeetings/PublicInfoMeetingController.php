@@ -51,7 +51,9 @@ class PublicInfoMeetingController extends Controller
             'title' => $meeting->title,
             'day' => $meeting->day(),
             'first_name' => InfoMeetingInvitations::firstName($invitation),
-            'form' => EntryForm::fields($meeting),
+            'form' => $fields = EntryForm::fields($meeting),
+            // Personal link only: what is already known, to correct or complete.
+            'prefill' => InfoMeetingInvitations::prefill($invitation, $meeting, $fields),
         ])->toResponse($request);
     }
 
