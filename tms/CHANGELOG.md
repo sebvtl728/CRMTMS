@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- **QR code des infos collectives dès la veille** : le lien public (et son QR code) s'ouvre la veille de l'info collective, pour l'imprimer ou le préparer à l'avance ; il marche la veille et le jour même, plus le lendemain.
+
 ## [0.15.84] - 2026-12-14
 
 ### Modifié

@@ -71,7 +71,7 @@ final class InfoMeetingPresenter
             'training_summary' => self::trainingSummary($trainings, $entries),
             'entry_form' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting) ? EntryForm::fields($meeting) : null,
             'link' => self::link($meeting),
-            'is_today' => $meeting->day() === now('Europe/Paris')->format('Y-m-d'),
+            'can_open_link' => InfoMeetingLink::inWindow($meeting),
             'can' => [
                 'update' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting),
                 'delete' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_DELETE, $meeting),

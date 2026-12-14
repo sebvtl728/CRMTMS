@@ -14,7 +14,7 @@ Le DAS ne se change plus dès qu'une fiche a été validée.
 
 ## Pendant la réunion : le QR code
 
-Le jour de l'info collective, ouvrez sa page et cliquez sur **Ouvrir le lien**. Un QR code s'affiche : projetez-le ou montrez-le. Chaque participant le scanne et remplit sa fiche sur son téléphone : identité, coordonnées, situation, niveau de diplôme, formations qui l'intéressent et vos informations complémentaires. Il donne son accord avant d'envoyer.
+La veille ou le jour de l'info collective, ouvrez sa page et cliquez sur **Ouvrir le lien** (la veille, pour l'imprimer ou le préparer ; le lien ne marche plus le lendemain). Un QR code s'affiche : projetez-le ou montrez-le. Chaque participant le scanne et remplit sa fiche sur son téléphone : identité, coordonnées, situation, niveau de diplôme, formations qui l'intéressent et vos informations complémentaires. Il donne son accord avant d'envoyer.
 
 Le lien ne fonctionne que le jour de la réunion. Vous pouvez le fermer à tout moment avec **Fermer le lien**.
 
