@@ -12,6 +12,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - **Export Région, préparation (Marchés M6b)** : seize **listes Région** (Administration › Référentiels, « Région – … ») livrées avec les valeurs et les clés du fichier d'import de la plateforme Région ; case « Prescripteur » sur les types d'organisation ; référentiel des **communes INSEE** de la Région chargé à chaque mise à jour ; **identité administrative** d'une personne (nom de naissance, nationalité, pays et commune de naissance, n° de sécurité sociale **chiffré**, jamais affiché en clair sur la fiche ni dans l'export RGPD).
 - **Réglages Région des marchés (M6b)** : case « Export plateforme Région » sur un engagement ; sur ses lots, « Action interfacée AGORA », « N° de convention Région », « Objectif général par défaut » et « Action ouverte à rémunération » ; **n° d'action Région** d'une session rattachée (bloc « Marché public » de la session) ; **code prescripteur Région** d'une organisation (type, département, clé), depuis le bloc « Région » de sa fiche.
 
+## [0.15.84] - 2026-12-14
+
+### Modifié
+
+- **Fiche session : formateurs** : la carte « Informations » affiche **Formateur(s)**, ceux qui animent les séances du planning (séances annulées exclues), à côté du **Responsable** (le compte qui suit la session).
+
+### Corrigé
+
+- **Envoyer le devis sur un petit écran** : les champs de la fenêtre défilent, le titre et le bouton **Envoyer** restent visibles.
+
 ## [0.15.83] - 2026-12-14
 
 ### Ajouté
