@@ -50,6 +50,24 @@ final class RegionDataTrainings
         return false;
     }
 
+    /**
+     * The trainings among $trainingIds a provider declares (funded by the
+     * Région: the candidate's answers become compulsory).
+     *
+     * @param  list<string>  $trainingIds
+     * @return list<string>
+     */
+    public static function declaredAmong(array $trainingIds): array
+    {
+        $out = [];
+        foreach (self::registry()->providers as $provider) {
+            $declared = $provider();
+            $out = [...$out, ...($declared === self::ALL ? $trainingIds : array_intersect($trainingIds, is_array($declared) ? $declared : []))];
+        }
+
+        return array_values(array_unique($out));
+    }
+
     /** Empties the registry (tests). */
     public static function flush(): void
     {

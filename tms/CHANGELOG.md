@@ -12,6 +12,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 ### Modifié
 
 - Fiche publique de l'info collective (QR code et lien personnel) refaite pour le téléphone : sections en cartes, grandes cases pour les formations, champs obligatoires marqués d'un astérisque, partie « Votre situation » repliable, bouton « Envoyer ma fiche » toujours visible, pages de remerciement et de lien invalide plus claires.
+- Fiche de l'info collective : quand le candidat coche une formation financée par la Région, la partie « Votre situation » s'ouvre et les renseignements demandés par la Région (nationalité, France Travail, allocations, scolarité, certification, catégorie socioprofessionnelle) deviennent obligatoires ; elle reste facultative pour les autres formations.
 
 ## [0.15.88] - 2026-12-14
 
