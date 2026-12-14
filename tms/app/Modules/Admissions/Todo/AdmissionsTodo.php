@@ -8,6 +8,7 @@ use App\Modules\Admissions\Candidatures\CandidatureListQuery;
 use App\Modules\Admissions\Candidatures\CandidatureStatus;
 use App\Modules\Admissions\InfoMeetings\InfoMeeting;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingEntry;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingFollowUp;
 use App\Modules\Admissions\Permissions;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Todo\TodoSources;
@@ -42,6 +43,10 @@ final class AdmissionsTodo
             fn (User $u): int => InfoMeetingEntry::query()->where('status', InfoMeetingEntry::PENDING)
                 ->whereIn('info_meeting_id', AdmissionsVisibility::infoMeetings(InfoMeeting::query(), $u, Permissions::CANDIDATURES_UPDATE)->select('info_meetings.id'))
                 ->count(),
+            fn (User $u): string => '/admissions/infos-collectives?when=past');
+        // After a meeting: present candidates still to test, absent ones neither moved nor reminded.
+        TodoSources::register('admissions.info_meeting_follow_up', 'Admissions', 'Suite des infos collectives (tests à envoyer, absents à relancer)', Permissions::CANDIDATURES_UPDATE,
+            fn (User $u): int => InfoMeetingFollowUp::todo($u),
             fn (User $u): string => '/admissions/infos-collectives?when=past');
     }
 

@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- Infos collectives : section « Suite de l'info collective » à partir du jour de la réunion. Les présents sont classés par étape (test à envoyer, en attente, à corriger, entretien à faire, terminé) avec « Envoyer le test à tous » ; les absents se réinscrivent à une autre info collective de leur formation ou se relancent par e-mail (modèle modifiable « Relance après une info collective manquée », qui liste les prochaines dates). L'info collective d'origine garde ses absents réinscrits dans son bilan, qui compte aussi les tests envoyés et les entretiens. « À traiter » rappelle les tests à envoyer et les absents à relancer.
+
 ## [0.15.87] - 2026-12-14
 
 ### Ajouté

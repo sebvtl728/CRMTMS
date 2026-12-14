@@ -14,10 +14,12 @@ export function InfoMeetingStatsBand({ stats }: { stats: InfoMeetingStats }) {
         { label: 'Taux de présence', value: stats.rate === null ? '-' : `${stats.rate} %` },
         { label: 'Fiches remplies', value: String(stats.forms_filled) },
         { label: 'Candidatures par les fiches reçues', value: String(stats.qr_candidatures) },
+        { label: 'Tests envoyés (présents)', value: String(stats.tests_sent) },
+        { label: 'Entretiens ou admis', value: String(stats.interviews) },
     ];
 
     return (
-        <section aria-label="Bilan de l'info collective" className="grid grid-cols-2 gap-3 rounded-xl border p-4 sm:grid-cols-4 lg:grid-cols-7">
+        <section aria-label="Bilan de l'info collective" className="grid grid-cols-2 gap-3 rounded-xl border p-4 sm:grid-cols-4 lg:grid-cols-9">
             {figures.map((f) => (
                 <div key={f.label} className="grid gap-1">
                     <span className="text-muted-foreground text-xs">{f.label}</span>

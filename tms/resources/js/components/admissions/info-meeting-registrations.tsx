@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { formatDate } from '@/lib/crm';
 import { sendJson } from '@/lib/sessions';
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
@@ -14,6 +15,15 @@ export interface RegistrationRow {
     form: 'none' | 'sent' | 'submitted' | 'validated';
     has_email: boolean;
     url: string;
+    /** Candidature stage (CandidatureStatus) and its dates, for the follow-up. */
+    stage: string;
+    positioning_sent_on: string | null;
+    positioning_received_on: string | null;
+    interview_at: string | null;
+    /** An absent candidate moved to another meeting: kept here for the figures. */
+    moved_to: { title: string; day: string; url: string } | null;
+    reminded_at: string | null;
+    reminder_status: 'pending' | 'sent' | 'failed' | null;
 }
 
 const LABELS = { present: 'Présent', absent: 'Absent' } as const;
@@ -62,7 +72,7 @@ export function InfoMeetingRegistrations({
             router.post(`${base}/invitations/email`, {}, { preserveScroll: true });
         }
     };
-    const open = rows.filter((row) => row.form === 'none' || row.form === 'sent');
+    const open = rows.filter((row) => !row.moved_to && (row.form === 'none' || row.form === 'sent'));
     const mark = (row: RegistrationRow, value: 'present' | 'absent') =>
         router.put(
             `/admissions/infos-collectives/${meetingId}/registrations/${row.candidature_id}`,
@@ -102,11 +112,19 @@ export function InfoMeetingRegistrations({
                                 <span className="text-muted-foreground">
                                     {row.number}
                                     {row.training ? ` · ${row.training}` : ''}
-                                    {` · ${FORM_LABELS[row.form]}`}
+                                    {row.moved_to ? '' : ` · ${FORM_LABELS[row.form]}`}
                                 </span>
+                                {row.moved_to && (
+                                    <span className="text-muted-foreground">
+                                        Absent, réinscrit à{' '}
+                                        <Link href={row.moved_to.url} className="text-primary hover:underline">
+                                            {row.moved_to.title} du {formatDate(row.moved_to.day)}
+                                        </Link>
+                                    </span>
+                                )}
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
-                                {canMark ? (
+                                {row.moved_to ? null : canMark ? (
                                     <div className="flex gap-1" role="group" aria-label={`Présence de ${row.name}`}>
                                         {(['present', 'absent'] as const).map((value) => (
                                             <Button
@@ -124,7 +142,7 @@ export function InfoMeetingRegistrations({
                                 ) : (
                                     <span className="text-muted-foreground">{row.attendance ? LABELS[row.attendance] : 'Présence non notée'}</span>
                                 )}
-                                {canUpdate && (row.form === 'none' || row.form === 'sent') && (
+                                {canUpdate && !row.moved_to && (row.form === 'none' || row.form === 'sent') && (
                                     <>
                                         <Button
                                             type="button"
@@ -143,7 +161,7 @@ export function InfoMeetingRegistrations({
                                         </Button>
                                     </>
                                 )}
-                                {canUpdate && (
+                                {canUpdate && !row.moved_to && (
                                     <Button type="button" size="sm" variant="ghost" onClick={() => remove(row)}>
                                         Retirer
                                     </Button>

@@ -115,6 +115,11 @@ Route::middleware(['auth'])->prefix('admissions/infos-collectives')->name('admis
     Route::post('{infoMeeting}/registrations/{candidatureId}/invitation/email', [InfoMeetingInvitationController::class, 'email'])->middleware('can:admissions.candidatures.update')->name('invitations.email');
     Route::post('{infoMeeting}/invitations/email', [InfoMeetingInvitationController::class, 'emailAll'])->middleware('can:admissions.candidatures.update')->name('invitations.email-all');
     Route::get('{infoMeeting}/convocations.pdf', [InfoMeetingInvitationController::class, 'convocations'])->middleware('can:admissions.candidatures.update')->name('invitations.convocations');
+    Route::post('{infoMeeting}/follow-up/tests', [InfoMeetingController::class, 'sendTests'])->middleware('can:admissions.candidatures.update')->name('follow-up.tests');
+    Route::post('{infoMeeting}/registrations/{candidatureId}/move', [InfoMeetingController::class, 'move'])->middleware('can:admissions.candidatures.update')->name('registrations.move');
+    Route::post('{infoMeeting}/registrations/{candidatureId}/remind', [InfoMeetingController::class, 'remind'])->middleware('can:admissions.candidatures.update')->name('registrations.remind');
+    Route::post('{infoMeeting}/absents/move', [InfoMeetingController::class, 'moveAbsents'])->middleware('can:admissions.candidatures.update')->name('absents.move');
+    Route::post('{infoMeeting}/absents/remind', [InfoMeetingController::class, 'remindAbsents'])->middleware('can:admissions.candidatures.update')->name('absents.remind');
     Route::post('{infoMeeting}/link', [InfoMeetingLinkController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('link.store');
     Route::delete('{infoMeeting}/link', [InfoMeetingLinkController::class, 'destroy'])->middleware('can:admissions.candidatures.update')->name('link.destroy');
     Route::post('{infoMeeting}/entries', [EntryReviewController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('entries.store');
