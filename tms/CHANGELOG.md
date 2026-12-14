@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.84] - 2026-12-14
+
 ### Modifié
 
 - **Fiche session : formateurs** : la carte « Informations » affiche **Formateur(s)**, ceux qui animent les séances du planning (séances annulées exclues), à côté du **Responsable** (le compte qui suit la session).
