@@ -7,6 +7,7 @@ use App\Modules\Crm\Gdpr\Consent;
 use App\Modules\Crm\Gdpr\PersonDataExport;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
+use App\Modules\Crm\Public\Trainees;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -77,4 +78,14 @@ it('needs crm.gdpr and stays in the organisme', function () {
     $foreign = app(TenantContext::class)->run($other, fn () => makePerson('Etranger'));
     inTenant();
     $this->actingAs(admin(twoFactor: true))->get("/crm/people/{$foreign->id}/gdpr-export")->assertNotFound();
+});
+
+it('exports the administrative identity without the NIR value', function () {
+    $person = makePerson('Durand');
+    app(Trainees::class)->updateProfile($person->id, ['birth_name' => 'Martin', 'nationality' => '250', 'nir' => '1850578006084']);
+
+    $data = PersonDataExport::for($person->refresh());
+
+    expect($data['identite'])->toMatchArray(['nom_de_naissance' => 'Martin', 'nationalite' => 'France', 'nir' => 'renseigné', 'pays_de_naissance' => null])
+        ->and(json_encode($data))->not->toContain('1850578006084');
 });

@@ -6,6 +6,7 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Users\User;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
+use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Sessions\Public\SessionLookup;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +51,23 @@ final class SessionLinks
             throw new UserFacingHttpException(409, 'Un bon de commande vise cette session.');
         }
         CommitmentSessionLink::query()->where('training_session_id', $sessionId)->get()->each->delete();
+    }
+
+    /**
+     * The Région action number of a session filed under a lot of
+     * $commitment (Marchés M6b): trimmed, empty is none. Another session: 404.
+     */
+    public function setRegionActionNumber(PublicCommitment $commitment, string $sessionId, ?string $number, User $by): CommitmentSessionLink
+    {
+        $link = CommitmentSessionLink::query()->where('training_session_id', $sessionId)
+            ->whereIn('lot_id', $commitment->lots()->select('id'))->first() ?? throw new NotFoundHttpException;
+        $number = trim((string) $number);
+        if (mb_strlen($number) > 50) {
+            throw ValidationException::withMessages(['region_action_number' => 'Le n° d\'action Région ne dépasse pas 50 caractères.']);
+        }
+        $link->update(['region_action_number' => $number === '' ? null : $number]);
+
+        return $link;
     }
 
     /**

@@ -53,8 +53,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        // Passwords encrypted for the host (« Sauvegardes ») never go back to the session.
-        $exceptions->dontFlash(['password_encrypted']);
+        // Passwords encrypted for the host (« Sauvegardes ») and the NIR of a
+        // Région form (Marchés M6b) never go back to the session.
+        $exceptions->dontFlash(['password_encrypted', 'nir']);
         // Database errors embed the bound values (personal data) in their
         // message: logged scrubbed, and the default report is stopped.
         // Every throttled JSON/XHR request answers in French (HTML uses errors/429).

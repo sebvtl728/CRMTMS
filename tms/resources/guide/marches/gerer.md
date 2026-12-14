@@ -28,3 +28,7 @@ Sur la page d'un appel d'offres gagné (CRM › Opportunités), cliquez sur **Cr
 ## Saisir un bon de commande
 
 Sur la fiche de l'engagement, dans le lot, cliquez sur **Ajouter un bon de commande** : son numéro, sa date, la session visée (cherchez-la par son intitulé ou son numéro, ou laissez « À préciser »), les places, heures et montant commandés. Choisir la session la range sous ce lot. Une session déjà rangée sous un autre lot, ou qui a déjà un bon de commande, est refusée. Pour un avenant, modifiez le bon de commande : l'ancienne valeur reste dans l'historique.
+
+## Produire le fichier d'import Région
+
+Sur un engagement coché **Export plateforme Région**, complétez la **fiche Région** de chaque stagiaire depuis son dossier (bloc **Fiche Région**, bouton **Compléter**) : les valeurs déjà connues sont proposées, la fiche dit ce qui manque. Sur la fiche de l'engagement, cliquez sur **Fichier d'import Région** dans un lot (ou **Exporter › Fichier d'import Région** pour tous les lots) : seuls les stagiaires complets partent, par défaut ceux jamais exportés. Déposez le fichier tel quel sur la plateforme Région. Une ligne rejetée : corrigez la fiche, puis **Marquer comme non exporté** pour la renvoyer.

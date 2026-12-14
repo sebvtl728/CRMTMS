@@ -256,6 +256,11 @@ env_value() {
     grep -q "run --rm --no-deps -T app php artisan tms:booklets:migrate" "$log"
     [ "$(grep -n 'tms:permissions:sync' "$log" | cut -d: -f1)" -lt "$(grep -n 'tms:booklets:migrate' "$log" | cut -d: -f1)" ]
     [ -z "$(grep 'tms:booklets:migrate' "$log" | grep DB_OWNER)" ]
+    # the Région communes reference, right after the migrations, with the owner credentials
+    grep -q "tms:region:load-communes --database=pgsql_owner" "$log"
+    [ -n "$(grep 'tms:region:load-communes' "$log" | grep DB_OWNER)" ]
+    [ "$(grep -n 'migrate --database' "$log" | cut -d: -f1)" -lt "$(grep -n 'tms:region:load-communes' "$log" | cut -d: -f1)" ]
+    [ "$(grep -n 'tms:region:load-communes' "$log" | cut -d: -f1)" -lt "$(grep -n 'tms:permissions:sync' "$log" | cut -d: -f1)" ]
 
     grep -q "OnCalendar=\*-\*-\* 02:30:00" "$TMS_SYSTEMD_DIR/tms-backup.timer"
     grep -q "Persistent=true" "$TMS_SYSTEMD_DIR/tms-backup.timer"

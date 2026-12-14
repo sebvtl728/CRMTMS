@@ -31,3 +31,7 @@ Code dans `tms/app/Modules/Sessions/Booklets/` (socle) ; Admissions garde `tms/a
 ## Prescription (Marchés M5) : points d'architecture à connaître
 
 - `candidatures.prescription_number` (`$auditPersonal`, effacé par l'anonymisation) et `prescribed_on` (jamais futur) exigent `prescriber_organisation_id` (`CandidatureWriter`). `Candidatures\CandidaturePrescriptions::forDossiers` (2 requêtes) est déclaré dans `boot()` comme fournisseur de `Sessions\Public\Prescriptions` ; le bloc « Candidature » du dossier affiche la prescription.
+
+## Données d'entrée (Marchés M6b, 2026-12-14)
+
+- `Candidatures\CandidatureEntryFacts::forDossiers` alimente `Sessions\Public\EntryFacts` (enregistré dans `boot()`) : `france_travail_id`, `rqth`, et le NIR du premier champ personnalisé « nir » rempli (13 caractères, `Core\Identity\Nir`). Deux requêtes. Données sensibles : le lecteur (Marches) ne les montre qu'avec `admissions.sensitive.view`.

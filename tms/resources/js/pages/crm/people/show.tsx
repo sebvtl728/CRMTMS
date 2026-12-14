@@ -77,6 +77,8 @@ interface ShowProps {
     similar: DuplicateCandidate[];
     person: PersonData;
     gdpr: GdprData;
+    /** Administrative identity (Région): filled fields only, the NIR as « renseigné ». */
+    administrative: Partial<Record<'birth_name' | 'nationality' | 'birth_country' | 'birth_place' | 'birth_insee_code' | 'nir', string>>;
     opportunities: OpportunityRow[];
     opportunity_accounts: { id: string; name: string }[];
     quotes: QuoteRow[];
@@ -129,6 +131,7 @@ export default function PersonShow({
     person: p,
     similar,
     gdpr,
+    administrative,
     opportunities,
     opportunity_accounts,
     quotes,
@@ -291,6 +294,22 @@ export default function PersonShow({
                         </dl>
                         {p.project && <p className="mt-3 text-sm whitespace-pre-line">{p.project}</p>}
                     </section>
+
+                    {Object.keys(administrative).length > 0 && (
+                        <section className="bg-muted rounded-lg p-6">
+                            <h2 className="mb-3 text-xl font-semibold">Identité administrative</h2>
+                            <dl className="grid gap-3 sm:grid-cols-2">
+                                <Item label="Nom de naissance">{administrative.birth_name}</Item>
+                                <Item label="Nationalité">{administrative.nationality}</Item>
+                                <Item label="Pays de naissance">{administrative.birth_country}</Item>
+                                <Item label="Commune de naissance">
+                                    {administrative.birth_place}
+                                    {administrative.birth_insee_code && ` (${administrative.birth_insee_code})`}
+                                </Item>
+                                <Item label="N° de sécurité sociale">{administrative.nir}</Item>
+                            </dl>
+                        </section>
+                    )}
 
                     <section className="bg-muted rounded-lg p-6 lg:col-span-2">
                         <h2 className="mb-3 text-xl font-semibold">Entreprises</h2>

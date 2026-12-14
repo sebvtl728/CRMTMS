@@ -40,6 +40,8 @@ class ReferenceController extends Controller
                 'has_funding_type' => $list->hasFundingType(),
                 'has_opco' => $list->hasOpco(),
                 'has_client' => $list->hasClient(),
+                'is_region' => $list->isRegion(),
+                'has_prescriber' => $list->hasPrescriber(),
                 'items' => ($items[$list->value] ?? collect())->map(fn (ReferenceItem $i) => [
                     'id' => $i->id,
                     'code' => $i->code,
@@ -174,6 +176,8 @@ class ReferenceController extends Controller
             'meta.funding_type_id' => ['nullable', 'uuid', Rule::exists('reference_items', 'id')
                 ->where('tenant_id', app(TenantContext::class)->id())->where('list', ReferenceList::FundingType->value)->whereNull('deleted_at')],
             'meta.client' => ['nullable', 'boolean'],
+            'meta.prescriber' => ['nullable', 'boolean'],
+            'meta.region_key' => ['nullable', 'string', 'max:10', 'regex:/^[0-9A-Za-z]+$/'],
         ], [
             'label.required' => 'Le libellé est obligatoire.',
             'label.unique' => 'Une valeur portant ce libellé existe déjà dans cette liste.',
@@ -182,6 +186,8 @@ class ReferenceController extends Controller
             'meta.probability.integer' => 'La probabilité doit être un nombre entier.',
             'meta.funding_type_id.uuid' => 'Choisissez un type de financeur de la liste.',
             'meta.funding_type_id.exists' => 'Choisissez un type de financeur de la liste.',
+            'meta.region_key.regex' => 'La clé Région ne contient que des chiffres et des lettres, sans espace.',
+            'meta.region_key.max' => 'La clé Région ne dépasse pas 10 caractères.',
             'meta.color.regex' => 'La couleur doit être au format #RRGGBB.',
             'meta.planning.in' => 'Choisissez Rendez-vous, Appel ou rien pour le planning.',
             'meta.quote_stage.boolean' => 'Cochez ou décochez la case.',
@@ -279,6 +285,21 @@ class ReferenceController extends Controller
                 $meta['client'] = true;
             } else {
                 unset($meta['client']);
+            }
+        }
+        // Organisation type orienting trainees (Région prescriber code): kept unless the form sends it.
+        if ($list->hasPrescriber() && array_key_exists('prescriber', $input)) {
+            if ((bool) $input['prescriber']) {
+                $meta['prescriber'] = true;
+            } else {
+                $meta = array_diff_key($meta, ['prescriber' => true]);
+            }
+        }
+        // Key of a Région value (the code of the import file): kept unless the form sends it.
+        if ($list->isRegion() && array_key_exists('region_key', $input)) {
+            $meta['region_key'] = $input['region_key'];
+            if ($meta['region_key'] === null || $meta['region_key'] === '') {
+                unset($meta['region_key']);
             }
         }
         if (array_key_exists('color', $input)) {

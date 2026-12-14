@@ -119,6 +119,12 @@ final class SessionLookup
         return Billing::allows($viewer, Permissions::DOSSIERS_VIEW, $dossierId);
     }
 
+    /** Whether $viewer may update this dossier (sessions.dossiers.update and its scope). */
+    public static function canUpdateDossier(User $viewer, string $dossierId): bool
+    {
+        return Billing::allows($viewer, Permissions::DOSSIERS_UPDATE, $dossierId);
+    }
+
     /**
      * @param  iterable<TrainingSession>  $sessions
      * @return array<string, SessionRow>

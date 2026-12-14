@@ -217,6 +217,8 @@ final class CommitmentWriter
             'responsible_user_id' => ['nullable', 'uuid', Rule::exists('users', 'id')->where('tenant_id', $tenant)],
             'company_id' => ['nullable', 'uuid', Rule::exists('companies', 'id')->where('tenant_id', $tenant)->whereNull('deleted_at')],
             'notes' => ['nullable', 'string', 'max:5000'],
+            // Absent: unchanged (a new commitment: not exported).
+            'region_export' => ['sometimes', 'boolean'],
         ], [
             'type_id.required' => 'Choisissez le type d\'engagement.',
             'buyer_organisation_id.required' => 'Choisissez un financeur de l\'annuaire.',
@@ -268,6 +270,11 @@ final class CommitmentWriter
             'hours' => ['nullable', 'numeric', 'min:0', 'max:999999'],
             'training_ids' => ['array'],
             'training_ids.*' => ['uuid'],
+            // Région export (M6b): absent keys keep the lot's values (a new lot: the defaults of the table).
+            'region_agora' => ['sometimes', 'boolean'],
+            'region_contract_number' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'region_general_objective_id' => ['sometimes', 'nullable', ...self::item(ReferenceList::RegionGeneralObjective, $existing?->region_general_objective_id)],
+            'region_remuneration_open' => ['sometimes', 'boolean'],
         ], [
             'number.required' => 'Indiquez le numéro du lot.',
             'title.required' => 'Indiquez l\'intitulé du lot.',
@@ -276,6 +283,7 @@ final class CommitmentWriter
             'unit_price.numeric' => 'Prix invalide.',
             'hours.numeric' => 'Nombre d\'heures invalide.',
             'training_ids.*.uuid' => 'Formation inconnue.',
+            'boolean' => 'Valeur invalide.',
             'max' => 'Valeur trop longue.',
             'uuid' => 'Valeur inconnue.',
             'exists' => 'Valeur inconnue.',
@@ -291,6 +299,9 @@ final class CommitmentWriter
             }
         });
         $values = $validator->validate();
+        if (array_key_exists('region_contract_number', $values)) {
+            $values['region_contract_number'] = trim((string) $values['region_contract_number']) ?: null;
+        }
 
         return [...array_fill_keys(['places', 'unit_price', 'pricing_unit_id', 'hours'], null), ...$values, 'number' => trim((string) $values['number'])];
     }

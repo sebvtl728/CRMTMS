@@ -16,6 +16,10 @@ export interface LotFields {
     pricing_unit_id: string | null;
     hours: string | null;
     training_ids: string[];
+    region_agora: boolean;
+    region_contract_number: string | null;
+    region_general_objective_id: string | null;
+    region_remuneration_open: boolean;
 }
 
 /** The dialog creating (lot null) or editing a lot of a commitment. */
@@ -25,14 +29,30 @@ export function LotDialog({
     open,
     onClose,
     options,
+    regionExport = false,
 }: {
     commitmentId: string;
     lot: LotFields | null;
     open: boolean;
     onClose: () => void;
-    options: { pricing_units: Option[]; training_choices: Option[] };
+    options: { pricing_units: Option[]; training_choices: Option[]; region_objectives?: Option[] };
+    /** The commitment is exported to the Région platform: the Région fields of the lot are shown. */
+    regionExport?: boolean;
 }) {
-    const form = useForm({ id: '', number: '', title: '', places: '', unit_price: '', pricing_unit_id: '', hours: '', training_ids: [] as string[] });
+    const form = useForm({
+        id: '',
+        number: '',
+        title: '',
+        places: '',
+        unit_price: '',
+        pricing_unit_id: '',
+        hours: '',
+        training_ids: [] as string[],
+        region_agora: true as boolean,
+        region_contract_number: '',
+        region_general_objective_id: '',
+        region_remuneration_open: false as boolean,
+    });
 
     useEffect(() => {
         if (!open) return;
@@ -46,6 +66,10 @@ export function LotDialog({
             pricing_unit_id: lot?.pricing_unit_id ?? '',
             hours: lot?.hours ?? '',
             training_ids: lot?.training_ids ?? [],
+            region_agora: lot?.region_agora ?? true,
+            region_contract_number: lot?.region_contract_number ?? '',
+            region_general_objective_id: lot?.region_general_objective_id ?? '',
+            region_remuneration_open: lot?.region_remuneration_open ?? false,
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, lot]);
@@ -57,7 +81,19 @@ export function LotDialog({
         );
     const submit = (e: FormEvent) => {
         e.preventDefault();
-        form.transform((d) => ({ ...d, id: d.id || undefined }));
+        // The Région fields are sent only when shown: a lot of a commitment not exported keeps its values.
+        form.transform(({ region_agora, region_contract_number, region_general_objective_id, region_remuneration_open, ...d }) => ({
+            ...d,
+            id: d.id || undefined,
+            ...(regionExport
+                ? {
+                      region_agora,
+                      region_contract_number: region_contract_number || null,
+                      region_general_objective_id: region_general_objective_id || null,
+                      region_remuneration_open,
+                  }
+                : {}),
+        }));
         form.post(`/marches/${commitmentId}/lots`, { preserveScroll: true, onSuccess: onClose });
     };
 
@@ -133,6 +169,39 @@ export function LotDialog({
                             </div>
                             {form.errors.training_ids && <p className="text-destructive text-sm">{form.errors.training_ids}</p>}
                         </fieldset>
+                        {regionExport && (
+                            <fieldset className="grid gap-3">
+                                <legend className="text-sm font-medium">Export plateforme Région</legend>
+                                <label className="flex items-center gap-2 text-sm">
+                                    <Checkbox checked={form.data.region_agora} onCheckedChange={(c) => form.setData('region_agora', c === true)} />
+                                    Action interfacée AGORA
+                                </label>
+                                <label className="flex items-center gap-2 text-sm">
+                                    <Checkbox
+                                        checked={form.data.region_remuneration_open}
+                                        onCheckedChange={(c) => form.setData('region_remuneration_open', c === true)}
+                                    />
+                                    Action ouverte à rémunération
+                                </label>
+                                <Field
+                                    id="lot-region-contract"
+                                    label="N° de convention Région (si différent)"
+                                    value={form.data.region_contract_number}
+                                    maxLength={50}
+                                    onChange={(v) => form.setData('region_contract_number', v)}
+                                    error={form.errors.region_contract_number}
+                                />
+                                <Choice
+                                    id="lot-region-objective"
+                                    label="Objectif général par défaut"
+                                    value={form.data.region_general_objective_id}
+                                    options={options.region_objectives ?? []}
+                                    none="Aucun"
+                                    onChange={(v) => form.setData('region_general_objective_id', v)}
+                                    error={form.errors.region_general_objective_id}
+                                />
+                            </fieldset>
+                        )}
                     </div>
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={onClose}>

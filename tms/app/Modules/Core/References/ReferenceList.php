@@ -41,6 +41,23 @@ enum ReferenceList: string
     case TenderLotResult = 'tender_lot_result';
     case TenderDocumentType = 'tender_document_type';
     case ExitSituation = 'exit_situation';
+    // Closed lists of the Région trainee import (Marchés M6b): Région key in meta.region_key.
+    case RegionStreetExtension = 'region_street_extension';
+    case RegionStreetType = 'region_street_type';
+    case RegionGeneralObjective = 'region_general_objective';
+    case RegionProfessionalSituation = 'region_professional_situation';
+    case RegionBoe = 'region_boe';
+    case RegionSchoolLevel = 'region_school_level';
+    case RegionLastClass = 'region_last_class';
+    case RegionCertification = 'region_certification';
+    case RegionSocioCategory = 'region_socio_category';
+    case RegionContractType = 'region_contract_type';
+    case RegionContractDuration = 'region_contract_duration';
+    case RegionProfessionalDomain = 'region_professional_domain';
+    case RegionPublicCategory = 'region_public_category';
+    case RegionRemunerationType = 'region_remuneration_type';
+    case RegionSocialProtection = 'region_social_protection';
+    case RegionPrescriberType = 'region_prescriber_type';
 
     public function label(): string
     {
@@ -78,6 +95,22 @@ enum ReferenceList: string
             self::TenderLotResult => 'Résultats des lots (appels d\'offres)',
             self::TenderDocumentType => 'Pièces de la réponse (appels d\'offres)',
             self::ExitSituation => 'Situations de sortie des stagiaires',
+            self::RegionStreetExtension => 'Région – Extensions de voie',
+            self::RegionStreetType => 'Région – Types de voie',
+            self::RegionGeneralObjective => 'Région – Objectifs généraux',
+            self::RegionProfessionalSituation => 'Région – Situations professionnelles',
+            self::RegionBoe => 'Région – Obligation d\'emploi (BOE)',
+            self::RegionSchoolLevel => 'Région – Niveaux de scolarité et de certification',
+            self::RegionLastClass => 'Région – Dernières classes suivies',
+            self::RegionCertification => 'Région – Certifications',
+            self::RegionSocioCategory => 'Région – Catégories socioprofessionnelles',
+            self::RegionContractType => 'Région – Types de contrat',
+            self::RegionContractDuration => 'Région – Durées du dernier contrat',
+            self::RegionProfessionalDomain => 'Région – Domaines professionnels',
+            self::RegionPublicCategory => 'Région – Catégories de public',
+            self::RegionRemunerationType => 'Région – Types de rémunération',
+            self::RegionSocialProtection => 'Région – Régimes de protection sociale',
+            self::RegionPrescriberType => 'Région – Types de prescripteur',
         };
     }
 
@@ -164,6 +197,21 @@ enum ReferenceList: string
      * status (prospect, client, inactif); an OPCO or a sous-traitant does not.
      */
     public function hasClient(): bool
+    {
+        return $this === self::OrganisationType;
+    }
+
+    /** A closed list of the Région trainee import: its values carry the Région key (meta.region_key). */
+    public function isRegion(): bool
+    {
+        return str_starts_with($this->value, 'region_');
+    }
+
+    /**
+     * Organisation types carry a « prescripteur » flag (meta.prescriber, Marchés
+     * M6b): such an organisation gets its Région prescriber code.
+     */
+    public function hasPrescriber(): bool
     {
         return $this === self::OrganisationType;
     }
