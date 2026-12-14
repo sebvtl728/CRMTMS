@@ -5,6 +5,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- **Candidats admis : dossier à créer plus visible** : un compteur **orange** sur **Dossiers** dans le menu (candidats admis sans dossier, pour qui peut créer leur dossier) ; sur la page de la candidature, la carte « Dossier de formation » et le badge « Dossier à créer » passent en orange.
+
+## [0.15.81] - 2026-12-13
+
 ### Ajouté
 
 - **CA facturé, à côté du CA signé** : le chiffre d'affaires facturé = factures validées ou envoyées moins les avoirs, HT, par date d'émission (jamais un brouillon), dans le périmètre du droit « Consulter les factures ».

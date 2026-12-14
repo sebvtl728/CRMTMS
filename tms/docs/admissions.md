@@ -65,7 +65,7 @@ Sur une candidature **admise**, **Créer le dossier** (droits : modifier la cand
 
 Une candidature n'a qu'un dossier ; mis à la corbeille, il peut être recréé. La page du dossier affiche le bloc **Candidature**.
 
-**Dossier à créer.** Tant qu'un candidat admis n'a pas de dossier (ou que son dossier est à la corbeille), sa page porte le badge **Dossier à créer**. La personne qui l'a admis n'a pas toujours le droit de créer les dossiers : sans ce droit, la page indique « Dossier à créer par une personne habilitée ». Ceux qui ont les deux droits ci-dessus dans le DAS de la candidature le voient dans « À traiter » (**Candidats admis : dossier à créer**), dans un bandeau en tête de la liste des **Dossiers**, et par le filtre **Dossier › Admis, dossier à créer** de la liste des candidatures : le compteur et la liste comptent les mêmes candidatures. Aucun e-mail n'est envoyé.
+**Dossier à créer.** Tant qu'un candidat admis n'a pas de dossier (ou que son dossier est à la corbeille), sa page porte le badge orange **Dossier à créer** et la carte « Dossier de formation » passe en orange. La personne qui l'a admis n'a pas toujours le droit de créer les dossiers : sans ce droit, la page indique « Dossier à créer par une personne habilitée ». Ceux qui ont les deux droits ci-dessus dans le DAS de la candidature le voient dans « À traiter » (**Candidats admis : dossier à créer**), dans un bandeau en tête de la liste des **Dossiers**, par un compteur orange sur **Dossiers** dans le menu, et par le filtre **Dossier › Admis, dossier à créer** de la liste des candidatures : le compteur et la liste comptent les mêmes candidatures. Aucun e-mail n'est envoyé.
 
 ### Suivi de formation
 

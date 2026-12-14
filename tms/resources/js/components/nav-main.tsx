@@ -31,7 +31,13 @@ export function NavMain({ items = [], label }: { items: NavItem[]; label: string
                         {item.badge !== undefined && item.badge > 0 && (
                             <SidebarMenuBadge
                                 aria-label={item.badgeLabel ?? `${item.badge} à faire`}
-                                className={item.badgeAlert ? 'bg-destructive rounded-full px-1.5 text-white' : undefined}
+                                className={
+                                    item.badgeAlert
+                                        ? 'bg-destructive rounded-full px-1.5 text-white'
+                                        : item.badgeWarning
+                                          ? 'rounded-full bg-amber-500 px-1.5 text-white dark:bg-amber-600'
+                                          : undefined
+                                }
                             >
                                 {item.badge > 99 ? '99+' : item.badge}
                             </SidebarMenuBadge>
