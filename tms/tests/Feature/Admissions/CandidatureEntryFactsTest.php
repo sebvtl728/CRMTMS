@@ -13,6 +13,8 @@ use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Enrolments\Enrolments;
 use App\Modules\Sessions\Permissions as SessionsPermissions;
 use App\Modules\Sessions\Public\EntryFacts;
+use App\Modules\Core\References\ReferenceItem;
+use App\Modules\Core\References\ReferenceList;
 use App\Modules\Sessions\Public\SessionLookup;
 use App\Modules\Sessions\Sessions\SessionWriter;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -62,8 +64,20 @@ it('gives the entry facts of the candidature to its trainee only', function () {
     $facts = EntryFacts::forEnrolments([$mine->id, $other->id, $blankEnrolment->id]);
 
     expect(array_keys($facts))->toEqualCanonicalizing([$mine->id, $blankEnrolment->id])
-        ->and($facts[$mine->id])->toBe(['france_travail_id' => '1234567A', 'rqth' => true, 'nir' => '1850578006084'])
-        ->and($facts[$blankEnrolment->id])->toBe(['france_travail_id' => null, 'rqth' => false, 'nir' => null]);
+        ->and($facts[$mine->id])->toBe(['france_travail_id' => '1234567A', 'rqth' => true, 'nir' => '1850578006084', 'situation' => []])
+        ->and($facts[$blankEnrolment->id])->toBe(['france_travail_id' => null, 'rqth' => false, 'nir' => null, 'situation' => []]);
+});
+
+it('gives the situation at entry of the candidature, answered values only', function () {
+    $domain = ReferenceItem::query()->where('list', ReferenceList::RegionProfessionalDomain->value)->orderBy('position')->firstOrFail();
+    $c = efAdmitted(efSession(), ['france_travail_registered' => true, 'france_travail_registered_on' => '2026-06-01', 'rsa_beneficiary' => false,
+        'last_job_title' => 'Commis', 'contract_end_year' => 2025, 'professional_domain_id' => $domain->id]);
+    $mine = Enrolment::query()->where('dossier_id', $c->dossier_id)->where('person_id', $c->person_id)->firstOrFail();
+
+    expect(EntryFacts::forEnrolments([$mine->id])[$mine->id]['situation'])->toBe([
+        'france_travail_registered' => true, 'france_travail_registered_on' => '2026-06-01', 'rsa_beneficiary' => false,
+        'last_job_title' => 'Commis', 'contract_end_year' => 2025, 'professional_domain_id' => $domain->id,
+    ]);
 });
 
 it('reads entry facts in a fixed number of queries', function () {

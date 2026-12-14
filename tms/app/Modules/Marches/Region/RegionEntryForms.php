@@ -27,6 +27,14 @@ final class RegionEntryForms
     /** Keys of the administrative identity, written on the person (Crm\Public\Trainees). */
     public const IDENTITY = ['birth_name', 'nationality', 'birth_country', 'birth_place', 'birth_insee_code', 'birth_date', 'nir'];
 
+    /** Values of the situation at entry the candidature may propose (Sessions\Public\EntryFacts). */
+    private const SITUATION = [
+        'france_travail_registered', 'france_travail_registered_on', 'are_beneficiary', 'rsa_beneficiary', 'aah_beneficiary',
+        'other_allowance_beneficiary', 'recent_school_leaver', 'last_class_id', 'last_class_year', 'certification_id',
+        'certification_level_id', 'certification_year', 'last_job_title', 'socio_category_id', 'contract_type_id',
+        'contract_duration_id', 'contract_end_year', 'professional_domain_id',
+    ];
+
     private const CITY_MISMATCH = 'Cette ville ne correspond pas au code postal et au code INSEE.';
 
     /** @param RegionEnrolment $enrolment */
@@ -204,6 +212,12 @@ final class RegionEntryForms
             $ft = trim((string) $facts['france_travail_id']);
             $out['france_travail_regional_id'] = $ft !== '' && mb_strlen($ft) <= 15 ? $ft : null;
             $out['boe_id'] = $facts['rqth'] ? self::byKey($items, 'region_boe', RegionKeys::BOE_YES) : null;
+            // The situation at entry the candidate gave (info meeting, candidature page): same names here.
+            foreach ($facts['situation'] as $key => $value) {
+                if (in_array($key, self::SITUATION, true)) {
+                    $out[$key] = $value;
+                }
+            }
         }
 
         return array_filter($out, fn ($v) => $v !== null);
