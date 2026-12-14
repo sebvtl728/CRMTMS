@@ -36,6 +36,15 @@ La page d'une info collective commence par un **bilan** : inscrits, présents, a
 
 Dans **Candidats**, le filtre **Info collective** retrouve les inscrits, les présents, les absents ou ceux dont la présence n'est pas notée ; l'export CSV indique pour chaque candidature son info collective et sa présence. Un candidat absent reste candidat : son étape ne change pas.
 
+## Après la réunion : la suite
+
+À partir du jour de l'info collective, la section **Suite de l'info collective** dit quoi faire de chacun (la présence doit être notée) :
+
+- **Présents** : classés par étape de leur candidature. **Envoyer le test à tous** envoie le test de positionnement de leur formation aux présents dont le test n'est pas parti (ceux sans adresse e-mail ou sans test sont nommés). Un présent sans parcours se règle d'un clic (**Stagiaire** ou **Alternance**) : le test ne part qu'ensuite. Les candidatures créées depuis les fiches du QR code y figurent d'office comme présentes. Ensuite, **Corriger** quand le test est reçu, puis l'entretien.
+- **Absents** : **Réinscrire** à une prochaine info collective de leur formation, ou **Relancer** par e-mail (le message liste les prochaines dates). L'info collective garde ses absents réinscrits dans son bilan.
+
+La page **À traiter** rappelle les tests à envoyer et les absents à relancer.
+
 ## Pendant la réunion : le QR code
 
 La veille ou le jour de l'info collective, ouvrez sa page et cliquez sur **Ouvrir le lien** (la veille, pour l'imprimer ou le préparer ; le lien ne marche plus le lendemain). Un QR code s'affiche : projetez-le ou montrez-le. Chaque participant le scanne et remplit sa fiche sur son téléphone : identité, coordonnées, situation, niveau de diplôme, formations qui l'intéressent et vos informations complémentaires. Il donne son accord avant d'envoyer.

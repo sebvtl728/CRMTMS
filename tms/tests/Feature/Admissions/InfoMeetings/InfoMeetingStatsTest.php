@@ -36,8 +36,9 @@ it('shows the figures of a meeting: registered, attendance, records filled and c
 
     $this->actingAs($by)->get("/admissions/infos-collectives/{$meeting->id}")->assertInertia(fn (Assert $p) => $p
         ->where('stats', [
-            'registered' => 4, 'present' => 2, 'absent' => 1, 'unmarked' => 1, 'rate' => 67,
-            'forms_filled' => 1, 'qr_candidatures' => 1,
+            // Tom, opened from a record of the day, is registered and present.
+            'registered' => 5, 'present' => 3, 'absent' => 1, 'unmarked' => 1, 'rate' => 75,
+            'forms_filled' => 1, 'qr_candidatures' => 1, 'tests_sent' => 0, 'interviews' => 0,
         ]));
 });
 

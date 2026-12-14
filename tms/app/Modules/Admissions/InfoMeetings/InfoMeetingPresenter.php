@@ -4,6 +4,7 @@ namespace App\Modules\Admissions\InfoMeetings;
 
 use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Candidatures\Candidature;
+use App\Modules\Admissions\Candidatures\Pathway;
 use App\Modules\Admissions\Permissions;
 use App\Modules\Catalogue\TrainingData;
 use App\Modules\Catalogue\Trainings;
@@ -78,6 +79,10 @@ final class InfoMeetingPresenter
             'stats' => InfoMeetingStats::forMeeting($meeting),
             'can_mark_attendance' => ! $meeting->trashed() && InfoMeetingRegistrations::canMark($meeting)
                 && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting),
+            'can_follow_up' => $followUp = InfoMeetingFollowUp::open($meeting)
+                && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting),
+            'follow_up_meetings' => $followUp ? self::nextMeetings($meeting, $user) : [],
+            'pathways' => Pathway::options(),
             'can' => [
                 'update' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting),
                 'delete' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_DELETE, $meeting),
@@ -258,5 +263,23 @@ final class InfoMeetingPresenter
     {
         /** @var array<string, string> */
         return ReferenceItem::query()->whereIn('id', array_values(array_unique($ids)))->pluck('label', 'id')->all();
+    }
+
+    /**
+     * The upcoming meetings $user may update that present one of the
+     * trainings of $meeting: where « Réinscrire » may send its absent.
+     *
+     * @return list<array{id: string, label: string}>
+     */
+    private static function nextMeetings(InfoMeeting $meeting, User $user): array
+    {
+        $trainingIds = $meeting->trainingIds();
+
+        return AdmissionsVisibility::infoMeetings(InfoMeeting::query(), $user, Permissions::CANDIDATURES_UPDATE)
+            ->where('info_meetings.id', '<>', $meeting->id)->where('ends_at', '>=', now())
+            ->whereIn('info_meetings.id', DB::table(InfoMeeting::TRAININGS_TABLE)->whereIn('training_id', $trainingIds)->select('info_meeting_id'))
+            ->orderBy('starts_at')->limit(20)->get(['info_meetings.id', 'title', 'starts_at'])
+            ->map(fn (InfoMeeting $m) => ['id' => $m->id, 'label' => $m->title.' · '.$m->starts_at->setTimezone('Europe/Paris')->format('d/m/Y H:i')])
+            ->values()->all();
     }
 }

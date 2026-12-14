@@ -64,12 +64,15 @@ final class InfoMeetingRegistrations
     /**
      * The candidatures registered to the meeting, by name.
      *
-     * @return list<array{candidature_id: string, number: string, name: string, training: ?string, attendance: ?string, form: string, has_email: bool, url: string}>
+     * @return list<array<string, mixed>>
      */
     public static function forMeeting(InfoMeeting $meeting): array
     {
-        $rows = Candidature::query()->where('info_meeting_id', $meeting->id)
-            ->get(['id', 'number', 'person_id', 'training_id', 'info_meeting_attendance']);
+        $registrations = InfoMeetingRegistration::query()->where('info_meeting_id', $meeting->id)->get()->keyBy('candidature_id');
+        $rows = Candidature::query()->whereIn('id', $registrations->keys())
+            ->get(['id', 'number', 'person_id', 'training_id', 'status', 'pathway', 'positioning_sent_on', 'positioning_received_on', 'interview_at']);
+        $moved = InfoMeeting::withTrashed()->whereIn('id', $registrations->pluck('moved_to_meeting_id')->filter()->unique()->values())
+            ->get(['id', 'title', 'starts_at'])->keyBy('id');
         $personIds = $rows->pluck('person_id')->unique()->values()->all();
         $names = app(Fiches::class)->personLabels($personIds);
         $emails = app(Fiches::class)->personEmails($personIds);
@@ -84,7 +87,20 @@ final class InfoMeetingRegistrations
             'number' => $c->number,
             'name' => $names[$c->person_id]['label'] ?? '—',
             'training' => $c->training_id !== null ? ($titles[$c->training_id] ?? null) : null,
-            'attendance' => $c->info_meeting_attendance,
+            'attendance' => $registrations[$c->id]->attendance,
+            'stage' => $c->status->value,
+            'pathway' => $c->pathway?->value,
+            'positioning_sent_on' => $c->positioning_sent_on?->format('Y-m-d'),
+            'positioning_received_on' => $c->positioning_received_on?->format('Y-m-d'),
+            'interview_at' => $c->interview_at?->setTimezone('Europe/Paris')->format('Y-m-d H:i'),
+            // An absent candidate moved to another meeting: kept here, for the figures.
+            'moved_to' => ($to = $moved[$registrations[$c->id]->moved_to_meeting_id ?? ''] ?? null) === null ? null : [
+                'title' => $to->title,
+                'day' => $to->starts_at->setTimezone('Europe/Paris')->format('Y-m-d'),
+                'url' => route('admissions.info-meetings.show', $to->id),
+            ],
+            'reminded_at' => $registrations[$c->id]->reminded_at?->setTimezone('Europe/Paris')->format('Y-m-d'),
+            'reminder_status' => $registrations[$c->id]->reminder_status,
             // The personal record: none, sent (by e-mail), submitted, validated.
             'form' => $forms[$c->id] ?? 'none',
             'has_email' => ($emails[$c->person_id] ?? null) !== null,
@@ -106,7 +122,55 @@ final class InfoMeetingRegistrations
         if (! self::canMark($meeting)) {
             throw new UserFacingHttpException(409, 'La présence se note à partir du jour de l\'info collective.');
         }
-        $candidature->update(['info_meeting_attendance' => $attendance]);
+        // The current meeting: on the candidature (its history follows); a meeting it was moved from: there only.
+        if ($candidature->info_meeting_id === $meeting->id) {
+            $candidature->update(['info_meeting_attendance' => $attendance]);
+        } else {
+            InfoMeetingRegistration::query()->where('info_meeting_id', $meeting->id)->where('candidature_id', $candidature->id)
+                ->firstOrFail()->update(['attendance' => $attendance]);
+        }
+    }
+
+    /**
+     * Keeps the history in step with the candidature after each save: the
+     * current meeting has its row (attendance copied); a meeting left by a
+     * correction loses its row, one left by « Réinscrire » keeps it.
+     */
+    public static function sync(Candidature $candidature): void
+    {
+        if (! $candidature->wasChanged(['info_meeting_id', 'info_meeting_attendance']) && ! $candidature->wasRecentlyCreated) {
+            return;
+        }
+        // Original values are still the previous ones in « saved » (empty after an insert).
+        $previous = $candidature->getOriginal('info_meeting_id');
+        if ($previous !== null && $previous !== $candidature->info_meeting_id) {
+            InfoMeetingRegistration::query()->where('info_meeting_id', $previous)->where('candidature_id', $candidature->id)
+                ->whereNull('moved_to_meeting_id')->delete();
+        }
+        if ($candidature->info_meeting_id !== null) {
+            $row = InfoMeetingRegistration::query()->firstOrNew(['info_meeting_id' => $candidature->info_meeting_id, 'candidature_id' => $candidature->id]);
+            $row->fill(['attendance' => $candidature->info_meeting_attendance, 'moved_to_meeting_id' => null, 'moved_at' => null])->save();
+        }
+    }
+
+    /**
+     * « Réinscrire » an absent candidate to another meeting that presents
+     * the training: the first meeting keeps its row (moved_to).
+     */
+    public static function move(InfoMeeting $from, Candidature $candidature, string $toMeetingId, User $by): void
+    {
+        $row = InfoMeetingRegistration::query()->where('info_meeting_id', $from->id)->where('candidature_id', $candidature->id)->first();
+        if ($row === null || $candidature->info_meeting_id !== $from->id) {
+            throw new UserFacingHttpException(409, 'Ce candidat n\'est plus inscrit à cette info collective.');
+        }
+        $to = self::check($toMeetingId, $candidature->training_id, $by);
+        if ($to === $from->id) {
+            throw ValidationException::withMessages(['info_meeting_id' => 'Choisissez une autre info collective.']);
+        }
+        DB::transaction(function () use ($row, $candidature, $to): void {
+            $row->update(['moved_to_meeting_id' => $to, 'moved_at' => CarbonImmutable::now()]);
+            $candidature->update(['info_meeting_id' => $to, 'info_meeting_attendance' => null]);
+        });
     }
 
     /**

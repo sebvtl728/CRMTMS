@@ -3,6 +3,7 @@
 namespace App\Modules\Admissions\Candidatures;
 
 use App\Modules\Admissions\Alternance\AlternanceContract;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingRegistrations;
 use App\Modules\Core\Audit\Auditable;
 use App\Modules\Core\Tenancy\BelongsToTenant;
 use Carbon\CarbonImmutable;
@@ -98,6 +99,8 @@ class Candidature extends Model
         static::creating(function (Candidature $candidature): void {
             $candidature->created_by ??= Auth::id();
         });
+        // The history of its info meetings follows the current one (InfoMeetingRegistration).
+        static::saved(fn (Candidature $candidature) => InfoMeetingRegistrations::sync($candidature));
     }
 
     protected function casts(): array
