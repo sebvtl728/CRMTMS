@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.86] - 2026-12-14
+
 ### Ajouté
 
 - **Fichier d'import Région (Marchés M6b)** : sur un lot ou sur l'engagement, « Fichier d'import Région » écrit les stagiaires complets au format d'import de la plateforme Région (58 colonnes, Windows-1252, sans guillemets), par défaut ceux jamais exportés ; liste des incomplets avec leurs manques ; stagiaires marqués « exporté le … », « Marquer comme non exporté » pour renvoyer une ligne rejetée ; réservé à qui gère l'engagement, inscrit au journal d'audit.
