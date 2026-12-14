@@ -3,6 +3,7 @@
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\InfoMeetings\EntryReview;
 use App\Modules\Admissions\InfoMeetings\InfoMeeting;
+use App\Modules\Catalogue\RegionDataTrainings;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Crm\People\Person;
@@ -140,4 +141,37 @@ it('prefills the personal form with the identity and the situation known, never 
         ->where('prefill.region.last_job_title', 'Commis')
         ->where('prefill.region.rsa_beneficiary', true)
         ->where('prefill.region.nir', ''));
+});
+
+it('requires the Région answers of the notice once the candidate ticks a training funded by the Région', function () {
+    $funded = adTraining();
+    $other = adTraining('CAP Pâtisserie', 'RNCP36005');
+    RegionDataTrainings::register('test.region', fn () => [$funded->id]);
+    $meeting = imMeeting([$funded, $other]);
+    $meeting->forceFill(['token_hash' => hash('sha256', $t = str_repeat('F', 40)), 'token_encrypted' => $t])->save();
+
+    $this->get("/info-collective/{$t}")->assertInertia(fn (Assert $p) => $p->where('form.region.required_for', [$funded->id]));
+
+    // Another training only: still optional.
+    expect(irEntry($meeting, ['training_ids' => [$other->id]])->data['region'] ?? [])->toBe([]);
+
+    try {
+        irEntry($meeting, ['training_ids' => [$funded->id], 'region' => ['birth_name' => 'Dupont']]);
+        $this->fail('ValidationException attendue');
+    } catch (ValidationException $e) {
+        expect(array_keys($e->errors()))->toContain('region.nationality', 'region.france_travail_registered', 'region.are_beneficiary',
+            'region.other_allowance_beneficiary', 'region.rsa_beneficiary', 'region.aah_beneficiary', 'region.recent_school_leaver',
+            'region.last_class_id', 'region.certification_id', 'region.certification_level_id', 'region.socio_category_id')
+            ->and($e->errors()['region.nationality'][0])->toBe('Renseignement demandé pour une formation financée par la Région.');
+    }
+
+    $complete = rdRegion([
+        'france_travail_registered' => false, 'france_travail_registered_on' => null, 'are_beneficiary' => false, 'other_allowance_beneficiary' => false,
+        'aah_beneficiary' => false, 'recent_school_leaver' => false,
+        'last_class_id' => rdItem(ReferenceList::RegionLastClass)->id,
+        'certification_id' => rdItem(ReferenceList::RegionCertification)->id,
+        'certification_level_id' => rdItem(ReferenceList::RegionSchoolLevel)->id,
+        'socio_category_id' => rdItem(ReferenceList::RegionSocioCategory)->id,
+    ]);
+    expect(irEntry($meeting, ['training_ids' => [$funded->id], 'region' => $complete])->data['region']['rsa_beneficiary'])->toBeFalse();
 });

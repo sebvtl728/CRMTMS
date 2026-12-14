@@ -81,7 +81,13 @@ export interface EntryFormFields {
     civilities: Option[];
     custom_fields: { id: string; label: string; type: 'text' | 'textarea' | 'number' | 'date' | 'boolean' | 'choice'; options: string[] | null }[];
     /** « Votre situation » (Région data): null when no training of the meeting asks it. */
-    region: { lists: RegionLists; countries: { code: string; label: string }[]; nir: boolean } | null;
+    region: {
+        lists: RegionLists;
+        countries: { code: string; label: string }[];
+        nir: boolean;
+        /** Trainings funded by the Région: ticking one makes the notice's answers compulsory. */
+        required_for: string[];
+    } | null;
 }
 
 /** « Votre situation »: administrative identity and situation at entry, all optional. */

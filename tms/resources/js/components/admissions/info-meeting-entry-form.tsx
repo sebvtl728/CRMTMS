@@ -89,6 +89,9 @@ export function InfoMeetingEntryForm({
     );
     const regionAnswered = Object.values(region).some((v) => v !== null && v !== '' && v !== undefined);
     const [regionOpen, setRegionOpen] = useState(!publicLayout || regionAnswered || Object.keys(regionErrors).length > 0);
+    // A ticked training funded by the Région: the answers are compulsory, the part stays open.
+    const regionRequired = withConsent && (fields.region?.required_for ?? []).some((id) => data.training_ids.includes(id));
+    const regionShown = regionOpen || regionRequired;
     const countries = (fields.region?.countries ?? []).map((c) => ({ value: c.code, label: c.label }));
     const regionText = (key: string, label: string) => (
         <TextField
@@ -268,21 +271,24 @@ export function InfoMeetingEntryForm({
 
             {fields.region &&
                 (publicLayout ? (
-                    <Collapsible open={regionOpen} onOpenChange={setRegionOpen} asChild>
+                    <Collapsible open={regionShown} onOpenChange={setRegionOpen} asChild>
                         <section className="bg-card grid gap-4 rounded-lg border p-5 sm:p-6">
                             <div className="grid gap-1">
                                 <h2 className="text-[21px] leading-tight font-semibold tracking-tight">Votre situation</h2>
                                 <p className="text-muted-foreground text-sm">
-                                    Facultatif. Ces renseignements sont demandés par le financeur de la formation ; vous pourrez les compléter plus
-                                    tard.
+                                    {regionRequired
+                                        ? 'Obligatoire : la formation que vous avez cochée est financée par la Région, qui demande ces renseignements. Seuls le nom de naissance, la commune de naissance, le code INSEE, le n° de sécurité sociale et le détail du dernier emploi restent facultatifs.'
+                                        : 'Facultatif. Ces renseignements sont demandés par le financeur de la formation ; vous pourrez les compléter plus tard.'}
                                 </p>
                             </div>
-                            <CollapsibleTrigger asChild>
-                                <Button type="button" variant="outline" className="h-11 justify-between rounded-full px-5">
-                                    {regionOpen ? 'Masquer ces questions' : 'Répondre maintenant'}
-                                    <ChevronDown className={`size-4 transition-transform ${regionOpen ? 'rotate-180' : ''}`} />
-                                </Button>
-                            </CollapsibleTrigger>
+                            {!regionRequired && (
+                                <CollapsibleTrigger asChild>
+                                    <Button type="button" variant="outline" className="h-11 justify-between rounded-full px-5">
+                                        {regionShown ? 'Masquer ces questions' : 'Répondre maintenant'}
+                                        <ChevronDown className={`size-4 transition-transform ${regionShown ? 'rotate-180' : ''}`} />
+                                    </Button>
+                                </CollapsibleTrigger>
+                            )}
                             <CollapsibleContent className="grid gap-4">{regionFields}</CollapsibleContent>
                         </section>
                     </Collapsible>

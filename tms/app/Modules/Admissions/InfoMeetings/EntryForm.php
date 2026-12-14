@@ -89,9 +89,25 @@ final class EntryForm
                 'options' => $f->options,
             ])->values()->all(),
             // « Votre situation »: null when no training of the meeting asks the Région data.
-            'region' => self::asksRegionData($meeting) ? ['lists' => EntrySituation::options(), 'countries' => Countries::all(), 'nir' => $withNir] : null,
+            'region' => self::asksRegionData($meeting) ? ['lists' => EntrySituation::options(), 'countries' => Countries::all(), 'nir' => $withNir,
+                // Trainings funded by the Région: ticking one makes REQUIRED_FOR_REGION compulsory.
+                'required_for' => app(Trainings::class)->fundedByRegion($meeting->trainingIds())] : null,
         ];
     }
+
+    /**
+     * The answers the Région notice requires that the candidate can give
+     * (nationality, France Travail, allowances, schooling, certification,
+     * last job category): compulsory on the public form once a training
+     * funded by the Région is ticked. The others stay optional; the team
+     * completes the Région form of the dossier.
+     */
+    public const REQUIRED_FOR_REGION = [
+        'nationality', 'france_travail_registered', 'are_beneficiary', 'other_allowance_beneficiary', 'rsa_beneficiary',
+        'aah_beneficiary', 'recent_school_leaver', 'last_class_id', 'certification_id', 'certification_level_id', 'socio_category_id',
+    ];
+
+    public const REQUIRED_FOR_REGION_MESSAGE = 'Renseignement demandé pour une formation financée par la Région.';
 
     public static function asksRegionData(InfoMeeting $meeting): bool
     {
@@ -161,7 +177,15 @@ final class EntryForm
         if ($requireConsent) {
             $rules['consent'] = ['accepted'];
         }
-        $region = self::asksRegionData($meeting) && is_array($input['region'] ?? null) ? self::trimmed($input['region']) : null;
+        $asks = self::asksRegionData($meeting);
+        $region = $asks && is_array($input['region'] ?? null) ? self::trimmed($input['region']) : null;
+        // The public form, a ticked training funded by the Région: the notice's answers are compulsory.
+        $ticked = is_array($input['training_ids'] ?? null) ? array_values(array_filter($input['training_ids'], 'is_string')) : [];
+        $regionRequired = $asks && $requireConsent
+            && array_intersect($ticked, app(Trainings::class)->fundedByRegion($meeting->trainingIds())) !== [];
+        if ($regionRequired) {
+            $region ??= [];
+        }
         $regionMessages = [];
         if ($region !== null) {
             $data['region'] = $region;
@@ -171,6 +195,12 @@ final class EntryForm
             }
             foreach ([...Trainees::IDENTITY_MESSAGES, ...EntrySituation::messages()] as $key => $message) {
                 $regionMessages["region.{$key}"] = $message;
+            }
+            if ($regionRequired) {
+                foreach (self::REQUIRED_FOR_REGION as $key) {
+                    $rules["region.{$key}"] = ['required', ...array_values(array_filter($rules["region.{$key}"], fn ($rule) => $rule !== 'nullable'))];
+                    $regionMessages["region.{$key}.required"] = self::REQUIRED_FOR_REGION_MESSAGE;
+                }
             }
         }
         $valid = Validator::make($data, $rules, [
