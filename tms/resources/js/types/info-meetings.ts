@@ -145,4 +145,6 @@ export interface EntryPreview {
     similar: SimilarPerson[];
     differences: { field: string; label: string; crm: string; entry: string }[];
     can_update_person: boolean;
+    /** Personal link (« Faire remplir sa fiche »): the record goes to this candidate. */
+    linked: { candidature_id: string; person_id: string; number: string; label: string } | null;
 }

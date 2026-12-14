@@ -18,6 +18,16 @@ Le DAS ne se change plus dès qu'une fiche a été validée.
 
 Un candidat inscrit à la mauvaise info collective : sur sa candidature, bloc **Orientation**, changez **Info collective** (ou choisissez « Aucune ») puis enregistrez ; ou, sur l'info collective, cliquez sur **Retirer** en face de son nom.
 
+## Faire remplir sa fiche à chaque inscrit
+
+Quand la fiche d'un inscrit ne contient que son nom, laissez-le la compléter lui-même : chaque inscrit a un lien personnel, valable 30 jours, qui se ferme dès qu'il a envoyé sa fiche. Sur l'info collective, section **Inscrits** :
+
+- **Envoyer la fiche** envoie le lien par e-mail (bouton grisé sans adresse e-mail) ; **Envoyer les fiches par e-mail** l'envoie à tous les inscrits dont la fiche n'est pas remplie ;
+- **Imprimer les convocations** produit une page par inscrit (date, heure, lieu et son QR code personnel) ;
+- **QR code** affiche son QR code à l'écran, à scanner sur place.
+
+Chaque ligne indique où en est la fiche : non envoyée, envoyée par e-mail, remplie, validée. La fiche remplie arrive dans **Fiches reçues** : à la vérification, elle va directement à la personne du candidat, sans recherche de doublon ; les champs vides de la personne et de la candidature (identifiant France Travail, dernier diplôme, informations complémentaires) sont complétés, sans rien écraser. Une fiche envoyée le jour de la réunion note le candidat **Présent**.
+
 ## Pendant la réunion : le QR code
 
 La veille ou le jour de l'info collective, ouvrez sa page et cliquez sur **Ouvrir le lien** (la veille, pour l'imprimer ou le préparer ; le lien ne marche plus le lendemain). Un QR code s'affiche : projetez-le ou montrez-le. Chaque participant le scanne et remplit sa fiche sur son téléphone : identité, coordonnées, situation, niveau de diplôme, formations qui l'intéressent et vos informations complémentaires. Il donne son accord avant d'envoyer.

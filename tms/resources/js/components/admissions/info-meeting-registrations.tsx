@@ -1,5 +1,8 @@
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { sendJson } from '@/lib/sessions';
 import { Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 
 export interface RegistrationRow {
     candidature_id: string;
@@ -7,15 +10,27 @@ export interface RegistrationRow {
     name: string;
     training: string | null;
     attendance: 'present' | 'absent' | null;
+    /** The personal record (« Faire remplir sa fiche »). */
+    form: 'none' | 'sent' | 'submitted' | 'validated';
+    has_email: boolean;
     url: string;
 }
 
 const LABELS = { present: 'Présent', absent: 'Absent' } as const;
 
+const FORM_LABELS = { none: 'Fiche non envoyée', sent: 'Fiche envoyée par e-mail', submitted: 'Fiche remplie', validated: 'Fiche validée' } as const;
+
+interface PersonalLink {
+    url: string;
+    svg: string;
+    expires_on: string;
+}
+
 /**
  * Candidates registered to the meeting from their candidature; attendance
  * is marked from the meeting day on (a second click on the same choice
- * clears it).
+ * clears it). Each candidate gets a personal link to fill in their record:
+ * by e-mail, on the printed convocation or as an on-screen QR code.
  */
 export function InfoMeetingRegistrations({
     meetingId,
@@ -33,6 +48,21 @@ export function InfoMeetingRegistrations({
             router.delete(`/admissions/infos-collectives/${meetingId}/registrations/${row.candidature_id}`, { preserveScroll: true });
         }
     };
+    const base = `/admissions/infos-collectives/${meetingId}`;
+    const [qr, setQr] = useState<{ name: string; link: PersonalLink | null; error: string | null } | null>(null);
+    const showQr = (row: RegistrationRow) => {
+        setQr({ name: row.name, link: null, error: null });
+        sendJson<PersonalLink>('GET', `${base}/registrations/${row.candidature_id}/invitation`).then((answer) =>
+            setQr({ name: row.name, link: answer.ok ? (answer.data ?? null) : null, error: answer.ok ? null : answer.message }),
+        );
+    };
+    const email = (row: RegistrationRow) => router.post(`${base}/registrations/${row.candidature_id}/invitation/email`, {}, { preserveScroll: true });
+    const emailAll = () => {
+        if (window.confirm("Envoyer le lien de sa fiche à chaque inscrit dont la fiche n'est pas remplie ?")) {
+            router.post(`${base}/invitations/email`, {}, { preserveScroll: true });
+        }
+    };
+    const open = rows.filter((row) => row.form === 'none' || row.form === 'sent');
     const mark = (row: RegistrationRow, value: 'present' | 'absent') =>
         router.put(
             `/admissions/infos-collectives/${meetingId}/registrations/${row.candidature_id}`,
@@ -42,9 +72,23 @@ export function InfoMeetingRegistrations({
 
     return (
         <section className="grid gap-3 rounded-xl border p-4" aria-labelledby="registrations-title">
-            <h2 id="registrations-title" className="text-sm font-semibold">
-                Inscrits ({rows.length})
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="registrations-title" className="text-sm font-semibold">
+                    Inscrits ({rows.length})
+                </h2>
+                {canUpdate && open.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="button" size="sm" variant="outline" onClick={emailAll}>
+                            Envoyer les fiches par e-mail
+                        </Button>
+                        <Button type="button" size="sm" variant="outline" asChild>
+                            <a href={`${base}/convocations.pdf`} target="_blank" rel="noopener">
+                                Imprimer les convocations
+                            </a>
+                        </Button>
+                    </div>
+                )}
+            </div>
             {rows.length === 0 ? (
                 <p className="text-muted-foreground text-sm">Aucun candidat inscrit. On inscrit un candidat depuis « Nouvelle candidature ».</p>
             ) : (
@@ -58,6 +102,7 @@ export function InfoMeetingRegistrations({
                                 <span className="text-muted-foreground">
                                     {row.number}
                                     {row.training ? ` · ${row.training}` : ''}
+                                    {` · ${FORM_LABELS[row.form]}`}
                                 </span>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
@@ -79,6 +124,25 @@ export function InfoMeetingRegistrations({
                                 ) : (
                                     <span className="text-muted-foreground">{row.attendance ? LABELS[row.attendance] : 'Présence non notée'}</span>
                                 )}
+                                {canUpdate && (row.form === 'none' || row.form === 'sent') && (
+                                    <>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={!row.has_email}
+                                            title={
+                                                row.has_email ? undefined : "Pas d'adresse e-mail : imprimez sa convocation ou montrez son QR code."
+                                            }
+                                            onClick={() => email(row)}
+                                        >
+                                            {row.form === 'sent' ? 'Renvoyer la fiche' : 'Envoyer la fiche'}
+                                        </Button>
+                                        <Button type="button" size="sm" variant="outline" onClick={() => showQr(row)}>
+                                            QR code
+                                        </Button>
+                                    </>
+                                )}
                                 {canUpdate && (
                                     <Button type="button" size="sm" variant="ghost" onClick={() => remove(row)}>
                                         Retirer
@@ -88,6 +152,28 @@ export function InfoMeetingRegistrations({
                         </li>
                     ))}
                 </ul>
+            )}
+            {qr && (
+                <Dialog open onOpenChange={(o) => !o && setQr(null)}>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle>Fiche de {qr.name}</DialogTitle>
+                            <DialogDescription>Le candidat scanne ce QR code avec son téléphone pour remplir sa fiche.</DialogDescription>
+                        </DialogHeader>
+                        {qr.link ? (
+                            <div className="grid justify-items-center gap-2 text-sm">
+                                <div className="w-full max-w-xs [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qr.link.svg }} />
+                                <p className="text-muted-foreground break-all">{qr.link.url}</p>
+                                <p className="text-muted-foreground">
+                                    Lien personnel, valable jusqu'au{' '}
+                                    {new Date(`${qr.link.expires_on}T00:00:00Z`).toLocaleDateString('fr-FR', { timeZone: 'UTC' })}.
+                                </p>
+                            </div>
+                        ) : (
+                            <p className="text-muted-foreground text-sm">{qr.error ?? 'Chargement…'}</p>
+                        )}
+                    </DialogContent>
+                </Dialog>
             )}
         </section>
     );
