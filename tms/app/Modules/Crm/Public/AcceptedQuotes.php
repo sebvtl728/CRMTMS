@@ -89,6 +89,28 @@ final class AcceptedQuotes
     }
 
     /**
+     * Estimated session dates of the lines of a quote, in the order of its
+     * lines (no viewer: the dossier made from it reads them, its rights
+     * checked by the caller). Empty for an unknown quote.
+     *
+     * @return list<array{training_id: ?string, starts_on: ?string, ends_on: ?string}>
+     */
+    public function sessionDates(string $quoteId): array
+    {
+        if (! Str::isUuid($quoteId)) {
+            return [];
+        }
+
+        return QuoteLine::query()->where('quote_id', $quoteId)->orderBy('position')->orderBy('id')
+            ->get(['training_id', 'session_start_on', 'session_end_on'])
+            ->map(fn (QuoteLine $line): array => [
+                'training_id' => $line->training_id,
+                'starts_on' => $line->session_start_on?->toDateString(),
+                'ends_on' => $line->session_end_on?->toDateString(),
+            ])->values()->all();
+    }
+
+    /**
      * The address a quote reached its customer at (no viewer: the
      * documents of the dossier made from it): the signer's when signed
      * online, else the address it was last sent to, else the one frozen
