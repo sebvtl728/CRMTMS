@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Corrigé
+
+- **Envoyer le devis sur un petit écran** : les champs de la fenêtre défilent, le titre et le bouton **Envoyer** restent visibles.
+
 ### Ajouté
 
 - **Créer une session depuis un dossier** : dans la fenêtre *Inscrire des stagiaires* d'un dossier, le lien **Créer une session pour ce dossier** (droit « Créer et modifier les sessions et inscriptions ») ouvre la page **Nouvelle session** préremplie depuis la ligne de formation choisie : formation et son DAS, **intra** pour l'entreprise contractante, dates estimées de la ligne du devis d'origine, nombre de places = quantité de la ligne comptée en stagiaires. Le préremplissage est relu sur le dossier (jamais pris dans l'adresse) ; un dossier hors de votre périmètre répond « introuvable ». Une fois la session enregistrée, retour au dossier avec la fenêtre d'inscription rouverte sur la nouvelle session. Plus besoin de quitter le dossier quand aucune session n'existe encore.
