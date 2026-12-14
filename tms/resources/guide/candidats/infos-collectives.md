@@ -28,6 +28,12 @@ Quand la fiche d'un inscrit ne contient que son nom, laissez-le la compléter lu
 
 Chaque ligne indique où en est la fiche : non envoyée, envoyée par e-mail, remplie, validée. La fiche remplie arrive dans **Fiches reçues** : à la vérification, elle va directement à la personne du candidat, sans recherche de doublon ; les champs vides de la personne et de la candidature (identifiant France Travail, dernier diplôme, informations complémentaires) sont complétés, sans rien écraser. Une fiche envoyée le jour de la réunion note le candidat **Présent**.
 
+## Suivre les présences
+
+La page d'une info collective commence par un **bilan** : inscrits, présents, absents, présence non notée, taux de présence (présents parmi les candidats notés), fiches remplies sur les liens personnels et candidatures ouvertes par les fiches reçues. La liste des infos collectives montre aussi, pour chacune, le nombre d'inscrits, de présents et d'absents.
+
+Dans **Candidats**, le filtre **Info collective** retrouve les inscrits, les présents, les absents ou ceux dont la présence n'est pas notée ; l'export CSV indique pour chaque candidature son info collective et sa présence. Un candidat absent reste candidat : son étape ne change pas.
+
 ## Pendant la réunion : le QR code
 
 La veille ou le jour de l'info collective, ouvrez sa page et cliquez sur **Ouvrir le lien** (la veille, pour l'imprimer ou le préparer ; le lien ne marche plus le lendemain). Un QR code s'affiche : projetez-le ou montrez-le. Chaque participant le scanne et remplit sa fiche sur son téléphone : identité, coordonnées, situation, niveau de diplôme, formations qui l'intéressent et vos informations complémentaires. Il donne son accord avant d'envoyer.

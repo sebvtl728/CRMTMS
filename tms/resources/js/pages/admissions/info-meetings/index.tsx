@@ -71,6 +71,9 @@ export default function InfoMeetingsIndex({ meetings, when, can, status }: Index
                                     <th className="px-3 py-2 font-medium">DAS</th>
                                     <th className="px-3 py-2 font-medium">Lieu</th>
                                     <th className="px-3 py-2 font-medium">Responsable</th>
+                                    <th className="px-3 py-2 font-medium">Inscrits</th>
+                                    <th className="px-3 py-2 font-medium">Présents</th>
+                                    <th className="px-3 py-2 font-medium">Absents</th>
                                     <th className="px-3 py-2 font-medium">Fiches</th>
                                 </tr>
                             </thead>
@@ -88,6 +91,9 @@ export default function InfoMeetingsIndex({ meetings, when, can, status }: Index
                                         <td className="px-3 py-2">{m.das ?? '-'}</td>
                                         <td className="px-3 py-2">{m.location ?? '-'}</td>
                                         <td className="px-3 py-2">{m.responsible ?? '-'}</td>
+                                        <td className="px-3 py-2 tabular-nums">{m.attendance.registered}</td>
+                                        <td className="px-3 py-2 tabular-nums">{m.attendance.present}</td>
+                                        <td className="px-3 py-2 tabular-nums">{m.attendance.absent}</td>
                                         <td className="px-3 py-2">
                                             <div className="flex flex-wrap gap-1">
                                                 {m.counts.pending > 0 && <Badge variant="destructive">{m.counts.pending} à vérifier</Badge>}

@@ -1,6 +1,7 @@
 import { InfoMeetingEntries } from '@/components/admissions/info-meeting-entries';
 import { InfoMeetingQrPanel } from '@/components/admissions/info-meeting-qr';
 import { InfoMeetingRegistrations, type RegistrationRow } from '@/components/admissions/info-meeting-registrations';
+import { InfoMeetingStatsBand } from '@/components/admissions/info-meeting-stats';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,7 @@ import {
     type InfoMeetingCounts,
     type InfoMeetingDetail,
     type InfoMeetingEntryRow,
+    type InfoMeetingStats,
     type TrainingSummaryRow,
 } from '@/types/info-meetings';
 import { Head, Link, router } from '@inertiajs/react';
@@ -26,6 +28,7 @@ export interface ShowProps {
     link: { url: string; svg: string } | null;
     can_open_link: boolean;
     registrations: RegistrationRow[];
+    stats: InfoMeetingStats;
     can_mark_attendance: boolean;
     can: { update: boolean; delete: boolean };
     status?: string;
@@ -40,6 +43,7 @@ export default function InfoMeetingShow({
     link,
     can_open_link,
     registrations,
+    stats,
     can_mark_attendance,
     can,
     status,
@@ -108,6 +112,7 @@ export default function InfoMeetingShow({
 
                 <InfoMeetingQrPanel meetingId={meeting.id} link={link} canOpen={can_open_link} canUpdate={can.update} />
 
+                <InfoMeetingStatsBand stats={stats} />
                 <InfoMeetingRegistrations meetingId={meeting.id} rows={registrations} canMark={can_mark_attendance} canUpdate={can.update} />
 
                 <div className="flex flex-wrap gap-2 text-sm">

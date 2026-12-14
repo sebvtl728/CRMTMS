@@ -61,7 +61,7 @@ it('exports the list as a French CSV without any sensitive column', function () 
     $csv = $response->streamedContent();
 
     expect($csv)->toStartWith("\xEF\xBB\xBF")
-        ->and(explode("\r\n", substr($csv, 3))[0])->toBe('Numéro;Nom;Prénom;Étape;Parcours;Formation;"Code RNCP";DAS;Responsable;"Type de contrat";Employeur;"Début contrat";"Fin contrat";Dossier')
+        ->and(explode("\r\n", substr($csv, 3))[0])->toBe('Numéro;Nom;Prénom;Étape;Parcours;Formation;"Code RNCP";DAS;Responsable;"Type de contrat";Employeur;"Début contrat";"Fin contrat";Dossier;"Info collective";"Présence info collective"')
         ->and(substr_count($csv, "\r\n"))->toBe(6)
         ->and($csv)->not->toContain('RQTH')->not->toContain('adaptation');
 

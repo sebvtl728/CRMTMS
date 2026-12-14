@@ -2,6 +2,7 @@
 
 namespace App\Modules\Admissions\Candidatures;
 
+use App\Modules\Admissions\InfoMeetings\InfoMeeting;
 use App\Modules\Core\Exports\ExportCell;
 use App\Modules\Core\Exports\ExportResource;
 use App\Modules\Core\Exports\PrefetchesRows;
@@ -41,6 +42,7 @@ final class CandidatureExport implements ExportResource, PrefetchesRows
             'number' => 'Numéro', 'last_name' => 'Nom', 'first_name' => 'Prénom', 'status' => 'Étape', 'pathway_label' => 'Parcours', 'training' => 'Formation',
             'rncp_code' => 'Code RNCP', 'das' => 'DAS', 'responsible' => 'Responsable', 'contract_type' => 'Type de contrat',
             'employer' => 'Employeur', 'contract_starts_on' => 'Début contrat', 'contract_ends_on' => 'Fin contrat', 'dossier' => 'Dossier',
+            'info_meeting' => 'Info collective', 'info_meeting_attendance' => 'Présence info collective',
         ];
     }
 
@@ -59,8 +61,18 @@ final class CandidatureExport implements ExportResource, PrefetchesRows
         /** @var list<Candidature> $models */
         $this->rows->prefetch($models);
         $this->cache = [];
+        $meetings = [];
+        $ids = array_values(array_unique(array_filter(array_map(fn (Candidature $c) => $c->info_meeting_id, $models))));
+        foreach (InfoMeeting::withTrashed()->whereIn('id', $ids)->get(['id', 'title', 'starts_at']) as $meeting) {
+            $meetings[$meeting->id] = $meeting->title.' · '.$meeting->starts_at->setTimezone('Europe/Paris')->format('d/m/Y');
+        }
         foreach ($models as $model) {
-            $this->cache[$model->id] = $this->rows->row($model);
+            $this->cache[$model->id] = [
+                ...$this->rows->row($model),
+                'info_meeting' => $model->info_meeting_id === null ? null : ($meetings[$model->info_meeting_id] ?? null),
+                'info_meeting_attendance' => $model->info_meeting_id === null ? null
+                    : (['present' => 'Présent', 'absent' => 'Absent'][$model->info_meeting_attendance] ?? 'Non notée'),
+            ];
         }
     }
 
