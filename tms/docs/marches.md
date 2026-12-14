@@ -163,4 +163,4 @@ La plateforme Région (Atexo) importe les stagiaires d'une action par un fichier
 
 **Renvoyer une ligne rejetée.** Corrigez la fiche, puis **Marquer comme non exporté** sur la ligne du lot : elle repartira au prochain fichier « jamais exportés ».
 
-**Points ouverts avec la Région** : la liste officielle des prescripteurs (colonne 27) manque, la clé se saisit à la main ; la commune de naissance (57) est écrite en code INSEE ; les colonnes 32, 33, 56, 57 et 58 sont traitées comme facultatives ; « interfacée AGORA » se confirme action par action ; un prescripteur corse (2A, 2B) bloque la ligne (contrôle 322) en attendant la réponse de la Région.
+**Points ouverts avec la Région** : la liste officielle des prescripteurs (colonne 27) manque, la clé se saisit à la main ; la commune de naissance (57) est écrite en code INSEE ; les colonnes 32, 33, 56, 57 et 58 sont traitées comme facultatives ; « interfacée AGORA » se confirme action par action ; les codes corses (INSEE 2A…/2B…, département 2A/2B) sont acceptés, à confirmer avec la Région si la plateforme les refuse.

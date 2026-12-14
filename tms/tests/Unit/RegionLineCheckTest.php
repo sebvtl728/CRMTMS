@@ -77,7 +77,7 @@ it('checks names, age, phone and email', function () {
 });
 
 it('checks the prescriber columns', function () {
-    expect(rgCheck([26 => '2A'])[0]['code'])->toBe('322')
+    expect(rgCheck([26 => '4A'])[0]['code'])->toBe('322')
         ->and(rgCheck([25 => '3', 26 => '44'])[0]['code'])->toBe('323')
         ->and(rgCheck([25 => '3', 26 => '44', 27 => '120']))->toBe([])
         ->and(rgCheck([25 => '1', 26 => '00']))->toBe([]);
@@ -102,4 +102,17 @@ it('checks the format of the columns added after the notice', function () {
         ->and(rgColumns(rgCheck([57 => '4410'])))->toBe([57])
         ->and(rgCheck([57 => '2A004']))->toBe([])
         ->and(rgCheck([56 => '', 57 => '', 58 => '']))->toBe([]);
+});
+
+it('accepts the Corsican INSEE codes and departments 2A and 2B', function () {
+    expect(rgCheck([17 => '20000', 18 => 'AJACCIO', 20 => '2A004', 57 => '2B033', 25 => '3', 26 => '2A', 27 => 'P1']))->toBe([])
+        ->and(rgColumns(rgCheck([20 => '2C004'])))->toContain(20)
+        ->and(rgColumns(rgCheck([25 => '3', 26 => '2C', 27 => 'P1'])))->toContain(26);
+});
+
+it('asks for the Région code of the prescribing organisation when its columns are empty', function () {
+    $messages = array_column(rgCheck([25 => '', 26 => '']), 'message');
+
+    expect($messages)->toContain('Aucune valeur renseignée pour le champ Type de prescripteur : renseignez le code prescripteur Région de l\'organisation qui a prescrit.')
+        ->and(implode(' ', $messages))->not->toContain('indiquez « Aucun »');
 });

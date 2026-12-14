@@ -72,7 +72,7 @@ final class RegionLineCheck
         if ($this->v(19) !== '') {
             $this->format(19, '310', '/^\d+$/', 'La valeur du champ Cedex ne doit contenir que des chiffres.') && $this->max(19, '311', 'Cedex', 5);
         }
-        $insee = $this->present(20, '312', 'Code INSEE') && $this->format(20, '313', '/^\d{5}$/', 'La valeur du champ Code INSEE doit contenir 5 chiffres.');
+        $insee = $this->present(20, '312', 'Code INSEE') && $this->format(20, '313', '/^(\d{5}|2[AB]\d{3})$/', 'La valeur du champ Code INSEE doit contenir 5 chiffres (2A ou 2B pour la Corse).');
         if ($insee && $this->v(17) !== '' && $this->v(18) !== '' && ! $context['commune_known']) {
             $this->add(20, '314', 'Le code INSEE ne correspond pas au code postal et à la ville.');
         }
@@ -180,14 +180,14 @@ final class RegionLineCheck
     private function prescriber(): void
     {
         if ($this->v(25) === '') {
-            $this->add(25, '319', 'Aucune valeur renseignée pour le champ Type de prescripteur. Sans prescripteur, indiquez « Aucun ».');
+            $this->add(25, '319', 'Aucune valeur renseignée pour le champ Type de prescripteur : renseignez le code prescripteur Région de l\'organisation qui a prescrit.');
         } else {
             $this->key(25, '320', 'Type de prescripteur');
         }
         if ($this->v(26) === '') {
-            $this->add(26, '321', 'Aucune valeur renseignée pour le champ Département du prescripteur. Sans prescripteur, indiquez « 00 ».');
+            $this->add(26, '321', 'Aucune valeur renseignée pour le champ Département du prescripteur : renseignez le code prescripteur Région de l\'organisation qui a prescrit.');
         } else {
-            $this->format(26, '322', '/^\d{2}$/', 'La valeur du champ Département du prescripteur doit contenir 2 chiffres.');
+            $this->format(26, '322', '/^(\d{2}|2[AB])$/', 'La valeur du champ Département du prescripteur doit contenir 2 chiffres (2A ou 2B pour la Corse).');
         }
         if ($this->v(25) !== '' && $this->v(25) !== RegionKeys::NO_PRESCRIBER_TYPE) {
             if ($this->v(27) === '') {

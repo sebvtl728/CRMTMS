@@ -1,14 +1,16 @@
 <?php
 
 use App\Modules\Core\Access\AccessScope;
+use App\Modules\Core\Audit\AuditLog;
 use App\Modules\Core\References\ReferenceList;
-use App\Modules\Crm\People\Person;
 use App\Modules\Marches\Region\RegionEnrolments;
 use App\Modules\Marches\Region\RegionEntryForm;
 use App\Modules\Marches\Region\RegionEntryForms;
+use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Public\EntryFacts;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 require_once __DIR__.'/Support/region.php';
@@ -46,7 +48,7 @@ it('answers 404 out of reach', function () {
 
     $this->actingAs(rgUser(['marches.view' => AccessScope::Own]))->getJson(rfUrl($e))->assertNotFound();
     $this->actingAs(rgUser(['catalogue.view' => null]))->getJson(rfUrl($e))->assertNotFound();
-    $this->actingAs(admin(twoFactor: true))->getJson("/marches/dossiers/{$e->dossier_id}/region-forms/".Illuminate\Support\Str::uuid7())->assertNotFound();
+    $this->actingAs(admin(twoFactor: true))->getJson("/marches/dossiers/{$e->dossier_id}/region-forms/".Str::uuid7())->assertNotFound();
 });
 
 it('lets the person who updates the dossier read and write the form', function () {
@@ -129,11 +131,32 @@ it('serves the commitment and the dossier with a number of queries independent o
     $commitmentFew = $count("/marches/{$c->id}");
     $dossierFew = $count('/dossiers/'.$e[0]->dossier_id);
 
-    $dossier = App\Modules\Sessions\Dossiers\Dossier::query()->findOrFail($e[0]->dossier_id);
+    $dossier = Dossier::query()->findOrFail($e[0]->dossier_id);
     foreach (['Trois', 'Quatre', 'Cinq', 'Six'] as $name) {
         l2Enrol($dossier, $session, rgTrainee($name));
     }
 
     expect($count("/marches/{$c->id}"))->toBe($commitmentFew)
         ->and($count('/dossiers/'.$e[0]->dossier_id))->toBeLessThanOrEqual($dossierFew + 1);
+});
+
+it('never flashes the NIR into the session when the form is refused', function () {
+    [, , , [$e]] = rgFunded([rgTrainee('Martin')]);
+    $this->actingAs(admin(twoFactor: true));
+
+    $this->put(rfUrl($e), ['nir' => RF_NIR.'91', 'postal_code' => '44000', 'insee_code' => '44109', 'city' => 'RENNES'])->assertSessionHasErrors('city');
+
+    expect(session()->getOldInput('nir'))->toBeNull()
+        ->and(session()->getOldInput('city'))->toBe('RENNES');
+});
+
+it('masks the allowance answers in the audit log', function () {
+    [, , , [$e]] = rgFunded([rgTrainee('Martin')]);
+    $this->actingAs(admin(twoFactor: true));
+
+    $this->put(rfUrl($e), ['aah_beneficiary' => true, 'rsa_beneficiary' => true])->assertSessionHasNoErrors();
+
+    $log = AuditLog::query()->where('auditable_type', 'region_entry_form')->latest('id')->firstOrFail();
+    expect($log->new_values['aah_beneficiary'] ?? null)->toBe('[donnée personnelle]')
+        ->and($log->new_values['rsa_beneficiary'] ?? null)->toBe('[donnée personnelle]');
 });

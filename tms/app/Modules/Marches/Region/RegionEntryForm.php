@@ -112,6 +112,8 @@ class RegionEntryForm extends Model
         'street_number', 'street_label', 'address_complement', 'address_mention', 'postal_code', 'city', 'cedex', 'insee_code',
         'other_info', 'france_travail_registered_on', 'france_travail_regional_id', 'france_travail_national_id', 'ale_code',
         'last_job_title', 'boe_id', 'last_class_year', 'certification_year', 'contract_end_year',
+        // Allowances (AAH above all) say as much as the BOE: masked like it.
+        'are_beneficiary', 'other_allowance_beneficiary', 'rsa_beneficiary', 'aah_beneficiary',
     ];
 
     /** @return array<string, string> */
