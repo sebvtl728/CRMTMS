@@ -4,9 +4,12 @@
  * Helpers of the Région export tests (Marchés M6b), included with require_once.
  */
 
+use App\Modules\Core\Access\AccessScope;
+use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\RegionReferenceSeeder;
+use App\Modules\Core\Users\User;
 use App\Modules\Crm\People\Person;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
@@ -19,6 +22,7 @@ use App\Modules\Sessions\Enrolments\Enrolments;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 require_once __DIR__.'/marches.php';
 
@@ -105,7 +109,7 @@ function rgAction(CommitmentLot $lot, TrainingSession $session, ?string $number 
 function rgTrainee(string $last, array $attributes = []): Person
 {
     return rgPerson($last, ['civility' => 'Mme', 'birth_date' => '1990-04-12', 'nationality' => '250', 'birth_country' => '250', 'birth_insee_code' => '44109',
-        'mobile' => '+33612345678', 'email' => \Illuminate\Support\Str::slug($last).'@example.test', ...$attributes]);
+        'mobile' => '+33612345678', 'email' => Str::slug($last).'@example.test', ...$attributes]);
 }
 
 /** Fills every value of $form the Région import requires. */
@@ -130,18 +134,18 @@ function rgCompleteForm(RegionEntryForm $form): RegionEntryForm
 /**
  * A user holding these rights, each with its scope (null: « Tout »).
  *
- * @param  array<string, \App\Modules\Core\Access\AccessScope|null>  $grants
+ * @param  array<string, AccessScope|null>  $grants
  */
-function rgUser(array $grants): \App\Modules\Core\Users\User
+function rgUser(array $grants): User
 {
     $user = userWithPermissions(array_keys($grants));
     $role = $user->roles()->firstOrFail();
     foreach ($grants as $permission => $scope) {
         if ($scope !== null) {
-            DB::table(\App\Modules\Core\Access\Scopes::TABLE)->insert(['tenant_id' => tenant()->id, 'role_id' => $role->id, 'permission' => $permission, 'scope' => $scope->value]);
+            DB::table(Scopes::TABLE)->insert(['tenant_id' => tenant()->id, 'role_id' => $role->id, 'permission' => $permission, 'scope' => $scope->value]);
         }
     }
-    \App\Modules\Core\Access\Scopes::forget();
+    Scopes::forget();
 
     return $user;
 }
