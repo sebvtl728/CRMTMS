@@ -100,7 +100,11 @@ class AdmissionsServiceProvider extends ServiceProvider
             }
             $n = AdmissionsTodo::dossiersToCreate($viewer);
 
-            return $n === 0 ? null : ['text' => $n.' '.($n > 1 ? 'candidats admis' : 'candidat admis').' : dossier à créer', 'href' => AdmissionsTodo::DOSSIER_TO_CREATE_URL];
+            return $n === 0 ? null : [
+                'text' => $n.' '.($n > 1 ? 'candidats admis' : 'candidat admis').' : dossier à créer',
+                'href' => AdmissionsTodo::DOSSIER_TO_CREATE_URL,
+                'rows' => AdmissionsTodo::dossierToCreateRows($viewer),
+            ];
         });
         Trash\AdmissionsTrash::register();
         foreach (self::guideSections() as $section) {
