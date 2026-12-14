@@ -70,7 +70,7 @@ final class InfoMeetingRegistrations
     {
         $registrations = InfoMeetingRegistration::query()->where('info_meeting_id', $meeting->id)->get()->keyBy('candidature_id');
         $rows = Candidature::query()->whereIn('id', $registrations->keys())
-            ->get(['id', 'number', 'person_id', 'training_id', 'status', 'positioning_sent_on', 'positioning_received_on', 'interview_at']);
+            ->get(['id', 'number', 'person_id', 'training_id', 'status', 'pathway', 'positioning_sent_on', 'positioning_received_on', 'interview_at']);
         $moved = InfoMeeting::withTrashed()->whereIn('id', $registrations->pluck('moved_to_meeting_id')->filter()->unique()->values())
             ->get(['id', 'title', 'starts_at'])->keyBy('id');
         $personIds = $rows->pluck('person_id')->unique()->values()->all();
@@ -89,6 +89,7 @@ final class InfoMeetingRegistrations
             'training' => $c->training_id !== null ? ($titles[$c->training_id] ?? null) : null,
             'attendance' => $registrations[$c->id]->attendance,
             'stage' => $c->status->value,
+            'pathway' => $c->pathway?->value,
             'positioning_sent_on' => $c->positioning_sent_on?->format('Y-m-d'),
             'positioning_received_on' => $c->positioning_received_on?->format('Y-m-d'),
             'interview_at' => $c->interview_at?->setTimezone('Europe/Paris')->format('Y-m-d H:i'),

@@ -2,6 +2,7 @@
 
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureStatus;
+use App\Modules\Admissions\InfoMeetings\EntryReview;
 use App\Modules\Admissions\InfoMeetings\InfoMeeting;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingRegistration;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingRegistrations;
@@ -146,4 +147,34 @@ it('counts the follow-up still to do in « À traiter » and in the figures', fu
 
     $this->actingAs($admin)->get("/admissions/infos-collectives/{$meeting->id}")->assertInertia(fn (Assert $p) => $p
         ->where('stats.tests_sent', 1)->where('stats.interviews', 1));
+});
+
+it('registers the candidatures opened from a record of the meeting, present when sent on its day', function () {
+    $training = adTraining();
+    $meeting = fuMeeting($training, attrs: ['starts_at' => CarbonImmutable::parse('2026-12-15 14:00', 'Europe/Paris'), 'ends_at' => CarbonImmutable::parse('2026-12-15 18:00', 'Europe/Paris')]);
+    $entry = irEntry($meeting);
+
+    ['entry' => $done] = app(EntryReview::class)->validate($entry, ['person_id' => null], admin(twoFactor: true));
+
+    $created = Candidature::query()->findOrFail($done->candidature_ids[0]);
+    expect($created->only(['info_meeting_id', 'info_meeting_attendance']))->toBe(['info_meeting_id' => $meeting->id, 'info_meeting_attendance' => 'present'])
+        ->and(InfoMeetingRegistration::query()->where('info_meeting_id', $meeting->id)->where('candidature_id', $created->id)->value('attendance'))->toBe('present');
+});
+
+it('asks for the pathway of a present candidate before the test, and sets it from the follow-up', function () {
+    Queue::fake();
+    $training = adTraining();
+    posTest('Test cuisine', [$training->das_id]);
+    $meeting = fuMeeting($training);
+    $lea = fuRegister($meeting, $training, 'Durand', 'present', ['pathway' => null]);
+    $this->actingAs(admin(twoFactor: true));
+
+    $this->post("/admissions/infos-collectives/{$meeting->id}/follow-up/tests")
+        ->assertSessionHas('status', '0 test(s) envoyé(s). Non envoyé : Léa Durand (parcours à choisir).');
+
+    $this->post("/admissions/infos-collectives/{$meeting->id}/registrations/{$lea->id}/pathway", ['pathway' => 'trainee'])->assertRedirect()->assertSessionHasNoErrors();
+    expect($lea->fresh()->pathway?->value)->toBe('trainee');
+    $this->get("/admissions/infos-collectives/{$meeting->id}")->assertInertia(fn (Assert $p) => $p->where('registrations.0.pathway', 'trainee')->has('pathways', 2));
+
+    $this->post("/admissions/infos-collectives/{$meeting->id}/follow-up/tests")->assertSessionHas('status', '1 test(s) envoyé(s).');
 });

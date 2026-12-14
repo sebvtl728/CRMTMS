@@ -116,6 +116,7 @@ Route::middleware(['auth'])->prefix('admissions/infos-collectives')->name('admis
     Route::post('{infoMeeting}/invitations/email', [InfoMeetingInvitationController::class, 'emailAll'])->middleware('can:admissions.candidatures.update')->name('invitations.email-all');
     Route::get('{infoMeeting}/convocations.pdf', [InfoMeetingInvitationController::class, 'convocations'])->middleware('can:admissions.candidatures.update')->name('invitations.convocations');
     Route::post('{infoMeeting}/follow-up/tests', [InfoMeetingController::class, 'sendTests'])->middleware('can:admissions.candidatures.update')->name('follow-up.tests');
+    Route::post('{infoMeeting}/registrations/{candidatureId}/pathway', [InfoMeetingController::class, 'pathway'])->middleware('can:admissions.candidatures.update')->name('registrations.pathway');
     Route::post('{infoMeeting}/registrations/{candidatureId}/move', [InfoMeetingController::class, 'move'])->middleware('can:admissions.candidatures.update')->name('registrations.move');
     Route::post('{infoMeeting}/registrations/{candidatureId}/remind', [InfoMeetingController::class, 'remind'])->middleware('can:admissions.candidatures.update')->name('registrations.remind');
     Route::post('{infoMeeting}/absents/move', [InfoMeetingController::class, 'moveAbsents'])->middleware('can:admissions.candidatures.update')->name('absents.move');

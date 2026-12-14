@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureController;
+use App\Modules\Admissions\Candidatures\CandidatureWriter;
 use App\Modules\Admissions\Permissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -125,6 +126,17 @@ class InfoMeetingController extends Controller
         $skipped = collect($result['skipped'])->map(fn (string $why, string $name) => $name.' ('.$why.')')->implode(', ');
 
         return back()->with('status', $result['sent'].' test(s) envoyé(s).'.($skipped === '' ? '' : ' Non envoyé : '.$skipped.'.'));
+    }
+
+    /** The pathway of a present candidate, chosen from the follow-up before the test. */
+    public function pathway(Request $request, InfoMeeting $infoMeeting, string $candidatureId, CandidatureWriter $writer): RedirectResponse
+    {
+        self::authorizeFollowUp($request, $infoMeeting);
+        abort_unless(Str::isUuid($candidatureId), 404);
+        $candidature = Candidature::query()->where('info_meeting_id', $infoMeeting->id)->findOrFail($candidatureId);
+        $writer->update($candidature, ['pathway' => $request->input('pathway')], $request->user());
+
+        return back()->with('status', 'Parcours enregistré.');
     }
 
     /** « Réinscrire » one absent candidate to another meeting. */

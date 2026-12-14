@@ -73,6 +73,11 @@ final class InfoMeetingFollowUp
             $name = (string) ($names[$candidature->person_id]['label'] ?? $candidature->number);
             $offered = $sendings->offered($candidature);
             $defaults = $sendings->defaults($candidature);
+            if ($candidature->pathway === null) {
+                $skipped[$name] = 'parcours à choisir';
+
+                continue;
+            }
             if ($offered === []) {
                 $skipped[$name] = 'aucun test pour sa formation';
 

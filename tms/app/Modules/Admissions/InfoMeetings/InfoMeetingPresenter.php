@@ -4,6 +4,7 @@ namespace App\Modules\Admissions\InfoMeetings;
 
 use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Candidatures\Candidature;
+use App\Modules\Admissions\Candidatures\Pathway;
 use App\Modules\Admissions\Permissions;
 use App\Modules\Catalogue\TrainingData;
 use App\Modules\Catalogue\Trainings;
@@ -81,6 +82,7 @@ final class InfoMeetingPresenter
             'can_follow_up' => $followUp = InfoMeetingFollowUp::open($meeting)
                 && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting),
             'follow_up_meetings' => $followUp ? self::nextMeetings($meeting, $user) : [],
+            'pathways' => Pathway::options(),
             'can' => [
                 'update' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting),
                 'delete' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_DELETE, $meeting),
