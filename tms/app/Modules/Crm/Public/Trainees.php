@@ -52,7 +52,10 @@ final class Trainees
         'email', 'phone', 'mobile', 'address_line1', 'address_line2', 'postal_code', 'city', 'professional_situation_id', 'education_level_id',
     ];
 
-    private const IDENTITY_MESSAGES = [
+    /** Keys of the administrative identity (Région trainee import) updateProfile() accepts. */
+    public const ADMINISTRATIVE = ['birth_name', 'nationality', 'birth_country', 'birth_place', 'birth_insee_code', 'nir'];
+
+    public const IDENTITY_MESSAGES = [
         'nationality.in' => 'Pays inconnu.',
         'birth_country.in' => 'Pays inconnu.',
         'birth_insee_code.regex' => 'Code INSEE invalide.',
@@ -413,9 +416,13 @@ final class Trainees
     }
 
     /**
+     * Rules of the administrative identity (ADMINISTRATIVE keys), for a form
+     * of another module checking it before updateProfile() (French messages
+     * in IDENTITY_MESSAGES).
+     *
      * @return array<string, list<mixed>>
      */
-    private static function identityRules(): array
+    public static function identityRules(): array
     {
         $country = fn (string $attribute, mixed $value, \Closure $fail) => Countries::exists((string) $value) ? null : $fail('Pays inconnu.');
 

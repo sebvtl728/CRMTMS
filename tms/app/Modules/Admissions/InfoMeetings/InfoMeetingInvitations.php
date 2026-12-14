@@ -4,6 +4,7 @@ namespace App\Modules\Admissions\InfoMeetings;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Admissions\Candidatures\Candidature;
+use App\Modules\Admissions\Candidatures\EntrySituation;
 use App\Modules\Core\Mail\MailTemplateDefinition;
 use App\Modules\Core\Mail\MailTemplateRegistry;
 use App\Modules\Core\Mail\MailTemplates;
@@ -220,7 +221,25 @@ final class InfoMeetingInvitations
             'france_travail_id' => $text($candidature->france_travail_id),
             'training_ids' => $candidature->training_id !== null && in_array($candidature->training_id, $meeting->trainingIds(), true) ? [$candidature->training_id] : [],
             'custom_values' => array_intersect_key($candidature->custom_values ?? [], array_flip($customIds)),
+            ...($fields['region'] === null ? [] : ['region' => self::regionPrefill($candidature)]),
         ];
+    }
+
+    /**
+     * « Votre situation » as known: identity of the person (never the NIR,
+     * left empty to type) and situation at entry of the candidature.
+     *
+     * @return array<string, mixed>
+     */
+    private static function regionPrefill(Candidature $candidature): array
+    {
+        $identity = app(Trainees::class)->identities([$candidature->person_id])[$candidature->person_id] ?? [];
+        $out = [];
+        foreach (Trainees::ADMINISTRATIVE as $key) {
+            $out[$key] = $key === 'nir' ? '' : ($identity[$key] ?? null);
+        }
+
+        return [...$out, ...array_filter(EntrySituation::of($candidature), fn ($v) => $v !== null)];
     }
 
     /** The first name of the candidate, for the greeting of the form. */
