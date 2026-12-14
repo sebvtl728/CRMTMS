@@ -16,6 +16,8 @@ Le DAS ne se change plus dès qu'une fiche a été validée.
 
 À la création d'une candidature (**Candidats › Nouvelle candidature**), choisissez la formation visée puis, dans **Inscrire à une info collective**, une info collective à venir ou en cours qui présente cette formation. Le candidat apparaît dans **Inscrits** sur la page de l'info collective. À partir du jour de la réunion, notez **Présent** ou **Absent** (un second clic efface le choix) ; la candidature affiche l'info collective et la présence.
 
+Un candidat inscrit à la mauvaise info collective : sur sa candidature, bloc **Orientation**, changez **Info collective** (ou choisissez « Aucune ») puis enregistrez ; ou, sur l'info collective, cliquez sur **Retirer** en face de son nom.
+
 ## Pendant la réunion : le QR code
 
 La veille ou le jour de l'info collective, ouvrez sa page et cliquez sur **Ouvrir le lien** (la veille, pour l'imprimer ou le préparer ; le lien ne marche plus le lendemain). Un QR code s'affiche : projetez-le ou montrez-le. Chaque participant le scanne et remplit sa fiche sur son téléphone : identité, coordonnées, situation, niveau de diplôme, formations qui l'intéressent et vos informations complémentaires. Il donne son accord avant d'envoyer.

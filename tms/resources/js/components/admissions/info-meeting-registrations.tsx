@@ -17,7 +17,22 @@ const LABELS = { present: 'Présent', absent: 'Absent' } as const;
  * is marked from the meeting day on (a second click on the same choice
  * clears it).
  */
-export function InfoMeetingRegistrations({ meetingId, rows, canMark }: { meetingId: string; rows: RegistrationRow[]; canMark: boolean }) {
+export function InfoMeetingRegistrations({
+    meetingId,
+    rows,
+    canMark,
+    canUpdate,
+}: {
+    meetingId: string;
+    rows: RegistrationRow[];
+    canMark: boolean;
+    canUpdate: boolean;
+}) {
+    const remove = (row: RegistrationRow) => {
+        if (window.confirm(`Retirer ${row.name} de cette info collective ?`)) {
+            router.delete(`/admissions/infos-collectives/${meetingId}/registrations/${row.candidature_id}`, { preserveScroll: true });
+        }
+    };
     const mark = (row: RegistrationRow, value: 'present' | 'absent') =>
         router.put(
             `/admissions/infos-collectives/${meetingId}/registrations/${row.candidature_id}`,
@@ -45,24 +60,31 @@ export function InfoMeetingRegistrations({ meetingId, rows, canMark }: { meeting
                                     {row.training ? ` · ${row.training}` : ''}
                                 </span>
                             </div>
-                            {canMark ? (
-                                <div className="flex gap-1" role="group" aria-label={`Présence de ${row.name}`}>
-                                    {(['present', 'absent'] as const).map((value) => (
-                                        <Button
-                                            key={value}
-                                            type="button"
-                                            size="sm"
-                                            variant={row.attendance === value ? 'default' : 'outline'}
-                                            aria-pressed={row.attendance === value}
-                                            onClick={() => mark(row, value)}
-                                        >
-                                            {LABELS[value]}
-                                        </Button>
-                                    ))}
-                                </div>
-                            ) : (
-                                <span className="text-muted-foreground">{row.attendance ? LABELS[row.attendance] : 'Présence non notée'}</span>
-                            )}
+                            <div className="flex flex-wrap items-center gap-2">
+                                {canMark ? (
+                                    <div className="flex gap-1" role="group" aria-label={`Présence de ${row.name}`}>
+                                        {(['present', 'absent'] as const).map((value) => (
+                                            <Button
+                                                key={value}
+                                                type="button"
+                                                size="sm"
+                                                variant={row.attendance === value ? 'default' : 'outline'}
+                                                aria-pressed={row.attendance === value}
+                                                onClick={() => mark(row, value)}
+                                            >
+                                                {LABELS[value]}
+                                            </Button>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <span className="text-muted-foreground">{row.attendance ? LABELS[row.attendance] : 'Présence non notée'}</span>
+                                )}
+                                {canUpdate && (
+                                    <Button type="button" size="sm" variant="ghost" onClick={() => remove(row)}>
+                                        Retirer
+                                    </Button>
+                                )}
+                            </div>
                         </li>
                     ))}
                 </ul>

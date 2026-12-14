@@ -104,6 +104,17 @@ class InfoMeetingController extends Controller
         return back()->with('status', 'Présence enregistrée.');
     }
 
+    /** Takes a candidature off the meeting (its attendance with it). */
+    public function unregister(Request $request, InfoMeeting $infoMeeting, string $candidatureId): RedirectResponse
+    {
+        self::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);
+        abort_if($infoMeeting->trashed() || ! Str::isUuid($candidatureId), 404);
+        Candidature::query()->where('info_meeting_id', $infoMeeting->id)->findOrFail($candidatureId)
+            ->update(['info_meeting_id' => null, 'info_meeting_attendance' => null]);
+
+        return back()->with('status', 'Candidat retiré de l\'info collective.');
+    }
+
     public static function authorizeOn(Request $request, string $permission, InfoMeeting $meeting): void
     {
         abort_unless(AdmissionsVisibility::allowsInfoMeeting(CandidatureController::user($request), $permission, $meeting), 403);
