@@ -9,6 +9,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 - **Fiche session : formateurs** : la carte « Informations » affiche **Formateur(s)**, ceux qui animent les séances du planning (séances annulées exclues), à côté du **Responsable** (le compte qui suit la session).
 
+### Corrigé
+
+- **Envoyer le devis sur un petit écran** : les champs de la fenêtre défilent, le titre et le bouton **Envoyer** restent visibles.
+
 ## [0.15.82] - 2026-12-14
 
 ### Modifié

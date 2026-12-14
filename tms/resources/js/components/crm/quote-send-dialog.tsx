@@ -134,8 +134,8 @@ export function QuoteSendDialog({
 
     return (
         <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-            <DialogContent className="sm:max-w-xl">
-                <form onSubmit={submit} className="grid gap-4" noValidate>
+            <DialogContent className="flex max-h-[90vh] flex-col sm:max-w-xl">
+                <form onSubmit={submit} className="flex min-h-0 flex-col gap-4" noValidate>
                     <DialogHeader>
                         <DialogTitle>{kind === 'send' ? `Envoyer le devis ${number}` : `Relancer le devis ${number}`}</DialogTitle>
                         <DialogDescription>
@@ -144,125 +144,130 @@ export function QuoteSendDialog({
                                 : 'Le même PDF est joint au message de relance.'}
                         </DialogDescription>
                     </DialogHeader>
-
-                    {defaults.delivers_nowhere && (
-                        <p className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
-                            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                            Aucun serveur d'envoi n'est configuré (Administration › Connecteurs) : le message ne partira pas réellement.
-                        </p>
-                    )}
-
-                    <div className="grid gap-2">
-                        <Label htmlFor="quote-to">Destinataire *</Label>
-                        <Input
-                            id="quote-to"
-                            type="email"
-                            value={data.to}
-                            onChange={(e) => setData('to', e.target.value)}
-                            aria-invalid={Boolean(errs.to)}
-                        />
-                        <InputError message={errs.to} />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="quote-cc">Copie (5 adresses au plus)</Label>
-                        <Input
-                            id="quote-cc"
-                            value={data.cc}
-                            onChange={(e) => setData('cc', e.target.value)}
-                            placeholder="adresse@exemple.fr, autre@exemple.fr"
-                        />
-                        <InputError message={errs.cc ?? itemError(errs, 'cc')} />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="quote-subject">Objet *</Label>
-                        <Input id="quote-subject" maxLength={200} value={data.subject} onChange={(e) => setData('subject', e.target.value)} />
-                        <InputError message={errs.subject} />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="quote-body">Message *</Label>
-                        <textarea
-                            id="quote-body"
-                            rows={9}
-                            maxLength={10000}
-                            value={data.body}
-                            onChange={(e) => setData('body', e.target.value)}
-                            className="border-input bg-background focus:ring-ring w-full rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-hidden"
-                        />
-                        <InputError message={errs.body} />
-                    </div>
-
-                    {kind === 'send' && (
-                        <div className="grid gap-1 rounded-md border p-3">
-                            <div className="flex items-center gap-2">
-                                <Checkbox id="quote-sign-online" checked={signOnline} onCheckedChange={(c) => setSignOnline(c === true)} />
-                                <Label htmlFor="quote-sign-online">Joindre un lien de signature en ligne (bon pour accord)</Label>
-                            </div>
-                            <p className="text-muted-foreground text-xs">
-                                Le client signe depuis le même e-mail, avec un code reçu par e-mail ; le devis passe alors « Accepté ». L'opportunité
-                                passe à l'étape « Proposition » dès l'envoi.
+                    {/* On a small screen the fields scroll: the title and « Envoyer » stay in view. */}
+                    <div className="-mx-6 grid min-h-0 flex-1 gap-4 overflow-y-auto px-6">
+                        {defaults.delivers_nowhere && (
+                            <p className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+                                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                                Aucun serveur d'envoi n'est configuré (Administration › Connecteurs) : le message ne partira pas réellement.
                             </p>
+                        )}
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="quote-to">Destinataire *</Label>
+                            <Input
+                                id="quote-to"
+                                type="email"
+                                value={data.to}
+                                onChange={(e) => setData('to', e.target.value)}
+                                aria-invalid={Boolean(errs.to)}
+                            />
+                            <InputError message={errs.to} />
                         </div>
-                    )}
-                    {kind === 'send' && (
-                        <div className="grid gap-2 rounded-md border p-3">
-                            <div className="flex items-center gap-2">
-                                <Checkbox id="quote-join-brochures" checked={join} onCheckedChange={(c) => setJoin(c === true)} />
-                                <Label htmlFor="quote-join-brochures">Joindre les plaquettes</Label>
+                        <div className="grid gap-2">
+                            <Label htmlFor="quote-cc">Copie (5 adresses au plus)</Label>
+                            <Input
+                                id="quote-cc"
+                                value={data.cc}
+                                onChange={(e) => setData('cc', e.target.value)}
+                                placeholder="adresse@exemple.fr, autre@exemple.fr"
+                            />
+                            <InputError message={errs.cc ?? itemError(errs, 'cc')} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="quote-subject">Objet *</Label>
+                            <Input id="quote-subject" maxLength={200} value={data.subject} onChange={(e) => setData('subject', e.target.value)} />
+                            <InputError message={errs.subject} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="quote-body">Message *</Label>
+                            <textarea
+                                id="quote-body"
+                                rows={9}
+                                maxLength={10000}
+                                value={data.body}
+                                onChange={(e) => setData('body', e.target.value)}
+                                className="border-input bg-background focus:ring-ring w-full rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-hidden"
+                            />
+                            <InputError message={errs.body} />
+                        </div>
+
+                        {kind === 'send' && (
+                            <div className="grid gap-1 rounded-md border p-3">
+                                <div className="flex items-center gap-2">
+                                    <Checkbox id="quote-sign-online" checked={signOnline} onCheckedChange={(c) => setSignOnline(c === true)} />
+                                    <Label htmlFor="quote-sign-online">Joindre un lien de signature en ligne (bon pour accord)</Label>
+                                </div>
+                                <p className="text-muted-foreground text-xs">
+                                    Le client signe depuis le même e-mail, avec un code reçu par e-mail ; le devis passe alors « Accepté ».
+                                    L'opportunité passe à l'étape « Proposition » dès l'envoi.
+                                </p>
                             </div>
-                            {join && (
-                                <>
-                                    {list.length === 0 && (
-                                        <p className="text-muted-foreground text-sm">Aucune plaquette rattachée aux formations du devis.</p>
-                                    )}
-                                    <ul className="grid gap-1">
-                                        {list.map((c) => (
-                                            <li key={c.version_id} className="flex items-center gap-2 text-sm">
-                                                <Checkbox
-                                                    id={`quote-brochure-${c.version_id}`}
-                                                    checked={picked.includes(c.version_id)}
-                                                    onCheckedChange={(on) =>
-                                                        setPicked((p) => (on === true ? [...p, c.version_id] : p.filter((id) => id !== c.version_id)))
-                                                    }
-                                                />
-                                                <Label htmlFor={`quote-brochure-${c.version_id}`} className="font-normal">
-                                                    {c.title}
-                                                    {c.size !== undefined && <span className="text-muted-foreground"> ({formatSize(c.size)})</span>}
-                                                </Label>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                    <Input
-                                        aria-label="Ajouter une autre plaquette"
-                                        placeholder="Ajouter une autre plaquette (titre)"
-                                        value={search}
-                                        onChange={(e) => setSearch(e.target.value)}
-                                    />
-                                    {hits.length > 0 && (
-                                        <ul className="grid gap-1 rounded-md border p-1">
-                                            {hits.map((h) => (
-                                                <li key={h.version_id}>
-                                                    <button
-                                                        type="button"
-                                                        className="hover:bg-muted w-full rounded px-2 py-1 text-left text-sm"
-                                                        onClick={() => addHit(h)}
-                                                    >
-                                                        {h.title}
-                                                    </button>
+                        )}
+                        {kind === 'send' && (
+                            <div className="grid gap-2 rounded-md border p-3">
+                                <div className="flex items-center gap-2">
+                                    <Checkbox id="quote-join-brochures" checked={join} onCheckedChange={(c) => setJoin(c === true)} />
+                                    <Label htmlFor="quote-join-brochures">Joindre les plaquettes</Label>
+                                </div>
+                                {join && (
+                                    <>
+                                        {list.length === 0 && (
+                                            <p className="text-muted-foreground text-sm">Aucune plaquette rattachée aux formations du devis.</p>
+                                        )}
+                                        <ul className="grid gap-1">
+                                            {list.map((c) => (
+                                                <li key={c.version_id} className="flex items-center gap-2 text-sm">
+                                                    <Checkbox
+                                                        id={`quote-brochure-${c.version_id}`}
+                                                        checked={picked.includes(c.version_id)}
+                                                        onCheckedChange={(on) =>
+                                                            setPicked((p) =>
+                                                                on === true ? [...p, c.version_id] : p.filter((id) => id !== c.version_id),
+                                                            )
+                                                        }
+                                                    />
+                                                    <Label htmlFor={`quote-brochure-${c.version_id}`} className="font-normal">
+                                                        {c.title}
+                                                        {c.size !== undefined && (
+                                                            <span className="text-muted-foreground"> ({formatSize(c.size)})</span>
+                                                        )}
+                                                    </Label>
                                                 </li>
                                             ))}
                                         </ul>
-                                    )}
-                                </>
-                            )}
-                            <InputError message={errs.brochure_version_ids ?? itemError(errs, 'brochure_version_ids')} />
-                        </div>
-                    )}
-                    {kind === 'remind' && sent.length > 0 && (
-                        <p className="text-muted-foreground text-sm">
-                            Plaquettes jointes comme à l'envoi : {sent.map((b) => `${b.original_name} (${formatSize(b.size)})`).join(', ')}.
-                        </p>
-                    )}
-
+                                        <Input
+                                            aria-label="Ajouter une autre plaquette"
+                                            placeholder="Ajouter une autre plaquette (titre)"
+                                            value={search}
+                                            onChange={(e) => setSearch(e.target.value)}
+                                        />
+                                        {hits.length > 0 && (
+                                            <ul className="grid gap-1 rounded-md border p-1">
+                                                {hits.map((h) => (
+                                                    <li key={h.version_id}>
+                                                        <button
+                                                            type="button"
+                                                            className="hover:bg-muted w-full rounded px-2 py-1 text-left text-sm"
+                                                            onClick={() => addHit(h)}
+                                                        >
+                                                            {h.title}
+                                                        </button>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </>
+                                )}
+                                <InputError message={errs.brochure_version_ids ?? itemError(errs, 'brochure_version_ids')} />
+                            </div>
+                        )}
+                        {kind === 'remind' && sent.length > 0 && (
+                            <p className="text-muted-foreground text-sm">
+                                Plaquettes jointes comme à l'envoi : {sent.map((b) => `${b.original_name} (${formatSize(b.size)})`).join(', ')}.
+                            </p>
+                        )}
+                    </div>
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={onClose}>
                             Annuler
