@@ -11,17 +11,18 @@ use Illuminate\Support\Str;
 /**
  * The public link of an information meeting (spec § 5.2, § 8): a 40-char
  * token of which the sha256 is searched (the token encrypted to show the QR
- * again). It works on the Paris day of the meeting only, until closed; each
+ * again). It works from the Paris day before the meeting to its day, until
+ * closed (shown or printed ahead the day before); each
  * opening makes a new token (the former one dies).
  */
 final class InfoMeetingLink
 {
-    public const NOT_TODAY = 'Le lien ne s\'ouvre que le jour de l\'info collective.';
+    public const NOT_TODAY = 'Le lien s\'ouvre la veille ou le jour de l\'info collective.';
 
     /** Opens (or reopens) the link; the plain token. */
     public function open(InfoMeeting $meeting, User $by): string
     {
-        if ($meeting->trashed() || $meeting->day() !== self::today()) {
+        if ($meeting->trashed() || ! self::inWindow($meeting)) {
             throw new UserFacingHttpException(409, self::NOT_TODAY);
         }
         $token = Str::random(40);
@@ -42,7 +43,7 @@ final class InfoMeetingLink
     }
 
     /**
-     * The meeting of a usable link: today (Paris), open, out of the trash;
+     * The meeting of a usable link: in its window (Paris), open, out of the trash;
      * null in every other case (the caller answers one 404).
      */
     public static function findByToken(string $token): ?InfoMeeting
@@ -52,13 +53,13 @@ final class InfoMeetingLink
         }
         $meeting = InfoMeeting::query()->where('token_hash', hash('sha256', $token))->first();
 
-        return $meeting === null || $meeting->link_closed_at !== null || $meeting->day() !== self::today() ? null : $meeting;
+        return $meeting === null || $meeting->link_closed_at !== null || ! self::inWindow($meeting) ? null : $meeting;
     }
 
-    /** The plain token of the open link of today, null otherwise. */
+    /** The plain token of the open link, in its window, null otherwise. */
     public static function current(InfoMeeting $meeting): ?string
     {
-        if ($meeting->token_hash === null || $meeting->link_closed_at !== null || $meeting->trashed() || $meeting->day() !== self::today()) {
+        if ($meeting->token_hash === null || $meeting->link_closed_at !== null || $meeting->trashed() || ! self::inWindow($meeting)) {
             return null;
         }
 
@@ -70,8 +71,11 @@ final class InfoMeetingLink
         return url('/info-collective/'.$token);
     }
 
-    private static function today(): string
+    /** The day before the meeting or its day (Paris): when the link opens and works. */
+    public static function inWindow(InfoMeeting $meeting): bool
     {
-        return CarbonImmutable::now('Europe/Paris')->format('Y-m-d');
+        $today = CarbonImmutable::now('Europe/Paris');
+
+        return in_array($meeting->day(), [$today->format('Y-m-d'), $today->addDay()->format('Y-m-d')], true);
     }
 }

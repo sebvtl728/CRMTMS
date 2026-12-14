@@ -80,7 +80,7 @@ class Candidature extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'person_id', 'number', 'training_id', 'rncp_code', 'target_session_id', 'das_id', 'responsible_user_id',
+        'person_id', 'number', 'info_meeting_id', 'info_meeting_attendance', 'training_id', 'rncp_code', 'target_session_id', 'das_id', 'responsible_user_id',
         'origin_id', 'prescriber_organisation_id', 'prescription_number', 'prescribed_on', 'france_travail_id', 'last_diploma', 'legal_representative', 'rqth',
         'adaptation_needs', 'positioning_sent_on', 'positioning_received_on', 'positioning_result', 'positioning_required', 'interview_at',
         'interviewer_user_id', 'interview_report', 'decision_reason_id', 'custom_values', 'pathway',

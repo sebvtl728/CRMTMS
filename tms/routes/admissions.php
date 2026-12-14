@@ -108,6 +108,8 @@ Route::middleware(['auth'])->prefix('admissions/infos-collectives')->name('admis
     Route::get('{infoMeeting}/edit', [InfoMeetingController::class, 'edit'])->middleware('can:admissions.candidatures.update')->name('edit');
     Route::put('{infoMeeting}', [InfoMeetingController::class, 'update'])->middleware('can:admissions.candidatures.update')->name('update');
     Route::delete('{infoMeeting}', [InfoMeetingController::class, 'destroy'])->middleware('can:admissions.candidatures.delete')->name('destroy');
+    Route::put('{infoMeeting}/registrations/{candidatureId}', [InfoMeetingController::class, 'attendance'])->middleware('can:admissions.candidatures.update')->name('registrations.attendance');
+    Route::delete('{infoMeeting}/registrations/{candidatureId}', [InfoMeetingController::class, 'unregister'])->middleware('can:admissions.candidatures.update')->name('registrations.destroy');
     Route::post('{infoMeeting}/link', [InfoMeetingLinkController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('link.store');
     Route::delete('{infoMeeting}/link', [InfoMeetingLinkController::class, 'destroy'])->middleware('can:admissions.candidatures.update')->name('link.destroy');
     Route::post('{infoMeeting}/entries', [EntryReviewController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('entries.store');

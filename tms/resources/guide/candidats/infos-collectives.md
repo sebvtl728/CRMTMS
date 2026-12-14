@@ -12,11 +12,17 @@
 
 Le DAS ne se change plus dès qu'une fiche a été validée.
 
+## Inscrire des candidats à l'avance
+
+À la création d'une candidature (**Candidats › Nouvelle candidature**), choisissez la formation visée puis, dans **Inscrire à une info collective**, une info collective à venir ou en cours qui présente cette formation. Le candidat apparaît dans **Inscrits** sur la page de l'info collective. À partir du jour de la réunion, notez **Présent** ou **Absent** (un second clic efface le choix) ; la candidature affiche l'info collective et la présence.
+
+Un candidat inscrit à la mauvaise info collective : sur sa candidature, bloc **Orientation**, changez **Info collective** (ou choisissez « Aucune ») puis enregistrez ; ou, sur l'info collective, cliquez sur **Retirer** en face de son nom.
+
 ## Pendant la réunion : le QR code
 
-Le jour de l'info collective, ouvrez sa page et cliquez sur **Ouvrir le lien**. Un QR code s'affiche : projetez-le ou montrez-le. Chaque participant le scanne et remplit sa fiche sur son téléphone : identité, coordonnées, situation, niveau de diplôme, formations qui l'intéressent et vos informations complémentaires. Il donne son accord avant d'envoyer.
+La veille ou le jour de l'info collective, ouvrez sa page et cliquez sur **Ouvrir le lien** (la veille, pour l'imprimer ou le préparer ; le lien ne marche plus le lendemain). Un QR code s'affiche : projetez-le ou montrez-le. Chaque participant le scanne et remplit sa fiche sur son téléphone : identité, coordonnées, situation, niveau de diplôme, formations qui l'intéressent et vos informations complémentaires. Il donne son accord avant d'envoyer.
 
-Le lien ne fonctionne que le jour de la réunion. Vous pouvez le fermer à tout moment avec **Fermer le lien**.
+Le lien fonctionne la veille et le jour de la réunion. Vous pouvez le fermer à tout moment avec **Fermer le lien**.
 
 Pour une personne qui ne peut pas remplir seule sa fiche (langue, pas de téléphone), cliquez sur **Ajouter une personne** et remplissez la fiche avec elle, après avoir recueilli son accord à l'oral. Si personne de semblable n'existe dans le CRM, la fiche est validée tout de suite.
 

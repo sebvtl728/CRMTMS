@@ -1,11 +1,19 @@
 import { InfoMeetingEntries } from '@/components/admissions/info-meeting-entries';
 import { InfoMeetingQrPanel } from '@/components/admissions/info-meeting-qr';
+import { InfoMeetingRegistrations, type RegistrationRow } from '@/components/admissions/info-meeting-registrations';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { formatDay, type EntryFormFields, type InfoMeetingCounts, type InfoMeetingDetail, type InfoMeetingEntryRow, type TrainingSummaryRow } from '@/types/info-meetings';
+import {
+    formatDay,
+    type EntryFormFields,
+    type InfoMeetingCounts,
+    type InfoMeetingDetail,
+    type InfoMeetingEntryRow,
+    type TrainingSummaryRow,
+} from '@/types/info-meetings';
 import { Head, Link, router } from '@inertiajs/react';
 import { Pencil, Trash2 } from 'lucide-react';
 
@@ -16,12 +24,26 @@ export interface ShowProps {
     entry_form: EntryFormFields | null;
     training_summary: TrainingSummaryRow[];
     link: { url: string; svg: string } | null;
-    is_today: boolean;
+    can_open_link: boolean;
+    registrations: RegistrationRow[];
+    can_mark_attendance: boolean;
     can: { update: boolean; delete: boolean };
     status?: string;
 }
 
-export default function InfoMeetingShow({ meeting, counts, entries, entry_form, training_summary, link, is_today, can, status }: ShowProps) {
+export default function InfoMeetingShow({
+    meeting,
+    counts,
+    entries,
+    entry_form,
+    training_summary,
+    link,
+    can_open_link,
+    registrations,
+    can_mark_attendance,
+    can,
+    status,
+}: ShowProps) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Infos collectives', href: '/admissions/infos-collectives' },
         { title: meeting.title, href: `/admissions/infos-collectives/${meeting.id}` },
@@ -57,7 +79,7 @@ export default function InfoMeetingShow({ meeting, counts, entries, entry_form, 
                     </div>
                 </div>
                 {status && <p className="text-sm text-green-700">{status}</p>}
-                {meeting.trashed && <p className="text-sm text-destructive">Cette info collective est à la corbeille.</p>}
+                {meeting.trashed && <p className="text-destructive text-sm">Cette info collective est à la corbeille.</p>}
 
                 <dl className="grid gap-3 text-sm sm:grid-cols-3">
                     <div>
@@ -84,7 +106,9 @@ export default function InfoMeetingShow({ meeting, counts, entries, entry_form, 
                     </div>
                 </dl>
 
-                <InfoMeetingQrPanel meetingId={meeting.id} link={link} isToday={is_today} canUpdate={can.update} />
+                <InfoMeetingQrPanel meetingId={meeting.id} link={link} canOpen={can_open_link} canUpdate={can.update} />
+
+                <InfoMeetingRegistrations meetingId={meeting.id} rows={registrations} canMark={can_mark_attendance} canUpdate={can.update} />
 
                 <div className="flex flex-wrap gap-2 text-sm">
                     <Badge variant={counts.pending > 0 ? 'destructive' : 'outline'}>{counts.pending} à vérifier</Badge>
@@ -92,7 +116,13 @@ export default function InfoMeetingShow({ meeting, counts, entries, entry_form, 
                     <Badge variant="outline">{counts.discarded} écartée(s)</Badge>
                 </div>
 
-                <InfoMeetingEntries meetingId={meeting.id} entries={entries} entryForm={entry_form} trainingSummary={training_summary} live={is_today && !meeting.trashed} />
+                <InfoMeetingEntries
+                    meetingId={meeting.id}
+                    entries={entries}
+                    entryForm={entry_form}
+                    trainingSummary={training_summary}
+                    live={can_open_link && !meeting.trashed}
+                />
             </div>
         </AppLayout>
     );
