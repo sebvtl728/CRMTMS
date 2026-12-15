@@ -17,6 +17,7 @@ use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Marches\Tenders\Tender;
 use App\Modules\Marches\Tenders\TenderLot;
 use App\Modules\Sessions\Public\SessionLookup;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -126,6 +127,9 @@ final class CommitmentWriter
             $commitment = PublicCommitment::query()->lockForUpdate()->findOrFail($commitment->id);
             $existing = isset($lot['id']) ? $commitment->lots()->whereKey($lot['id'])->firstOrFail() : null;
             $values = $this->validateLot($lot, $commitment, $existing);
+            if ($existing !== null && self::pricingChanged($existing, $values) && BillingLocks::lotPricingLocked($existing)) {
+                throw ValidationException::withMessages(['unit_price' => BillingLocks::PRICING_LOCKED]);
+            }
             $trainingIds = $values['training_ids'];
             unset($values['training_ids']);
 
@@ -136,6 +140,21 @@ final class CommitmentWriter
 
             return $existing;
         });
+    }
+
+    /**
+     * Whether the price, the pricing unit or the cancellation rate of $lot changes.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private static function pricingChanged(CommitmentLot $lot, array $values): bool
+    {
+        $differs = fn (mixed $a, mixed $b): bool => ($a === null) !== ($b === null)
+            || ($a !== null && ! BigDecimal::of((string) $a)->isEqualTo(BigDecimal::of((string) $b)));
+
+        return $values['pricing_unit_id'] !== $lot->pricing_unit_id
+            || $differs($values['unit_price'], $lot->unit_price)
+            || $differs($values['cancellation_rate'], $lot->cancellation_rate);
     }
 
     public function deleteLot(CommitmentLot $lot, User $by): void

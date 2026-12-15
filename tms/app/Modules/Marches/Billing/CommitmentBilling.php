@@ -4,10 +4,12 @@ namespace App\Modules\Marches\Billing;
 
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\Fiches;
 use App\Modules\Finance\Public\CommitmentInvoices;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\PublicCommitment;
-use App\Modules\Marches\Orders\CommitmentOrder;
+use App\Modules\Marches\Orders\OrderSessions;
+use App\Modules\Marches\SessionLots\SessionDues;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
@@ -53,7 +55,7 @@ final class CommitmentBilling
      * What a draft would hold, nothing written.
      *
      * @param  array<string, mixed>  $input  kind, from/to (period), installment_id (installment)
-     * @return array{invoices: list<array{draft_key: string, label: string, period_from: string, period_to: string, buyer_reference: ?string, total_ht_cents: int, lines: list<array<string, mixed>>}>, credits: list<array{invoice_id: string, amount_cents: int}>, warnings: list<string>}
+     * @return array{invoices: list<array{draft_key: string, label: string, period_from: string, period_to: string, buyer_reference: ?string, recipient_id: string, recipient_label: string, total_ht_cents: int, lines: list<array<string, mixed>>}>, credits: list<array{invoice_id: string, amount_cents: int}>, warnings: list<string>}
      *
      * @throws ValidationException
      */
@@ -68,12 +70,22 @@ final class CommitmentBilling
             throw ValidationException::withMessages(['kind' => self::PER_DOSSIER]);
         }
 
-        return match ($kind) {
+        $preview = match ($kind) {
             'period' => $this->quantities($commitment, 'hour', ...self::period($input)),
             'places' => $this->quantities($commitment, 'place', null, null),
             'installment' => $this->installment($commitment, (string) ($input['installment_id'] ?? '')),
             'balance' => $this->balance($commitment),
         };
+        // Instalments and balance go to the buyer (spec 2026-12-15 § 5 bis 1).
+        $buyer = (string) $commitment->buyer_organisation_id;
+        if (collect($preview['invoices'])->contains(fn (array $i) => ! isset($i['recipient_id']))) {
+            $label = app(Fiches::class)->organisationLabels([$buyer])[$buyer]['label'] ?? '-';
+            foreach ($preview['invoices'] as $i => $invoice) {
+                $preview['invoices'][$i] += ['recipient_id' => $buyer, 'recipient_label' => $label];
+            }
+        }
+
+        return $preview;
     }
 
     /**
@@ -100,7 +112,7 @@ final class CommitmentBilling
             $made = [];
             foreach ($preview['invoices'] as $invoice) {
                 $made[] = $this->invoices->draft($by, [
-                    'commitment_id' => $commitment->id, 'company_id' => $commitment->company_id, 'recipient_id' => $commitment->buyer_organisation_id,
+                    'commitment_id' => $commitment->id, 'company_id' => $commitment->company_id, 'recipient_id' => $invoice['recipient_id'],
                     'buyer_reference' => $invoice['buyer_reference'], 'commitment_label' => $invoice['label'],
                     'period_from' => $invoice['period_from'], 'period_to' => $invoice['period_to'], 'draft_key' => $invoice['draft_key'],
                 ], $invoice['lines']);
@@ -146,16 +158,24 @@ final class CommitmentBilling
         $today = CarbonImmutable::now('Europe/Paris');
         $due = BillableQuantities::forCommitment($commitment, $to);
         $lots = CommitmentLot::query()->where('commitment_id', $commitment->id)->orderBy('position')->get()->keyBy('id');
-        $orders = CommitmentOrder::query()->where('commitment_id', $commitment->id)->whereNotNull('training_session_id')
-            ->pluck('number', 'training_session_id')->all();
+        // The order of each session: its number (Chorus reference) and the funder invoiced in place of the buyer.
+        $sessionIds = [];
+        foreach ($due['lots'] as $rows) {
+            foreach ($rows as $row) {
+                if ($row['session_id'] !== null) {
+                    $sessionIds[] = $row['session_id'];
+                }
+            }
+        }
+        $orders = OrderSessions::orderOfSessions(array_values(array_unique($sessionIds)));
+        $buyer = (string) $commitment->buyer_organisation_id;
+        $recipientOf = fn (?string $sessionId): string => $sessionId === null ? $buyer : (string) ($orders[$sessionId]->bill_to_organisation_id ?? $buyer);
         $warnings = $due['warnings'];
-        $invoices = [];
+        $groups = [];
         $carried = $family === 'hour' && $from !== null ? self::carriedFrom($commitment, $from, array_keys($due['lots'])) : [];
         foreach ($due['lots'] as $lotId => $rows) {
             $lot = $lots[$lotId];
             $price = (int) $lot->unitPriceCents();
-            $lines = [];
-            $sessions = [];
             foreach ($rows as $row) {
                 $hours = $row['unit'] === 'hour';
                 if (($family === 'hour') !== $hours || $row['due_quantity'] === 0) {
@@ -165,42 +185,57 @@ final class CommitmentBilling
                 $sign = $row['due_quantity'] < 0 ? -1 : 1;
                 $magnitude = abs($row['due_quantity']);
                 $quantity = $hours ? (string) BigDecimal::of($magnitude)->dividedBy(60, 2, RoundingMode::HalfUp) : $magnitude.'.00';
-                $lines[] = [
-                    'label' => 'Lot '.$lot->number.' – '.$row['session_label'],
-                    'description' => count($row['trainees']).' stagiaire'.(count($row['trainees']) > 1 ? 's' : ''),
+                $unitPrice = $row['unit'] === 'cancellation' ? (int) ($row['unit_price_cents'] ?? 0) : $price;
+                $count = count($row['trainees']);
+                $line = [
+                    'label' => $row['unit'] === 'cancellation'
+                        ? 'Indemnité d\'annulation ('.SessionDues::rateLabel((string) $lot->cancellation_rate).') – '.$row['session_label']
+                        : 'Lot '.$lot->number.' – '.$row['session_label'],
+                    'description' => $row['unit'] === 'cancellation' ? 'Session annulée par le commanditaire' : $count.' stagiaire'.($count > 1 ? 's' : ''),
                     'quantity' => $quantity,
                     'unit' => match ($row['unit']) {
-                        'hour' => 'heure', 'place' => 'place', default => 'forfait'
+                        'hour' => 'heure', 'place' => 'place', 'session' => 'session', default => 'forfait'
                     },
-                    'unit_price_cents' => $sign * $price,
+                    'unit_price_cents' => $sign * $unitPrice,
                     'match_key' => $row['match_key'],
                     'match_quantity' => $row['due_quantity'],
                     'cotraitant_id' => null,
-                    'total_ht_cents' => $sign * BigDecimal::of($quantity)->multipliedBy($price)->toScale(0, RoundingMode::HalfUp)->toInt(),
+                    'total_ht_cents' => $sign * BigDecimal::of($quantity)->multipliedBy($unitPrice)->toScale(0, RoundingMode::HalfUp)->toInt(),
                 ];
-                $sessions[] = $row['session_id'];
+                $recipient = $recipientOf($row['session_id']);
+                $groups[$lotId.'|'.$recipient]['lot'] = $lot;
+                $groups[$lotId.'|'.$recipient]['recipient'] = $recipient;
+                $groups[$lotId.'|'.$recipient]['lines'][] = $line;
+                $groups[$lotId.'|'.$recipient]['sessions'][] = $row['session_id'];
             }
-            if ($lines === []) {
-                continue;
-            }
+        }
+        $labels = app(Fiches::class)->organisationLabels(array_values(array_unique(array_column($groups, 'recipient'))));
+        $invoices = [];
+        foreach ($groups as $group) {
+            $lot = $group['lot'];
+            $lines = $group['lines'];
             $total = array_sum(array_column($lines, 'total_ht_cents'));
             if ($total <= 0) {
                 $warnings[] = "Lot {$lot->number} : les ".($family === 'hour' ? 'heures' : 'places').' ont baissé depuis la dernière facture, faites un avoir.';
 
                 continue;
             }
-            $sessions = array_values(array_unique($sessions));
-            $order = count($sessions) === 1 && $sessions[0] !== null ? ($orders[$sessions[0]] ?? null) : null;
+            // The order number when every line comes from one same order, else the market reference.
+            $numbers = array_values(array_unique(array_map(fn (?string $id) => $id === null ? null : ($orders[$id]->number ?? null), $group['sessions'])));
+            $order = count($numbers) === 1 ? $numbers[0] : null;
+            $suffix = $group['recipient'] === $buyer ? '' : ':to:'.$group['recipient'];
             // Hours of earlier months left unbilled are invoiced too: the period (label, annex) starts at the first of them.
-            $lotFrom = $carried[$lotId] ?? $from;
+            $lotFrom = $carried[$lot->id] ?? $from;
             $periodFrom = $lotFrom === null ? $commitment->starts_on->toDateString() : $lotFrom.'-01';
             $periodTo = $to === null ? $today->toDateString() : CarbonImmutable::parse($to.'-01')->endOfMonth()->toDateString();
             $invoices[] = [
-                'draft_key' => $family === 'hour' ? "period:{$lotFrom}:{$to}:lot:{$lot->id}" : "places:{$today->toDateString()}:lot:{$lot->id}",
+                'draft_key' => ($family === 'hour' ? "period:{$lotFrom}:{$to}:lot:{$lot->id}" : "places:{$today->toDateString()}:lot:{$lot->id}").$suffix,
                 'label' => self::label($commitment, $lot, $family === 'hour' ? self::monthsLabel((string) $lotFrom, (string) $to) : null),
                 'period_from' => $periodFrom,
                 'period_to' => $periodTo,
                 'buyer_reference' => $order ?? $commitment->reference,
+                'recipient_id' => $group['recipient'],
+                'recipient_label' => $labels[$group['recipient']]['label'] ?? '-',
                 'total_ht_cents' => $total,
                 'lines' => $lines,
             ];
@@ -298,9 +333,15 @@ final class CommitmentBilling
             $units = 0;
             foreach ($rows as $row) {
                 $quantity = $row['due_quantity'] + $row['settled'];
+                if ($row['unit'] === 'cancellation') {
+                    // A cancellation fee at its own price (spec 2026-12-15 § 4.4).
+                    $amount += max(0, $quantity) * (int) ($row['unit_price_cents'] ?? 0);
+
+                    continue;
+                }
                 match ($row['unit']) {
                     'hour' => $minutes += $quantity,
-                    'flat' => $units += min(1, max(0, $quantity)),
+                    'flat', 'session' => $units += min(1, max(0, $quantity)),
                     default => $units += $quantity,
                 };
             }

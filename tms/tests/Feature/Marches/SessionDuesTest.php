@@ -3,7 +3,6 @@
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Marches\Billing\BillableQuantities;
 use App\Modules\Marches\SessionLots\SessionDues;
-use App\Modules\Sessions\Sessions\SessionWriter;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -16,10 +15,6 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2027-03-15 10:00', 'Europe/Paris'));
 });
 
-function msCancel($session, string $reason = 'Annulée par le commanditaire'): void
-{
-    app(SessionWriter::class)->cancel($session->refresh(), crmItem(ReferenceList::CancelReason, $reason)->id);
-}
 
 it('makes a linked session due from its first realised minute, whatever the number of trainees', function () {
     [$c, $lot] = msSessionLot();

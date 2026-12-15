@@ -117,3 +117,18 @@ function msSession(CommitmentLot $lot, array $names = ['Léa', 'Marc', 'Inès'],
 
     return [$session, $seances, $enrolments];
 }
+
+/** Cancels $session for $reason (« Annulée par le commanditaire »: indemnity due). */
+function msCancel($session, string $reason = 'Annulée par le commanditaire'): void
+{
+    app(\App\Modules\Sessions\Sessions\SessionWriter::class)->cancel($session->refresh(), crmItem(ReferenceList::CancelReason, $reason)->id);
+}
+
+/** A due session of $lot (one trainee present in January 2027). */
+function msDue(CommitmentLot $lot, string $name = 'Léa'): \App\Modules\Sessions\Sessions\TrainingSession
+{
+    [$session, $seances, [$e]] = msSession($lot, [$name]);
+    cnPresent($seances, $e);
+
+    return $session;
+}

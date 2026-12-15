@@ -21,6 +21,8 @@ final class BillingLocks
 
     public const COMPANY_LOCKED = 'Cet engagement a des factures validées : sa société ne change plus.';
 
+    public const PRICING_LOCKED = 'Des sessions de ce lot sont facturées : son prix, son unité et son indemnité ne changent plus (faites d\'abord un avoir).';
+
     public const MODE_LOCKED = 'Cet engagement a des factures validées : son mode de facturation ne change plus.';
 
     /** Whether validated pieces of the commitment still invoice something (net of their credit notes). */
@@ -68,6 +70,18 @@ final class BillingLocks
                 if ($quantity > 0 && str_starts_with($key, "lot:{$lotId}:session:{$sessionId}:")) {
                     return true;
                 }
+            }
+        }
+
+        return false;
+    }
+
+    /** Whether a validated market invoice still settles a flat price or a cancellation fee of a session of $lot. */
+    public static function lotPricingLocked(CommitmentLot $lot): bool
+    {
+        foreach (CommitmentInvoices::settled([$lot->commitment_id])[$lot->commitment_id] ?? [] as $key => $quantity) {
+            if ($quantity > 0 && str_starts_with($key, 'lot:'.$lot->id.':') && (str_ends_with($key, ':session') || str_ends_with($key, ':cancellation'))) {
+                return true;
             }
         }
 
