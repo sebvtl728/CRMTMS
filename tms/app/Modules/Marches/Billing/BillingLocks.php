@@ -52,6 +52,28 @@ final class BillingLocks
         }
     }
 
+    /**
+     * Whether a validated market invoice still settles one of $sessionIds
+     * of $lotId (« lot:<lot>:session:<id>: » keys, net of credit notes).
+     *
+     * @param  list<string>  $sessionIds
+     */
+    public static function sessionsInvoiced(string $commitmentId, string $lotId, array $sessionIds): bool
+    {
+        if ($sessionIds === []) {
+            return false;
+        }
+        foreach (CommitmentInvoices::settled([$commitmentId])[$commitmentId] ?? [] as $key => $quantity) {
+            foreach ($sessionIds as $sessionId) {
+                if ($quantity > 0 && str_starts_with($key, "lot:{$lotId}:session:{$sessionId}:")) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     private static function lotInvoiced(CommitmentLot $lot): bool
     {
         $commitment = $lot->commitment;

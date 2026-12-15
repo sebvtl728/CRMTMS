@@ -39,6 +39,7 @@ use App\Modules\Marches\Commitments\CommitmentSessionLink;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Links\LotFundingProposal;
 use App\Modules\Marches\Orders\CommitmentOrder;
+use App\Modules\Marches\Orders\CommitmentOrderSession;
 use App\Modules\Marches\Region\RegionEntryForm;
 use App\Modules\Marches\Region\RegionPersonData;
 use App\Modules\Marches\Region\RegionPrescriberCode;
@@ -80,6 +81,7 @@ class MarchesServiceProvider extends ServiceProvider
             CommitmentSessionLink::MORPH_ALIAS => CommitmentSessionLink::class,
             CommitmentFundingLink::MORPH_ALIAS => CommitmentFundingLink::class,
             CommitmentOrder::MORPH_ALIAS => CommitmentOrder::class,
+            CommitmentOrderSession::MORPH_ALIAS => CommitmentOrderSession::class,
             CommitmentMember::MORPH_ALIAS => CommitmentMember::class,
             Installment::MORPH_ALIAS => Installment::class,
             Tender::MORPH_ALIAS => Tender::class,
