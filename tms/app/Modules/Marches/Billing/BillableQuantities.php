@@ -7,6 +7,7 @@ use App\Modules\Finance\Public\CommitmentInvoices;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Places\FundedEnrolments;
+use App\Modules\Marches\SessionLots\SessionDues;
 use App\Modules\Sessions\Public\RealisedHours;
 use App\Modules\Sessions\Public\SessionLookup;
 use Carbon\CarbonImmutable;
@@ -31,7 +32,7 @@ use Carbon\CarbonImmutable;
  * reported in the warnings. A fixed number of queries whatever the number
  * of lots, sessions or trainees.
  *
- * @phpstan-type Row array{session_id: string|null, session_label: string, match_key: string, unit: 'hour'|'place'|'flat', due_quantity: int, settled: int, trainees: list<array{enrolment_id: string, minutes: int}>}
+ * @phpstan-type Row array{session_id: string|null, session_label: string, match_key: string, unit: 'hour'|'place'|'flat'|'session'|'cancellation', due_quantity: int, settled: int, unit_price_cents?: ?int, trainees: list<array{enrolment_id: string, minutes: int}>}
  */
 final class BillableQuantities
 {
@@ -43,10 +44,12 @@ final class BillableQuantities
     {
         $month = $untilMonth ?? CarbonImmutable::now('Europe/Paris')->format('Y-m');
         $lots = CommitmentLot::query()->where('commitment_id', $commitment->id)->orderBy('position')->orderBy('id')
-            ->get(['id', 'number', 'unit_price', 'pricing_unit_id']);
+            ->get(['id', 'number', 'unit_price', 'pricing_unit_id', 'cancellation_rate']);
         $units = ReferenceItem::withTrashed()->whereKey($lots->pluck('pricing_unit_id')->filter()->unique()->values()->all())->get(['id', 'meta'])
             ->mapWithKeys(fn (ReferenceItem $i) => [$i->id => data_get($i->meta, 'unit')])->all();
-        $funded = FundedEnrolments::forLots($lots->pluck('id')->all());
+        // « session » lots are billed per session (SessionDues): their trainees' fundings play no part.
+        $sessionLots = $lots->filter(fn (CommitmentLot $l) => $l->pricing_unit_id !== null && ($units[$l->pricing_unit_id] ?? null) === 'session');
+        $funded = array_diff_key(FundedEnrolments::forLots($lots->pluck('id')->all()), $sessionLots->keyBy('id')->all());
 
         $warnings = [];
         $pending = 0;
@@ -86,8 +89,17 @@ final class BillableQuantities
         }
 
         $result = [];
+        $dues = SessionDues::forLots($sessionLots->pluck('id')->all(), $month);
         foreach ($lots as $lot) {
             $unit = $lot->pricing_unit_id === null ? null : ($units[$lot->pricing_unit_id] ?? null);
+            if ($unit === 'session') {
+                $rows = self::sessionRows($lot, $dues[$lot->id] ?? [], $settled, $warnings);
+                if ($rows !== []) {
+                    $result[$lot->id] = $rows;
+                }
+
+                continue;
+            }
             $mine = $agreed[$lot->id] ?? [];
             if ($lot->unit_price === null || ! in_array($unit, ['hour', 'place', 'flat'], true)) {
                 if ($mine !== []) {
@@ -137,5 +149,46 @@ final class BillableQuantities
         }
 
         return ['lots' => $result, 'warnings' => array_values(array_unique($warnings))];
+    }
+
+    /**
+     * The rows of a « session » lot: the flat price of each session due
+     * (« :session »), the cancellation fee of each session cancelled by the
+     * buyer (« :cancellation », its price in unit_price_cents), and any key
+     * already settled (due = computed − settled).
+     *
+     * @param  array<string, array<string, mixed>>  $dues  session id => SessionDues row
+     * @param  array<string, int>  $settled
+     * @param  list<string>  $warnings
+     * @return list<Row>
+     */
+    private static function sessionRows(CommitmentLot $lot, array $dues, array $settled, array &$warnings): array
+    {
+        if ($lot->unit_price === null) {
+            if (collect($dues)->contains(fn (array $d) => in_array($d['state'], ['due', 'cancellation'], true))) {
+                $warnings[] = "Lot {$lot->number} sans prix unitaire : non facturé.";
+            }
+
+            return [];
+        }
+        $indemnity = SessionDues::indemnityCents($lot);
+        $rows = [];
+        foreach ($dues as $sessionId => $due) {
+            foreach (['session', 'cancellation'] as $kind) {
+                $key = "lot:{$lot->id}:session:{$sessionId}:{$kind}";
+                $computed = ($kind === 'session' && $due['state'] === 'due') || ($kind === 'cancellation' && $due['state'] === 'cancellation') ? 1 : 0;
+                $done = $settled[$key] ?? 0;
+                if ($computed === 0 && $done === 0) {
+                    continue;
+                }
+                $rows[] = ['session_id' => $sessionId, 'session_label' => $due['label'], 'match_key' => $key, 'unit' => $kind,
+                    'due_quantity' => $computed - $done, 'settled' => $done,
+                    'unit_price_cents' => $kind === 'cancellation' ? $indemnity : null,
+                    'trainees' => $kind === 'cancellation' ? [] : array_map(fn (string $id, int $m) => ['enrolment_id' => $id, 'minutes' => $m],
+                        array_keys($due['enrolment_minutes']), array_values($due['enrolment_minutes']))];
+            }
+        }
+
+        return $rows;
     }
 }
