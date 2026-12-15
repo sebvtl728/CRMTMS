@@ -139,3 +139,32 @@ it('reads many sessions and the coverage of many fundings in bounded queries', f
 
     expect($sessionsQueries)->toBeLessThanOrEqual(3)->and($coverageQueries)->toBeLessThanOrEqual(3);
 });
+
+it('gives the cancel reason and day of a cancelled session', function () {
+    $session = l2Session();
+    $reason = crmItem(ReferenceList::CancelReason, 'Demande du client');
+    \Carbon\CarbonImmutable::setTestNow(\Carbon\CarbonImmutable::parse('2026-11-15 10:00', 'Europe/Paris'));
+    app(\App\Modules\Sessions\Sessions\SessionWriter::class)->cancel($session, $reason->id);
+    \Carbon\CarbonImmutable::setTestNow();
+
+    expect(SessionLookup::many([$session->id])[$session->id])->toMatchArray([
+        'status' => 'cancelled', 'cancel_reason_id' => $reason->id, 'cancelled_on' => '2026-11-15',
+    ])->and(SessionLookup::many([l2Session()->id]))->each->toMatchArray(['cancel_reason_id' => null, 'cancelled_on' => null]);
+});
+
+it('lists every enrolment of sessions whatever its state', function () {
+    $session = l2Session();
+    $dossier = l2Dossier();
+    $a = l2Enrol($dossier, $session, pmPerson('A'));
+    $b = l2Enrol($dossier, $session, pmPerson('B'));
+    DB::table('enrolments')->where('id', $b->id)->update(['status' => 'cancelled']);
+    $trashed = l2Session();
+    l2Enrol($dossier, $trashed, pmPerson('C'));
+    DB::table('training_sessions')->where('id', $trashed->id)->update(['deleted_at' => now()]);
+
+    $rows = SessionLookup::enrolmentsOfSessions([$session->id, $trashed->id]);
+    expect(array_keys($rows))->toBe([$session->id])
+        ->and(collect($rows[$session->id])->sortBy('id')->values()->all())->toBe(collect([
+            ['id' => $a->id, 'status' => $a->fresh()->status->value], ['id' => $b->id, 'status' => 'cancelled'],
+        ])->sortBy('id')->values()->all());
+});

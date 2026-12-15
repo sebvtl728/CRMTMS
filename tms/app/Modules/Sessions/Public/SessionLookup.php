@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
  * plain arrays, Paris days; sessions in the trash are never given. The
  * caller never names a table of Sessions.
  *
- * @phpstan-type SessionRow array{id: string, label: string, number: string, training_id: string, das_id: string, starts_on: string, ends_on: string, status: string, capacity: ?int, planned_hours: ?string}
+ * @phpstan-type SessionRow array{id: string, label: string, number: string, training_id: string, das_id: string, starts_on: string, ends_on: string, status: string, capacity: ?int, planned_hours: ?string, cancel_reason_id: ?string, cancelled_on: ?string}
  */
 final class SessionLookup
 {
@@ -36,6 +36,30 @@ final class SessionLookup
         }
 
         return self::rows(TrainingSession::query()->whereKey($ids)->orderBy('starts_on')->orderBy('number')->get());
+    }
+
+    /**
+     * Every enrolment of these sessions, whatever its state, keyed by session
+     * (sessions in the trash left out): what a « session » lot of Marches
+     * reads to know whether a session started. One query.
+     *
+     * @param  list<string>  $sessionIds
+     * @return array<string, list<array{id: string, status: string}>>
+     */
+    public static function enrolmentsOfSessions(array $sessionIds): array
+    {
+        $ids = array_values(array_unique(array_filter($sessionIds, fn (string $id) => Str::isUuid($id))));
+        if ($ids === []) {
+            return [];
+        }
+        $out = [];
+        $rows = Enrolment::query()->whereIn('training_session_id', $ids)
+            ->whereHas('session', fn ($q) => $q->whereNull('deleted_at'))->orderBy('id')->get(['id', 'training_session_id', 'status']);
+        foreach ($rows as $e) {
+            $out[(string) $e->training_session_id][] = ['id' => (string) $e->id, 'status' => $e->status->value];
+        }
+
+        return $out;
     }
 
     /**
@@ -145,6 +169,8 @@ final class SessionLookup
             'status' => $s->status->value,
             'capacity' => $s->capacity,
             'planned_hours' => $s->planned_hours === null ? null : (string) $s->planned_hours,
+            'cancel_reason_id' => $s->cancel_reason_id,
+            'cancelled_on' => $s->cancelled_on?->toDateString(),
         ]])->all();
     }
 }
