@@ -168,6 +168,8 @@ it('session block shows the order of the session and its consumption', function 
 
     expect($block['props']['linked']['order'])->toBe([
         'number' => 'BC-042',
+        'bill_to' => null,
+        'sessions_label' => null,
         'ordered' => ['places' => '8', 'hours' => '24 h', 'amount' => '360,00 €'],
         'consumed' => ['places' => '1', 'hours' => '3 h', 'amount' => '45,00 €'],
     ]);

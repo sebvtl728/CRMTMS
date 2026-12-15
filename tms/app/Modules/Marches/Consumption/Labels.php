@@ -20,4 +20,23 @@ final class Labels
             'amount' => $q['amount_cents'] === null ? null : Money::display($q['amount_cents']),
         ];
     }
+
+    /**
+     * « 3 sessions réalisées sur 11 commandées · 1 annulée facturée · 49 600,00 € ».
+     *
+     * @param  array{ordered: ?int, linked: int, due: int, cancelled_billed: int, amount_cents: ?int}  $s
+     */
+    public static function sessions(array $s): string
+    {
+        $parts = [$s['due'].' session'.($s['due'] > 1 ? 's' : '').' réalisée'.($s['due'] > 1 ? 's' : '')
+            .($s['ordered'] === null ? '' : ' sur '.$s['ordered'].' commandée'.($s['ordered'] > 1 ? 's' : ''))];
+        if ($s['cancelled_billed'] > 0) {
+            $parts[] = $s['cancelled_billed'].' annulée'.($s['cancelled_billed'] > 1 ? 's' : '').' facturée'.($s['cancelled_billed'] > 1 ? 's' : '');
+        }
+        if ($s['amount_cents'] !== null) {
+            $parts[] = Money::display($s['amount_cents']);
+        }
+
+        return implode(' · ', $parts);
+    }
 }

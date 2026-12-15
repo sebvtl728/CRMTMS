@@ -34,6 +34,10 @@ final class SessionFunding
     /** @return Plan */
     public static function plan(CommitmentLot $lot, string $sessionId, User $by): array
     {
+        // A « session » lot is billed per session: its trainees take no funding.
+        if ($lot->unit() === 'session') {
+            return ['targets' => [], 'trainees' => 0, 'amount_cents' => 0, 'needs_amount' => false, 'out_of_reach' => 0];
+        }
         $buyer = (string) $lot->commitment()->value('buyer_organisation_id');
         $unfunded = SessionFundings::unfunded($sessionId, $buyer, $by);
         $unit = self::unit($lot);

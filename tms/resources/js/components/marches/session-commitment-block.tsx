@@ -30,7 +30,9 @@ interface Linked {
     /** The commitment is exported to the Région platform, and the Région action number of the session. */
     region_export: boolean;
     region_action_number: string | null;
-    order: { number: string; ordered: QuantityLabels; consumed: QuantityLabels } | null;
+    order: { number: string; bill_to?: string | null; sessions_label?: string | null; ordered: QuantityLabels; consumed: QuantityLabels } | null;
+    /** A session of a « session » lot: « Forfait dû : … » or « Indemnité due : … ». */
+    session_due?: { state: string; label: string } | null;
     funding_plan: FundingPlan | null;
 }
 
@@ -85,13 +87,21 @@ export function SessionCommitmentBlock({
                         </Button>
                     )}
                 </div>
-                {linked.order && (
-                    <p>
-                        Bon de commande {linked.order.number} : {linked.order.consumed.places ?? '—'} / {linked.order.ordered.places ?? '—'} places ·{' '}
-                        {linked.order.consumed.hours ?? '—'} / {linked.order.ordered.hours ?? '—'} · {linked.order.consumed.amount ?? '—'} /{' '}
-                        {linked.order.ordered.amount ?? '—'}
-                    </p>
-                )}
+                {linked.order &&
+                    (linked.order.sessions_label ? (
+                        <p>
+                            Bon de commande {linked.order.number} : {linked.order.sessions_label}
+                            {linked.order.bill_to && ` · Facturé à ${linked.order.bill_to}`}
+                        </p>
+                    ) : (
+                        <p>
+                            Bon de commande {linked.order.number} : {linked.order.consumed.places ?? '—'} / {linked.order.ordered.places ?? '—'}{' '}
+                            places · {linked.order.consumed.hours ?? '—'} / {linked.order.ordered.hours ?? '—'} ·{' '}
+                            {linked.order.consumed.amount ?? '—'} / {linked.order.ordered.amount ?? '—'}
+                            {linked.order.bill_to && ` · Facturé à ${linked.order.bill_to}`}
+                        </p>
+                    ))}
+                {linked.session_due && <p className="font-medium">{linked.session_due.label}</p>}
                 <FundingState state={linked.funding_state} />
                 {linked.region_export && (
                     <RegionActionNumber

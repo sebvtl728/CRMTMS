@@ -35,9 +35,15 @@ final class Dossiers
             }
         }
         $elsewhere = InvoicedElsewhere::of($ids);
+        // A dossier all of whose enrolments are in sessions billed by a market: invoiced there as a whole.
+        $sessionIds = array_values(array_unique(array_merge([], ...array_map(fn (array $d) => array_map('strval', array_column($d['enrolments'], 'session_id')), array_values($dossiers)))));
+        $marketSessions = InvoicedElsewhere::sessionsOf($sessionIds);
         foreach ($dossiers as $id => $dossier) {
+            $sessions = array_map('strval', array_column($dossier['enrolments'], 'session_id'));
+            $whole = $sessions !== [] && array_diff($sessions, array_keys($marketSessions)) === [] ? $marketSessions[$sessions[0]] : null;
+            $dossiers[$id]['market_billed'] = $whole;
             foreach ($dossier['fundings'] as $i => $funding) {
-                $mention = $elsewhere[(string) $funding['id']] ?? null;
+                $mention = $whole ?? $elsewhere[(string) $funding['id']] ?? null;
                 $dossiers[$id]['fundings'][$i]['market_billed'] = $mention;
                 if ($mention !== null) {
                     $dossiers[$id]['fundings'][$i]['external_billing'] = true;

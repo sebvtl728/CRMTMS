@@ -41,8 +41,8 @@ final class CommitmentAlerts
         }
         $notice = MarchesSettings::endingNoticeDays();
         $consumption = Consumption::forCommitments($ids);
-        $lots = CommitmentLot::query()->whereIn('commitment_id', $ids)->orderBy('position')->orderBy('number')->get(['id', 'commitment_id', 'number', 'places', 'hours']);
-        $orders = CommitmentOrder::query()->whereIn('commitment_id', $ids)->orderBy('ordered_on')->orderBy('number')->get(['id', 'lot_id', 'number', 'places', 'hours', 'amount', 'ends_on']);
+        $lots = CommitmentLot::query()->whereIn('commitment_id', $ids)->orderBy('position')->orderBy('number')->get(['id', 'commitment_id', 'number', 'places', 'hours', 'sessions']);
+        $orders = CommitmentOrder::query()->whereIn('commitment_id', $ids)->orderBy('ordered_on')->orderBy('number')->get(['id', 'lot_id', 'number', 'places', 'hours', 'amount', 'ends_on', 'sessions']);
 
         $alerts = [];
         foreach ($commitments as $commitment) {
@@ -60,6 +60,9 @@ final class CommitmentAlerts
                 $label = 'Lot '.$lot->number;
                 $lc = $c['lots'][$lot->id];
                 $lotOrders = $orders->where('lot_id', $lot->id);
+                if ($overrun && isset($lc['sessions'])) {
+                    self::over($mine, $label, $lc['sessions']['linked'], $lot->sessions, 'sessions', 'le lot');
+                }
                 if ($overrun) {
                     self::over($mine, $label, $lc['total']['places'], $lot->places, 'places', 'le lot');
                     self::over($mine, $label, $lc['total']['minutes'], $lot->hours === null ? null : intdiv(Money::cents((string) $lot->hours) * 60, 100), 'minutes', 'le lot');
@@ -71,6 +74,9 @@ final class CommitmentAlerts
                 }
                 foreach ($lotOrders as $order) {
                     $oc = $c['orders'][$order->id];
+                    if ($overrun && isset($oc['sessions'])) {
+                        self::over($mine, $order->number, $oc['sessions']['linked'], $order->sessions, 'sessions', 'commandé');
+                    }
                     if ($overrun) {
                         self::over($mine, $order->number, $oc['places'], $order->places, 'places', 'commandé');
                         self::over($mine, $order->number, $oc['minutes'], $order->orderedMinutes(), 'minutes', 'commandé');
@@ -96,6 +102,7 @@ final class CommitmentAlerts
         $diff = $value - $limit;
         $text = match ($kind) {
             'places' => $diff.' '.($diff > 1 ? 'places' : 'place'),
+            'sessions' => $diff.' '.($diff > 1 ? 'sessions' : 'session'),
             'minutes' => self::hours($diff),
             default => Money::display($diff),
         };

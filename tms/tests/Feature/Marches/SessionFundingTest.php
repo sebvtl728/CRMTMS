@@ -7,6 +7,8 @@ use App\Modules\Marches\Commitments\CommitmentFundingLink;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Consumption\Consumption;
+use App\Modules\Marches\Links\LotFundingProposal;
+use App\Modules\Marches\Links\SessionFunding;
 use App\Modules\Marches\Links\SessionLinks;
 use App\Modules\Marches\Permissions as MarchesPermissions;
 use App\Modules\Marches\Places\PlaceCounts;
@@ -200,4 +202,13 @@ it('saves the places, price, hours and pricing unit of the first lot', function 
 
     $this->post('/marches', [...mkData(['reference' => 'B-3']), 'first_lot_places' => '-1', 'first_lot_unit_price' => 'abc', 'first_lot_hours' => 'x', 'first_lot_pricing_unit_id' => 'nope'])
         ->assertSessionHasErrors(['first_lot_places', 'first_lot_unit_price', 'first_lot_hours', 'first_lot_pricing_unit_id']);
+});
+
+it('proposes no funding for a session lot', function () {
+    [, $lot, $session] = sfSeed('Session (forfait)', '16000,00');
+    l2Enrol(l2Dossier(), $session, cnPerson('Léa'));
+
+    expect(SessionFunding::plan($lot, $session->id, admin()))
+        ->toMatchArray(['targets' => [], 'trainees' => 0, 'amount_cents' => 0, 'needs_amount' => false, 'out_of_reach' => 0])
+        ->and(LotFundingProposal::propose($session->id, 2100, admin()))->toBeNull();
 });

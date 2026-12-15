@@ -44,6 +44,8 @@ final class CommitmentReport
             'places' => $counts[$lot->id],
             'ordered' => $consumption['lots'][$lot->id]['ordered'],
             'consumed' => $consumption['lots'][$lot->id]['total'],
+            // « session » lots (spec 2026-12-15): sessions realised and cancelled billed; null otherwise.
+            'sessions' => $consumption['lots'][$lot->id]['sessions'] ?? null,
             'prescribers' => $orientation[$lot->id]['prescribers'],
             'exits' => $orientation[$lot->id]['exits'],
         ])->values()->all();

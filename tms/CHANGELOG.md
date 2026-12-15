@@ -5,6 +5,20 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.90] - 2026-12-15
+
+### Ajouté
+
+- Marchés : **lot au forfait par session** (unité « Session (forfait) ») pour les marchés payés à la session (MOAIJ : CARSAT, CPAM). Une session commencée est due une fois au prix du lot, quel que soit le nombre de stagiaires ; une session annulée avant de commencer avec le motif « Annulée par le commanditaire » doit l'indemnité d'annulation du lot (ex. 10 %). Les stagiaires ne reçoivent pas de financement et leur dossier n'est pas facturé (« Facturé par le marché »).
+- Marchés : **bons de commande de plusieurs sessions** sur un lot au forfait par session (sessions commandées, sessions ajoutées au fil de l'année, suivi « réalisées sur commandées », alertes de dépassement, colonnes du bilan CSV).
+- Marchés : **Facturé à** sur un bon de commande : un autre financeur que l'acheteur (ex. une CPAM de département) ; la facturation fait une facture par destinataire.
+
+### Modifié
+
+- Marchés : le prix, l'unité et le taux d'annulation d'un lot au forfait par session ne changent plus après une facture validée ; le mode « Par dossier » est refusé pour ce lot.
+
+## [0.15.89] - 2026-12-14
+
 ### Ajouté
 
 - Renseignements Région saisis tôt et une seule fois : carte « Situation à l'entrée » sur la candidature (France Travail, allocations, scolarité, certification, dernier emploi) ; partie « Votre situation » du formulaire de l'info collective, remplie par le candidat (identité administrative, n° de sécurité sociale, situation) quand une formation présentée la demande (nouvelle case du catalogue « Demander les renseignements Région à l'info collective », automatique pour une formation d'un lot d'un marché Région en cours) ; à la validation, la personne et les candidatures sont complétées sans rien écraser ; la fiche Région du dossier reprend ces valeurs comme propositions. La fiche personne du CRM permet de modifier l'identité administrative (le n° de sécurité sociale avec le droit aux données sensibles, jamais réaffiché).

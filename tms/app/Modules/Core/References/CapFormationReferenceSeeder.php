@@ -93,7 +93,10 @@ final class CapFormationReferenceSeeder
     private const BILLING_MODES = ['dossier', 'lot_hours', 'per_place', 'schedule'];
 
     /** meta.unit of the pricing units, in the order of VALUES. */
-    private const PRICING_UNITS = ['hour', 'place', 'flat'];
+    private const PRICING_UNITS = ['hour', 'place', 'flat', 'session'];
+
+    /** Cancel reasons that bill the cancellation fee of a « session » lot (meta.billable_cancellation, Marches reads it). */
+    private const BILLABLE_CANCELLATION = ['annulee-par-le-commanditaire'];
 
     /** meta.family of the exit situations, in the order of VALUES (Marches and the Région export read it, never the code). */
     private const EXIT_FAMILIES = ['employment', 'training', 'seeking', 'other'];
@@ -113,7 +116,7 @@ final class CapFormationReferenceSeeder
         'loss_reason' => ['Prix', 'Financement refusé', 'Concurrent', 'Pas de besoin', 'Calendrier', 'Sans réponse', 'Autre', 'Non répondu', 'Lots non retenus', 'Infructueux'],
         'funding_type' => ['OPCO', 'Entreprise', 'CPF', 'France Travail', 'Région', 'Personnel'],
         'abandon_reason' => ['Démission', 'Maladie', 'Accident', 'Licenciement', 'Convenance personnelle', 'Autre'],
-        'cancel_reason' => ['Effectif insuffisant', 'Demande du client', 'Report', 'Formateur indisponible', 'Financement refusé', 'Autre'],
+        'cancel_reason' => ['Effectif insuffisant', 'Demande du client', 'Report', 'Formateur indisponible', 'Financement refusé', 'Autre', 'Annulée par le commanditaire'],
         'bpf_category' => ["Salariés d'employeurs privés", "Demandeurs d'emploi", 'Particuliers', 'Autres'],
         'candidature_refusal_reason' => ['Niveau insuffisant', 'Projet non adapté', 'Pas d\'entreprise d\'accueil', 'Places complètes', 'Autre'],
         'education_level' => ['Sans diplôme', 'Niveau 3 (CAP, BEP)', 'Niveau 4 (baccalauréat)', 'Niveau 5 (bac +2)', 'Niveau 6 (bac +3, bac +4)', 'Niveau 7 (bac +5)', 'Niveau 8 (doctorat)'],
@@ -124,7 +127,7 @@ final class CapFormationReferenceSeeder
         'training_modality' => ['Présentiel', 'Distanciel (classe virtuelle)', 'FOAD / e-learning', 'Mixte'],
         'commitment_type' => ['Marché', 'Accord-cadre', 'Convention / subvention', 'Aide individuelle'],
         'commitment_billing_mode' => ['Par dossier', 'Global par lot', 'Forfait par place', 'Avance – acomptes – solde'],
-        'pricing_unit' => ['Heure stagiaire', 'Place', 'Forfait'],
+        'pricing_unit' => ['Heure stagiaire', 'Place', 'Forfait', 'Session (forfait)'],
         'tender_role' => ['Seul', 'Mandataire', 'Co-traitant', 'Sous-traitant'],
         'tender_lot_result' => ['En attente', 'Gagné', 'Perdu', 'Infructueux'],
         'tender_document_type' => ['DC1', 'DC2', 'Mémoire technique', 'BPU / DPGF', 'Attestations fiscales et sociales', 'Kbis', 'Références'],
@@ -145,6 +148,9 @@ final class CapFormationReferenceSeeder
                     }
                     if ($list === ReferenceList::AbandonReason->value && in_array($code, self::FORCE_MAJEURE, true)) {
                         $meta = ['force_majeure' => true];
+                    }
+                    if ($list === ReferenceList::CancelReason->value && in_array($code, self::BILLABLE_CANCELLATION, true)) {
+                        $meta = ['billable_cancellation' => true];
                     }
                     if ($list === ReferenceList::FundingType->value && isset(self::DEFAULT_FOR[$code])) {
                         $meta = ['default_for' => self::DEFAULT_FOR[$code]];

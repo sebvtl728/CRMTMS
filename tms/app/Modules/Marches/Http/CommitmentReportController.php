@@ -41,13 +41,14 @@ class CommitmentReportController extends Controller
 
         return self::stream(self::filename('bilan', $report['header']).'.csv', function (callable $row) use ($report, $families): void {
             $row(['Lot', 'Intitulé', 'Formations', 'Places achetées', 'Entrées', 'Abandons', 'Liste d\'attente', 'Places restantes',
-                'Places commandées', 'Heures commandées', 'Heures réalisées', 'Montant consommé', 'Orientés', 'Entrés', 'Sortis',
+                'Places commandées', 'Heures commandées', 'Heures réalisées', 'Sessions réalisées', 'Sessions annulées facturées', 'Montant consommé', 'Orientés', 'Entrés', 'Sortis',
                 ...array_map(fn (string $f) => 'Sortie : '.$f, $families), ...array_map(fn (string $f) => '6 mois : '.$f, $families)]);
             $line = fn (string $number, ?string $title, array $trainings, array $b) => $row([
                 $number, $title, implode(', ', $trainings),
                 self::int($b['places']['bought'] ?? null), self::int($b['places']['entered'] ?? null), self::int($b['places']['abandoned'] ?? null),
                 self::int($b['places']['waitlisted'] ?? null), self::int($b['places']['remaining'] ?? null),
-                self::int($b['ordered']['places']), self::hours($b['ordered']['minutes']), self::hours($b['consumed']['minutes']), self::amount($b['consumed']['amount_cents']),
+                self::int($b['ordered']['places']), self::hours($b['ordered']['minutes']), self::hours($b['consumed']['minutes']),
+                self::int($b['sessions']['due'] ?? null), self::int($b['sessions']['cancelled_billed'] ?? null), self::amount($b['consumed']['amount_cents']),
                 self::int($b['oriented'] ?? null), self::int($b['entered'] ?? null), self::int($b['exited'] ?? null),
                 ...array_map(fn (string $f) => self::int($b['exits']['at_exit'][$f] ?? 0), array_keys($families)),
                 ...array_map(fn (string $f) => self::int($b['exits']['at_six_months'][$f] ?? 0), array_keys($families)),

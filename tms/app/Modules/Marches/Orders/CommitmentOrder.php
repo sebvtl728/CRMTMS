@@ -14,7 +14,8 @@ use Illuminate\Support\Carbon;
 
 /**
  * A purchase order of a lot (spec M2 § 4): what the buyer orders for one
- * session (places, hours, amount). Written by OrderWriter.
+ * session (places, hours, amount), or for several sessions of a « session »
+ * lot (OrderSessions), invoiced to bill_to_organisation_id when set. Written by OrderWriter.
  *
  * @property string $id
  * @property string $tenant_id
@@ -29,6 +30,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $starts_on
  * @property Carbon|null $ends_on
  * @property string|null $notes
+ * @property int|null $sessions
+ * @property string|null $bill_to_organisation_id
  * @property string|null $created_by
  * @property string|null $updated_by
  * @property Carbon|null $deleted_at
@@ -42,14 +45,14 @@ class CommitmentOrder extends Model
     protected $table = 'commitment_orders';
 
     /** @var list<string> */
-    protected $fillable = ['commitment_id', 'lot_id', 'number', 'ordered_on', 'training_session_id', 'places', 'hours', 'amount', 'starts_on', 'ends_on', 'notes', 'created_by', 'updated_by'];
+    protected $fillable = ['commitment_id', 'lot_id', 'number', 'ordered_on', 'training_session_id', 'places', 'hours', 'amount', 'starts_on', 'ends_on', 'notes', 'sessions', 'bill_to_organisation_id', 'created_by', 'updated_by'];
 
     /** @var list<string> */
     protected array $auditPersonal = ['notes'];
 
     protected function casts(): array
     {
-        return ['ordered_on' => 'date', 'starts_on' => 'date', 'ends_on' => 'date', 'places' => 'integer'];
+        return ['ordered_on' => 'date', 'starts_on' => 'date', 'ends_on' => 'date', 'places' => 'integer', 'sessions' => 'integer'];
     }
 
     /** @return BelongsTo<CommitmentLot, $this> */
