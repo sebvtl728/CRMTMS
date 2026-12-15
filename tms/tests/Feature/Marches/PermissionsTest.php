@@ -62,5 +62,6 @@ it('seeds the commitment types, billing modes and pricing units with their meta'
             'Heure stagiaire' => ['unit' => 'hour'],
             'Place' => ['unit' => 'place'],
             'Forfait' => ['unit' => 'flat'],
+            'Session (forfait)' => ['unit' => 'session'],
         ]);
 });

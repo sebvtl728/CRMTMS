@@ -17,6 +17,7 @@ use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Marches\Tenders\Tender;
 use App\Modules\Marches\Tenders\TenderLot;
 use App\Modules\Sessions\Public\SessionLookup;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -32,6 +33,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class CommitmentWriter
 {
+    public const SESSION_PER_DOSSIER = 'Un lot au forfait par session ne se facture pas par dossier : choisissez un autre mode de facturation.';
+
     public const TENDER_TAKEN = 'Cet appel d\'offres a déjà son engagement.';
 
     /** The lot of a new commitment when the form names none. */
@@ -78,6 +81,10 @@ final class CommitmentWriter
             if ($values['buyer_organisation_id'] !== $commitment->buyer_organisation_id && $this->hasFundingLinks($commitment)) {
                 throw new UserFacingHttpException(422, 'Des financements de cet acheteur sont rattachés à cet engagement.');
             }
+            if ($values['billing_mode_id'] !== $commitment->billing_mode_id && self::billingOf($values['billing_mode_id']) === 'dossier'
+                && $commitment->lots()->get()->contains(fn (CommitmentLot $l) => $l->unit() === 'session')) {
+                throw ValidationException::withMessages(['billing_mode_id' => self::SESSION_PER_DOSSIER]);
+            }
             if ($values['billing_mode_id'] !== $commitment->billing_mode_id && BillingLocks::commitmentInvoiced($commitment->id)) {
                 throw ValidationException::withMessages(['billing_mode_id' => BillingLocks::MODE_LOCKED]);
             }
@@ -120,6 +127,10 @@ final class CommitmentWriter
             $commitment = PublicCommitment::query()->lockForUpdate()->findOrFail($commitment->id);
             $existing = isset($lot['id']) ? $commitment->lots()->whereKey($lot['id'])->firstOrFail() : null;
             $values = $this->validateLot($lot, $commitment, $existing);
+            if ($existing !== null && self::pricingChanged($existing, $values)
+                && BillingLocks::lotPricingLocked($existing, $values['pricing_unit_id'] !== $existing->pricing_unit_id)) {
+                throw ValidationException::withMessages(['unit_price' => BillingLocks::PRICING_LOCKED]);
+            }
             $trainingIds = $values['training_ids'];
             unset($values['training_ids']);
 
@@ -130,6 +141,21 @@ final class CommitmentWriter
 
             return $existing;
         });
+    }
+
+    /**
+     * Whether the price, the pricing unit or the cancellation rate of $lot changes.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private static function pricingChanged(CommitmentLot $lot, array $values): bool
+    {
+        $differs = fn (mixed $a, mixed $b): bool => ($a === null) !== ($b === null)
+            || ($a !== null && ! BigDecimal::of((string) $a)->isEqualTo(BigDecimal::of((string) $b)));
+
+        return $values['pricing_unit_id'] !== $lot->pricing_unit_id
+            || $differs($values['unit_price'], $lot->unit_price)
+            || $differs($values['cancellation_rate'], $lot->cancellation_rate);
     }
 
     public function deleteLot(CommitmentLot $lot, User $by): void
@@ -259,6 +285,7 @@ final class CommitmentWriter
     {
         $lot['unit_price'] = ($lot['unit_price'] ?? null) === null || $lot['unit_price'] === '' ? null : (Money::normalise($lot['unit_price']) ?? 'invalide');
         $lot['hours'] = ($lot['hours'] ?? null) === null || $lot['hours'] === '' ? null : (Money::normalise($lot['hours']) ?? 'invalide');
+        $lot['cancellation_rate'] = ($lot['cancellation_rate'] ?? null) === null || $lot['cancellation_rate'] === '' ? null : (Money::normalise((string) $lot['cancellation_rate']) ?? 'invalide');
         $lot['training_ids'] = array_values(array_unique(array_map('strval', (array) ($lot['training_ids'] ?? []))));
 
         $validator = Validator::make($lot, [
@@ -268,6 +295,8 @@ final class CommitmentWriter
             'unit_price' => ['nullable', 'numeric', 'min:0'],
             'pricing_unit_id' => ['nullable', ...self::item(ReferenceList::PricingUnit, $existing?->pricing_unit_id)],
             'hours' => ['nullable', 'numeric', 'min:0', 'max:999999'],
+            'sessions' => ['nullable', 'integer', 'min:0', 'max:10000'],
+            'cancellation_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'training_ids' => ['array'],
             'training_ids.*' => ['uuid'],
             // Région export (M6b): absent keys keep the lot's values (a new lot: the defaults of the table).
@@ -282,6 +311,8 @@ final class CommitmentWriter
             'places.min' => 'Nombre de places invalide.',
             'unit_price.numeric' => 'Prix invalide.',
             'hours.numeric' => 'Nombre d\'heures invalide.',
+            'sessions.*' => 'Nombre de sessions invalide.',
+            'cancellation_rate.*' => 'Taux invalide (0 à 100).',
             'training_ids.*.uuid' => 'Formation inconnue.',
             'boolean' => 'Valeur invalide.',
             'max' => 'Valeur trop longue.',
@@ -289,6 +320,10 @@ final class CommitmentWriter
             'exists' => 'Valeur inconnue.',
         ]);
         $validator->after(function ($v) use ($lot, $commitment, $existing): void {
+            $unitId = ($lot['pricing_unit_id'] ?? null) === null ? null : (string) $lot['pricing_unit_id'];
+            if (! $v->errors()->has('pricing_unit_id') && CommitmentLot::unitOf($unitId) === 'session' && self::billingOf($commitment->billing_mode_id) === 'dossier') {
+                $v->errors()->add('pricing_unit_id', self::SESSION_PER_DOSSIER);
+            }
             $ids = array_filter($lot['training_ids'], fn (string $id) => Str::isUuid($id));
             if (count(app(Trainings::class)->findMany(array_values($ids))) !== count($lot['training_ids'])) {
                 $v->errors()->add('training_ids', 'Formation inconnue.');
@@ -303,7 +338,13 @@ final class CommitmentWriter
             $values['region_contract_number'] = trim((string) $values['region_contract_number']) ?: null;
         }
 
-        return [...array_fill_keys(['places', 'unit_price', 'pricing_unit_id', 'hours'], null), ...$values, 'number' => trim((string) $values['number'])];
+        $values = [...array_fill_keys(['places', 'unit_price', 'pricing_unit_id', 'hours', 'sessions', 'cancellation_rate'], null), ...$values, 'number' => trim((string) $values['number'])];
+        // The cancellation fee belongs to « session » lots only.
+        if (CommitmentLot::unitOf($values['pricing_unit_id']) !== 'session') {
+            $values['cancellation_rate'] = null;
+        }
+
+        return $values;
     }
 
     /**
@@ -433,6 +474,14 @@ final class CommitmentWriter
 
         return TenderLot::query()->where('tender_id', $tender->id)->whereIn('result_id', $won)->orderBy('number')->orderBy('id')->get(['number', 'title'])
             ->map(fn (TenderLot $l) => ['number' => $l->number, 'title' => $l->title])->values()->all();
+    }
+
+    /** meta.billing of a billing mode item, null when none. */
+    private static function billingOf(?string $billingModeId): ?string
+    {
+        $meta = $billingModeId === null ? null : ReferenceItem::withTrashed()->whereKey($billingModeId)->value('meta');
+
+        return is_array($meta) && is_string($meta['billing'] ?? null) ? $meta['billing'] : null;
     }
 
     /**

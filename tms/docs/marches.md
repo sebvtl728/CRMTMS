@@ -21,6 +21,16 @@ Sur la fiche de l'engagement, **Ajouter un lot** ou le crayon d'un lot : numéro
 - Un lot qui a des sessions ou des financements rattachés ne se supprime pas.
 - Une formation couverte par un lot ne se supprime pas du catalogue.
 
+### Lot au forfait par session
+
+Pour un marché payé **à la session** (ex. MOAIJ : 16 000 € la session, quel que soit le nombre de stagiaires), choisissez l'unité **Session (forfait)**. Deux champs apparaissent : **Sessions prévues** (au lot) et **Indemnité d'annulation (%)** (ex. 10).
+
+- Une session rattachée est **due une fois, au prix du lot, dès sa première heure réalisée** ; le nombre de stagiaires ne compte pas. Commencée puis annulée, elle reste due au forfait.
+- Une session annulée **avant de commencer** avec le motif **Annulée par le commanditaire** doit l'**indemnité** (prix × taux, ex. 1 600 €). Une session annulée pour un autre motif ne doit rien.
+- Les stagiaires restent inscrits normalement (attestations, documents), mais **aucun financement** n'est proposé pour eux et **leur dossier n'est pas facturé** : le bloc Facturation du dossier indique « Facturé par le marché n° … – lot … ».
+- Ce lot ne se facture pas en mode **Par dossier** (refusé à l'enregistrement).
+- Le prix, l'unité et le taux ne changent plus après une facture validée de forfait ou d'indemnité : faites d'abord un avoir.
+
 ## 3. Rattacher une session
 
 Depuis la fiche de l'engagement (**Rattacher une session** sous le lot, recherche par intitulé, numéro ou formation) ou depuis la page de la session (bloc **Marché public**).
@@ -73,6 +83,8 @@ Sur un marché à bons de commande, l'acheteur lance chaque action par un **bon 
 - Choisir la session la range sous le lot. Une session rangée sous un autre lot, ou qui a déjà un bon de commande, est refusée.
 - Une période qui dépasse celle du marché est acceptée avec un avertissement.
 - Une session visée par un bon de commande ne se détache pas du lot ; un lot ou un engagement qui a des bons de commande ne se supprime pas.
+- **Facturé à** (tout bon) : par défaut l'acheteur du marché ; choisissez un autre financeur de l'annuaire (ex. la CPAM d'un département) pour que les sessions de ce bon lui soient facturées. Ce choix ne change plus une fois une session du bon facturée.
+- **Lot au forfait par session** : un bon couvre **plusieurs sessions**. Indiquez les **Sessions commandées** (ex. 11) et ajoutez les sessions au fil de l'année (**Ajouter une session**, **Retirer**). Une session a un seul bon ; une session déjà facturée ne se retire pas, et un bon dont une session est facturée ne se supprime pas. La ligne du bon montre « 3 sessions réalisées sur 11 commandées · 48 000,00 € ».
 
 ## 7. Lire la consommation
 
@@ -117,7 +129,9 @@ La section **Facturation** de la page de l'engagement suit le **mode de facturat
 - **Forfait par place** : **Facturer les places** : une place est due dès la **première heure réalisée** du stagiaire financé (accordé) ; un abandon ne change rien.
 - **Avance – acomptes – solde** : saisissez l'**échéancier** (libellé, date, montant ou % du montant maximum, qui est exigé ; total ≤ maximum). Une échéance dont la date est passée apparaît dans **À traiter** du responsable ; **Facturer une échéance** crée une facture d'une ligne. **Facturer le solde** : consommé de l'engagement (plafonné au maximum) moins les échéances facturées ; négatif, il crée des **avoirs** sur les dernières échéances.
 
-La **société** qui facture se choisit à la première facture et reste mémorisée. Le destinataire est l'acheteur ; la référence Chorus Pro est le n° du bon de commande quand toutes les lignes relèvent d'une session qui en a un, sinon le n° du marché. Les financements des lots facturés au marché (modes autres que « Par dossier ») **sortent du dû de leur dossier** : le bloc Facturation du dossier les liste comme « Facturés au marché ».
+**Lot au forfait par session** : **Facturer les places** crée une ligne « Lot n – session » par session due (prix du lot) et une ligne « Indemnité d'annulation (10 %) – session » par session annulée par le commanditaire. Il y a **une facture par destinataire** : l'acheteur, et chaque financeur choisi en « Facturé à » sur un bon. La référence Chorus est le n° du bon quand toutes les lignes en relèvent.
+
+La **société** qui facture se choisit à la première facture et reste mémorisée. Le destinataire est l'acheteur (ou le « Facturé à » du bon) ; la référence Chorus Pro est le n° du bon de commande quand toutes les lignes relèvent d'une session qui en a un, sinon le n° du marché. Les financements des lots facturés au marché (modes autres que « Par dossier ») **sortent du dû de leur dossier** : le bloc Facturation du dossier les liste comme « Facturés au marché ».
 
 **Groupement** : si l'organisme est **mandataire**, ajoutez à la main sur le brouillon les lignes des co-traitants (membres du groupement seulement, contrôlé à la validation) ; le reversement se suit dans Finance › À reverser.
 

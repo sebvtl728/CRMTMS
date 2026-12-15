@@ -23,6 +23,7 @@ use App\Modules\Finance\Public\InvoicedElsewhere;
 use App\Modules\Marches\Billing\Installment;
 use App\Modules\Marches\Billing\MarchesDueCheck;
 use App\Modules\Marches\Billing\MarketFundings;
+use App\Modules\Marches\Billing\MarketSessions;
 use App\Modules\Marches\Billing\TraineeAnnex;
 use App\Modules\Marches\Blocks\DossierCommitmentBlock;
 use App\Modules\Marches\Blocks\FunderCommitmentsBlock;
@@ -38,6 +39,7 @@ use App\Modules\Marches\Commitments\CommitmentSessionLink;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Links\LotFundingProposal;
 use App\Modules\Marches\Orders\CommitmentOrder;
+use App\Modules\Marches\Orders\CommitmentOrderSession;
 use App\Modules\Marches\Region\RegionEntryForm;
 use App\Modules\Marches\Region\RegionPersonData;
 use App\Modules\Marches\Region\RegionPrescriberCode;
@@ -79,6 +81,7 @@ class MarchesServiceProvider extends ServiceProvider
             CommitmentSessionLink::MORPH_ALIAS => CommitmentSessionLink::class,
             CommitmentFundingLink::MORPH_ALIAS => CommitmentFundingLink::class,
             CommitmentOrder::MORPH_ALIAS => CommitmentOrder::class,
+            CommitmentOrderSession::MORPH_ALIAS => CommitmentOrderSession::class,
             CommitmentMember::MORPH_ALIAS => CommitmentMember::class,
             Installment::MORPH_ALIAS => Installment::class,
             Tender::MORPH_ALIAS => Tender::class,
@@ -109,6 +112,7 @@ class MarchesServiceProvider extends ServiceProvider
         MarchesTodo::register();
         // Billing (M4): Finance keeps the pieces, Marches tells it what the commitments invoice.
         InvoicedElsewhere::register('marches', fn (array $fundingIds) => MarketFundings::invoicedElsewhere($fundingIds));
+        InvoicedElsewhere::registerSessions('marches', fn (array $sessionIds) => MarketSessions::invoicedElsewhere($sessionIds));
         CommitmentReferences::register('marches', fn (string $fundingId) => MarketFundings::reference($fundingId));
         CommitmentDueCheck::register('marches', fn (array $draft) => MarchesDueCheck::check($draft));
         InvoiceAnnexes::register('marches', fn (array $piece) => TraineeAnnex::of($piece));

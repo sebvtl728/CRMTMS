@@ -4,6 +4,7 @@ namespace App\Modules\Marches\Places;
 
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
+use App\Modules\Marches\SessionLots\SessionDues;
 use App\Modules\Sessions\Public\SessionLookup;
 
 /**
@@ -30,10 +31,14 @@ final class PlaceCounts
         $lots = FundedEnrolments::lotsWithBuyer($lotIds);
         $funded = FundedEnrolments::forLots($lotIds, $lots);
         $states = array_map(fn (array $enrolments) => array_column($enrolments, 'status'), $funded);
+        // A « session » lot: its places are the trainees of its sessions, funded or not (spec 2026-12-15 § 4.1).
+        $dues = SessionDues::forLots(SessionDues::sessionLotIds($lotIds));
 
-        return $lots->mapWithKeys(function (CommitmentLot $lot) use ($states) {
+        return $lots->mapWithKeys(function (CommitmentLot $lot) use ($states, $dues) {
             $byState = array_count_values($states[$lot->id] ?? []);
-            $entered = array_sum(array_map(fn (string $s) => $byState[$s] ?? 0, FundedEnrolments::ENTERED));
+            $entered = isset($dues[$lot->id])
+                ? array_sum(array_column($dues[$lot->id], 'held'))
+                : array_sum(array_map(fn (string $s) => $byState[$s] ?? 0, FundedEnrolments::ENTERED));
 
             return [$lot->id => [
                 'bought' => $lot->places,
@@ -108,6 +113,11 @@ final class PlaceCounts
      */
     public static function inSessions(array $lotIds): array
     {
+        if ($lotIds === []) {
+            return [];
+        }
+        // A « session » lot funds no trainee: no « without funding » state.
+        $lotIds = array_values(array_diff($lotIds, SessionDues::sessionLotIds($lotIds)));
         if ($lotIds === []) {
             return [];
         }

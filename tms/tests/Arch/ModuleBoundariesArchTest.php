@@ -552,9 +552,9 @@ it('detects every way Questionnaires could reach another module beyond its publi
 
 // ---------------------------------------------------------------- Marches (M1)
 
-const MARCHES_TABLES = '/[\'"`](?:public\.)?(?:public_commitments|commitment_lots|commitment_lot_trainings|commitment_session_links|commitment_funding_links|commitment_installments|insee_communes|region_prescriber_codes|region_entry_forms)(?:[\'"`.]|\s+as\b)'
-    .'|\b(?:exists|unique):(?:public\.)?(?:public_commitments|commitment_lots|commitment_lot_trainings|commitment_session_links|commitment_funding_links|commitment_installments|insee_communes|region_prescriber_codes|region_entry_forms)\b'
-    .'|\b(?:from|join|into|update)\s+(?:public\.)?["`]?(?:public_commitments|commitment_lots|commitment_lot_trainings|commitment_session_links|commitment_funding_links|commitment_installments|insee_communes|region_prescriber_codes|region_entry_forms)\b/i';
+const MARCHES_TABLES = '/[\'"`](?:public\.)?(?:public_commitments|commitment_lots|commitment_lot_trainings|commitment_session_links|commitment_funding_links|commitment_installments|commitment_order_sessions|insee_communes|region_prescriber_codes|region_entry_forms)(?:[\'"`.]|\s+as\b)'
+    .'|\b(?:exists|unique):(?:public\.)?(?:public_commitments|commitment_lots|commitment_lot_trainings|commitment_session_links|commitment_funding_links|commitment_installments|commitment_order_sessions|insee_communes|region_prescriber_codes|region_entry_forms)\b'
+    .'|\b(?:from|join|into|update)\s+(?:public\.)?["`]?(?:public_commitments|commitment_lots|commitment_lot_trainings|commitment_session_links|commitment_funding_links|commitment_installments|commitment_order_sessions|insee_communes|region_prescriber_codes|region_entry_forms)\b/i';
 
 it('keeps every other module free of any reference to the Marches module and its tables', function () {
     foreach (['Sessions', 'Crm', 'Catalogue', 'Core', 'Connectors', 'Finance', 'Admissions', 'Qualite', 'Documents', 'Questionnaires'] as $module) {

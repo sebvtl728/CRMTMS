@@ -139,7 +139,8 @@ it('counts the places of many lots in bounded queries', function () {
     $queries = count(DB::getQueryLog());
     DB::disableQueryLog();
 
-    expect($queries)->toBeLessThanOrEqual(4);
+    // + 1: the « session » lots among them (spec 2026-12-15), still fixed.
+    expect($queries)->toBeLessThanOrEqual(5);
 });
 
 it('stops counting a funding whose funder is no longer the buyer', function () {

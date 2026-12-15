@@ -5,6 +5,7 @@ namespace App\Modules\Marches\Blocks;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\Fiches;
 use App\Modules\Crm\Public\Funders;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
@@ -15,9 +16,10 @@ use App\Modules\Marches\Links\SessionFunding;
 use App\Modules\Marches\Links\SessionLinks;
 use App\Modules\Marches\MarchesVisibility;
 use App\Modules\Marches\Money;
-use App\Modules\Marches\Orders\CommitmentOrder;
+use App\Modules\Marches\Orders\OrderSessions;
 use App\Modules\Marches\Permissions;
 use App\Modules\Marches\Places\PlaceCounts;
+use App\Modules\Marches\SessionLots\SessionDues;
 use App\Modules\Sessions\Public\SessionLookup;
 
 /**
@@ -55,7 +57,9 @@ final class SessionCommitmentBlock
                 'can_detach' => $visible && MarchesVisibility::allows($viewer, Permissions::MANAGE, $commitment),
                 'region_export' => $visible && (bool) $commitment->region_export,
                 'region_action_number' => $visible ? $links[$sessionId] ?? null : null,
-                'funding_plan' => $visible && MarchesVisibility::allows($viewer, Permissions::MANAGE, $commitment) ? self::fundingPlan($lot, $sessionId, $viewer) : null,
+                // A « session » lot funds no trainee (spec 2026-12-15): what the session owes instead.
+                'funding_plan' => $visible && $lot->unit() !== 'session' && MarchesVisibility::allows($viewer, Permissions::MANAGE, $commitment) ? self::fundingPlan($lot, $sessionId, $viewer) : null,
+                'session_due' => $visible ? self::sessionDue($lot, $sessionId) : null,
             ];
         }
         $choices = $linked === null ? LotChoices::for($viewer, null, $session['training_id']) : [];
@@ -96,20 +100,39 @@ final class SessionCommitmentBlock
     }
 
     /**
+     * What a session of a « session » lot owes: « Forfait dû : 16 000,00 € »
+     * or « Indemnité due : 1 600,00 € »; null otherwise.
+     *
+     * @return array{state: string, label: string}|null
+     */
+    private static function sessionDue(CommitmentLot $lot, string $sessionId): ?array
+    {
+        $due = SessionDues::forLots([$lot->id])[$lot->id][$sessionId] ?? null;
+
+        return match ($due['state'] ?? null) {
+            'due' => ['state' => 'due', 'label' => 'Forfait dû'.($lot->unitPriceCents() === null ? '' : ' : '.Money::display($lot->unitPriceCents()))],
+            'cancellation' => ['state' => 'cancellation', 'label' => 'Indemnité due : '.Money::display((int) SessionDues::indemnityCents($lot))],
+            default => null,
+        };
+    }
+
+    /**
      * The order of the session, with what it orders and what is consumed.
      *
-     * @return array{number: string, ordered: array{places: ?string, hours: ?string, amount: ?string}, consumed: array{places: ?string, hours: ?string, amount: ?string}}|null
+     * @return array{number: string, bill_to: ?string, sessions_label: ?string, ordered: array{places: ?string, hours: ?string, amount: ?string}, consumed: array{places: ?string, hours: ?string, amount: ?string}}|null
      */
     private static function order(PublicCommitment $commitment, string $sessionId): ?array
     {
-        $order = CommitmentOrder::query()->where('commitment_id', $commitment->id)->where('training_session_id', $sessionId)->first();
-        if ($order === null) {
+        $order = OrderSessions::orderOfSessions([$sessionId])[$sessionId] ?? null;
+        if ($order === null || $order->commitment_id !== $commitment->id) {
             return null;
         }
         $consumed = Consumption::forCommitments([$commitment->id])[$commitment->id]['orders'][$order->id];
 
         return [
             'number' => $order->number,
+            'bill_to' => $order->bill_to_organisation_id === null ? null : (app(Fiches::class)->organisationLabels([$order->bill_to_organisation_id])[$order->bill_to_organisation_id]['label'] ?? null),
+            'sessions_label' => isset($consumed['sessions']) ? Labels::sessions($consumed['sessions']) : null,
             'ordered' => Labels::of(['places' => $order->places, 'minutes' => $order->orderedMinutes(), 'amount_cents' => $order->amount === null ? null : Money::cents($order->amount)]),
             'consumed' => Labels::of($consumed),
         ];

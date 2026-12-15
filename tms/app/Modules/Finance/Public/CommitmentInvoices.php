@@ -201,6 +201,27 @@ final class CommitmentInvoices
             ->map(fn ($net) => (int) $net)->all();
     }
 
+    /**
+     * The dossiers among $dossierIds that validated dossier invoices still
+     * invoice (net of their credit notes): a session of a Marchés « session »
+     * lot must not take them over (spec 2026-12-15, no double billing).
+     *
+     * @param  list<string>  $dossierIds
+     * @return list<string>
+     */
+    public static function dossiersInvoiced(array $dossierIds): array
+    {
+        $ids = array_values(array_unique(array_filter($dossierIds, fn (string $id) => Str::isUuid($id))));
+        if ($ids === []) {
+            return [];
+        }
+
+        return Invoice::query()->where('origin', Invoice::ORIGIN_DOSSIER)->whereIn('dossier_id', $ids)
+            ->whereIn('status', InvoiceStatus::values(InvoiceStatus::ISSUED))
+            ->groupBy('dossier_id')->havingRaw('sum(total_ht_cents) > 0')
+            ->pluck('dossier_id')->map(fn ($id) => (string) $id)->values()->all();
+    }
+
     /** $user may read the amounts of every invoice (lecture « Tout »). */
     public static function canRead(User $user): bool
     {
