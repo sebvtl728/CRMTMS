@@ -456,11 +456,6 @@ final class CommitmentWriter
             ->map(fn (TenderLot $l) => ['number' => $l->number, 'title' => $l->title])->values()->all();
     }
 
-    /**
-     * An active item of $list of the organisme, or the one already stored.
-     *
-     * @return list<mixed>
-     */
     /** meta.billing of a billing mode item, null when none. */
     private static function billingOf(?string $billingModeId): ?string
     {
@@ -469,6 +464,11 @@ final class CommitmentWriter
         return is_array($meta) && is_string($meta['billing'] ?? null) ? $meta['billing'] : null;
     }
 
+    /**
+     * An active item of $list of the organisme, or the one already stored.
+     *
+     * @return list<mixed>
+     */
     private static function item(ReferenceList $list, ?string $keep): array
     {
         return ['bail', 'uuid', Rule::exists('reference_items', 'id')
