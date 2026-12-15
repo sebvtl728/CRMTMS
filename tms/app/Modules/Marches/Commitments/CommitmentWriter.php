@@ -127,7 +127,8 @@ final class CommitmentWriter
             $commitment = PublicCommitment::query()->lockForUpdate()->findOrFail($commitment->id);
             $existing = isset($lot['id']) ? $commitment->lots()->whereKey($lot['id'])->firstOrFail() : null;
             $values = $this->validateLot($lot, $commitment, $existing);
-            if ($existing !== null && self::pricingChanged($existing, $values) && BillingLocks::lotPricingLocked($existing)) {
+            if ($existing !== null && self::pricingChanged($existing, $values)
+                && BillingLocks::lotPricingLocked($existing, $values['pricing_unit_id'] !== $existing->pricing_unit_id)) {
                 throw ValidationException::withMessages(['unit_price' => BillingLocks::PRICING_LOCKED]);
             }
             $trainingIds = $values['training_ids'];

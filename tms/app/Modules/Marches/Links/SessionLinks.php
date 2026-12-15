@@ -4,6 +4,7 @@ namespace App\Modules\Marches\Links;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Users\User;
+use App\Modules\Marches\Billing\BillingLocks;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentSessionLink;
 use App\Modules\Marches\Commitments\PublicCommitment;
@@ -40,6 +41,10 @@ final class SessionLinks
             if ($current !== null) {
                 throw ValidationException::withMessages(['session_id' => 'Cette session est déjà rattachée à un lot.']);
             }
+            // A « session » lot bills the whole dossiers: never on top of dossier invoices still standing.
+            if ($lot->unit() === 'session' && BillingLocks::sessionDossiersInvoiced($sessionId)) {
+                throw ValidationException::withMessages(['session_id' => BillingLocks::DOSSIERS_INVOICED]);
+            }
 
             return CommitmentSessionLink::query()->create(['lot_id' => $lot->id, 'training_session_id' => $sessionId, 'created_by' => $by->getKey()]);
         });
@@ -50,7 +55,18 @@ final class SessionLinks
         if (OrderSessions::targeted($sessionId)) {
             throw new UserFacingHttpException(409, 'Un bon de commande vise cette session.');
         }
-        CommitmentSessionLink::query()->where('training_session_id', $sessionId)->get()->each->delete();
+        DB::transaction(function () use ($sessionId): void {
+            $links = CommitmentSessionLink::query()->where('training_session_id', $sessionId)->get();
+            foreach ($links as $link) {
+                $lot = CommitmentLot::query()->findOrFail($link->lot_id);
+                // Same lock as the billing: a session whose flat price or fee is invoiced keeps its lot.
+                PublicCommitment::query()->lockForUpdate()->findOrFail($lot->commitment_id);
+                if ($lot->unit() === 'session' && BillingLocks::sessionsInvoiced($lot->commitment_id, $lot->id, [$sessionId])) {
+                    throw new UserFacingHttpException(409, BillingLocks::SESSION_LINK_INVOICED);
+                }
+            }
+            $links->each->delete();
+        });
     }
 
     /**

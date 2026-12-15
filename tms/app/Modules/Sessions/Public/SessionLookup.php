@@ -10,6 +10,7 @@ use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use App\Modules\Sessions\SessionsVisibility;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -60,6 +61,35 @@ final class SessionLookup
         }
 
         return $out;
+    }
+
+    /**
+     * The dossiers enrolled in each of these sessions (any enrolment state),
+     * keyed by session. One query.
+     *
+     * @param  list<string>  $sessionIds
+     * @return array<string, list<string>>
+     */
+    public static function dossiersOfSessions(array $sessionIds): array
+    {
+        $out = [];
+        foreach (self::enrolmentDossiers($sessionIds) as $row) {
+            $out[(string) $row->training_session_id][] = (string) $row->dossier_id;
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<string>  $sessionIds
+     * @return Collection<int, Enrolment>
+     */
+    private static function enrolmentDossiers(array $sessionIds): Collection
+    {
+        $ids = array_values(array_unique(array_filter($sessionIds, fn (string $id) => Str::isUuid($id))));
+
+        return $ids === [] ? collect() : Enrolment::query()->whereIn('training_session_id', $ids)
+            ->select(['training_session_id', 'dossier_id'])->distinct()->get();
     }
 
     /**

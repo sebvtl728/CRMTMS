@@ -6,6 +6,7 @@ use App\Modules\Finance\Public\CommitmentInvoices;
 use App\Modules\Marches\Commitments\CommitmentFundingLink;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\PublicCommitment;
+use App\Modules\Sessions\Public\SessionLookup;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -22,6 +23,10 @@ final class BillingLocks
     public const COMPANY_LOCKED = 'Cet engagement a des factures validées : sa société ne change plus.';
 
     public const PRICING_LOCKED = 'Des sessions de ce lot sont facturées : son prix, son unité et son indemnité ne changent plus (faites d\'abord un avoir).';
+
+    public const SESSION_LINK_INVOICED = 'Cette session est facturée par le marché : elle ne se détache plus du lot (faites d\'abord un avoir).';
+
+    public const DOSSIERS_INVOICED = 'Des dossiers de cette session sont déjà facturés : faites-en d\'abord l\'avoir avant de la ranger sous un lot au forfait par session.';
 
     public const MODE_LOCKED = 'Cet engagement a des factures validées : son mode de facturation ne change plus.';
 
@@ -76,16 +81,27 @@ final class BillingLocks
         return false;
     }
 
-    /** Whether a validated market invoice still settles a flat price or a cancellation fee of a session of $lot. */
-    public static function lotPricingLocked(CommitmentLot $lot): bool
+    /**
+     * Whether a validated market invoice still settles a flat price or a
+     * cancellation fee of a session of $lot; with $unitChanged, any quantity
+     * of the lot (hours or places billed in the old unit would be orphaned).
+     */
+    public static function lotPricingLocked(CommitmentLot $lot, bool $unitChanged = false): bool
     {
         foreach (CommitmentInvoices::settled([$lot->commitment_id])[$lot->commitment_id] ?? [] as $key => $quantity) {
-            if ($quantity > 0 && str_starts_with($key, 'lot:'.$lot->id.':') && (str_ends_with($key, ':session') || str_ends_with($key, ':cancellation'))) {
+            if ($quantity > 0 && str_starts_with($key, 'lot:'.$lot->id.':')
+                && ($unitChanged || str_ends_with($key, ':session') || str_ends_with($key, ':cancellation'))) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /** Whether validated Finance invoices of a dossier of $sessionId still invoice it (a « session » lot would bill it twice). */
+    public static function sessionDossiersInvoiced(string $sessionId): bool
+    {
+        return CommitmentInvoices::dossiersInvoiced(SessionLookup::dossiersOfSessions([$sessionId])[$sessionId] ?? []) !== [];
     }
 
     private static function lotInvoiced(CommitmentLot $lot): bool
