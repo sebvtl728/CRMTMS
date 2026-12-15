@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\UserFacingHttpException;
+use App\Modules\Finance\Invoices\Due;
 use App\Modules\Finance\Invoices\Invoice;
 use App\Modules\Finance\Invoices\InvoiceValidator;
 use App\Modules\Finance\Plans\BillingBlock;
@@ -95,7 +96,7 @@ it('keeps billing a dossier with a session outside the session lot', function ()
     $x = fiSeed();
     l2Enrol($x['dossier'], plSession('2026-09-01', '2026-09-30'), makePerson('Martin', ['first_name' => 'Marc']));
     // The other session is not over: the dossier waits (« soon »), it is not taken out.
-    $due = fn () => app(\App\Modules\Finance\Invoices\Due::class)->forDossier($x['dossier']->id);
+    $due = fn () => app(Due::class)->forDossier($x['dossier']->id);
     $before = $due();
     ieSessions([$x['session']->id]);
 
