@@ -26,6 +26,7 @@ use App\Modules\Marches\Consumption\Labels;
 use App\Modules\Marches\MarchesVisibility;
 use App\Modules\Marches\Money;
 use App\Modules\Marches\Orders\CommitmentOrder;
+use App\Modules\Marches\Orders\OrderSessions;
 use App\Modules\Marches\Orientation\LotOrientation;
 use App\Modules\Marches\Permissions;
 use App\Modules\Marches\Places\PlaceCounts;
@@ -177,9 +178,12 @@ class CommitmentController extends Controller
         $trainings = app(Trainings::class)->findMany($lotTrainings->flatten()->pluck('training_id')->unique()->values()->all());
         $sessionLinks = CommitmentSessionLink::query()->whereIn('lot_id', $lotIds)->get(['lot_id', 'training_session_id'])->groupBy('lot_id');
         $orders = CommitmentOrder::query()->where('commitment_id', $commitment->id)->orderBy('ordered_on')->orderBy('number')->get()->groupBy('lot_id');
+        // The sessions of each order (multi-session orders of « session » lots too) and the funder invoiced in place of the buyer.
+        $orderSessions = OrderSessions::forOrders($orders->flatten());
+        $billTo = app(Fiches::class)->organisationLabels($orders->flatten()->pluck('bill_to_organisation_id')->filter()->unique()->values()->all());
         $sessions = SessionLookup::many(array_values(array_unique([
             ...$sessionLinks->flatten()->pluck('training_session_id')->all(),
-            ...$orders->flatten()->pluck('training_session_id')->filter()->all(),
+            ...array_merge([], ...array_values($orderSessions)),
         ])));
         $consumption = Consumption::forCommitments([$commitment->id])[$commitment->id];
         $orientation = LotOrientation::forLots($lotIds);
@@ -229,6 +233,9 @@ class CommitmentController extends Controller
                 'pricing_unit' => $lot->pricing_unit_id === null ? null : ($labels[$lot->pricing_unit_id] ?? null),
                 'unit' => $lot->pricing_unit_id === null ? null : ($units[$lot->pricing_unit_id] ?? null),
                 'hours' => $lot->hours === null ? null : str_replace('.', ',', (string) $lot->hours),
+                // « session » lots (spec 2026-12-15): sessions planned in the lot and the cancellation fee rate.
+                'sessions_planned' => $lot->sessions,
+                'cancellation_rate' => $lot->cancellation_rate === null ? null : str_replace('.', ',', rtrim(rtrim((string) $lot->cancellation_rate, '0'), '.')),
                 'hours_label' => $lot->hours === null ? null : CommitmentAlerts::hours(BigDecimal::of((string) $lot->hours)->multipliedBy(60)->toScale(0, RoundingMode::HALF_UP)->toInt()),
                 'training_ids' => ($lotTrainings[$lot->id] ?? collect())->pluck('training_id')->values()->all(),
                 'region_agora' => (bool) $lot->region_agora,
@@ -253,6 +260,13 @@ class CommitmentController extends Controller
                     'ordered_on' => $o->ordered_on->toDateString(),
                     'session_id' => $o->training_session_id,
                     'session_label' => $o->training_session_id === null ? null : ($sessions[$o->training_session_id]['label'] ?? null),
+                    'sessions' => $o->sessions,
+                    'session_ids' => $o->training_session_id === null ? ($orderSessions[$o->id] ?? []) : [],
+                    'sessions_list' => array_map(fn (string $id) => ['id' => $id, 'label' => $sessions[$id]['label'] ?? null],
+                        $o->training_session_id === null ? ($orderSessions[$o->id] ?? []) : []),
+                    'bill_to_organisation_id' => $o->bill_to_organisation_id,
+                    'bill_to_label' => $o->bill_to_organisation_id === null ? null : ($billTo[$o->bill_to_organisation_id]['label'] ?? null),
+                    'sessions_label' => isset($consumption['orders'][$o->id]['sessions']) ? Labels::sessions($consumption['orders'][$o->id]['sessions']) : null,
                     'places' => $o->places,
                     'hours' => $o->hours === null ? null : str_replace('.', ',', $o->hours),
                     'amount' => $o->amount === null ? null : str_replace('.', ',', $o->amount),
@@ -268,6 +282,7 @@ class CommitmentController extends Controller
                     'planned_label' => Labels::of($consumption['lots'][$lot->id]['planned']),
                     'under_orders_label' => Labels::of($consumption['lots'][$lot->id]['under_orders']),
                     'ordered_label' => Labels::of($consumption['lots'][$lot->id]['ordered']),
+                    'sessions_label' => isset($consumption['lots'][$lot->id]['sessions']) ? Labels::sessions($consumption['lots'][$lot->id]['sessions']) : null,
                     'without_order' => collect($consumption['lots'][$lot->id]['without_order'])
                         ->map(fn (int $n, string $id) => ['session_id' => $id, 'label' => $sessions[$id]['label'] ?? null, 'trainees' => $n])->values()->all(),
                 ],
@@ -288,6 +303,10 @@ class CommitmentController extends Controller
             ])->values()->all(),
             'options' => [
                 'pricing_units' => self::options(ReferenceList::PricingUnit),
+                // The pricing units of meta.unit « session »: the lot dialog then asks the sessions and the cancellation rate.
+                'session_units' => ReferenceItem::query()->where('list', ReferenceList::PricingUnit->value)->whereRaw("meta->>'unit' = 'session'")->pluck('id')->all(),
+                // « Facturé à » of an order: the funders of the directory (the buyer by default).
+                'bill_to' => array_map(fn (array $f) => ['value' => $f['id'], 'label' => $f['name']], app(Funders::class)->all()),
                 'region_objectives' => self::options(ReferenceList::RegionGeneralObjective),
                 'training_choices' => array_map(fn ($t) => ['value' => $t->id, 'label' => $t->title], app(Trainings::class)->options()),
             ],

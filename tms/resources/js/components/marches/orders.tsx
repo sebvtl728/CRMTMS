@@ -29,6 +29,14 @@ export interface Order {
     notes: string | null;
     ordered_label: QuantityLabels;
     consumed_label: QuantityLabels;
+    /** Orders of a « session » lot: sessions ordered and the sessions covered. */
+    sessions?: number | null;
+    session_ids?: string[];
+    sessions_list?: { id: string; label: string | null }[];
+    sessions_label?: string | null;
+    /** The funder invoiced in place of the buyer (null: the buyer). */
+    bill_to_organisation_id?: string | null;
+    bill_to_label?: string | null;
 }
 
 export interface LotConsumption {
@@ -37,6 +45,8 @@ export interface LotConsumption {
     under_orders_label: QuantityLabels;
     ordered_label: QuantityLabels;
     without_order: { session_id: string; label: string | null; trainees: number }[];
+    /** « session » lots: « 3 sessions réalisées sur 11 commandées · … ». */
+    sessions_label?: string | null;
 }
 
 const dash = (v: string | null) => v ?? '—';
@@ -113,9 +123,21 @@ export function LotOrders({
                                             <Link href={`/sessions/${o.session_id}`} className="text-primary hover:underline">
                                                 {o.session_label ?? 'Session'}
                                             </Link>
+                                        ) : o.sessions_list && o.sessions_list.length > 0 ? (
+                                            <ul className="grid gap-0.5">
+                                                {o.sessions_list.map((s) => (
+                                                    <li key={s.id}>
+                                                        <Link href={`/sessions/${s.id}`} className="text-primary hover:underline">
+                                                            {s.label ?? 'Session'}
+                                                        </Link>
+                                                    </li>
+                                                ))}
+                                            </ul>
                                         ) : (
                                             <span className="text-muted-foreground">À préciser</span>
                                         )}
+                                        {o.sessions_label && <div className="text-muted-foreground text-xs">{o.sessions_label}</div>}
+                                        {o.bill_to_label && <div className="text-muted-foreground text-xs">Facturé à {o.bill_to_label}</div>}
                                     </td>
                                     <td className="py-2 pr-3">
                                         <Pair consumed={o.consumed_label.places} ordered={o.ordered_label.places} />
@@ -236,6 +258,7 @@ export function OrderDialog({
     unit = null,
     unitPrice = null,
     remainingCents = null,
+    billTo = [],
 }: {
     commitmentId: string;
     lotId: string | null;
@@ -249,13 +272,20 @@ export function OrderDialog({
     unitPrice?: string | null;
     /** What remains of the maximum of the commitment for this order (null: no maximum). */
     remainingCents?: number | null;
+    /** The funders the order may be invoiced to instead of the buyer. */
+    billTo?: Option[];
 }) {
+    // A « session » lot: the order covers several sessions and the number of sessions ordered.
+    const multi = unit === 'session';
     const form = useForm({
         id: '',
         lot_id: '',
         number: '',
         ordered_on: '',
         session_id: '',
+        session_ids: [] as string[],
+        sessions: '',
+        bill_to_organisation_id: '',
         places: '',
         hours: '',
         amount: '',
@@ -279,7 +309,10 @@ export function OrderDialog({
             lot_id: lotId ?? '',
             number: order?.number ?? '',
             ordered_on: order?.ordered_on ?? '',
-            session_id: order?.session_id ?? only?.id ?? '',
+            session_id: multi ? '' : (order?.session_id ?? only?.id ?? ''),
+            session_ids: order?.session_ids ?? [],
+            sessions: order?.sessions === null || order?.sessions === undefined ? '' : String(order.sessions),
+            bill_to_organisation_id: order?.bill_to_organisation_id ?? '',
             places: order?.places === null || order?.places === undefined ? (filled?.places ?? '') : String(order.places),
             hours: order?.hours ?? filled?.hours ?? '',
             amount: order?.amount ?? filled?.amount ?? '',
@@ -304,9 +337,18 @@ export function OrderDialog({
     const choices: Option[] = useMemo(() => {
         const all = [...sessions, ...hits];
         if (order?.session_id && order.session_label) all.push({ id: order.session_id, label: order.session_label });
+        for (const s of order?.sessions_list ?? []) all.push({ id: s.id, label: s.label ?? 'Session' });
         const seen = new Set<string>();
         return all.filter((s) => !seen.has(s.id) && seen.add(s.id)).map((s) => ({ value: s.id, label: s.label }));
     }, [sessions, hits, order]);
+
+    const labelOf = (id: string) => choices.find((c) => c.value === id)?.label ?? 'Session';
+    const addSession = (id: string) => id && !form.data.session_ids.includes(id) && form.setData('session_ids', [...form.data.session_ids, id]);
+    const removeSession = (id: string) =>
+        form.setData(
+            'session_ids',
+            form.data.session_ids.filter((s) => s !== id),
+        );
 
     // Choosing a session prefills its figures, all still editable.
     const pickSession = (id: string) => {
@@ -327,7 +369,7 @@ export function OrderDialog({
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
-        form.transform((d) => ({ ...d, id: d.id || undefined }));
+        form.transform((d) => ({ ...d, id: d.id || undefined, bill_to_organisation_id: d.bill_to_organisation_id || null }));
         form.post(`/marches/${commitmentId}/orders`, { preserveScroll: true, onSuccess: onClose });
     };
 
@@ -337,7 +379,9 @@ export function OrderDialog({
                 <DialogHeader>
                     <DialogTitle>{order ? `Bon de commande ${order.number}` : 'Nouveau bon de commande'}</DialogTitle>
                     <DialogDescription>
-                        Un bon de commande vise une session ; la choisir la range sous ce lot. Elle peut se préciser plus tard.
+                        {multi
+                            ? 'Un bon de commande de ce lot couvre plusieurs sessions ; les ajouter les range sous ce lot.'
+                            : 'Un bon de commande vise une session ; la choisir la range sous ce lot. Elle peut se préciser plus tard.'}
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={submit} className="grid gap-4" noValidate>
@@ -370,16 +414,65 @@ export function OrderDialog({
                                 onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
                             />
                         </div>
+                        {multi ? (
+                            <>
+                                <Choice
+                                    id="order-session-add"
+                                    label="Ajouter une session"
+                                    value=""
+                                    options={choices.filter((c) => !form.data.session_ids.includes(c.value))}
+                                    none="Choisir une session"
+                                    onChange={addSession}
+                                    error={form.errors.session_ids}
+                                />
+                                {form.data.session_ids.length > 0 && (
+                                    <ul className="grid gap-1 text-sm">
+                                        {form.data.session_ids.map((id) => (
+                                            <li key={id} className="flex items-center justify-between gap-2 rounded-md border px-2 py-1">
+                                                <span>{labelOf(id)}</span>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    onClick={() => removeSession(id)}
+                                                    aria-label={`Retirer ${labelOf(id)}`}
+                                                >
+                                                    Retirer
+                                                </Button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                                <Field
+                                    id="order-sessions"
+                                    label="Sessions commandées"
+                                    type="number"
+                                    value={form.data.sessions}
+                                    onChange={(v) => form.setData('sessions', v)}
+                                    error={form.errors.sessions}
+                                />
+                            </>
+                        ) : (
+                            <Choice
+                                id="order-session"
+                                label="Session"
+                                value={form.data.session_id}
+                                options={choices}
+                                none="À préciser"
+                                onChange={pickSession}
+                                error={form.errors.session_id}
+                            />
+                        )}
                         <Choice
-                            id="order-session"
-                            label="Session"
-                            value={form.data.session_id}
-                            options={choices}
-                            none="À préciser"
-                            onChange={pickSession}
-                            error={form.errors.session_id}
+                            id="order-bill-to"
+                            label="Facturé à"
+                            value={form.data.bill_to_organisation_id}
+                            options={billTo}
+                            none="L'acheteur du marché"
+                            onChange={(v) => form.setData('bill_to_organisation_id', v)}
+                            error={form.errors.bill_to_organisation_id}
                         />
-                        <div className="grid gap-3 sm:grid-cols-3">
+                        <div className={multi ? 'hidden' : 'grid gap-3 sm:grid-cols-3'}>
                             <Field
                                 id="order-places"
                                 label="Places commandées"

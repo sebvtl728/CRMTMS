@@ -81,7 +81,7 @@ export default function CommitmentShow({
     billing: Billing;
     alerts: { kind: 'overrun' | 'ending'; label: string }[];
     lots: Lot[];
-    options: { pricing_units: Option[]; training_choices: Option[]; region_objectives: Option[] };
+    options: { pricing_units: Option[]; training_choices: Option[]; region_objectives: Option[]; session_units: string[]; bill_to: Option[] };
     can: { manage: boolean };
 }) {
     const [editing, setEditing] = useState<Lot | 'new' | null>(null);
@@ -347,6 +347,12 @@ export default function CommitmentShow({
                                 </dl>
                             </header>
 
+                            {lot.consumption.sessions_label && (
+                                <p className="text-sm">
+                                    <span className="text-muted-foreground">Sessions : </span>
+                                    {lot.consumption.sessions_label}
+                                </p>
+                            )}
                             <section className="grid gap-2 border-t pt-4" aria-label={`Bons de commande du lot ${lot.number}`}>
                                 <LotOrders
                                     commitmentId={commitment.id}
@@ -503,6 +509,7 @@ export default function CommitmentShow({
                 sessions={orderLot?.sessions ?? []}
                 unit={orderLot?.unit ?? null}
                 unitPrice={orderLot?.unit_price ?? null}
+                billTo={options.bill_to}
                 remainingCents={
                     commitment.max_amount_cents === null
                         ? null

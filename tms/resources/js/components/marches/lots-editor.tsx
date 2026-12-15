@@ -15,6 +15,9 @@ export interface LotFields {
     unit_price: string | null;
     pricing_unit_id: string | null;
     hours: string | null;
+    /** « session » lots: sessions planned and cancellation fee rate (%). */
+    sessions_planned?: number | null;
+    cancellation_rate?: string | null;
     training_ids: string[];
     region_agora: boolean;
     region_contract_number: string | null;
@@ -35,7 +38,7 @@ export function LotDialog({
     lot: LotFields | null;
     open: boolean;
     onClose: () => void;
-    options: { pricing_units: Option[]; training_choices: Option[]; region_objectives?: Option[] };
+    options: { pricing_units: Option[]; training_choices: Option[]; region_objectives?: Option[]; session_units?: string[] };
     /** The commitment is exported to the Région platform: the Région fields of the lot are shown. */
     regionExport?: boolean;
 }) {
@@ -47,6 +50,8 @@ export function LotDialog({
         unit_price: '',
         pricing_unit_id: '',
         hours: '',
+        sessions: '',
+        cancellation_rate: '',
         training_ids: [] as string[],
         region_agora: true as boolean,
         region_contract_number: '',
@@ -65,6 +70,8 @@ export function LotDialog({
             unit_price: lot?.unit_price ?? '',
             pricing_unit_id: lot?.pricing_unit_id ?? '',
             hours: lot?.hours ?? '',
+            sessions: lot?.sessions_planned === null || lot?.sessions_planned === undefined ? '' : String(lot.sessions_planned),
+            cancellation_rate: lot?.cancellation_rate ?? '',
             training_ids: lot?.training_ids ?? [],
             region_agora: lot?.region_agora ?? true,
             region_contract_number: lot?.region_contract_number ?? '',
@@ -74,6 +81,8 @@ export function LotDialog({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, lot]);
 
+    // A « session » lot (meta.unit session): billed per session, with a cancellation fee.
+    const sessionUnit = (options.session_units ?? []).includes(form.data.pricing_unit_id);
     const toggle = (id: string) =>
         form.setData(
             'training_ids',
@@ -85,6 +94,8 @@ export function LotDialog({
         form.transform(({ region_agora, region_contract_number, region_general_objective_id, region_remuneration_open, ...d }) => ({
             ...d,
             id: d.id || undefined,
+            sessions: sessionUnit ? d.sessions : '',
+            cancellation_rate: sessionUnit ? d.cancellation_rate : '',
             ...(regionExport
                 ? {
                       region_agora,
@@ -157,6 +168,25 @@ export function LotDialog({
                             onChange={(v) => form.setData('pricing_unit_id', v)}
                             error={form.errors.pricing_unit_id}
                         />
+                        {sessionUnit && (
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <Field
+                                    id="lot-sessions"
+                                    label="Sessions prévues"
+                                    type="number"
+                                    value={form.data.sessions}
+                                    onChange={(v) => form.setData('sessions', v)}
+                                    error={form.errors.sessions}
+                                />
+                                <Field
+                                    id="lot-cancellation-rate"
+                                    label="Indemnité d'annulation (%)"
+                                    value={form.data.cancellation_rate}
+                                    onChange={(v) => form.setData('cancellation_rate', v)}
+                                    error={form.errors.cancellation_rate}
+                                />
+                            </div>
+                        )}
                         <fieldset className="grid gap-1">
                             <legend className="text-sm font-medium">Formations couvertes</legend>
                             <div className="max-h-48 overflow-y-auto rounded-md border p-2">
