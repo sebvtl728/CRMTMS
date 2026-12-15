@@ -153,3 +153,43 @@ it('refuses to delete a commitment that has links', function () {
         ->toThrow(UserFacingHttpException::class, 'Cet engagement a des sessions, des financements ou des bons de commande rattachés : détachez-les d\'abord.');
     expect($c->fresh()->trashed())->toBeFalse();
 });
+
+/** @param array<string, mixed> $overrides */
+function mkSessionLot(\App\Modules\Marches\Commitments\PublicCommitment $c, array $overrides = []): \App\Modules\Marches\Commitments\CommitmentLot
+{
+    return app(CommitmentWriter::class)->saveLot($c, ['number' => '2', 'title' => 'MOAIJ', 'places' => null, 'unit_price' => '16 000,00',
+        'pricing_unit_id' => crmItem(ReferenceList::PricingUnit, 'Session (forfait)')->id, 'hours' => null, 'training_ids' => [],
+        'sessions' => 22, 'cancellation_rate' => '10', ...$overrides], admin());
+}
+
+it('saves the planned sessions and the cancellation rate of a session lot', function () {
+    $lot = mkSessionLot(mkCommitment());
+
+    expect($lot->fresh()->sessions)->toBe(22)
+        ->and($lot->fresh()->cancellation_rate)->toBe('10.00')
+        ->and($lot->unitPriceCents())->toBe(1600000)
+        ->and($lot->fresh()->unit())->toBe('session');
+});
+
+it('ignores the cancellation rate of a lot priced otherwise', function () {
+    $lot = mkSessionLot(mkCommitment(), ['pricing_unit_id' => crmItem(ReferenceList::PricingUnit, 'Heure stagiaire')->id]);
+
+    expect($lot->fresh()->cancellation_rate)->toBeNull()->and($lot->fresh()->unit())->toBe('hour');
+});
+
+it('refuses a rate outside 0 to 100', function () {
+    $c = mkCommitment();
+
+    expect(mkErrors(fn () => mkSessionLot($c, ['cancellation_rate' => '100,5'])))->toBe(['cancellation_rate' => 'Taux invalide (0 à 100).']);
+});
+
+it('refuses a session lot on a commitment billed per dossier, both ways', function () {
+    $perDossier = mkCommitment(['reference' => 'D-1', 'billing_mode_id' => crmItem(ReferenceList::CommitmentBillingMode, 'Par dossier')->id]);
+    expect(mkErrors(fn () => mkSessionLot($perDossier)))->toBe(['pricing_unit_id' => CommitmentWriter::SESSION_PER_DOSSIER]);
+
+    $global = mkCommitment(['reference' => 'G-1']);
+    mkSessionLot($global);
+    expect(mkErrors(fn () => app(CommitmentWriter::class)->update($global, mkData(['reference' => 'G-1',
+        'billing_mode_id' => crmItem(ReferenceList::CommitmentBillingMode, 'Par dossier')->id]), admin())))
+        ->toBe(['billing_mode_id' => CommitmentWriter::SESSION_PER_DOSSIER]);
+});
