@@ -4,8 +4,10 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Finance\Invoices\Invoice;
 use App\Modules\Finance\Invoices\InvoiceValidator;
+use App\Modules\Finance\Public\CommitmentInvoices;
 use App\Modules\Marches\Billing\BillingLocks;
 use App\Modules\Marches\Billing\CommitmentBilling;
+use App\Modules\Marches\Billing\MarchesDueCheck;
 use App\Modules\Marches\Commitments\CommitmentWriter;
 use App\Modules\Marches\Orders\OrderWriter;
 use Carbon\CarbonImmutable;
@@ -118,14 +120,14 @@ it('refuses validation when the session was invoiced since', function () {
     [$c, $lot] = msSessionLot();
     msDue($lot);
     [$first] = app(CommitmentBilling::class)->draft($c, ['kind' => 'places'], admin());
-    $second = app(\App\Modules\Finance\Public\CommitmentInvoices::class)->draft(admin(), [
+    $second = app(CommitmentInvoices::class)->draft(admin(), [
         'commitment_id' => $c->id, 'company_id' => frCompany()->id, 'recipient_id' => $c->buyer_organisation_id, 'draft_key' => 'autre',
     ], Invoice::query()->findOrFail($first['id'])->lines()->get()->map(fn ($l) => ['label' => $l->label, 'quantity' => '1', 'unit' => 'session',
         'unit_price_cents' => 1600000, 'match_key' => $l->match_key, 'match_quantity' => $l->match_quantity])->all());
     cbValidate($first);
 
     expect(fn () => app(InvoiceValidator::class)->validate(Invoice::query()->findOrFail($second['id']), frAccountant()))
-        ->toThrow(UserFacingHttpException::class, \App\Modules\Marches\Billing\MarchesDueCheck::SETTLED);
+        ->toThrow(UserFacingHttpException::class, MarchesDueCheck::SETTLED);
 });
 
 it('previews the billing in a fixed number of queries', function () {

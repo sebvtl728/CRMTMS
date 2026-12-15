@@ -11,9 +11,12 @@ use App\Modules\Finance\Invoices\InvoiceStatus;
 use App\Modules\Finance\Invoices\InvoiceValidator;
 use App\Modules\Finance\Public\CommitmentInvoices;
 use App\Modules\Marches\Commitments\CommitmentLot;
+use App\Modules\Marches\Commitments\CommitmentWriter;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Links\FundingLinks;
+use App\Modules\Marches\Links\SessionLinks;
 use App\Modules\Sessions\Attendance\Closures;
+use App\Modules\Sessions\Sessions\SessionWriter;
 use App\Modules\Sessions\Sessions\TrainingSession;
 
 /** A January–March 2027 session, one 3 h séance on each given day. */
@@ -98,7 +101,7 @@ function msSessionLot(string $mode = 'Global par lot', ?string $rate = '10', str
     $c = mkCommitment(['billing_mode_id' => crmItem(ReferenceList::CommitmentBillingMode, $mode)->id, 'reference' => 'MOAIJ-2027']);
     $c->forceFill(['company_id' => frCompany()->id])->save();
     $lot = $c->lots()->orderBy('position')->firstOrFail();
-    $lot = app(\App\Modules\Marches\Commitments\CommitmentWriter::class)->saveLot($c, [
+    $lot = app(CommitmentWriter::class)->saveLot($c, [
         'id' => $lot->id, 'number' => '1', 'title' => 'MOAIJ', 'places' => null, 'unit_price' => $price,
         'pricing_unit_id' => crmItem(ReferenceList::PricingUnit, 'Session (forfait)')->id, 'hours' => null, 'training_ids' => [],
         'sessions' => 22, 'cancellation_rate' => $rate,
@@ -111,7 +114,7 @@ function msSessionLot(string $mode = 'Global par lot', ?string $rate = '10', str
 function msSession(CommitmentLot $lot, array $names = ['Léa', 'Marc', 'Inès'], array $days = ['2027-01-12']): array
 {
     [$session, $seances] = bqSession($days);
-    app(\App\Modules\Marches\Links\SessionLinks::class)->attach($lot, $session->id, admin());
+    app(SessionLinks::class)->attach($lot, $session->id, admin());
     $dossier = l2Dossier();
     $enrolments = array_map(fn (string $n) => l2Enrol($dossier, $session, cnPerson($n)), $names);
 
@@ -121,11 +124,11 @@ function msSession(CommitmentLot $lot, array $names = ['Léa', 'Marc', 'Inès'],
 /** Cancels $session for $reason (« Annulée par le commanditaire »: indemnity due). */
 function msCancel($session, string $reason = 'Annulée par le commanditaire'): void
 {
-    app(\App\Modules\Sessions\Sessions\SessionWriter::class)->cancel($session->refresh(), crmItem(ReferenceList::CancelReason, $reason)->id);
+    app(SessionWriter::class)->cancel($session->refresh(), crmItem(ReferenceList::CancelReason, $reason)->id);
 }
 
 /** A due session of $lot (one trainee present in January 2027). */
-function msDue(CommitmentLot $lot, string $name = 'Léa'): \App\Modules\Sessions\Sessions\TrainingSession
+function msDue(CommitmentLot $lot, string $name = 'Léa'): TrainingSession
 {
     [$session, $seances, [$e]] = msSession($lot, [$name]);
     cnPresent($seances, $e);

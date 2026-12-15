@@ -6,6 +6,7 @@ use App\Modules\Marches\Orders\CommitmentOrder;
 use App\Modules\Marches\Orders\OrderSessions;
 use App\Modules\Marches\Orders\OrderWriter;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 require_once __DIR__.'/Support/marches.php';
@@ -109,7 +110,7 @@ it('stores the bill-to organisation and freezes it once a session is invoiced', 
     msoSave($c, $lot, ['id' => $order->id, 'session_ids' => [$a->id], 'bill_to_organisation_id' => $c->buyer_organisation_id]);
     expect($order->fresh()->bill_to_organisation_id)->toBeNull();
 
-    expect(msoErrors(fn () => msoSave($c, $lot, ['id' => $order->id, 'session_ids' => [$a->id], 'bill_to_organisation_id' => (string) \Illuminate\Support\Str::uuid7()]))['bill_to_organisation_id'][0])
+    expect(msoErrors(fn () => msoSave($c, $lot, ['id' => $order->id, 'session_ids' => [$a->id], 'bill_to_organisation_id' => (string) Str::uuid7()]))['bill_to_organisation_id'][0])
         ->toBe('Choisissez un financeur de l\'annuaire.');
 
     msoSave($c, $lot, ['id' => $order->id, 'session_ids' => [$a->id], 'bill_to_organisation_id' => $cpam]);

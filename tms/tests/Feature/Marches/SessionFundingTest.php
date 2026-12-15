@@ -7,6 +7,8 @@ use App\Modules\Marches\Commitments\CommitmentFundingLink;
 use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Consumption\Consumption;
+use App\Modules\Marches\Links\LotFundingProposal;
+use App\Modules\Marches\Links\SessionFunding;
 use App\Modules\Marches\Links\SessionLinks;
 use App\Modules\Marches\Permissions as MarchesPermissions;
 use App\Modules\Marches\Places\PlaceCounts;
@@ -206,7 +208,7 @@ it('proposes no funding for a session lot', function () {
     [, $lot, $session] = sfSeed('Session (forfait)', '16000,00');
     l2Enrol(l2Dossier(), $session, cnPerson('Léa'));
 
-    expect(\App\Modules\Marches\Links\SessionFunding::plan($lot, $session->id, admin()))
+    expect(SessionFunding::plan($lot, $session->id, admin()))
         ->toMatchArray(['targets' => [], 'trainees' => 0, 'amount_cents' => 0, 'needs_amount' => false, 'out_of_reach' => 0])
-        ->and(\App\Modules\Marches\Links\LotFundingProposal::propose($session->id, 2100, admin()))->toBeNull();
+        ->and(LotFundingProposal::propose($session->id, 2100, admin()))->toBeNull();
 });

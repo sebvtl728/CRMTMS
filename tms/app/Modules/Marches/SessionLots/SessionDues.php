@@ -95,6 +95,23 @@ final class SessionDues
         return $out;
     }
 
+    /**
+     * The « session » lots among $lotIds (one query).
+     *
+     * @param  list<string>  $lotIds
+     * @return list<string>
+     */
+    public static function sessionLotIds(array $lotIds): array
+    {
+        if ($lotIds === []) {
+            return [];
+        }
+
+        return CommitmentLot::query()->whereKey($lotIds)
+            ->whereIn('pricing_unit_id', ReferenceItem::withTrashed()->where('list', 'pricing_unit')->whereRaw("meta->>'unit' = 'session'")->select('id'))
+            ->pluck('id')->map(fn ($id) => (string) $id)->all();
+    }
+
     /** The cancellation fee of a session of $lot in cents (price × rate, to the nearest cent), null without price or rate. */
     public static function indemnityCents(CommitmentLot $lot): ?int
     {

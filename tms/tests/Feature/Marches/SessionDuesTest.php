@@ -15,7 +15,6 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2027-03-15 10:00', 'Europe/Paris'));
 });
 
-
 it('makes a linked session due from its first realised minute, whatever the number of trainees', function () {
     [$c, $lot] = msSessionLot();
     [$session, $seances, [$lea]] = msSession($lot);

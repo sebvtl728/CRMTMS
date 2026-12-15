@@ -6,8 +6,10 @@ use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Audit\AuditLog;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Crm\Organisations\Organisation;
+use App\Modules\Marches\Commitments\CommitmentLot;
 use App\Modules\Marches\Commitments\CommitmentState;
 use App\Modules\Marches\Commitments\CommitmentWriter;
+use App\Modules\Marches\Commitments\PublicCommitment;
 use App\Modules\Marches\Links\SessionLinks;
 use App\Modules\Marches\MarchesVisibility;
 use App\Modules\Marches\Permissions;
@@ -155,7 +157,7 @@ it('refuses to delete a commitment that has links', function () {
 });
 
 /** @param array<string, mixed> $overrides */
-function mkSessionLot(\App\Modules\Marches\Commitments\PublicCommitment $c, array $overrides = []): \App\Modules\Marches\Commitments\CommitmentLot
+function mkSessionLot(PublicCommitment $c, array $overrides = []): CommitmentLot
 {
     return app(CommitmentWriter::class)->saveLot($c, ['number' => '2', 'title' => 'MOAIJ', 'places' => null, 'unit_price' => '16 000,00',
         'pricing_unit_id' => crmItem(ReferenceList::PricingUnit, 'Session (forfait)')->id, 'hours' => null, 'training_ids' => [],
