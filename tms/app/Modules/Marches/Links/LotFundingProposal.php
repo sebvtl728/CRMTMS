@@ -27,7 +27,8 @@ final class LotFundingProposal
     public static function propose(string $sessionId, int $plannedMinutes, User $viewer): ?array
     {
         $lot = self::manageableLot($sessionId, $viewer);
-        if ($lot === null) {
+        // A « session » lot is billed per session: nothing to fund.
+        if ($lot === null || $lot->unit() === 'session') {
             return null;
         }
         $commitment = $lot->commitment;

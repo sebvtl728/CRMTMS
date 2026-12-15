@@ -23,6 +23,7 @@ use App\Modules\Finance\Public\InvoicedElsewhere;
 use App\Modules\Marches\Billing\Installment;
 use App\Modules\Marches\Billing\MarchesDueCheck;
 use App\Modules\Marches\Billing\MarketFundings;
+use App\Modules\Marches\Billing\MarketSessions;
 use App\Modules\Marches\Billing\TraineeAnnex;
 use App\Modules\Marches\Blocks\DossierCommitmentBlock;
 use App\Modules\Marches\Blocks\FunderCommitmentsBlock;
@@ -109,6 +110,7 @@ class MarchesServiceProvider extends ServiceProvider
         MarchesTodo::register();
         // Billing (M4): Finance keeps the pieces, Marches tells it what the commitments invoice.
         InvoicedElsewhere::register('marches', fn (array $fundingIds) => MarketFundings::invoicedElsewhere($fundingIds));
+        InvoicedElsewhere::registerSessions('marches', fn (array $sessionIds) => MarketSessions::invoicedElsewhere($sessionIds));
         CommitmentReferences::register('marches', fn (string $fundingId) => MarketFundings::reference($fundingId));
         CommitmentDueCheck::register('marches', fn (array $draft) => MarchesDueCheck::check($draft));
         InvoiceAnnexes::register('marches', fn (array $piece) => TraineeAnnex::of($piece));

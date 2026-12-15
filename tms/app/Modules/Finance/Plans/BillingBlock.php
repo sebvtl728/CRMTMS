@@ -84,6 +84,8 @@ final class BillingBlock
                 'direct_fundings' => array_map(fn (array $f) => [
                     'id' => $f['id'], 'funder' => $funder($f), 'amount_cents' => $f['amount_cents'], 'status' => $f['status'], 'agreement_number' => $f['agreement_number'],
                 ], $direct),
+                // A dossier invoiced as a whole by a market (its sessions): the mention, nothing billed here.
+                'market_dossier' => $dossier['market_billed'] ?? null,
                 'market_fundings' => array_map(fn (array $f) => ['id' => $f['id'], 'funder' => $funder($f), 'mention' => $f['market_billed']], $market),
                 // What is left to invoice now, read apart (InvoiceController::due).
                 'due_url' => $dossier['trashed'] ? null : route('finance.dossiers.due', $dossierId, absolute: false),

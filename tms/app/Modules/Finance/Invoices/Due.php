@@ -121,7 +121,8 @@ final class Due
     private function compute(string $dossierId, DueBatch $batch): array
     {
         $dossier = $batch->dossiers[strtolower($dossierId)] ?? null;
-        if ($dossier === null || $dossier['trashed']) {
+        // Trashed, or invoiced as a whole by a market (Marches « session » lots): nothing here, never a credit note.
+        if ($dossier === null || $dossier['trashed'] || ($dossier['market_billed'] ?? null) !== null) {
             return ['rows' => [], 'soon' => []];
         }
         $ledger = $batch->ledgers[$dossierId];
