@@ -159,6 +159,16 @@ enum ReferenceList: string
     }
 
     /**
+     * Cancel reasons carry a « billable cancellation » flag
+     * (meta.billable_cancellation): a session of a « session » lot of
+     * Marches cancelled for such a reason bills the lot's cancellation fee.
+     */
+    public function hasBillableCancellation(): bool
+    {
+        return $this === self::CancelReason;
+    }
+
+    /**
      * Funding types carry the kind of contractant they fund by default
      * (meta.default_for: organisation|person): the initial funding of a
      * dossier created from a quote. One item per kind at most; none: no

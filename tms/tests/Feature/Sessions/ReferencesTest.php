@@ -73,6 +73,7 @@ it('creates the same values for an existing organisme by migration, without dupl
     lot2aMigration('2026_12_13_000001_flag_default_funding_types')->up();
     lot2aMigration('2027_01_15_000001_flag_cpf_billed_outside')->up();
     lot2aMigration('2027_01_30_000020_flag_opco_funding_type')->up();
+    lot2aMigration('2027_02_23_000001_seed_session_pricing_and_billable_cancel_reason')->up();
     $migrated = lot2aItems();
     expect($migrated['funding_type'])->toHaveCount(6)->and($migrated['abandon_reason'][1][3])->toBe(['force_majeure' => true]);
 

@@ -34,6 +34,7 @@ class ReferenceController extends Controller
                 'has_planning' => $list->hasPlanning(),
                 'has_quote_stage' => $list->hasQuoteStage(),
                 'has_force_majeure' => $list->hasForceMajeure(),
+                'has_billable_cancellation' => $list->hasBillableCancellation(),
                 'has_reached' => $list->hasReached(),
                 'has_default_for' => $list->hasDefaultFor(),
                 'has_external_billing' => $list->hasExternalBilling(),
@@ -169,6 +170,7 @@ class ReferenceController extends Controller
             'meta.planning' => ['nullable', Rule::in(array_keys(ReferenceItem::PLANNING_KINDS))],
             'meta.quote_stage' => ['nullable', 'boolean'],
             'meta.force_majeure' => ['nullable', 'boolean'],
+            'meta.billable_cancellation' => ['nullable', 'boolean'],
             'meta.reached' => ['nullable', 'boolean'],
             'meta.default_for' => ['nullable', Rule::in(array_keys(ReferenceItem::DEFAULT_FOR))],
             'meta.external_billing' => ['nullable', 'boolean'],
@@ -192,6 +194,7 @@ class ReferenceController extends Controller
             'meta.planning.in' => 'Choisissez Rendez-vous, Appel ou rien pour le planning.',
             'meta.quote_stage.boolean' => 'Cochez ou décochez la case.',
             'meta.force_majeure.boolean' => 'Cochez ou décochez la case.',
+            'meta.billable_cancellation.boolean' => 'Cochez ou décochez la case.',
             'meta.default_for.in' => 'Choisissez Entreprise contractante, Particulier contractant ou rien.',
             'meta.external_billing.boolean' => 'Cochez ou décochez la case.',
         ]);
@@ -247,6 +250,14 @@ class ReferenceController extends Controller
                 $meta['force_majeure'] = true;
             } else {
                 unset($meta['force_majeure']);
+            }
+        }
+        // Billable cancellation flag of a cancel reason: kept unless the form sends it.
+        if ($list->hasBillableCancellation() && array_key_exists('billable_cancellation', $input)) {
+            if ((bool) $input['billable_cancellation']) {
+                $meta['billable_cancellation'] = true;
+            } else {
+                unset($meta['billable_cancellation']);
             }
         }
         // Contractant funded by default by a funding type: kept unless the form sends it (null clears it).

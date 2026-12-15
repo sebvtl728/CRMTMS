@@ -316,7 +316,7 @@ it('the dev DatabaseSeeder provisions a demo tenant with CAP FORMATION reference
 
     $tenant = Tenant::sole();
     expect($tenant->slug)->toBe(config('tms.default_tenant'))
-        ->and(app(TenantContext::class)->run($tenant, fn () => ReferenceItem::query()->count()))->toBe(190 + 248); // + Région lists (Marchés M6b)
+        ->and(app(TenantContext::class)->run($tenant, fn () => ReferenceItem::query()->count()))->toBe(190 + 248 + 2); // + Région lists (Marchés M6b), session pricing and billable cancel reason
 });
 
 it('flags the CAP FORMATION meeting and call types for the planning', function () {
