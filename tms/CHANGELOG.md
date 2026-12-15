@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.90] - 2026-12-15
+
 ### Ajouté
 
 - Marchés : **lot au forfait par session** (unité « Session (forfait) ») pour les marchés payés à la session (MOAIJ : CARSAT, CPAM). Une session commencée est due une fois au prix du lot, quel que soit le nombre de stagiaires ; une session annulée avant de commencer avec le motif « Annulée par le commanditaire » doit l'indemnité d'annulation du lot (ex. 10 %). Les stagiaires ne reçoivent pas de financement et leur dossier n'est pas facturé (« Facturé par le marché »).
