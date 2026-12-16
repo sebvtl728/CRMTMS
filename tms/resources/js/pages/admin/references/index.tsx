@@ -92,7 +92,7 @@ interface EditorState {
     regionKey: string; // '' = none
 }
 
-/** Themes of the lists, in display order; Région is folded by default. */
+/** Themes of the lists, in display order; all folded except the one of the open list. */
 const GROUPS = [
     'Commercial',
     'Fiches CRM',
@@ -104,7 +104,6 @@ const GROUPS = [
     'Qualité',
     'Région',
 ] as const;
-const FOLDED_GROUP = 'Région';
 
 /** List opened from the address (?liste=), else the first one. */
 const initialList = (keys: string[]): string => {
@@ -124,7 +123,14 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
     const keys = Object.keys(lists);
     const [current, setCurrent] = useState(() => initialList(keys));
     const [query, setQuery] = useState('');
-    const [regionOpen, setRegionOpen] = useState(() => lists[initialList(keys)]?.group === FOLDED_GROUP);
+    const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set([lists[initialList(keys)]?.group]));
+    const toggleGroup = (group: string) =>
+        setOpenGroups((prev) => {
+            const next = new Set(prev);
+            if (next.has(group)) next.delete(group);
+            else next.add(group);
+            return next;
+        });
     const list = lists[current];
     // Funding types a funding mode can give the dossier (meta.funding_type_id).
     const fundingTypes = lists.funding_type?.items ?? [];
@@ -288,23 +294,18 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
                             />
                         </div>
                         {grouped.map(({ group, keys: groupKeys }) => {
-                            const foldable = group === FOLDED_GROUP && query.trim() === '';
-                            const open = !foldable || regionOpen;
+                            const open = query.trim() !== '' || openGroups.has(group);
                             return (
                                 <div key={group} className="flex flex-col gap-0.5">
-                                    {foldable ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => setRegionOpen((o) => !o)}
-                                            aria-expanded={open}
-                                            className="text-muted-foreground hover:text-foreground flex items-center gap-1 px-2 py-1 text-sm font-semibold"
-                                        >
-                                            {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                                            {group} ({groupKeys.length})
-                                        </button>
-                                    ) : (
-                                        <p className="text-muted-foreground px-2 py-1 text-sm font-semibold">{group}</p>
-                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => toggleGroup(group)}
+                                        aria-expanded={open}
+                                        className="text-muted-foreground hover:text-foreground flex items-center gap-1 px-2 py-1 text-left text-sm font-semibold"
+                                    >
+                                        {open ? <ChevronDown className="h-3.5 w-3.5 shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
+                                        {group} ({groupKeys.length})
+                                    </button>
                                     {open &&
                                         groupKeys.map((key) => (
                                             <button
@@ -317,7 +318,7 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
                                                     key === current ? 'bg-muted text-primary font-semibold' : 'text-foreground hover:bg-muted',
                                                 )}
                                             >
-                                                {group === FOLDED_GROUP ? lists[key].label.replace(/^Région – /, '') : lists[key].label}
+                                                {group === 'Région' ? lists[key].label.replace(/^Région – /, '') : lists[key].label}
                                             </button>
                                         ))}
                                 </div>
