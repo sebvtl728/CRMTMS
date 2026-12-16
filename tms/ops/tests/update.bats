@@ -249,6 +249,7 @@ refute() {
 @test "update succeeds and records version" {
     run "$TMS_DIR/ops/update.sh" --version test-ok
     [ "$status" -eq 0 ]
+    UPDATE_OUTPUT="$output"
     [[ "$output" == *"Mise à jour vers test-ok réussie"* ]] || false
     # the verified updater of the new release ran (re-exec)
     [[ "$output" == *"bats-reexec : programme de mise à jour de la version publiée"* ]] || false
@@ -284,6 +285,11 @@ refute() {
     [[ "$output" == *'"version":"test-ok"'* ]] || false
     run compose ps --format '{{.Service}} {{.Image}}'
     [[ "$output" == *"app tms-ci:test-ok"* ]] || false
+    # disk: images of the application other than the new and the previous version removed
+    grep -q "Anciennes images de l'application supprimées" <<<"$UPDATE_OUTPUT"
+    docker image inspect tms-ci:test-ok >/dev/null
+    docker image inspect tms-ci:bats >/dev/null
+    refute docker image inspect tms-ci:test-broken >/dev/null 2>&1
 }
 
 @test "updating to the installed version (latest) is refused unless --force" {
