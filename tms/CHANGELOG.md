@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.94] - 2026-12-16
+
 ### Ajouté
 
 - Candidats : nouvelle étape « En attente » après l'entretien, pour reporter la décision. Bouton dans la carte « Dossier de formation » (avec « Admis » et « Non retenu »), date de mise en attente affichée, ligne « Candidatures en attente de décision » dans « À traiter », filtre de la liste et groupe « Décision en attente » dans la suite de l'info collective.
