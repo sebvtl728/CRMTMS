@@ -5,6 +5,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.91] - 2026-12-16
+
+### Modifié
+
+- Mise à jour du serveur : après une mise à jour réussie, `update.sh` supprime les images de l'application des versions plus anciennes (il garde la version installée et la précédente) ; le disque ne se remplit plus d'une version à l'autre.
+
 ## [0.15.90] - 2026-12-15
 
 ### Ajouté

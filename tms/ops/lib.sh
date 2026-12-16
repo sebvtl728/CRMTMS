@@ -255,6 +255,56 @@ compose() {
     docker compose --project-directory "$TMS_DIR" -f "$TMS_COMPOSE_FILE" --env-file "$TMS_ENV_FILE" "$@"
 }
 
+# image_repository <reference>: the repository of an image reference, without tag nor digest
+# (a registry port is kept: registry.lan:5000/tms:1.0 gives registry.lan:5000/tms).
+image_repository() {
+    local ref="${1%%@*}"
+    if [[ "${ref##*/}" == *:* ]]; then
+        ref="${ref%:*}"
+    fi
+    printf '%s\n' "$ref"
+}
+
+# app_image_id: id of the image the running application container uses (empty if none).
+app_image_id() {
+    local container
+    container="$(compose ps -q app 2>/dev/null | head -n 1)" || true
+    [[ -n "$container" ]] || return 0
+    docker inspect --format '{{.Image}}' "$container" 2>/dev/null || true
+}
+
+# app_image_reference: image reference of the application service (from the compose file).
+app_image_reference() {
+    local container
+    container="$(compose ps -q app 2>/dev/null | head -n 1)" || true
+    [[ -n "$container" ]] || return 0
+    docker inspect --format '{{.Config.Image}}' "$container" 2>/dev/null || true
+}
+
+# prune_app_images <repository> <kept image id...>: frees the disk after an update. Removes the
+# images of the application repository other than the kept ones (current and previous version,
+# for a rollback without download), then the dangling layers. Never forced, never a volume,
+# never another repository; any failure is ignored (an image still in use stays).
+prune_app_images() {
+    local repo="$1" id kept k
+    shift
+    [[ -n "$repo" ]] || return 0
+    local keep=()
+    for k in "$@"; do
+        [[ -z "$k" ]] || keep+=("$k")
+    done
+    ((${#keep[@]} > 0)) || return 0
+    while IFS= read -r id; do
+        [[ -n "$id" ]] || continue
+        kept=0
+        for k in "${keep[@]}"; do
+            [[ "$id" != "$k" ]] || kept=1
+        done
+        ((kept)) || docker image rm "$id" >/dev/null 2>&1 || true
+    done < <(docker image ls --no-trunc --format '{{.ID}}' "$repo" 2>/dev/null | sort -u)
+    docker image prune -f >/dev/null 2>&1 || true
+}
+
 # psql_super <sql>: one query as the local superuser of the postgres container (socket).
 psql_super() {
     compose exec -T postgres psql -U postgres -d tms -tA -v ON_ERROR_STOP=1 -c "$1"
