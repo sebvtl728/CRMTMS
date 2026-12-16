@@ -687,6 +687,12 @@ En root, dans le conteneur ou sur la machine :
 Tant que le dépôt de publication n'est pas renseigné dans les scripts (`TMS_GITHUB_REPO`), préfixer la commande par
 `TMS_DIST_URL=<dossier des fichiers de la version>`.
 
+Après une mise à jour réussie, les images de l'application des versions plus anciennes sont supprimées : seules
+restent celles de la version installée et de la précédente (retour arrière sans téléchargement). Les volumes
+(base, fichiers) et les autres images ne sont jamais touchés. Si le téléchargement échoue faute de place
+(« no space left on device »), rien n'a été modifié : libérez de la place (`df -h /`, puis
+`docker image prune -a -f`, qui garde les images des conteneurs en service) et relancez la mise à jour.
+
 Mise à jour vers la 0.5.0 : la migration convertit automatiquement les droits existants (`crm.view`, `crm.create`,
 `crm.update`, `crm.delete` deviennent des droits par domaine, sans changer l'accès de personne) et crée de nouveaux
 index sur les tables des fiches ; le verrou est bref. Détail : `admin.md` (§ 10).
