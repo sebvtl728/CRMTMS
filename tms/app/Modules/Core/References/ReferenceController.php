@@ -43,6 +43,8 @@ class ReferenceController extends Controller
                 'has_client' => $list->hasClient(),
                 'is_region' => $list->isRegion(),
                 'has_prescriber' => $list->hasPrescriber(),
+                'group' => $list->group(),
+                'description' => $list->description(),
                 'items' => ($items[$list->value] ?? collect())->map(fn (ReferenceItem $i) => [
                     'id' => $i->id,
                     'code' => $i->code,
@@ -78,7 +80,7 @@ class ReferenceController extends Controller
             $this->keepOneDefaultFor($item);
         });
 
-        return $this->back('Valeur ajoutée.');
+        return $this->back($list, 'Valeur ajoutée.');
     }
 
     public function update(Request $request, ReferenceList $list, ReferenceItem $item): RedirectResponse
@@ -104,7 +106,7 @@ class ReferenceController extends Controller
             $this->keepOneDefaultFor($item);
         });
 
-        return $this->back('Valeur enregistrée.');
+        return $this->back($list, 'Valeur enregistrée.');
     }
 
     public function destroy(ReferenceList $list, ReferenceItem $item): RedirectResponse
@@ -120,7 +122,7 @@ class ReferenceController extends Controller
 
         $item->delete();
 
-        return $this->back('Valeur supprimée.');
+        return $this->back($list, 'Valeur supprimée.');
     }
 
     /**
@@ -147,7 +149,7 @@ class ReferenceController extends Controller
             }
         });
 
-        return $this->back('Ordre enregistré.');
+        return $this->back($list, 'Ordre enregistré.');
     }
 
     /**
@@ -371,8 +373,9 @@ class ReferenceController extends Controller
         throw ValidationException::withMessages(['item' => $message]);
     }
 
-    private function back(string $status): RedirectResponse
+    /** Back to the page, on the list just changed (?liste=). */
+    private function back(ReferenceList $list, string $status): RedirectResponse
     {
-        return to_route('admin.references.index')->with('status', $status);
+        return to_route('admin.references.index', ['liste' => $list->value])->with('status', $status);
     }
 }
