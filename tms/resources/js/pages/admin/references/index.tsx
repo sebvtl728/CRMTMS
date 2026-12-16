@@ -92,7 +92,7 @@ interface EditorState {
     regionKey: string; // '' = none
 }
 
-/** Themes of the lists, in display order; all folded except the one of the open list. */
+/** Themes of the lists, in display order; one open at a time (the one of the open list at first). */
 const GROUPS = [
     'Commercial',
     'Fiches CRM',
@@ -123,14 +123,9 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
     const keys = Object.keys(lists);
     const [current, setCurrent] = useState(() => initialList(keys));
     const [query, setQuery] = useState('');
-    const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set([lists[initialList(keys)]?.group]));
-    const toggleGroup = (group: string) =>
-        setOpenGroups((prev) => {
-            const next = new Set(prev);
-            if (next.has(group)) next.delete(group);
-            else next.add(group);
-            return next;
-        });
+    // One theme open at a time: opening a theme folds the other one.
+    const [openGroup, setOpenGroup] = useState<string | null>(() => lists[initialList(keys)]?.group ?? null);
+    const toggleGroup = (group: string) => setOpenGroup((prev) => (prev === group ? null : group));
     const list = lists[current];
     // Funding types a funding mode can give the dossier (meta.funding_type_id).
     const fundingTypes = lists.funding_type?.items ?? [];
@@ -294,7 +289,7 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
                             />
                         </div>
                         {grouped.map(({ group, keys: groupKeys }) => {
-                            const open = query.trim() !== '' || openGroups.has(group);
+                            const open = query.trim() !== '' || openGroup === group;
                             return (
                                 <div key={group} className="flex flex-col gap-0.5">
                                     <button
