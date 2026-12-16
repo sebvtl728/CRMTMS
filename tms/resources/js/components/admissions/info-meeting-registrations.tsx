@@ -41,8 +41,8 @@ interface PersonalLink {
 /**
  * Candidates registered to the meeting from their candidature; attendance
  * is marked from the meeting day on (a second click on the same choice
- * clears it). Each candidate gets a personal link to fill in their record:
- * by e-mail, on the printed convocation or as an on-screen QR code.
+ * clears it). The personal link of each candidate (by e-mail or QR code) is
+ * in the follow-up card (PersonalRecordActions); here, all at once.
  */
 export function InfoMeetingRegistrations({
     meetingId,
@@ -61,14 +61,6 @@ export function InfoMeetingRegistrations({
         }
     };
     const base = `/admissions/infos-collectives/${meetingId}`;
-    const [qr, setQr] = useState<{ name: string; link: PersonalLink | null; error: string | null } | null>(null);
-    const showQr = (row: RegistrationRow) => {
-        setQr({ name: row.name, link: null, error: null });
-        sendJson<PersonalLink>('GET', `${base}/registrations/${row.candidature_id}/invitation`).then((answer) =>
-            setQr({ name: row.name, link: answer.ok ? (answer.data ?? null) : null, error: answer.ok ? null : answer.message }),
-        );
-    };
-    const email = (row: RegistrationRow) => router.post(`${base}/registrations/${row.candidature_id}/invitation/email`, {}, { preserveScroll: true });
     const emailAll = () => {
         if (window.confirm("Envoyer le lien de sa fiche à chaque inscrit dont la fiche n'est pas remplie ?")) {
             router.post(`${base}/invitations/email`, {}, { preserveScroll: true });
@@ -144,25 +136,6 @@ export function InfoMeetingRegistrations({
                                 ) : (
                                     <span className="text-muted-foreground">{row.attendance ? LABELS[row.attendance] : 'Présence non notée'}</span>
                                 )}
-                                {canUpdate && !row.moved_to && (row.form === 'none' || row.form === 'sent') && (
-                                    <>
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            disabled={!row.has_email}
-                                            title={
-                                                row.has_email ? undefined : "Pas d'adresse e-mail : imprimez sa convocation ou montrez son QR code."
-                                            }
-                                            onClick={() => email(row)}
-                                        >
-                                            {row.form === 'sent' ? 'Renvoyer la fiche' : 'Envoyer la fiche'}
-                                        </Button>
-                                        <Button type="button" size="sm" variant="outline" onClick={() => showQr(row)}>
-                                            QR code
-                                        </Button>
-                                    </>
-                                )}
                                 {canUpdate && !row.moved_to && (
                                     <Button type="button" size="sm" variant="ghost" onClick={() => remove(row)}>
                                         Retirer
@@ -173,6 +146,42 @@ export function InfoMeetingRegistrations({
                     ))}
                 </ul>
             )}
+        </section>
+    );
+}
+
+/**
+ * Personal link of a candidate to fill in their record: « Envoyer la fiche » by
+ * e-mail, or its QR code on screen. Shown while the record is not filled in.
+ */
+export function PersonalRecordActions({ meetingId, row }: { meetingId: string; row: RegistrationRow }) {
+    const base = `/admissions/infos-collectives/${meetingId}/registrations/${row.candidature_id}`;
+    const [qr, setQr] = useState<{ name: string; link: PersonalLink | null; error: string | null } | null>(null);
+    const showQr = () => {
+        setQr({ name: row.name, link: null, error: null });
+        sendJson<PersonalLink>('GET', `${base}/invitation`).then((answer) =>
+            setQr({ name: row.name, link: answer.ok ? (answer.data ?? null) : null, error: answer.ok ? null : answer.message }),
+        );
+    };
+    const email = () => router.post(`${base}/invitation/email`, {}, { preserveScroll: true });
+
+    if (row.moved_to || (row.form !== 'none' && row.form !== 'sent')) return null;
+
+    return (
+        <>
+            <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={!row.has_email}
+                title={row.has_email ? undefined : "Pas d'adresse e-mail : imprimez sa convocation ou montrez son QR code."}
+                onClick={email}
+            >
+                {row.form === 'sent' ? 'Renvoyer la fiche' : 'Envoyer la fiche'}
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={showQr}>
+                QR code
+            </Button>
             {qr && (
                 <Dialog open onOpenChange={(o) => !o && setQr(null)}>
                     <DialogContent className="sm:max-w-md">
@@ -195,6 +204,6 @@ export function InfoMeetingRegistrations({
                     </DialogContent>
                 </Dialog>
             )}
-        </section>
+        </>
     );
 }
