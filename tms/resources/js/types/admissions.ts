@@ -77,6 +77,8 @@ export interface Candidature {
     number: string;
     status: string;
     status_label: string;
+    /** Paris day the candidature was put « En attente », while it is. */
+    on_hold_since: string | null;
     pathway: 'alternance' | 'trainee' | null;
     pathway_label: string | null;
     person: {
@@ -184,6 +186,8 @@ export const STAGE_RANK: Record<string, number> = {
     positioning_sent: 1,
     positioning_received: 2,
     interview: 3,
+    // A decision put off: past the interview, before « Admis ».
+    on_hold: 3.5,
     admitted: 4,
     rejected: -1,
     withdrawn: -1,

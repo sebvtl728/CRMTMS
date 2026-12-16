@@ -57,7 +57,7 @@ final class CandidatureTransitions
                 throw ValidationException::withMessages(['pathway' => self::PATHWAY_REQUIRED]);
             }
             // A positioning test asked for (training or candidature) is back before the interview and the admission.
-            if (in_array($to, [CandidatureStatus::Interview, CandidatureStatus::Admitted], true) && $locked->positioning_received_on === null
+            if (in_array($to, [CandidatureStatus::Interview, CandidatureStatus::OnHold, CandidatureStatus::Admitted], true) && $locked->positioning_received_on === null
                 && PositioningRequirement::for($locked)) {
                 throw ValidationException::withMessages(['positioning_received_on' => self::TEST_REQUIRED]);
             }

@@ -7,6 +7,7 @@ use App\Modules\Admissions\Alternance\AlternanceWriter;
 use App\Modules\Admissions\Booklet\DispensesController;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingRegistrations;
 use App\Modules\Catalogue\Trainings;
+use App\Modules\Core\Audit\AuditLog;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
@@ -39,6 +40,7 @@ final class CandidaturePresenter
             'number' => $c->number,
             'status' => $c->status->value,
             'status_label' => $c->status->label(),
+            'on_hold_since' => self::onHoldSince($c),
             'pathway' => $c->pathway?->value,
             'pathway_label' => $c->pathway?->label(),
             'person' => [
@@ -131,5 +133,17 @@ final class CandidaturePresenter
         $on = CarbonImmutable::parse($contractStart ?? $sessionStart ?? CarbonImmutable::now('Europe/Paris')->toDateString(), 'Europe/Paris');
 
         return CarbonImmutable::parse($birthDate, 'Europe/Paris')->addYears(18)->greaterThan($on);
+    }
+
+    /** The Paris day the candidature was last put « En attente », while it still is (null otherwise). */
+    private static function onHoldSince(Candidature $c): ?string
+    {
+        if ($c->status !== CandidatureStatus::OnHold) {
+            return null;
+        }
+        $at = AuditLog::query()->where('auditable_type', Candidature::MORPH_ALIAS)->where('auditable_id', $c->id)
+            ->where('event', 'updated')->where('new_values->status', CandidatureStatus::OnHold->value)->max('created_at');
+
+        return $at === null ? null : CarbonImmutable::parse($at)->setTimezone('Europe/Paris')->toDateString();
     }
 }

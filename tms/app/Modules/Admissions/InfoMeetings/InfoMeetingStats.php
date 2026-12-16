@@ -38,7 +38,7 @@ final class InfoMeetingStats
             'tests_sent' => Candidature::query()->whereIn('id', $present = InfoMeetingRegistration::query()->where('info_meeting_id', $meeting->id)
                 ->where('attendance', 'present')->select('candidature_id'))->whereNotNull('positioning_sent_on')->count(),
             'interviews' => Candidature::query()->whereIn('id', $present)
-                ->whereIn('status', [CandidatureStatus::Interview->value, CandidatureStatus::Admitted->value])->count(),
+                ->whereIn('status', [CandidatureStatus::Interview->value, CandidatureStatus::OnHold->value, CandidatureStatus::Admitted->value])->count(),
         ];
     }
 

@@ -28,6 +28,8 @@ export function nextAction(c: Candidature): { label: string; anchor: string } | 
             return c.pathway === 'alternance' && !c.alternance
                 ? { label: "Saisir le contrat d'alternance", anchor: 'carte-alternance' }
                 : { label: "Passer à l'étape « Admis »", anchor: 'carte-dossier' };
+        case 'on_hold':
+            return { label: 'Décider : admis ou non retenu', anchor: 'carte-dossier' };
         case 'admitted':
             return { label: 'Créer le dossier de formation', anchor: 'carte-dossier' };
         default:
@@ -42,13 +44,16 @@ function go(anchor: string) {
 /** Where the candidate stands on the path, and what comes next. */
 export function CandidatureSteps({ c, onCreateDossier }: { c: Candidature; onCreateDossier?: () => void }) {
     const exited = STAGE_RANK[c.status] < 0;
-    const current = c.dossier && !c.dossier.trashed ? 5 : STAGE_RANK[c.status];
+    // « En attente » stands on the « Admis » step, named after the wait.
+    const current = c.dossier && !c.dossier.trashed ? 5 : c.status === 'on_hold' ? 4 : STAGE_RANK[c.status];
     const next = exited ? null : nextAction(c);
     // Without a test, its two steps go (kept while the candidature stands on one of them).
     const onTest = c.status === 'positioning_sent' || c.status === 'positioning_received';
-    const steps = STEPS.map((step, i) => ({ ...step, i })).filter(
-        (step) => c.positioning_required || onTest || (step.key !== 'positioning_sent' && step.key !== 'positioning_received'),
-    );
+    const steps = STEPS.map((step, i) => ({
+        ...step,
+        i,
+        label: step.key === 'admitted' && c.status === 'on_hold' ? 'En attente' : step.label,
+    })).filter((step) => c.positioning_required || onTest || (step.key !== 'positioning_sent' && step.key !== 'positioning_received'));
 
     return (
         <nav
