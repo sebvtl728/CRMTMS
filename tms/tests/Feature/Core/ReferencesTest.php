@@ -424,7 +424,7 @@ it('flags the « Proposition » stage of existing organismes by migration, unles
 });
 
 it('gives every list a group among the nine themes and a description', function () {
-    $groups = ['Commercial', 'Fiches CRM', 'Dossiers et financement', 'Sessions et stagiaires', 'Candidatures', 'Facturation', "Marchés et appels d'offres", 'Qualité', 'Région'];
+    $groups = ['Commercial', 'Fiches CRM', 'Dossiers et financement', 'Sessions et stagiaires', 'Candidatures et admissions', 'Facturation', "Marchés et appels d'offres", 'Qualité', 'Région'];
 
     foreach (ReferenceList::cases() as $list) {
         expect($groups)->toContain($list->group());

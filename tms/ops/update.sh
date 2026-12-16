@@ -333,6 +333,9 @@ SNAPSHOT="$(printf '%s\n' "$backup_out" | tail -n 1)"
 [[ "$SNAPSHOT" =~ ^[0-9a-f]{8,64}$ ]] || die "Identifiant de sauvegarde illisible : mise à jour annulée, rien n'a été modifié."
 log_info "Sauvegarde $SNAPSHOT créée."
 
+# Image of the running version: kept by the cleanup after the update (rollback without download).
+OLD_IMAGE_ID="$(app_image_id)"
+
 # 5. Switch. Previous .env kept, state recorded, then any failure rolls back.
 rm -rf "$PREV_DIR"
 mkdir -p "$PREV_DIR/docker"
@@ -354,6 +357,9 @@ compose up -d --wait --wait-timeout 300 --force-recreate >&2
 wait_health 90 "$TARGET"
 PHASE="done"
 rm -f "$STATE_FILE" "$PREV_DIR/SWAPPED"
+# Disk: application images other than this version and the previous one removed.
+prune_app_images "$(image_repository "$(app_image_reference)")" "$(app_image_id)" "$OLD_IMAGE_ID"
+log_info "Anciennes images de l'application supprimées (versions $TARGET et $OLD_VERSION gardées)."
 # « Sauvegarder maintenant »: storage/ops and the request units of this version (idempotent).
 enable_ops_requests || log_info "Page Sauvegardes (sauvegarde à la demande, NAS, export) non activée entièrement : la mise à jour reste valide."
 

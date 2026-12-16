@@ -98,7 +98,7 @@ const GROUPS = [
     'Fiches CRM',
     'Dossiers et financement',
     'Sessions et stagiaires',
-    'Candidatures',
+    'Candidatures et admissions',
     'Facturation',
     "Marchés et appels d'offres",
     'Qualité',

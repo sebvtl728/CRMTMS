@@ -69,7 +69,7 @@ enum ReferenceList: string
             self::OrganisationType, self::ProfessionalSituation, self::EducationLevel => 'Fiches CRM',
             self::FundingMode, self::FundingType, self::AbandonReason, self::CancelReason => 'Dossiers et financement',
             self::BpfCategory, self::TrainingModality, self::ExitSituation => 'Sessions et stagiaires',
-            self::CandidatureRefusalReason => 'Candidatures',
+            self::CandidatureRefusalReason => 'Candidatures et admissions',
             self::PaymentMethod => 'Facturation',
             self::CommitmentType, self::CommitmentBillingMode, self::PricingUnit, self::TenderStage,
             self::TenderRole, self::TenderLotResult, self::TenderDocumentType => "Marchés et appels d'offres",

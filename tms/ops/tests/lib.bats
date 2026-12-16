@@ -365,3 +365,47 @@ file_mode() {
     printf '' | write_backup_status vol true snap1 "" 10 false "" ""
     [ "$(jq -c .remote "$TMS_OPS_HOST_DIR/backup-status.json")" = '{"configured":false,"success":null,"host":null,"folder":null,"last_success_at":null}' ]
 }
+
+# images_stub: docker replaced by a stub listing three images of the application repository
+# (ids aaa, bbb, ccc) and logging each call in $BATS_TEST_TMPDIR/docker.log; « image rm ccc » fails.
+images_stub() {
+    mkdir -p "$BATS_TEST_TMPDIR/bin"
+    cat >"$BATS_TEST_TMPDIR/bin/docker" <<SH
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >>"$BATS_TEST_TMPDIR/docker.log"
+case "\$*" in
+    "image ls --no-trunc --format {{.ID}} ghcr.io/acme/tms") printf 'sha256:aaa\nsha256:bbb\nsha256:bbb\nsha256:ccc\nsha256:ddd\n' ;;
+    "image rm sha256:ccc") exit 1 ;;
+esac
+SH
+    chmod +x "$BATS_TEST_TMPDIR/bin/docker"
+    PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+}
+
+@test "prune_app_images removes the application images except the kept ones, never failing" {
+    images_stub
+    run prune_app_images ghcr.io/acme/tms sha256:aaa sha256:bbb
+    [ "$status" -eq 0 ]
+    refute grep -q "image rm sha256:aaa" "$BATS_TEST_TMPDIR/docker.log"
+    refute grep -q "image rm sha256:bbb" "$BATS_TEST_TMPDIR/docker.log"
+    grep -q "^image rm sha256:ccc$" "$BATS_TEST_TMPDIR/docker.log"
+    grep -q "^image rm sha256:ddd$" "$BATS_TEST_TMPDIR/docker.log"
+    grep -q "^image prune -f$" "$BATS_TEST_TMPDIR/docker.log"
+    refute grep -q "image rm -f\|prune -a\|volume" "$BATS_TEST_TMPDIR/docker.log"
+}
+
+@test "prune_app_images without a repository or a kept image removes nothing" {
+    images_stub
+    run prune_app_images "" sha256:aaa
+    [ "$status" -eq 0 ]
+    run prune_app_images ghcr.io/acme/tms ""
+    [ "$status" -eq 0 ]
+    refute grep -q "image rm" "$BATS_TEST_TMPDIR/docker.log"
+}
+
+@test "image_repository strips the tag and the digest, keeping a registry port" {
+    [ "$(image_repository ghcr.io/acme/tms:0.15.90@sha256:abc)" = "ghcr.io/acme/tms" ]
+    [ "$(image_repository registry.lan:5000/tms:1.0.0)" = "registry.lan:5000/tms" ]
+    [ "$(image_repository ghcr.io/acme/tms@sha256:abc)" = "ghcr.io/acme/tms" ]
+    [ "$(image_repository tms-ci:bats)" = "tms-ci" ]
+}
