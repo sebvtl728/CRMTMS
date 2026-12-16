@@ -398,7 +398,8 @@ it('scrubs the personal data left on the absorbed person', function () {
     $loserRow = (array) DB::table('affiliations')->where('id', $loser->id)->sole();
     expect($loserRow['work_email'])->toBeNull()->and($loserRow['work_phone'])->toBeNull()->and($loserRow['deleted_at'])->not->toBeNull();
 
-    $journal = AuditLog::query()->get()->map(fn (AuditLog $l) => json_encode([$l->old_values, $l->new_values], JSON_UNESCAPED_UNICODE))->implode("\n");
+    // Ids removed first: a random uuid may hold « 74999 » or « 112233 » by chance.
+    $journal = (string) preg_replace('/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/', '<id>', AuditLog::query()->get()->map(fn (AuditLog $l) => json_encode([$l->old_values, $l->new_values], JSON_UNESCAPED_UNICODE))->implode("\n"));
     foreach (['Dupontel', 'Jeannot', 'perso.fr', 'Secrète', 'Bât. Z', '74999', 'Ville-Cachée', '1975-03-02', 'très personnel', 'cache.fr', '98765432', '112233', '998877'] as $value) {
         expect($journal)->not->toContain($value);
     }
