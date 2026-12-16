@@ -30,6 +30,11 @@ final class AdmissionsTodo
             fn (User $u): int => AdmissionsVisibility::candidatures(Candidature::query(), $u)
                 ->where('candidatures.status', CandidatureStatus::Identified->value)->count(),
             fn (User $u): string => '/admissions/candidatures?status='.CandidatureStatus::Identified->value);
+        // A decision put off after the interview: to come back to (admit or reject).
+        TodoSources::register('admissions.on_hold', 'Admissions', 'Candidatures en attente de décision', Permissions::CANDIDATURES_VIEW,
+            fn (User $u): int => AdmissionsVisibility::candidatures(Candidature::query(), $u)
+                ->where('candidatures.status', CandidatureStatus::OnHold->value)->count(),
+            fn (): string => '/admissions/candidatures?etape='.CandidatureStatus::OnHold->value);
         // The sender of a positioning test is alerted once the candidate has sent it back, until the interview.
         TodoSources::register('admissions.positioning_received', 'Admissions', 'Tests de positionnement reçus (que vous avez envoyés)', Permissions::CANDIDATURES_VIEW,
             fn (User $u): int => CandidatureListQuery::build($u, CandidatureListQuery::filters(self::receivedFilters($u)))->reorder()->count(),

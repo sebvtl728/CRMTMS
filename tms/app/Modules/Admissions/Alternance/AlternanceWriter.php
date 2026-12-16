@@ -101,7 +101,7 @@ final class AlternanceWriter
     public function admitAtInterview(Candidature $candidature, User $by): ?string
     {
         $candidature = $candidature->fresh() ?? $candidature;
-        if ($candidature->status !== CandidatureStatus::Interview) {
+        if (! in_array($candidature->status, [CandidatureStatus::Interview, CandidatureStatus::OnHold], true)) {
             return null;
         }
         try {
