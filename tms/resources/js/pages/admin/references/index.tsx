@@ -269,10 +269,7 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
                 />
 
                 {errors.item && (
-                    <div
-                        role="alert"
-                        className="text-destructive rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm dark:border-red-900 dark:bg-red-950"
-                    >
+                    <div role="alert" className="text-destructive border-destructive/30 bg-destructive/10 rounded-md border px-3 py-2 text-sm">
                         {errors.item}
                     </div>
                 )}
@@ -300,13 +297,13 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
                                             type="button"
                                             onClick={() => setRegionOpen((o) => !o)}
                                             aria-expanded={open}
-                                            className="text-muted-foreground hover:text-foreground flex items-center gap-1 px-2 py-1 text-xs font-semibold tracking-wide uppercase"
+                                            className="text-muted-foreground hover:text-foreground flex items-center gap-1 px-2 py-1 text-sm font-semibold"
                                         >
                                             {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                                             {group} ({groupKeys.length})
                                         </button>
                                     ) : (
-                                        <p className="text-muted-foreground px-2 py-1 text-xs font-semibold tracking-wide uppercase">{group}</p>
+                                        <p className="text-muted-foreground px-2 py-1 text-sm font-semibold">{group}</p>
                                     )}
                                     {open &&
                                         groupKeys.map((key) => (
@@ -317,9 +314,7 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
                                                 onClick={() => selectList(key)}
                                                 className={cn(
                                                     'rounded-md px-2 py-1.5 text-left text-sm transition-colors',
-                                                    key === current
-                                                        ? 'bg-primary text-primary-foreground font-medium'
-                                                        : 'text-foreground hover:bg-muted',
+                                                    key === current ? 'bg-muted text-primary font-semibold' : 'text-foreground hover:bg-muted',
                                                 )}
                                             >
                                                 {group === FOLDED_GROUP ? lists[key].label.replace(/^Région – /, '') : lists[key].label}
@@ -334,8 +329,8 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
                     <section aria-labelledby="ref-list-title" className="flex min-w-0 flex-col gap-4">
                         <div className="flex flex-wrap items-start justify-between gap-4">
                             <div className="min-w-0">
-                                <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">{list.group}</p>
-                                <h2 id="ref-list-title" className="text-lg font-semibold">
+                                <p className="text-muted-foreground text-sm">{list.group}</p>
+                                <h2 id="ref-list-title" className="text-xl font-semibold">
                                     {list.label}
                                 </h2>
                                 <p className="text-muted-foreground text-sm">{list.description}</p>
@@ -754,7 +749,7 @@ function ValueRow({
             )}
             {item.meta.color && <span className="h-3 w-3 shrink-0 rounded-full border" style={{ backgroundColor: item.meta.color }} aria-hidden />}
             <div className="min-w-0 flex-1">
-                <p className={cn('font-medium', !item.is_active && 'text-muted-foreground')}>{item.label}</p>
+                <p className={cn(!item.is_active && 'text-muted-foreground')}>{item.label}</p>
                 {notes.length > 0 && <p className="text-muted-foreground text-xs">{notes.join(' · ')}</p>}
             </div>
             <Button variant="ghost" size="icon" onClick={onEdit} aria-label={`Modifier ${item.label}`}>
