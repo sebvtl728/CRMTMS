@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- Info collective : la page commence par le tableau de bord, puis les inscrits, la suite de l'info collective et les fiches reçues en dernier ; « Envoyer la fiche » et « QR code » d'un présent passent dans la suite de l'info collective ; les boutons « Parcours à choisir » sont retirés (le parcours se choisit sur la candidature).
+
 ## [0.15.92] - 2026-12-16
 
 ### Modifié

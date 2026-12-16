@@ -1,4 +1,4 @@
-import { type RegistrationRow } from '@/components/admissions/info-meeting-registrations';
+import { PersonalRecordActions, type RegistrationRow } from '@/components/admissions/info-meeting-registrations';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -36,12 +36,12 @@ export function InfoMeetingFollowUp({
     meetingId,
     rows,
     meetings,
-    pathways,
+    canUpdate,
 }: {
     meetingId: string;
     rows: RegistrationRow[];
     meetings: FollowUpMeeting[];
-    pathways: { value: string; label: string }[];
+    canUpdate: boolean;
 }) {
     const base = `/admissions/infos-collectives/${meetingId}`;
     const current = rows.filter((r) => r.moved_to === null);
@@ -55,8 +55,6 @@ export function InfoMeetingFollowUp({
             router.post(`${base}/follow-up/tests`, {}, { preserveScroll: true });
         }
     };
-    const setPathway = (row: RegistrationRow, pathway: string) =>
-        router.post(`${base}/registrations/${row.candidature_id}/pathway`, { pathway }, { preserveScroll: true });
     const remind = (row: RegistrationRow) => router.post(`${base}/registrations/${row.candidature_id}/remind`, {}, { preserveScroll: true });
     const remindAll = () => {
         if (window.confirm('Envoyer une relance par e-mail à chaque absent pas encore relancé ?')) {
@@ -113,24 +111,9 @@ export function InfoMeetingFollowUp({
                                                     {group.hint(r) ? ` · ${group.hint(r)}` : ''}
                                                 </span>
                                             </span>
-                                            {group.key === 'to_send' && r.pathway === null ? (
-                                                <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Parcours de ${r.name}`}>
-                                                    <span className="text-muted-foreground">Parcours à choisir :</span>
-                                                    {pathways.map((p) => (
-                                                        <Button
-                                                            key={p.value}
-                                                            type="button"
-                                                            size="sm"
-                                                            variant="outline"
-                                                            onClick={() => setPathway(r, p.value)}
-                                                        >
-                                                            {p.label}
-                                                        </Button>
-                                                    ))}
-                                                </div>
-                                            ) : (
-                                                group.key !== 'done' &&
-                                                group.key !== 'waiting' && (
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                {canUpdate && <PersonalRecordActions meetingId={meetingId} row={r} />}
+                                                {group.key !== 'done' && group.key !== 'waiting' && (
                                                     <Button type="button" size="sm" variant="outline" asChild>
                                                         <Link href={r.url}>
                                                             {group.key === 'to_send'
@@ -140,8 +123,8 @@ export function InfoMeetingFollowUp({
                                                                   : 'Ouvrir'}
                                                         </Link>
                                                     </Button>
-                                                )
-                                            )}
+                                                )}
+                                            </div>
                                         </li>
                                     ))}
                                 </ul>
