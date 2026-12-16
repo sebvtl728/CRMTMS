@@ -7,6 +7,8 @@ use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Public\Billing;
 use App\Modules\Sessions\Public\SessionLookup;
+use App\Modules\Sessions\Sessions\SessionWriter;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 require_once __DIR__.'/Support/lot2a.php';
@@ -143,9 +145,9 @@ it('reads many sessions and the coverage of many fundings in bounded queries', f
 it('gives the cancel reason and day of a cancelled session', function () {
     $session = l2Session();
     $reason = crmItem(ReferenceList::CancelReason, 'Demande du client');
-    \Carbon\CarbonImmutable::setTestNow(\Carbon\CarbonImmutable::parse('2026-11-15 10:00', 'Europe/Paris'));
-    app(\App\Modules\Sessions\Sessions\SessionWriter::class)->cancel($session, $reason->id);
-    \Carbon\CarbonImmutable::setTestNow();
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-11-15 10:00', 'Europe/Paris'));
+    app(SessionWriter::class)->cancel($session, $reason->id);
+    CarbonImmutable::setTestNow();
 
     expect(SessionLookup::many([$session->id])[$session->id])->toMatchArray([
         'status' => 'cancelled', 'cancel_reason_id' => $reason->id, 'cancelled_on' => '2026-11-15',

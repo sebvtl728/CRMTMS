@@ -59,6 +59,70 @@ enum ReferenceList: string
     case RegionSocialProtection = 'region_social_protection';
     case RegionPrescriberType = 'region_prescriber_type';
 
+    /** Theme of the list on the administration page (nine groups, Région last). */
+    public function group(): string
+    {
+        return match ($this) {
+            self::Das, self::PipelineStage, self::ActionType, self::ActionResult, self::ContactOrigin,
+            self::LossReason, self::Priority => 'Commercial',
+            self::EstablishmentType, self::Sector, self::CompanySize, self::LegalFormOrg, self::DecisionRole,
+            self::OrganisationType, self::ProfessionalSituation, self::EducationLevel => 'Fiches CRM',
+            self::FundingMode, self::FundingType, self::AbandonReason, self::CancelReason => 'Dossiers et financement',
+            self::BpfCategory, self::TrainingModality, self::ExitSituation => 'Sessions et stagiaires',
+            self::CandidatureRefusalReason => 'Candidatures',
+            self::PaymentMethod => 'Facturation',
+            self::CommitmentType, self::CommitmentBillingMode, self::PricingUnit, self::TenderStage,
+            self::TenderRole, self::TenderLotResult, self::TenderDocumentType => "Marchés et appels d'offres",
+            self::ComplaintChannel, self::ImprovementSource => 'Qualité',
+            default => 'Région',
+        };
+    }
+
+    /** One sentence saying where the values of the list are used (administration page). */
+    public function description(): string
+    {
+        if ($this->isRegion()) {
+            return "Valeurs du fichier d'import des stagiaires de la Région : chaque valeur porte la clé attendue par la Région.";
+        }
+
+        return match ($this) {
+            self::Das => 'Domaines qui rangent les formations, les fiches et les droits « par DAS ».',
+            self::PipelineStage => 'Colonnes du pipeline des opportunités, avec leur probabilité de signature.',
+            self::ActionType => 'Types des actions commerciales (appel, rendez-vous…) et leur place dans le planning.',
+            self::ActionResult => "Résultat noté à la fin d'une action commerciale.",
+            self::ContactOrigin => "D'où vient un contact ou une opportunité.",
+            self::LossReason => 'Motif choisi quand une opportunité est perdue.',
+            self::Priority => 'Priorité des opportunités et des actions.',
+            self::EstablishmentType => "Type d'établissement d'une entreprise.",
+            self::Sector => "Secteur d'activité d'une entreprise.",
+            self::CompanySize => "Tranche d'effectif d'une entreprise.",
+            self::LegalFormOrg => "Forme juridique d'une organisation cliente.",
+            self::DecisionRole => "Rôle d'un interlocuteur dans la décision d'achat.",
+            self::OrganisationType => "Nature d'une organisation (entreprise, financeur, prescripteur…).",
+            self::ProfessionalSituation => "Situation professionnelle d'une personne avant la formation.",
+            self::EducationLevel => "Niveau de diplôme d'une personne.",
+            self::FundingMode => 'Façon dont une formation est financée, proposée sur le devis et le dossier.',
+            self::FundingType => "Type d'un financeur sur un dossier (OPCO, Région, CPF…), repris dans le BPF.",
+            self::AbandonReason => 'Motif noté quand un stagiaire abandonne sa formation.',
+            self::CancelReason => "Motif d'annulation d'un dossier ou d'une session (force majeure, indemnité facturée…).",
+            self::BpfCategory => 'Catégorie des stagiaires dans le bilan pédagogique et financier.',
+            self::TrainingModality => "Modalité d'une formation ou d'une session (présentiel, distanciel…).",
+            self::ExitSituation => "Situation d'un stagiaire à la sortie de la formation.",
+            self::CandidatureRefusalReason => "Motif noté quand une candidature n'est pas retenue.",
+            self::PaymentMethod => "Mode de règlement d'une facture.",
+            self::CommitmentType => "Nature d'un engagement public (marché, accord-cadre…).",
+            self::CommitmentBillingMode => "Façon dont un marché est facturé (par dossier, à l'acompte…).",
+            self::PricingUnit => "Unité du prix d'un lot de marché (heure stagiaire, place, forfait…).",
+            self::TenderStage => "Étapes du suivi d'un appel d'offres.",
+            self::TenderRole => "Rôle de l'organisme dans un groupement.",
+            self::TenderLotResult => "Résultat d'un lot d'appel d'offres (gagné, perdu…).",
+            self::TenderDocumentType => "Pièces à fournir dans la réponse à un appel d'offres.",
+            self::ComplaintChannel => 'Canal par lequel une réclamation est reçue.',
+            self::ImprovementSource => "Origine d'une action d'amélioration.",
+            default => '',
+        };
+    }
+
     public function label(): string
     {
         return match ($this) {

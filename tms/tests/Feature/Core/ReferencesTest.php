@@ -422,3 +422,32 @@ it('flags the « Proposition » stage of existing organismes by migration, unles
     (require database_path('migrations/2026_12_04_000002_flag_quote_pipeline_stage.php'))->up();
     expect($proposition->fresh()->meta)->not->toHaveKey('quote_stage');
 });
+
+it('gives every list a group among the nine themes and a description', function () {
+    $groups = ['Commercial', 'Fiches CRM', 'Dossiers et financement', 'Sessions et stagiaires', 'Candidatures', 'Facturation', "Marchés et appels d'offres", 'Qualité', 'Région'];
+
+    foreach (ReferenceList::cases() as $list) {
+        expect($groups)->toContain($list->group());
+        expect($list->description())->not->toBe('');
+    }
+    expect(ReferenceList::RegionBoe->group())->toBe('Région')
+        ->and(ReferenceList::PipelineStage->group())->toBe('Commercial')
+        ->and(ReferenceList::CancelReason->group())->toBe('Dossiers et financement');
+});
+
+it('sends the group and the description of each list to the page', function () {
+    seedCap();
+
+    $this->actingAs(admin(twoFactor: true))->get('/admin/references')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('lists.region_boe.group', 'Région')
+            ->where('lists.pipeline_stage.group', 'Commercial')
+            ->where('lists.pipeline_stage.description', ReferenceList::PipelineStage->description()));
+});
+
+it('comes back to the edited list after a change', function () {
+    seedCap();
+
+    $this->actingAs(admin(twoFactor: true))->postJson('/admin/references/priority', ['label' => 'Très urgente'])
+        ->assertRedirect('/admin/references?liste=priority');
+});

@@ -1,16 +1,16 @@
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, EyeOff, GripVertical, Pencil, Plus, Power, Trash2 } from 'lucide-react';
-import { FormEventHandler, useEffect, useState } from 'react';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, GripVertical, MoreHorizontal, Pencil, Plus, Power, Search, Trash2 } from 'lucide-react';
+import { FormEventHandler, useEffect, useMemo, useState } from 'react';
 
 type ReferenceMeta = {
     probability?: number;
@@ -63,6 +63,8 @@ interface ReferenceListData {
     has_client: boolean;
     is_region: boolean;
     has_prescriber: boolean;
+    group: string;
+    description: string;
     items: ReferenceItem[];
 }
 
@@ -90,16 +92,60 @@ interface EditorState {
     regionKey: string; // '' = none
 }
 
+/** Themes of the lists, in display order; Région is folded by default. */
+const GROUPS = [
+    'Commercial',
+    'Fiches CRM',
+    'Dossiers et financement',
+    'Sessions et stagiaires',
+    'Candidatures',
+    'Facturation',
+    "Marchés et appels d'offres",
+    'Qualité',
+    'Région',
+] as const;
+const FOLDED_GROUP = 'Région';
+
+/** List opened from the address (?liste=), else the first one. */
+const initialList = (keys: string[]): string => {
+    const asked = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('liste');
+    return asked && keys.includes(asked) ? asked : keys[0];
+};
+
+const fold = (text: string) =>
+    text
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Référentiels', href: '/admin/references' }];
 
 export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
     const keys = Object.keys(lists);
-    const [current, setCurrent] = useState(keys[0]);
+    const [current, setCurrent] = useState(() => initialList(keys));
+    const [query, setQuery] = useState('');
+    const [regionOpen, setRegionOpen] = useState(() => lists[initialList(keys)]?.group === FOLDED_GROUP);
     const list = lists[current];
     // Funding types a funding mode can give the dossier (meta.funding_type_id).
     const fundingTypes = lists.funding_type?.items ?? [];
     const fundingTypeLabel = (id: string | null | undefined) => fundingTypes.find((t) => t.id === id)?.label;
     const errors = usePage().props.errors as Record<string, string>;
+
+    const selectList = (key: string) => {
+        setCurrent(key);
+        const url = new URL(window.location.href);
+        url.searchParams.set('liste', key);
+        window.history.replaceState(window.history.state, '', url);
+    };
+
+    // Lists of each theme matching the search (label or description).
+    const grouped = useMemo(() => {
+        const q = fold(query.trim());
+        return GROUPS.map((group) => ({
+            group,
+            keys: keys.filter((key) => lists[key].group === group && (q === '' || fold(`${lists[key].label} ${lists[key].description}`).includes(q))),
+        })).filter((g) => g.keys.length > 0);
+    }, [keys, lists, query]);
 
     const [order, setOrder] = useState<ReferenceItem[]>(list.items);
     const [dragId, setDragId] = useState<string | null>(null);
@@ -112,13 +158,6 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
     const persistOrder = (next: ReferenceItem[]) => {
         setOrder(next);
         router.post(route('admin.references.reorder', current), { ids: next.map((i) => i.id) }, { preserveScroll: true, preserveState: true });
-    };
-
-    const move = (from: number, to: number) => {
-        if (from === to || to < 0 || to >= order.length) return;
-        const next = [...order];
-        next.splice(to, 0, next.splice(from, 1)[0]);
-        persistOrder(next);
     };
 
     const openEditor = (item: ReferenceItem | null) =>
@@ -183,6 +222,37 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
             { preserveScroll: true },
         );
 
+    /** Settings of a value, shown in small under its label. */
+    const settingsOf = (item: ReferenceItem): string[] => {
+        const out: string[] = [];
+        if (list.has_probability && item.meta.probability !== undefined) out.push(`${item.meta.probability} %`);
+        if (list.has_quote_stage && item.meta.quote_stage) out.push('Étape du devis envoyé');
+        if (list.has_planning && item.meta.planning) out.push(`Planning : ${PLANNING_KINDS[item.meta.planning]}`);
+        if (list.has_force_majeure && item.meta.force_majeure) out.push('Force majeure');
+        if (list.has_billable_cancellation && item.meta.billable_cancellation) out.push('Indemnité facturée');
+        if (list.has_reached && item.meta.reached) out.push('Joint');
+        if (list.has_default_for && item.meta.default_for) out.push(`Par défaut : ${DEFAULT_FOR[item.meta.default_for]}`);
+        if (list.has_external_billing && item.meta.external_billing) out.push("Facturé hors d'Octopus-ERP");
+        if (list.has_opco && item.meta.opco) out.push('OPCO de la convention');
+        const funding = list.has_funding_type ? fundingTypeLabel(item.meta.funding_type_id) : undefined;
+        if (funding) out.push(`Dossier : ${funding}`);
+        if (list.has_client && item.meta.client) out.push('Affiche le statut commercial');
+        if (list.has_prescriber && item.meta.prescriber) out.push('Prescripteur');
+        if (list.is_region && item.meta.region_key) out.push(`Clé ${item.meta.region_key}`);
+        return out;
+    };
+
+    const active = order.filter((i) => i.is_active);
+    const inactive = order.filter((i) => !i.is_active);
+
+    // Order among active values; inactive ones stay after them.
+    const moveActive = (from: number, to: number) => {
+        if (from === to || to < 0 || to >= active.length) return;
+        const next = [...active];
+        next.splice(to, 0, next.splice(from, 1)[0]);
+        persistOrder([...next, ...inactive]);
+    };
+
     const remove = (item: ReferenceItem) => {
         if (!window.confirm(`Supprimer la valeur « ${item.label} » ?`)) return;
         router.delete(route('admin.references.destroy', [current, item.id]), { preserveScroll: true });
@@ -208,150 +278,125 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
                 )}
                 {errors.ids && <InputError message={errors.ids} />}
 
-                <div role="tablist" aria-label="Listes" className="flex flex-wrap gap-1">
-                    {keys.map((key) => (
-                        <button
-                            key={key}
-                            role="tab"
-                            type="button"
-                            aria-selected={key === current}
-                            onClick={() => setCurrent(key)}
-                            className={cn(
-                                'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                                key === current ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/70',
-                            )}
-                        >
-                            {lists[key].label}
-                        </button>
-                    ))}
+                <div className="grid gap-6 md:grid-cols-[17rem_1fr]">
+                    <nav aria-label="Listes" className="flex flex-col gap-4 md:sticky md:top-4 md:self-start">
+                        <div className="relative">
+                            <Search className="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 h-4 w-4" aria-hidden />
+                            <Input
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                placeholder="Chercher une liste…"
+                                aria-label="Chercher une liste"
+                                className="pl-8"
+                            />
+                        </div>
+                        {grouped.map(({ group, keys: groupKeys }) => {
+                            const foldable = group === FOLDED_GROUP && query.trim() === '';
+                            const open = !foldable || regionOpen;
+                            return (
+                                <div key={group} className="flex flex-col gap-0.5">
+                                    {foldable ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => setRegionOpen((o) => !o)}
+                                            aria-expanded={open}
+                                            className="text-muted-foreground hover:text-foreground flex items-center gap-1 px-2 py-1 text-xs font-semibold tracking-wide uppercase"
+                                        >
+                                            {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                                            {group} ({groupKeys.length})
+                                        </button>
+                                    ) : (
+                                        <p className="text-muted-foreground px-2 py-1 text-xs font-semibold tracking-wide uppercase">{group}</p>
+                                    )}
+                                    {open &&
+                                        groupKeys.map((key) => (
+                                            <button
+                                                key={key}
+                                                type="button"
+                                                aria-current={key === current ? 'page' : undefined}
+                                                onClick={() => selectList(key)}
+                                                className={cn(
+                                                    'rounded-md px-2 py-1.5 text-left text-sm transition-colors',
+                                                    key === current
+                                                        ? 'bg-primary text-primary-foreground font-medium'
+                                                        : 'text-foreground hover:bg-muted',
+                                                )}
+                                            >
+                                                {group === FOLDED_GROUP ? lists[key].label.replace(/^Région – /, '') : lists[key].label}
+                                            </button>
+                                        ))}
+                                </div>
+                            );
+                        })}
+                        {grouped.length === 0 && <p className="text-muted-foreground px-2 text-sm">Aucune liste ne correspond.</p>}
+                    </nav>
+
+                    <section aria-labelledby="ref-list-title" className="flex min-w-0 flex-col gap-4">
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                            <div className="min-w-0">
+                                <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">{list.group}</p>
+                                <h2 id="ref-list-title" className="text-lg font-semibold">
+                                    {list.label}
+                                </h2>
+                                <p className="text-muted-foreground text-sm">{list.description}</p>
+                            </div>
+                            <Button onClick={() => openEditor(null)}>
+                                <Plus className="h-4 w-4" />
+                                Ajouter une valeur
+                            </Button>
+                        </div>
+
+                        <ul className="divide-y rounded-xl border">
+                            {active.map((item, index) => {
+                                return (
+                                    <ValueRow
+                                        key={item.id}
+                                        item={item}
+                                        settings={settingsOf(item)}
+                                        dragging={dragId === item.id}
+                                        canUp={index > 0}
+                                        canDown={index < active.length - 1}
+                                        onDragStart={() => setDragId(item.id)}
+                                        onDragEnd={() => setDragId(null)}
+                                        onDrop={() => {
+                                            const from = active.findIndex((i) => i.id === dragId);
+                                            setDragId(null);
+                                            if (from >= 0) moveActive(from, index);
+                                        }}
+                                        onUp={() => moveActive(index, index - 1)}
+                                        onDown={() => moveActive(index, index + 1)}
+                                        onEdit={() => openEditor(item)}
+                                        onToggle={() => toggleActive(item)}
+                                        onRemove={() => remove(item)}
+                                    />
+                                );
+                            })}
+                            {active.length === 0 && <li className="text-muted-foreground px-4 py-6 text-center text-sm">Aucune valeur active.</li>}
+                        </ul>
+                        <p className="text-muted-foreground text-xs">Glissez-déposez les lignes pour changer l'ordre d'affichage dans les listes.</p>
+
+                        {inactive.length > 0 && (
+                            <div className="flex flex-col gap-2">
+                                <h3 className="text-muted-foreground text-sm font-semibold">Inactives ({inactive.length})</h3>
+                                <p className="text-muted-foreground text-xs">
+                                    Plus proposées dans les listes ; gardées sur les fiches qui les utilisent.
+                                </p>
+                                <ul className="divide-y rounded-xl border">
+                                    {inactive.map((item) => (
+                                        <ValueRow
+                                            key={item.id}
+                                            item={item}
+                                            settings={settingsOf(item)}
+                                            onEdit={() => openEditor(item)}
+                                            onToggle={() => toggleActive(item)}
+                                            onRemove={() => remove(item)}
+                                        />
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+                    </section>
                 </div>
-
-                <section role="tabpanel" className="flex flex-col gap-3">
-                    <div className="flex items-center justify-between gap-4">
-                        <p className="text-muted-foreground text-sm">
-                            Glissez-déposez les lignes (ou utilisez les flèches) pour changer l'ordre d'affichage.
-                        </p>
-                        <Button onClick={() => openEditor(null)}>
-                            <Plus className="h-4 w-4" />
-                            Ajouter une valeur
-                        </Button>
-                    </div>
-
-                    <ul className="divide-y rounded-xl border">
-                        {order.map((item, index) => (
-                            <li
-                                key={item.id}
-                                draggable
-                                onDragStart={() => setDragId(item.id)}
-                                onDragEnd={() => setDragId(null)}
-                                onDragOver={(e) => e.preventDefault()}
-                                onDrop={(e) => {
-                                    e.preventDefault();
-                                    const from = order.findIndex((i) => i.id === dragId);
-                                    setDragId(null);
-                                    if (from >= 0) move(from, index);
-                                }}
-                                className={cn(
-                                    'flex items-center gap-3 px-3 py-2',
-                                    dragId === item.id && 'opacity-40',
-                                    !item.is_active && 'bg-muted/40',
-                                )}
-                            >
-                                <GripVertical className="text-muted-foreground h-4 w-4 shrink-0 cursor-grab" aria-hidden />
-                                {item.meta.color && (
-                                    <span className="h-3 w-3 shrink-0 rounded-full border" style={{ backgroundColor: item.meta.color }} aria-hidden />
-                                )}
-                                <div className="min-w-0 flex-1">
-                                    <span className={cn('font-medium', !item.is_active && 'text-muted-foreground line-through')}>{item.label}</span>
-                                    <span className="text-muted-foreground ml-2 text-xs">{item.code}</span>
-                                </div>
-                                {list.has_probability && item.meta.probability !== undefined && (
-                                    <Badge variant="outline">{item.meta.probability} %</Badge>
-                                )}
-                                {list.has_quote_stage && item.meta.quote_stage && <Badge variant="outline">Étape du devis envoyé</Badge>}
-                                {list.has_planning && item.meta.planning && (
-                                    <Badge variant="outline">Planning : {PLANNING_KINDS[item.meta.planning]}</Badge>
-                                )}
-                                {list.has_force_majeure && item.meta.force_majeure && <Badge variant="outline">Force majeure</Badge>}
-                                {list.has_billable_cancellation && item.meta.billable_cancellation && (
-                                    <Badge variant="outline">Indemnité facturée</Badge>
-                                )}
-                                {list.has_reached && item.meta.reached && <Badge variant="outline">Joint</Badge>}
-                                {list.has_default_for && item.meta.default_for && (
-                                    <Badge variant="outline">Par défaut : {DEFAULT_FOR[item.meta.default_for]}</Badge>
-                                )}
-                                {list.has_external_billing && item.meta.external_billing && (
-                                    <Badge variant="outline">Facturé hors d'Octopus-ERP</Badge>
-                                )}
-                                {list.has_opco && item.meta.opco && <Badge variant="outline">OPCO de la convention</Badge>}
-                                {list.has_funding_type && fundingTypeLabel(item.meta.funding_type_id) && (
-                                    <Badge variant="outline">Dossier : {fundingTypeLabel(item.meta.funding_type_id)}</Badge>
-                                )}
-                                {list.has_client && item.meta.client && <Badge variant="outline">Affiche le statut commercial</Badge>}
-                                {list.has_prescriber && item.meta.prescriber && <Badge variant="outline">Prescripteur</Badge>}
-                                {list.is_region && item.meta.region_key && <Badge variant="outline">Clé {item.meta.region_key}</Badge>}
-                                {item.is_system && <Badge variant="secondary">Système</Badge>}
-                                {item.in_use && <Badge variant="secondary">Utilisée</Badge>}
-                                {!item.is_active && (
-                                    <Badge variant="outline">
-                                        <EyeOff className="mr-1 h-3 w-3" />
-                                        Inactive
-                                    </Badge>
-                                )}
-                                <div className="flex shrink-0 items-center">
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => move(index, index - 1)}
-                                        disabled={index === 0}
-                                        aria-label={`Monter ${item.label}`}
-                                    >
-                                        <ArrowUp className="h-4 w-4" />
-                                    </Button>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => move(index, index + 1)}
-                                        disabled={index === order.length - 1}
-                                        aria-label={`Descendre ${item.label}`}
-                                    >
-                                        <ArrowDown className="h-4 w-4" />
-                                    </Button>
-                                    <Button variant="ghost" size="icon" onClick={() => openEditor(item)} aria-label={`Modifier ${item.label}`}>
-                                        <Pencil className="h-4 w-4" />
-                                    </Button>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => toggleActive(item)}
-                                        disabled={item.is_system && item.is_active}
-                                        title={item.is_system ? 'Valeur système : désactivation impossible' : undefined}
-                                        aria-label={`${item.is_active ? 'Désactiver' : 'Réactiver'} ${item.label}`}
-                                    >
-                                        <Power className="h-4 w-4" />
-                                    </Button>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => remove(item)}
-                                        disabled={item.is_system || item.in_use}
-                                        title={
-                                            item.is_system
-                                                ? 'Valeur système : suppression impossible'
-                                                : item.in_use
-                                                  ? 'Valeur utilisée : désactivez-la plutôt'
-                                                  : undefined
-                                        }
-                                        aria-label={`Supprimer ${item.label}`}
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                            </li>
-                        ))}
-                        {order.length === 0 && <li className="text-muted-foreground px-4 py-6 text-center text-sm">Aucune valeur.</li>}
-                    </ul>
-                </section>
             </div>
 
             <Dialog open={editor !== null} onOpenChange={(open) => !open && setEditor(null)}>
@@ -649,5 +694,110 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
                 </DialogContent>
             </Dialog>
         </AppLayout>
+    );
+}
+
+interface ValueRowProps {
+    item: ReferenceItem;
+    settings: string[];
+    dragging?: boolean;
+    canUp?: boolean;
+    canDown?: boolean;
+    onDragStart?: () => void;
+    onDragEnd?: () => void;
+    onDrop?: () => void;
+    onUp?: () => void;
+    onDown?: () => void;
+    onEdit: () => void;
+    onToggle: () => void;
+    onRemove: () => void;
+}
+
+/** One value: label in large, its settings in small below, actions in a menu. Drag only for active values. */
+function ValueRow({
+    item,
+    settings,
+    dragging,
+    canUp,
+    canDown,
+    onDragStart,
+    onDragEnd,
+    onDrop,
+    onUp,
+    onDown,
+    onEdit,
+    onToggle,
+    onRemove,
+}: ValueRowProps) {
+    const draggable = onDragStart !== undefined;
+    const notes = [...settings, ...(item.is_system ? ['Valeur système'] : []), ...(item.in_use ? ['Utilisée'] : [])];
+    return (
+        <li
+            draggable={draggable}
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            onDragOver={draggable ? (e) => e.preventDefault() : undefined}
+            onDrop={
+                draggable
+                    ? (e) => {
+                          e.preventDefault();
+                          onDrop?.();
+                      }
+                    : undefined
+            }
+            className={cn('flex items-center gap-3 px-3 py-2.5', dragging && 'opacity-40', !item.is_active && 'bg-muted/40')}
+        >
+            {draggable ? (
+                <GripVertical className="text-muted-foreground h-4 w-4 shrink-0 cursor-grab" aria-hidden />
+            ) : (
+                <span className="w-4 shrink-0" aria-hidden />
+            )}
+            {item.meta.color && <span className="h-3 w-3 shrink-0 rounded-full border" style={{ backgroundColor: item.meta.color }} aria-hidden />}
+            <div className="min-w-0 flex-1">
+                <p className={cn('font-medium', !item.is_active && 'text-muted-foreground')}>{item.label}</p>
+                {notes.length > 0 && <p className="text-muted-foreground text-xs">{notes.join(' · ')}</p>}
+            </div>
+            <Button variant="ghost" size="icon" onClick={onEdit} aria-label={`Modifier ${item.label}`}>
+                <Pencil className="h-4 w-4" />
+            </Button>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" aria-label={`Autres actions pour ${item.label}`}>
+                        <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    {onUp && (
+                        <DropdownMenuItem onSelect={onUp} disabled={!canUp}>
+                            <ArrowUp className="h-4 w-4" />
+                            Monter
+                        </DropdownMenuItem>
+                    )}
+                    {onDown && (
+                        <DropdownMenuItem onSelect={onDown} disabled={!canDown}>
+                            <ArrowDown className="h-4 w-4" />
+                            Descendre
+                        </DropdownMenuItem>
+                    )}
+                    {(onUp || onDown) && <DropdownMenuSeparator />}
+                    <DropdownMenuItem onSelect={onToggle} disabled={item.is_system && item.is_active}>
+                        <Power className="h-4 w-4" />
+                        {item.is_active ? 'Désactiver' : 'Réactiver'}
+                        {item.is_system && item.is_active && <span className="text-muted-foreground ml-auto text-xs">système</span>}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                        onSelect={onRemove}
+                        disabled={item.is_system || item.in_use}
+                        className="text-destructive focus:text-destructive"
+                    >
+                        <Trash2 className="h-4 w-4" />
+                        Supprimer
+                        {(item.is_system || item.in_use) && (
+                            <span className="text-muted-foreground ml-auto text-xs">{item.is_system ? 'système' : 'utilisée : désactivez-la'}</span>
+                        )}
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </li>
     );
 }

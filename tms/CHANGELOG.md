@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- Administration › Référentiels plus lisible : listes rangées en neuf thèmes dans une barre latérale avec recherche (Région replié), une phrase d'usage pour chaque liste, réglages d'une valeur en petit sous son libellé, actions secondaires dans un menu, valeurs inactives regroupées en bas, liste ouverte gardée dans l'adresse (un enregistrement y revient).
+
 ## [0.15.90] - 2026-12-15
 
 ### Ajouté
