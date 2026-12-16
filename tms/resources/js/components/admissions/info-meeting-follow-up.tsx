@@ -22,6 +22,7 @@ const GROUPS: { key: string; title: string; stages: string[]; hint: (r: Registra
         stages: ['interview'],
         hint: (r) => (r.interview_at ? `entretien le ${formatDateTime(r.interview_at.replace(' ', 'T'))}` : 'date à fixer'),
     },
+    { key: 'on_hold', title: 'Décision en attente', stages: ['on_hold'], hint: () => null },
     { key: 'done', title: 'Terminé', stages: ['admitted', 'rejected', 'withdrawn'], hint: (r) => STAGE_DONE[r.stage] ?? null },
 ];
 

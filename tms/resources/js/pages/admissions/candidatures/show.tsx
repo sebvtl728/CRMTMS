@@ -786,7 +786,9 @@ export default function CandidatureShow({
                                                         // At the interview (admitted on save) or once admitted: the convention preview opens.
                                                         // The tab is opened within the click, or the browser would block it.
                                                         const preview =
-                                                            c.status === 'interview' || c.status === 'admitted' ? window.open('', '_blank') : null;
+                                                            c.status === 'interview' || c.status === 'on_hold' || c.status === 'admitted'
+                                                                ? window.open('', '_blank')
+                                                                : null;
                                                         router.put(
                                                             `/admissions/candidatures/${c.id}/alternance`,
                                                             {
@@ -883,9 +885,16 @@ export default function CandidatureShow({
                                         Créer le dossier de formation
                                     </Button>
                                 )}
-                                {!c.dossier && c.status === 'interview' && can.update && (
+                                {!c.dossier && c.status === 'on_hold' && (
+                                    <p className="text-sm">
+                                        Décision en attente{c.on_hold_since ? ` depuis le ${formatDate(c.on_hold_since)}` : ''} : admettez le candidat
+                                        ou refusez-le.
+                                    </p>
+                                )}
+                                {!c.dossier && (c.status === 'interview' || c.status === 'on_hold') && can.update && (
                                     <div className="flex flex-wrap gap-2">
                                         <Suggest c={c} to="admitted" label="Admis" text="Admis" canUpdate={can.update} />
+                                        <Suggest c={c} to="on_hold" label="En attente" text="En attente" canUpdate={can.update} />
                                         {/* Refusing needs a reason: the stage dialog opens on « Non retenu ». */}
                                         <Button type="button" variant="outline" size="sm" onClick={() => setStage('rejected')}>
                                             Non retenu
