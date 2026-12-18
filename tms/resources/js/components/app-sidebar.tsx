@@ -40,6 +40,7 @@ import {
     Mail,
     MessageSquareWarning,
     Plug,
+    Presentation,
     ReceiptEuro,
     RotateCcw,
     Settings2,
@@ -70,16 +71,18 @@ const commercialNavItems: (NavItem & { permission: string })[] = [
     { title: 'Tableaux de bord', url: '/crm/dashboards', icon: Gauge, permission: 'crm.dashboards.view' },
     { title: 'Agenda commercial', url: '/crm/planning', icon: CalendarRange, permission: 'crm.activities.view' },
     { title: 'Compte rendu de RDV', url: '/crm/report', icon: ClipboardPen, permission: 'crm.activities.update' },
-    { title: 'Catalogue', url: '/catalogue', icon: BookOpen, permission: 'catalogue.view' },
     { title: 'Entreprises', url: '/crm/organisations', icon: Factory, permission: 'crm.fiches.view' },
     { title: 'Interlocuteurs', url: '/crm/people', icon: Contact, permission: 'crm.fiches.view' },
     { title: 'Imports', url: '/crm/import', icon: Upload, permission: 'crm.import' },
     { title: 'RGPD', url: '/crm/gdpr', icon: ShieldAlert, permission: 'crm.gdpr' },
+    { title: 'Réglages du CRM', url: '/admin/crm-settings', icon: Settings2, permission: 'crm.settings' },
 ];
 
 // « Formation »: the operational side (candidates, dossiers, sessions, then enrolments).
 const trainingNavItems: (NavItem & { permission: string })[] = [
+    { title: 'Catalogue', url: '/catalogue', icon: BookOpen, permission: 'catalogue.view' },
     { title: 'Candidats', url: '/admissions/candidatures', icon: UserRoundCheck, permission: 'admissions.candidatures.view' },
+    { title: 'Infos collectives', url: '/admissions/infos-collectives', icon: Presentation, permission: 'admissions.info_meetings.view' },
     { title: 'Dossiers', url: '/dossiers', icon: ClipboardList, permission: 'sessions.dossiers.view' },
     { title: 'Sessions', url: '/sessions', icon: CalendarDays, permission: 'sessions.sessions.view' },
     { title: 'Planning des séances', url: '/sessions/planning', icon: CalendarRange, permission: 'sessions.seances.view' },
@@ -87,6 +90,10 @@ const trainingNavItems: (NavItem & { permission: string })[] = [
     { title: 'Indisponibilités à valider', url: '/indisponibilites', icon: CalendarX, permission: 'sessions.trainers.validate_unavailabilities' },
     { title: 'Livrets', url: '/livrets', icon: BookOpenCheck, permission: 'sessions.booklets.manage' },
     { title: 'Tests en ligne', url: '/admissions/online-tests', icon: ClipboardCheck, permission: 'catalogue.manage' },
+    { title: 'Formateurs à valider', url: '/admin/trainer-approvals', icon: UserCheck, permission: 'sessions.trainers.approve' },
+    { title: 'Salles et fermetures', url: '/admin/sessions-settings', icon: DoorOpen, permission: 'sessions.rooms.manage' },
+    { title: "Règle d'abandon et suivi", url: '/admin/abandon-rule', icon: UserMinus, permission: 'sessions.settings' },
+    { title: "Livret d'apprentissage", url: '/admin/livret-apprentissage', icon: BookOpenCheck, permission: 'admissions.settings' },
 ];
 
 // « Finance »: invoicing (0.9).
@@ -99,6 +106,7 @@ const financeNavItems: (NavItem & { permission: string })[] = [
     { title: 'Marchés publics', url: '/marches', icon: Gavel, permission: 'marches.view' },
     { title: 'À reverser', url: '/finance/payouts', icon: HandCoins, permission: 'finance.payments.manage' },
     { title: 'Réglages de facturation', url: '/finance/settings', icon: Settings2, permission: 'finance.settings' },
+    { title: 'Réglages des marchés publics', url: '/admin/marches-settings', icon: Gavel, permission: 'marches.settings' },
 ];
 
 // « Qualité »: the Qualiopi file.
@@ -107,6 +115,7 @@ const qualityNavItems: (NavItem & { permission: string })[] = [
     { title: 'Réclamations', url: '/qualite/reclamations', icon: MessageSquareWarning, permission: 'qualite.view' },
     { title: 'Amélioration continue', url: '/qualite/amelioration', icon: TrendingUp, permission: 'qualite.view' },
     { title: 'Résultats des questionnaires', url: '/qualite/questionnaires', icon: Smile, permission: 'questionnaires.view' },
+    { title: 'Modèles de questionnaires', url: '/admin/questionnaires', icon: Smile, permission: 'questionnaires.manage' },
 ];
 
 const myPlanningItem: NavItem = { title: 'Mon planning', url: '/mon-planning', icon: CalendarClock };
@@ -125,25 +134,18 @@ const adminNavItems: (NavItem & { permission: string; section: AdminSection })[]
     { title: 'Utilisateurs', url: '/admin/users', icon: Users, permission: 'users.manage', section: 'organisme' },
     { title: 'Rôles et droits', url: '/admin/roles', icon: KeyRound, permission: 'roles.manage', section: 'organisme' },
     { title: 'Documentation', url: '/admin/guide', icon: BookOpen, permission: 'users.manage', section: 'organisme' },
-    {
-        title: 'Formateurs à valider',
-        url: '/admin/trainer-approvals',
-        icon: UserCheck,
-        permission: 'sessions.trainers.approve',
-        section: 'organisme',
-    },
     { title: 'Corbeille', url: '/admin/corbeille', icon: Trash2, permission: 'trash.manage', section: 'organisme' },
     { title: 'Référentiels', url: '/admin/references', icon: ListChecks, permission: 'references.manage', section: 'reglages' },
-    { title: 'Champs personnalisés', url: '/admin/custom-fields', icon: SlidersHorizontal, permission: 'settings.custom_fields', section: 'reglages' },
-    { title: 'Réglages du CRM', url: '/admin/crm-settings', icon: Settings2, permission: 'crm.settings', section: 'reglages' },
-    { title: 'Réglages des marchés publics', url: '/admin/marches-settings', icon: Gavel, permission: 'marches.settings', section: 'reglages' },
-    { title: "Règle d'abandon et suivi", url: '/admin/abandon-rule', icon: UserMinus, permission: 'sessions.settings', section: 'reglages' },
-    { title: 'Salles et fermetures', url: '/admin/sessions-settings', icon: DoorOpen, permission: 'sessions.rooms.manage', section: 'reglages' },
+    {
+        title: 'Champs personnalisés',
+        url: '/admin/custom-fields',
+        icon: SlidersHorizontal,
+        permission: 'settings.custom_fields',
+        section: 'reglages',
+    },
     { title: 'Automatismes', url: '/admin/automation', icon: Workflow, permission: 'settings.automation', section: 'reglages' },
-    { title: "Livret d'apprentissage", url: '/admin/livret-apprentissage', icon: BookOpenCheck, permission: 'admissions.settings', section: 'reglages' },
     { title: "Modèles d'e-mails", url: '/admin/mail-templates', icon: Mail, permission: 'settings.mail_templates', section: 'modeles' },
     { title: 'Modèles de documents', url: '/admin/document-texts', icon: FileSignature, permission: 'settings.document_texts', section: 'modeles' },
-    { title: 'Modèles de questionnaires', url: '/admin/questionnaires', icon: Smile, permission: 'questionnaires.manage', section: 'modeles' },
     { title: 'Connecteurs', url: '/admin/connectors', icon: Plug, permission: 'connectors.manage', section: 'technique' },
     { title: 'Sécurité', url: '/admin/security', icon: ShieldCheck, permission: 'settings.security', section: 'technique' },
     { title: 'Sauvegardes', url: '/admin/backups', icon: DatabaseBackup, permission: 'backups.manage', section: 'technique' },
@@ -218,6 +220,7 @@ export function AppSidebar() {
                             ...(auth.my_learners ? [myLearnersItem] : []),
                             ...trainingItems.filter((item) => item.url === '/livrets'),
                             ...commercialItems.filter((item) => item.url === '/crm/todo'),
+                            ...qualityItems.filter((item) => item.url === '/qualite/questionnaires'),
                         ]}
                         label="Navigation"
                     />
