@@ -167,6 +167,7 @@ export function AppSidebar() {
         candidates_badge,
         dossiers_to_create_badge,
         info_meetings_menu,
+        api_receptions_badge,
         backups_enabled,
         backup_alert,
         sandbox,
@@ -197,7 +198,15 @@ export function AppSidebar() {
                             badgeWarning: true,
                             badgeLabel: `${dossiers_to_create_badge} candidat(s) admis : dossier à créer`,
                         }
-                      : item,
+                      : // Received through the external API, still to check, in red.
+                        item.url === '/admissions/recues-api'
+                        ? {
+                              ...item,
+                              badge: api_receptions_badge,
+                              badgeAlert: true,
+                              badgeLabel: `${api_receptions_badge} réception(s) de l'API à vérifier`,
+                          }
+                        : item,
             ),
     ];
     const financeItems = financeNavItems.filter((item) => auth.permissions.includes(item.permission));

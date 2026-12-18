@@ -52,6 +52,7 @@ export interface SharedData {
     dossiers_to_create_badge: number;
     /** « Infos collectives » shown: a DAS switched on in the user's scope. */
     info_meetings_menu: boolean;
+    api_receptions_badge: number;
     /** The success and error messages of the last action (banner). */
     flash?: { status: string | null; error: string | null };
     /** « À traiter » in the menu. */
