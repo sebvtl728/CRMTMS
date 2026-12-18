@@ -18,7 +18,7 @@ Code dans `tms/app/Modules/Admissions/` (Candidatures, Alternance, CustomFields,
 
 ## DAS activés pour les infos collectives (2026-12-18)
 
-- `InfoMeetings\InfoMeetingDas` (`enabled`, `ids`, `set`, `switches`) : `tenants.settings.admissions.info_meeting_das` = DAS allumés (absent = tous ; la première bascule part de tous les DAS existants ; migration `2027_02_25_000001` fige la liste actuelle, un DAS créé ensuite part éteint). `InfoMeetingWriter` refuse un DAS éteint seulement à la création ou au changement de DAS ; `InfoMeetingPresenter::options($keepDasId)` garde le DAS de la réunion. Droit `admissions.info_meetings.activate` à périmètre (`AdmissionsVisibility::allowsDas`), route `admissions.info-meetings.das.update`.
+- `InfoMeetings\InfoMeetingDas` (`enabled`, `ids`, `set`, `switches`) : `tenants.settings.admissions.info_meeting_das` = DAS allumés (absent = tous ; la première bascule part de tous les DAS existants ; migration `2027_02_25_000001` fige la liste actuelle, un DAS créé ensuite part éteint). `InfoMeetingWriter` refuse un DAS éteint à la création ou au changement de DAS. Un DAS éteint cache ses réunions partout : `AdmissionsVisibility::infoMeetings|allowsInfoMeeting` filtrent sur `InfoMeetingDas::ids()`, `InfoMeetingLink::findByToken` et `InfoMeetingInvitations::findByToken` rendent null. `InfoMeetingDas::menu($user)` (prop partagée `info_meetings_menu`) : droit de consulter et un DAS allumé dans le périmètre, ou droit d'activer ; la liste répond 403 sinon. Droit `admissions.info_meetings.activate` à périmètre (`AdmissionsVisibility::allowsDas`), route `admissions.info-meetings.das.update`.
 
 ## Livrets de suivi (centre, entreprise, stage) : points d'architecture à connaître
 

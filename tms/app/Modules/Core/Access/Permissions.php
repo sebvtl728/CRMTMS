@@ -122,7 +122,7 @@ final class Permissions
      * Permissions of the modules (crm.*, ...), registered by their service
      * provider so that Core never depends on a module.
      *
-     * @var array<string, array{permissions: list<string>, defaults: callable(Role): list<string>, labels: array<string, array{0: string, 1: string}>, group: string, scoped: list<string>, defaultScopes: (callable(Role): array<string, AccessScope>)|null, extraScopes: array<string, list<AccessScope>>, screen: ?ScreenModule, requires: array<string, string>}>
+     * @var array<string, array{permissions: list<string>, defaults: callable(Role): list<string>, labels: array<string, array{0: string, 1: string}>, group: string, scoped: list<string>, defaultScopes: (callable(Role): array<string, AccessScope>)|null, extraScopes: array<string, list<AccessScope>>, withoutScopes: array<string, list<AccessScope>>, screen: ?ScreenModule, requires: array<string, string>}>
      */
     private static array $modules = [];
 
@@ -140,12 +140,13 @@ final class Permissions
      * @param  list<string>  $scoped  permissions that carry a scope (own / das / all)
      * @param  (callable(Role): array<string, AccessScope>)|null  $defaultScopesFor  default scope of the scoped permissions, per role (all when missing)
      * @param  array<string, list<AccessScope>>  $extraScopes  scoped permission => scopes offered on top of own / das / all (AccessScope::Trainer)
+     * @param  array<string, list<AccessScope>>  $withoutScopes  scoped permission => ordinary scopes never offered for it (« Ses fiches » on a right about DAS)
      * @param  ScreenModule|null  $screen  module of the « Rôles et droits » screen and of the sidebar
      * @param  array<string, string>  $requires  dependent permission => its prerequisite (« Consulter … »), filtered to $permissions
      */
-    public static function registerModule(string $module, array $permissions, callable $defaultsFor, array $labels = [], string $group = '', array $scoped = [], ?callable $defaultScopesFor = null, array $extraScopes = [], ?ScreenModule $screen = null, array $requires = []): void
+    public static function registerModule(string $module, array $permissions, callable $defaultsFor, array $labels = [], string $group = '', array $scoped = [], ?callable $defaultScopesFor = null, array $extraScopes = [], ?ScreenModule $screen = null, array $requires = [], array $withoutScopes = []): void
     {
-        self::$modules[$module] = ['permissions' => $permissions, 'defaults' => $defaultsFor, 'labels' => $labels, 'group' => $group, 'scoped' => $scoped, 'defaultScopes' => $defaultScopesFor, 'extraScopes' => $extraScopes, 'screen' => $screen, 'requires' => array_intersect_key($requires, array_flip($permissions))];
+        self::$modules[$module] = ['permissions' => $permissions, 'defaults' => $defaultsFor, 'labels' => $labels, 'group' => $group, 'scoped' => $scoped, 'defaultScopes' => $defaultScopesFor, 'extraScopes' => $extraScopes, 'withoutScopes' => $withoutScopes, 'screen' => $screen, 'requires' => array_intersect_key($requires, array_flip($permissions))];
     }
 
     /**
@@ -256,6 +257,7 @@ final class Permissions
         }
         $scopes = [AccessScope::Own, AccessScope::Das, AccessScope::All];
         foreach (self::$modules as $module) {
+            $scopes = array_values(array_filter($scopes, fn (AccessScope $s) => ! in_array($s, $module['withoutScopes'][$permission] ?? [], true)));
             foreach ($module['extraScopes'][$permission] ?? [] as $extra) {
                 if (! in_array($extra, $scopes, true)) {
                     $scopes[] = $extra;

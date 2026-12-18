@@ -12,6 +12,7 @@ use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Core\Users\UserPageExtensions;
+use App\Modules\Crm\Public\UserDas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -49,14 +50,30 @@ final class FollowedDas
         UserPageExtensions::props(fn (Request $request): array => [
             'dasOptions' => ReferenceItem::options(ReferenceList::Das)->map(fn (ReferenceItem $i) => ['value' => $i->id, 'label' => $i->label])->values(),
         ]);
-        UserPageExtensions::rows(fn (User $user): array => ['das_ids' => self::ids($user), 'follows_das' => self::applies($user)]);
+        // DAS added by another module (« la fiche formateur »): shown apart, never edited here.
+        $owned = null;
+        UserPageExtensions::rows(function (User $user) use (&$owned): array {
+            $owned ??= UserDas::owned();
+            $managed = $owned[(string) $user->getKey()] ?? null;
+
+            return [
+                'das_ids' => self::ids($user),
+                'owned_das_ids' => $managed['das_ids'] ?? [],
+                'das_managed_by' => $managed['label'] ?? null,
+                'follows_das' => self::applies($user),
+            ];
+        });
     }
 
     /**
-     * One of the user's roles uses « Ses DAS »: his followed DAS mean something.
+     * One of the user's roles uses « Ses DAS »: his followed DAS mean something;
+     * never for a role taking its DAS from the trainer record.
      */
     public static function applies(User $user): bool
     {
+        if (RoleModel::dasFromTrainerFor($user)) {
+            return false;
+        }
         foreach ($user->roles()->get() as $role) {
             if ($role instanceof RoleModel && Scopes::roleUses($role, AccessScope::Das)) {
                 return true;
@@ -73,7 +90,7 @@ final class FollowedDas
      */
     public static function onRoleChanged(PrimaryRoleChanged $event): void
     {
-        if (! Scopes::roleUses($event->role, AccessScope::Das)) {
+        if (! self::applies($event->user)) {
             self::clear($event->user);
         }
     }
@@ -85,7 +102,7 @@ final class FollowedDas
      */
     public static function onRoleScopesChanged(RoleScopesChanged $event): void
     {
-        if (Scopes::roleUses($event->role, AccessScope::Das)) {
+        if (Scopes::roleUses($event->role, AccessScope::Das) && ! $event->role->das_from_trainer) {
             return;
         }
 

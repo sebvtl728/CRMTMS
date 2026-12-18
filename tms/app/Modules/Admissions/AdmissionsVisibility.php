@@ -4,6 +4,7 @@ namespace App\Modules\Admissions;
 
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\InfoMeetings\InfoMeeting;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingDas;
 use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Users\User;
@@ -68,6 +69,12 @@ final class AdmissionsVisibility
      */
     public static function infoMeetings(Builder $query, User $user, string $permission = Permissions::INFO_MEETINGS_VIEW): Builder
     {
+        // A DAS switched off hides its meetings from everyone (InfoMeetingDas).
+        $enabled = InfoMeetingDas::ids();
+        if ($enabled !== null) {
+            $query->whereIn('info_meetings.das_id', $enabled);
+        }
+
         return match (Scopes::of($user, $permission)) {
             null, AccessScope::Trainer => $query->whereRaw('false'),
             AccessScope::All => $query,
@@ -80,6 +87,10 @@ final class AdmissionsVisibility
 
     public static function allowsInfoMeeting(User $user, string $permission, InfoMeeting $meeting): bool
     {
+        if (! InfoMeetingDas::enabled($meeting->das_id)) {
+            return false;
+        }
+
         return match (Scopes::of($user, $permission)) {
             null, AccessScope::Trainer => false,
             AccessScope::All => true,

@@ -88,6 +88,9 @@ export default function Roles({ roles, modules, scopeOptions }: RolesProps) {
                             <RoleHeader
                                 role={role}
                                 busy={saving === `${role.id}:2fa`}
+                                onSetDasFromTrainer={(fromTrainer) =>
+                                    act('patch', route('admin.roles.modify', role.id), { das_from_trainer: fromTrainer }, `${role.id}:das`)
+                                }
                                 onSet2fa={(required) =>
                                     act('patch', route('admin.roles.modify', role.id), { requires_2fa: required }, `${role.id}:2fa`)
                                 }

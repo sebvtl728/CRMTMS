@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Modules\Admissions\Candidatures\DossierToCreateBadge;
 use App\Modules\Admissions\Candidatures\IdentifiedBadge;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingDas;
 use App\Modules\Connectors\Calendar\CalendarSources;
 use App\Modules\Core\Access\Permissions;
 use App\Modules\Core\Access\Scopes;
@@ -91,6 +92,8 @@ class HandleInertiaRequests extends Middleware
             // and wiped them from the screens that read them (duplicate warning, quote, candidature…). Cached 60 s.
             'todo_total' => fn () => $user !== null && TodoSources::any($user) ? TodoSources::total($user) : 0,
             'candidates_badge' => fn () => $user !== null ? IdentifiedBadge::count($user) : 0,
+            // « Infos collectives » in the menu and on « Candidats »: a DAS switched on in the user's scope.
+            'info_meetings_menu' => fn () => $user !== null && InfoMeetingDas::menu($user),
             'dossiers_to_create_badge' => fn () => $user !== null ? DossierToCreateBadge::count($user) : 0,
             'backups_enabled' => config('tms.mode') !== 'multi',
             // « Bac à sable » in the menu: a local sandbox only (never a server).

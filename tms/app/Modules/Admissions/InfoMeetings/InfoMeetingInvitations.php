@@ -151,8 +151,9 @@ final class InfoMeetingInvitations
         if ($invitation === null || $invitation->submitted_at !== null || $invitation->expires_at->isPast()) {
             return null;
         }
-        $registered = Candidature::query()->whereKey($invitation->candidature_id)->where('info_meeting_id', $invitation->info_meeting_id)->exists()
-            && InfoMeeting::query()->whereKey($invitation->info_meeting_id)->exists();
+        $meeting = InfoMeeting::query()->find($invitation->info_meeting_id);
+        $registered = $meeting !== null && InfoMeetingDas::enabled($meeting->das_id)
+            && Candidature::query()->whereKey($invitation->candidature_id)->where('info_meeting_id', $invitation->info_meeting_id)->exists();
 
         return $registered ? $invitation : null;
     }

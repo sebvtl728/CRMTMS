@@ -8,6 +8,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - **Connecteur OPCO (API Convergence), lot 1** : un connecteur par OPCO dans Administration › Connecteurs (accès éditeur OAuth et clé CFA chiffrés, date de bascule, mode de règlement des virements, test de connexion). Synchronisation horaire : chaque contrat d'apprentissage est relié à son dossier chez l'OPCO, même déposé par l'employeur (automatiquement, sinon par **Relier** avec le numéro du dossier et le numéro DECA) ; état, prise en charge et échéancier de l'OPCO suivis dans le nouveau bloc **OPCO** du dossier. Chaque échéance ouverte donne un brouillon de facture du dossier ; une fois validée, la facture part à l'OPCO avec son PDF, et le virement de l'OPCO s'enregistre seul en règlement. Alertes dans le bloc et dans « À traiter » (groupe Apprentissage OPCO), liste **Dossiers OPCO à relier**.
 - **Établissements d'une société** : Administration › Sociétés › fiche, un établissement par site avec son SIRET (Saint-Herblain, Mayenne…) ; la facture d'échéance OPCO porte celui de l'établissement indiqué par l'OPCO.
 
+## [0.16.1] - 2026-12-18
+
+### Modifié
+
+- Infos collectives : un DAS éteint cache ses infos collectives pour tout le monde et ferme leurs liens (QR code, fiches à remplir) ; la rubrique « Infos collectives » (menu et page Candidats) disparaît pour qui n'a plus aucun DAS allumé dans son périmètre. Rien n'est effacé : tout revient quand on rallume le DAS.
+- Formateurs : un compte relié à une fiche formateur a aussi les DAS de sa fiche (gérés par le responsable de DAS) pour tous ses droits « Ses DAS » ; la page Utilisateurs les affiche à part, en lecture seule, à côté des DAS suivis qu'on coche toujours pour un responsable de DAS. Nouvelle case « DAS pris sur la fiche formateur » sur chaque rôle (Rôles et droits), activée pour Formateur : ses titulaires n'ont plus de DAS suivis à cocher, même avec des droits « Ses DAS ». Le périmètre « Ses fiches » n'est plus proposé pour « Activer les infos collectives », et l'encadré « DAS activés » ne s'affiche plus sans DAS à gérer.
+
 ## [0.16.0] - 2026-12-18
 
 ### Ajouté

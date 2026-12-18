@@ -9,6 +9,7 @@ export function RoleHeader({
     role,
     busy,
     onSet2fa,
+    onSetDasFromTrainer,
     onRename,
     onReset,
     onDelete,
@@ -16,6 +17,7 @@ export function RoleHeader({
     role: RoleColumn;
     busy: boolean;
     onSet2fa: (required: boolean) => void;
+    onSetDasFromTrainer: (fromTrainer: boolean) => void;
     onRename: () => void;
     onReset: () => void;
     onDelete: () => void;
@@ -66,6 +68,24 @@ export function RoleHeader({
                 <p className="text-muted-foreground text-sm">La double authentification est toujours obligatoire pour ce rôle.</p>
             )}
             {role.two_factor_warning && <p className="text-destructive text-sm">{role.two_factor_warning}</p>}
+            {!role.admin && (
+                <>
+                    <label className="flex items-center gap-2 text-sm">
+                        <Switch
+                            checked={role.das_from_trainer}
+                            disabled={busy}
+                            onCheckedChange={onSetDasFromTrainer}
+                            aria-label={`DAS pris sur la fiche formateur - ${role.label}`}
+                        />
+                        DAS pris sur la fiche formateur
+                    </label>
+                    <p className="text-muted-foreground text-sm">
+                        {role.das_from_trainer
+                            ? 'Les DAS de ce rôle viennent de la fiche formateur (gérée par le responsable de DAS) ; rien à choisir sur la page Utilisateurs.'
+                            : 'Les DAS suivis de ce rôle se choisissent sur la page Utilisateurs.'}
+                    </p>
+                </>
+            )}
         </div>
     );
 }
