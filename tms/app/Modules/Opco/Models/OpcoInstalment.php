@@ -46,6 +46,12 @@ class OpcoInstalment extends Model
         ];
     }
 
+    /** The key of the instalment invoice in Finance (invoices.draft_key). */
+    public static function draftKey(string $opcoDossierId, int $numero): string
+    {
+        return "opco:{$opcoDossierId}:{$numero}";
+    }
+
     /** @return BelongsTo<OpcoDossier, $this> */
     public function dossier(): BelongsTo
     {

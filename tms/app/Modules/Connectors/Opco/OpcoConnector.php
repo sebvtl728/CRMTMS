@@ -107,7 +107,7 @@ abstract class OpcoConnector implements Connector, HasFormFields, HasFormLabels
         try {
             $this->client->token($c, fresh: true);
             $this->client->status($c);
-            $siren = $this->siren($c);
+            $siren = self::siren($c);
             if ($siren === null) {
                 return new ConnectionTestResult(false, 'Indiquez le SIRET de la société pour vérifier la clé CFA.');
             }
@@ -123,7 +123,7 @@ abstract class OpcoConnector implements Connector, HasFormFields, HasFormLabels
     }
 
     /** The SIREN of the configuration's company, else of the default company. */
-    private function siren(ConnectorConfig $c): ?string
+    public static function siren(ConnectorConfig $c): ?string
     {
         $company = $c->company_id !== null ? Company::query()->find($c->company_id) : null;
         $company ??= Company::query()->where('is_default', true)->first();
