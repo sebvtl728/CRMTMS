@@ -2,6 +2,7 @@
 
 namespace App\Modules\Admissions;
 
+use App\Modules\Admissions\ApiReceptions\CandidatureFigures;
 use App\Modules\Admissions\ApiReceptions\ReceptionGdpr;
 use App\Modules\Admissions\ApiReceptions\ReceptionIntake;
 use App\Modules\Api\Public\ApiFunctions;
@@ -109,6 +110,7 @@ class AdmissionsServiceProvider extends ServiceProvider
         // External API: POST /api/v1/candidatures and /api/v1/listes-stagiaires.
         ApiFunctions::register('candidatures.receive', ReceptionIntake::handleCandidature(...));
         ApiFunctions::register('trainee_lists.receive', ReceptionIntake::handleTraineeList(...));
+        CandidatureFigures::register();
         AdmissionsTodo::register();
         DossierListNotices::register('admissions.dossier_to_create', function (User $viewer): ?array {
             if (! $viewer->can(Permissions::CANDIDATURES_UPDATE) || Admission::dossierCreationDasIds($viewer) === []) {

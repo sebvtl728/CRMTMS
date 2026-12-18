@@ -2,7 +2,9 @@
 
 namespace App\Modules\Api;
 
+use App\Modules\Api\Figures\FiguresHandler;
 use App\Modules\Api\Keys\ApiKey;
+use App\Modules\Api\Public\ApiFunctions;
 use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Access\ScreenModule;
 use App\Modules\Core\Audit\MorphAliases;
@@ -23,5 +25,7 @@ class ApiServiceProvider extends ServiceProvider
     public function boot(): void
     {
         MorphAliases::register(['api_key' => ApiKey::class]);
+        // GET /api/v1/chiffres: the indicators declared by the modules (Api\Public\ApiFigures).
+        ApiFunctions::register('figures.read', FiguresHandler::handle(...));
     }
 }

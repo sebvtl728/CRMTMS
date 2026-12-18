@@ -3,6 +3,7 @@
 namespace App\Modules\Sessions;
 
 use App\Modules\Api\Public\ApiFunctions;
+use App\Modules\Sessions\Public\ApiSessionFigures;
 use App\Modules\Sessions\Public\ApiSessions;
 use App\Modules\Catalogue\TrainingBlocks;
 use App\Modules\Catalogue\TrainingUsage;
@@ -162,6 +163,7 @@ class SessionsServiceProvider extends ServiceProvider
     {
         // External API: GET /api/v1/sessions (function sessions.read).
         ApiFunctions::register('sessions.read', ApiSessions::handle(...));
+        ApiSessionFigures::register();
         DemoData::register('sessions', SessionsDemo::seed(...), ['core', 'catalogue', 'crm']);
         foreach (self::guideSections() as $section) {
             UserGuide::register($section);
