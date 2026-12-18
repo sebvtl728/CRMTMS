@@ -15,6 +15,7 @@ use App\Modules\Connectors\Core\ConnectorConfig;
 use App\Modules\Connectors\Core\ConnectorRegistry;
 use App\Modules\Connectors\Mail365\GraphMailClient;
 use App\Modules\Connectors\Mail365\Microsoft365MailConnector;
+use App\Modules\Connectors\Opco\OpcoClient;
 use App\Modules\Connectors\Sirene\SireneClient;
 use App\Modules\Connectors\Sirene\SireneConnector;
 use App\Modules\Connectors\Smtp\SmtpConnector;
@@ -71,6 +72,7 @@ class ConnectorsServiceProvider extends ServiceProvider
         $this->app->singleton(SireneClient::class);
         $this->app->singleton(GraphClient::class);
         $this->app->singleton(GraphMailClient::class);
+        $this->app->singleton(OpcoClient::class);
         // The end-to-end stack replaces the Anthropic client by an offline one (e2eAiClient()).
         $this->app->singleton(AnthropicClient::class, fn ($app) => $app->build(self::e2eAiClient() ?? AnthropicClient::class));
         $this->app->singleton(OpenAiCompatibleClient::class);
