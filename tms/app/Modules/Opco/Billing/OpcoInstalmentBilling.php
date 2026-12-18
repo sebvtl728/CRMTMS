@@ -36,6 +36,8 @@ final class OpcoInstalmentBilling
 
     public const GONE = 'Cette échéance n\'existe plus à l\'OPCO : supprimez ce brouillon.';
 
+    public const BILLED_ELSEWHERE = 'Cette échéance a été facturée hors Octopus (portail de l\'OPCO) : supprimez ce brouillon.';
+
     public const ALREADY_INVOICED = 'Une facture Octopus existe déjà pour cette échéance.';
 
     /** Where the instalment stands (InstalmentStatus), read now. */
@@ -164,6 +166,11 @@ final class OpcoInstalmentBilling
         $actual = array_map(fn (array $l) => [$l['match_key'], $l['total_ht_cents']], $draft['lines']);
         if ($expected !== $actual || $draft['total_ttc_cents'] !== $i->total_cents) {
             throw new UserFacingHttpException(409, self::AMOUNT_CHANGED);
+        }
+        // Billed on the portal since the draft (no Octopus invoice of this key is transmitted yet).
+        if ($i->portal_billed_at !== null || $i->paid_cents > 0 || $i->pending_cents > 0
+            || ($i->opens_on !== null && $i->opens_on->toDateString() < self::switchOn($d))) {
+            throw new UserFacingHttpException(409, self::BILLED_ELSEWHERE);
         }
     }
 

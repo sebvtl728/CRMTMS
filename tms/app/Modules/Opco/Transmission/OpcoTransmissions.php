@@ -96,7 +96,7 @@ final class OpcoTransmissions
         if (! Paperwork::allows($by, OpcoRights::INVOICES_MANAGE, $dossierId)) {
             throw new UserFacingHttpException(403, 'Vous ne pouvez pas facturer ce dossier.');
         }
-        if ($t->status !== OpcoInvoiceTransmission::FAILED) {
+        if ($t->status !== OpcoInvoiceTransmission::FAILED && ! $t->isStuck()) {
             throw new UserFacingHttpException(409, 'Cette facture n\'est pas en échec de transmission.');
         }
         $t->update(['status' => OpcoInvoiceTransmission::PENDING, 'error' => null]);

@@ -156,8 +156,9 @@ final class OpcoWorklist
             $d = $dossiers->get($t->opco_dossier_id);
             $piece = $d === null ? null : ($invoiced[(string) $d->funding_id][OpcoInstalment::draftKey($d->id, $t->instalment_numero)] ?? null);
 
-            return $t->status === OpcoInvoiceTransmission::FAILED
+            return $t->status === OpcoInvoiceTransmission::FAILED || $t->isStuck()
                 || in_array($t->etat, ['BLOQUE', 'REFUSE', 'RELANCE'], true)
+                || ($t->etat === 'REGLE' && $t->payment_id === null)
                 || ($t->paid_cents !== null && $piece !== null && $t->paid_cents !== $piece['total_ttc_cents']);
         })->count();
     }

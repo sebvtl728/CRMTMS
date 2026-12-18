@@ -28,6 +28,10 @@ class TransmitOpcoInvoice implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, TenantAwareJob;
 
+    public const UNCERTAIN = 'L\'OPCO n\'a pas répondu à l\'envoi : vérifiez sur son portail que la facture n\'a pas été reçue avant de la transmettre à nouveau.';
+
+    public const GAVE_UP = 'Transmission à l\'OPCO impossible.';
+
     public const ALTERED = 'Le PDF archivé de la facture est introuvable ou altéré : rien n\'a été transmis.';
 
     public int $tries = 5;
@@ -90,13 +94,25 @@ class TransmitOpcoInvoice implements ShouldQueue
 
             return;
         }
+        if ($error instanceof OpcoRetryLater && $error->uncertain) {
+            $t->update(['status' => OpcoInvoiceTransmission::FAILED, 'error' => self::UNCERTAIN, 'connector_run_id' => $run->id]);
+
+            return;
+        }
         if ($error instanceof OpcoRetryLater && $this->attempts() < $this->tries) {
             $t->update(['connector_run_id' => $run->id]);
             $this->release($error->retryAfter ?? $this->backoff()[min($this->attempts(), 4) - 1]);
 
             return;
         }
-        $message = $error instanceof OpcoFailed || $error instanceof OpcoRetryLater ? $error->getMessage() : 'Transmission à l\'OPCO impossible.';
+        $message = $error instanceof OpcoFailed || $error instanceof OpcoRetryLater ? $error->getMessage() : self::GAVE_UP;
         $t->update(['status' => OpcoInvoiceTransmission::FAILED, 'error' => $message, 'connector_run_id' => $run->id]);
+    }
+
+    /** The job gave up (an unexpected error, its tries spent): a failure the user can retry, never a silent « in progress ». */
+    public function failed(?Throwable $e): void
+    {
+        OpcoInvoiceTransmission::query()->whereKey($this->transmissionId)->where('status', OpcoInvoiceTransmission::PENDING)
+            ->update(['status' => OpcoInvoiceTransmission::FAILED, 'error' => self::GAVE_UP]);
     }
 }

@@ -131,3 +131,42 @@ it('ignores an ordinary invoice', function () {
 
     expect(OpcoInvoiceTransmission::query()->count())->toBe(0);
 });
+
+it('never posts again by itself an invoice the OPCO may have received (no answer)', function () {
+    payGotenberg();
+    opFakeApi([], [OPCO_API.'/v1/factures' => fn () => throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: Operation timed out')]);
+    trValidated();
+
+    $t = OpcoInvoiceTransmission::query()->sole();
+    expect($t->status)->toBe('failed')->and($t->error)->toBe(\App\Modules\Opco\Transmission\TransmitOpcoInvoice::UNCERTAIN);
+    Http::assertSentCount(2); // the token, then one POST only
+});
+
+it('turns a transmission whose job gave up into a failure to retry', function () {
+    trFake(400);
+    trValidated();
+    $t = OpcoInvoiceTransmission::query()->sole();
+    $t->update(['status' => 'pending', 'error' => null]);
+
+    (new \App\Modules\Opco\Transmission\TransmitOpcoInvoice($t->id))->failed(new RuntimeException('boom'));
+
+    expect($t->fresh()->status)->toBe('failed')->and($t->fresh()->error)->toBe('Transmission à l\'OPCO impossible.');
+});
+
+it('lets the user retry a transmission stuck in progress, and counts it to handle', function () {
+    trFake(400);
+    trValidated();
+    $t = OpcoInvoiceTransmission::query()->sole();
+    $t->forceFill(['status' => 'pending', 'error' => null, 'updated_at' => now()->subMinutes(30)])->saveQuietly();
+    $user = fiManager();
+
+    $this->actingAs($user)->post("/opco/transmissions/{$t->id}/retry")->assertStatus(409);
+    expect(\App\Modules\Opco\Todo\OpcoWorklist::invoiceIssues($user))->toBe(0);
+
+    $t->forceFill(['updated_at' => now()->subHours(3)])->saveQuietly();
+    expect(\App\Modules\Opco\Todo\OpcoWorklist::invoiceIssues($user))->toBe(1);
+    Http::swap((new Factory)->preventStrayRequests());
+    trFake();
+    $this->post("/opco/transmissions/{$t->id}/retry")->assertRedirect();
+    expect($t->fresh()->status)->toBe('sent');
+});

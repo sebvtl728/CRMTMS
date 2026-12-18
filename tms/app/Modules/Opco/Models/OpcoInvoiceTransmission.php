@@ -40,6 +40,14 @@ class OpcoInvoiceTransmission extends Model
 
     public const FAILED = 'failed';
 
+    /** A transmission still « in progress » after this long is stuck (its job lost): it may be retried. */
+    public const STALE_AFTER_MINUTES = 120;
+
+    public function isStuck(): bool
+    {
+        return $this->status === self::PENDING && $this->updated_at !== null && $this->updated_at->lt(now()->subMinutes(self::STALE_AFTER_MINUTES));
+    }
+
     protected $table = 'opco_invoice_transmissions';
 
     /** @var list<string> */

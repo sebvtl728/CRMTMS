@@ -149,3 +149,20 @@ it('records the expiry date of the CFA key', function () {
 
     expect(OpcoConfigs::connection($c)->fresh()->cfa_key_expires_on->toDateString())->toBe('2028-01-02');
 });
+
+it('keeps syncing the other dossiers when the link of one is refused', function () {
+    $refused = opContract();
+    $refused['dossier']->forceFill(['status' => 'cancelled', 'cancelled_on' => '2027-01-08',
+        'cancelled_reason_id' => \App\Modules\Core\References\ReferenceItem::query()->where('list', \App\Modules\Core\References\ReferenceList::CancelReason)->firstOrFail()->id])->save();
+    $ok = opContract('Paul', 'Durand', '2004-01-01');
+    $c = opConfig();
+    osFake([opApiDossier(), opApiDossier(['cerfa.numeroInterne' => '778', 'cerfa.numeroExterne' => '2027-APP-2', 'cerfa.apprenti.nom' => 'DURAND',
+        'cerfa.apprenti.prenom' => 'Paul', 'cerfa.apprenti.dateNaissance' => '2004-01-01T00:00:00+00:00'])]);
+
+    app(OpcoSync::class)->run($c);
+
+    $blocked = OpcoDossier::query()->where('numero_interne', '777')->sole();
+    expect($blocked->funding_id)->toBeNull()->and($blocked->last_error)->toBeString()
+        ->and(OpcoDossier::query()->where('numero_interne', '778')->sole()->funding_id)->toBe($ok['funding']->id)
+        ->and(OpcoConfigs::connection($c)->fresh()->dossiers_synced_on->toDateString())->toBe('2027-01-10');
+});

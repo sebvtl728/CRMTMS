@@ -63,6 +63,9 @@ final class OpcoAlerts
                 if ($t->paid_cents !== null && $piece !== null && $t->paid_cents !== $piece['total_ttc_cents']) {
                     $list[] = "Écart de règlement sur la facture {$number} : ".self::euros($t->paid_cents).' reçus pour '.self::euros($piece['total_ttc_cents']);
                 }
+                if ($t->etat === 'REGLE' && $t->payment_id === null) {
+                    $list[] = "Règlement de la facture {$number} non enregistré : vérifiez le virement {$t->reference_virement} dans Finance";
+                }
                 if ($t->opco_comment === OpcoTransmissions::CREDIT_NOTE) {
                     $list[] = 'Avoir émis sur une facture transmise : régularisez sur le portail de l\'OPCO';
                 } elseif (isset(self::INVOICE_STATES[(string) $t->etat])) {

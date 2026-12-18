@@ -85,6 +85,7 @@ final class OpcoDossierBlock
                             'id' => $t->id,
                             'invoice_number' => $pieces[OpcoInstalment::draftKey($d->id, $t->instalment_numero)]['number'] ?? null,
                             'status' => $t->status,
+                            'stuck' => $t->isStuck(),
                             'etat_label' => $t->etat === null ? null : OpcoInvoiceState::labelOf($t->etat),
                             'paid_on' => $t->paid_on?->toDateString(),
                             'paid_cents' => $t->paid_cents,

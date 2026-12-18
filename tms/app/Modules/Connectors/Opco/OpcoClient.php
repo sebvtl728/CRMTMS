@@ -238,7 +238,7 @@ class OpcoClient
         try {
             $response = $request->withOptions(HostPolicy::pinned($url, $ips))->send($method, $url, $options);
         } catch (ConnectionException) {
-            throw new OpcoRetryLater('OPCO injoignable (délai dépassé ou connexion refusée).');
+            throw new OpcoRetryLater('OPCO injoignable (délai dépassé ou connexion refusée).', uncertain: true);
         }
         if ($response->status() === 429 || $response->serverError()) {
             $after = trim($response->header('Retry-After'));

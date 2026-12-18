@@ -10,6 +10,7 @@ use App\Modules\Finance\Payments\Payment;
 use App\Modules\Finance\Permissions as FinancePermissions;
 use App\Modules\Finance\Public\AutomaticPayments;
 use App\Modules\Opco\Billing\OpcoInstalmentBilling;
+use App\Modules\Opco\Alerts\OpcoAlerts;
 use App\Modules\Opco\Models\OpcoConnection;
 use App\Modules\Opco\Models\OpcoInstalment;
 use App\Modules\Opco\Models\OpcoInvoiceTransmission;
@@ -62,7 +63,9 @@ function seTransmitted(bool $method = true): array
 
 function seRow(Invoice $invoice, string $etat, float $amount, ?string $transfer = null, ?string $on = null, ?string $comment = null): InvoiceStateRow
 {
-    return InvoiceStateRow::fromApi(['numeroInterneFacture' => 'OPCO-x', 'referenceFactureCFA' => $invoice->number, 'montantFacture' => $amount,
+    $number = OpcoInvoiceTransmission::query()->where('invoice_id', $invoice->id)->value('numero_interne_facture');
+
+    return InvoiceStateRow::fromApi(['numeroInterneFacture' => $number, 'referenceFactureCFA' => $invoice->number, 'montantFacture' => $amount,
         'etatFacture' => $etat, 'referenceVirement' => $transfer, 'dateReglement' => $on, 'commentaire' => $comment]);
 }
 
@@ -129,4 +132,50 @@ it('ignores the invoices of another configuration', function () {
 
     expect(app(OpcoSettlements::class)->apply($other, [seRow($a, 'REGLE', 2500, 'VIR-1', '2027-01-08')]))->toBe(['updated' => 0, 'recorded' => 0])
         ->and(OpcoInvoiceTransmission::query()->where('invoice_id', $a->id)->sole()->etat)->toBe('TRANSMIS');
+});
+
+it('matches a state row by the OPCO number of the invoice, not by our number alone', function () {
+    [$a, , $c] = seTransmitted();
+    $row = InvoiceStateRow::fromApi(['numeroInterneFacture' => 'OPCO-1', 'referenceFactureCFA' => 'F-AUTRE-SOCIETE', 'montantFacture' => 2500, 'etatFacture' => 'BLOQUE']);
+
+    expect(app(OpcoSettlements::class)->apply($c, [$row])['updated'])->toBe(1)
+        ->and(OpcoInvoiceTransmission::query()->where('invoice_id', $a->id)->sole()->etat)->toBe('BLOQUE');
+});
+
+it('adds an invoice reported later on the same transfer to its payment', function () {
+    [$a, $b, $c] = seTransmitted();
+    app(OpcoSettlements::class)->apply($c, [seRow($a, 'REGLE', 2500, 'VIR-5', '2027-01-08')]);
+
+    app(OpcoSettlements::class)->apply($c, [seRow($b, 'REGLE', 4000, 'VIR-5', '2027-01-08')]);
+
+    $payment = Payment::query()->sole();
+    $balances = Balances::of([$a->id, $b->id]);
+    expect($payment->amount_cents)->toBe(650000)
+        ->and($balances[$a->id]['remaining_cents'])->toBe(0)->and($balances[$b->id]['remaining_cents'])->toBe(0)
+        ->and(OpcoInvoiceTransmission::query()->where('invoice_id', $b->id)->sole()->payment_id)->toBe($payment->id);
+});
+
+it('never marks paid an invoice a hand-typed transfer cannot cover, and alerts', function () {
+    [$a, $b, $c] = seTransmitted();
+    app(AutomaticPayments::class)->record(['payer_organisation_id' => $a->recipient_id, 'company_id' => $a->company_id, 'received_on' => '2027-01-08',
+        'amount_cents' => 250000, 'method_id' => payMethod(), 'reference' => 'VIR-6', 'allocations' => [['invoice_id' => $a->id, 'amount_cents' => 250000]]], 'Saisie');
+
+    app(OpcoSettlements::class)->apply($c, [seRow($a, 'REGLE', 2500, 'VIR-6', '2027-01-08'), seRow($b, 'REGLE', 4000, 'VIR-6', '2027-01-08')]);
+
+    $tb = OpcoInvoiceTransmission::query()->where('invoice_id', $b->id)->sole();
+    expect($tb->payment_id)->toBeNull()->and(Balances::of([$b->id])[$b->id]['remaining_cents'])->toBe(400000)
+        ->and(OpcoAlerts::for([$tb->opco_dossier_id])[$tb->opco_dossier_id])->toContain("Règlement de la facture {$b->number} non enregistré : vérifiez le virement VIR-6 dans Finance");
+});
+
+it('keeps a settled invoice to record until its payment is recorded', function () {
+    [$a, , $c] = seTransmitted(method: false);
+    app(OpcoSettlements::class)->apply($c, [seRow($a, 'REGLE', 2500, 'VIR-1', '2027-01-08')]);
+    expect(app(OpcoSettlements::class)->unrecorded($c))->toBeTrue();
+
+    $c->settings = [...$c->settings, 'payment_method_id' => payMethod()];
+    $c->save();
+    app(OpcoSettlements::class)->apply($c, []);
+
+    expect(Payment::query()->sole()->amount_cents)->toBe(250000)
+        ->and(app(OpcoSettlements::class)->unrecorded($c))->toBeFalse();
 });

@@ -27,6 +27,7 @@ interface OpcoTransmission {
     id: string;
     invoice_number: string | null;
     status: 'pending' | 'sent' | 'failed';
+    stuck: boolean;
     etat_label: string | null;
     paid_on: string | null;
     paid_cents: number | null;
@@ -198,7 +199,7 @@ function OpcoFundingPanel({ funding, canUpdate, canBill }: { funding: OpcoFundin
                                         )}
                                         {t.error && <span className="text-destructive"> · {t.error}</span>}
                                     </span>
-                                    {canBill && t.status === 'failed' && (
+                                    {canBill && (t.status === 'failed' || t.stuck) && (
                                         <Button type="button" size="sm" variant="outline" onClick={() => post(`/opco/transmissions/${t.id}/retry`)}>
                                             Transmettre
                                         </Button>

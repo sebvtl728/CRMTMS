@@ -2,6 +2,7 @@
 
 namespace App\Modules\Opco\Sync;
 
+use App\Exceptions\UserFacingHttpException;
 use App\Modules\Connectors\Core\ConnectorConfig;
 use App\Modules\Connectors\Opco\Data\OpcoDossier as ApiDossier;
 use App\Modules\Connectors\Opco\OpcoClient;
@@ -49,7 +50,12 @@ final class OpcoSync
             }
             $dossier = $known === null ? OpcoDossierStore::save($c, $api) : $this->refresh($c, $known, $api);
             if ($dossier->funding_id === null && ! in_array($api->etat, self::CLOSED, true)) {
-                $dossier = $this->linker->autoLink($c, $api) ?? $dossier;
+                try {
+                    $dossier = $this->linker->autoLink($c, $api) ?? $dossier;
+                } catch (ValidationException|UserFacingHttpException $e) {
+                    // One refused link never stops the run: the dossier shows why, the others go on.
+                    $dossier->update(['last_error' => $e instanceof ValidationException ? (string) (collect($e->errors())->flatten()->first() ?? 'Liaison refusée.') : $e->getMessage()]);
+                }
             }
             $dossier->funding_id === null ? $toLink++ : $linked++;
             if ($dossier->funding_id !== null) {

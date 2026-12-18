@@ -114,3 +114,16 @@ it('lets the user mark an instalment billed on the portal', function () {
 
     $this->actingAs(l2User([]))->post("/opco/instalments/{$i->id}/portal")->assertNotFound();
 });
+
+it('refuses at validation an instalment billed on the portal since its draft', function (array $since) {
+    $i = ibLinked();
+    $r = app(OpcoInstalmentBilling::class)->draft(fiManager(), $i);
+    $i->update($since);
+
+    expect(fn () => app(InvoiceValidator::class)->validate(Invoice::query()->findOrFail($r['id']), fiManager()))
+        ->toThrow(UserFacingHttpException::class, OpcoInstalmentBilling::BILLED_ELSEWHERE);
+})->with([
+    'in instruction at the OPCO' => [['pending_cents' => 250000]],
+    'paid at the OPCO' => [['paid_cents' => 250000]],
+    'marked on the portal' => [['portal_billed_at' => '2027-01-09 10:00:00']],
+]);
