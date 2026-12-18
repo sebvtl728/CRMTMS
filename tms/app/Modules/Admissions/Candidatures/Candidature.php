@@ -82,7 +82,8 @@ class Candidature extends Model
     public const MORPH_ALIAS = 'candidature';
 
     /** The sensitive data: only with admissions.sensitive.view. */
-    public const SENSITIVE = ['rqth', 'adaptation_needs', 'interview_report'];
+    /** Each sensitive field and the right that shows and writes it. */
+    public const SENSITIVE_RIGHTS = ['rqth' => 'admissions.rqth.view', 'adaptation_needs' => 'admissions.adaptation.view', 'interview_report' => 'admissions.interview_report.view'];
 
     /**
      * Personal values: journaled without value.

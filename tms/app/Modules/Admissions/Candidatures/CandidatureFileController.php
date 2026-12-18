@@ -81,7 +81,7 @@ class CandidatureFileController extends Controller
     private static function find(Candidature $candidature, string $id, User $user): CandidatureFile
     {
         $file = Str::isUuid($id) ? CandidatureFile::query()->where('candidature_id', $candidature->id)->find($id) : null;
-        abort_if($file === null || ($file->kind === CandidatureFile::INTERVIEW && ! AdmissionsVisibility::sensitive($user)), 404);
+        abort_if($file === null || ($file->kind === CandidatureFile::INTERVIEW && ! AdmissionsVisibility::field($user, 'interview_report')), 404);
 
         return $file;
     }

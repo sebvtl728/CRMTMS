@@ -111,7 +111,7 @@ it('saves the keys sent only, values of their own list, and the sensitive ones w
     $form = RegionEntryForms::open(reOf($e->dossier_id, $e->id));
     $boe = rgItem(ReferenceList::RegionBoe, '2');
 
-    $form = RegionEntryForms::save($form, ['france_travail_registered' => true, 'street_label' => 'des Lilas', 'boe_id' => $boe->id, 'nir' => '185057800608491'], admin(), false);
+    $form = RegionEntryForms::save($form, ['france_travail_registered' => true, 'street_label' => 'des Lilas', 'boe_id' => $boe->id, 'nir' => '185057800608491'], admin(), false, false);
     expect($form->france_travail_registered)->toBeTrue()
         ->and($form->street_label)->toBe('des Lilas')
         ->and($form->postal_code)->toBe('44000')
@@ -120,21 +120,21 @@ it('saves the keys sent only, values of their own list, and the sensitive ones w
         ->and($form->saved_at)->not->toBeNull()
         ->and(Person::query()->find($person->id)->nir)->toBeNull();
 
-    $form = RegionEntryForms::save($form, ['boe_id' => $boe->id, 'nir' => '185057800608491', 'birth_name' => 'Durand'], admin(), true);
+    $form = RegionEntryForms::save($form, ['boe_id' => $boe->id, 'nir' => '185057800608491', 'birth_name' => 'Durand'], admin(), true, true);
     expect($form->boe_id)->toBe($boe->id)
         ->and(Person::query()->find($person->id)->nir)->toBe('1850578006084')
         ->and(Person::query()->find($person->id)->birth_name)->toBe('Durand');
 
-    expect(fn () => RegionEntryForms::save($form, ['socio_category_id' => $boe->id], admin(), true))->toThrow(ValidationException::class);
+    expect(fn () => RegionEntryForms::save($form, ['socio_category_id' => $boe->id], admin(), true, true))->toThrow(ValidationException::class);
 });
 
 it('checks the city against the postal and INSEE codes', function () {
     [, , , [$e]] = rgFunded([rgPerson('Martin')]);
     $form = RegionEntryForms::open(reOf($e->dossier_id, $e->id));
 
-    expect(fn () => RegionEntryForms::save($form, ['postal_code' => '44000', 'insee_code' => '44109', 'city' => 'RENNES'], admin(), false))
+    expect(fn () => RegionEntryForms::save($form, ['postal_code' => '44000', 'insee_code' => '44109', 'city' => 'RENNES'], admin(), false, false))
         ->toThrow(ValidationException::class, 'Cette ville ne correspond pas au code postal et au code INSEE.');
-    expect(RegionEntryForms::save($form, ['postal_code' => '44000', 'insee_code' => '44109', 'city' => 'nantes'], admin(), false)->city)->toBe('NANTES');
+    expect(RegionEntryForms::save($form, ['postal_code' => '44000', 'insee_code' => '44109', 'city' => 'nantes'], admin(), false, false)->city)->toBe('NANTES');
 });
 
 it('creates the Région code of the prescriber only when it has none', function () {
@@ -144,10 +144,10 @@ it('creates the Région code of the prescriber only when it has none', function 
     $form = RegionEntryForms::open(reOf($e->dossier_id, $e->id));
     $type = rgItem(ReferenceList::RegionPrescriberType, '3');
 
-    RegionEntryForms::save($form, ['prescriber' => ['prescriber_type_id' => $type->id, 'department' => '44', 'region_key' => '120']], admin(), false);
+    RegionEntryForms::save($form, ['prescriber' => ['prescriber_type_id' => $type->id, 'department' => '44', 'region_key' => '120']], admin(), false, false);
     expect(RegionPrescriberCode::query()->where('organisation_id', $ft->id)->first()?->only(['department', 'region_key']))->toBe(['department' => '44', 'region_key' => '120']);
 
-    RegionEntryForms::save($form, ['prescriber' => ['prescriber_type_id' => $type->id, 'department' => '85', 'region_key' => '999']], admin(), false);
+    RegionEntryForms::save($form, ['prescriber' => ['prescriber_type_id' => $type->id, 'department' => '85', 'region_key' => '999']], admin(), false, false);
     expect(RegionPrescriberCode::query()->where('organisation_id', $ft->id)->value('department'))->toBe('44');
 });
 
@@ -166,7 +166,7 @@ it('deletes the forms of an anonymised person, follows a merge and exports witho
     $person = rgPerson('Martin');
     [, , , [$e]] = rgFunded([$person]);
     $form = RegionEntryForms::open(reOf($e->dossier_id, $e->id));
-    RegionEntryForms::save($form, ['street_label' => 'des Lilas', 'nir' => '185057800608491', 'socio_category_id' => rgItem(ReferenceList::RegionSocioCategory, '1')->id], admin(), true);
+    RegionEntryForms::save($form, ['street_label' => 'des Lilas', 'nir' => '185057800608491', 'socio_category_id' => rgItem(ReferenceList::RegionSocioCategory, '1')->id], admin(), true, true);
 
     $export = FicheLinks::export($person->id);
     expect($export)->toHaveKey('region_fiches')

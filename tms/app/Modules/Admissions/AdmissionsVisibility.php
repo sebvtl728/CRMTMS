@@ -88,8 +88,15 @@ final class AdmissionsVisibility
         };
     }
 
-    public static function sensitive(User $user): bool
+    /** The NIR (custom field of type NIR, « Votre situation »). */
+    public static function nir(User $user): bool
     {
         return $user->can(Permissions::SENSITIVE_VIEW);
+    }
+
+    /** A sensitive field of the candidature (a key of Candidature::SENSITIVE_RIGHTS). */
+    public static function field(User $user, string $field): bool
+    {
+        return $user->can(Candidature::SENSITIVE_RIGHTS[$field]);
     }
 }

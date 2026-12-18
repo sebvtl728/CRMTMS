@@ -28,7 +28,16 @@ interface ShowProps {
     custom_fields: CustomField[];
     history: { at: string; title: string; author: string | null }[];
     options: AdmissionOptions;
-    can: { update: boolean; delete: boolean; sensitive: boolean; create_dossier: boolean; booklet: boolean };
+    can: {
+        update: boolean;
+        delete: boolean;
+        rqth: boolean;
+        adaptation: boolean;
+        interview_report: boolean;
+        nir: boolean;
+        create_dossier: boolean;
+        booklet: boolean;
+    };
     /** Admitted without a live dossier: « Dossier à créer », by who holds the right (can.create_dossier). */
     dossier_to_create: boolean;
     positioning: PositioningProps;
@@ -223,7 +232,9 @@ export default function CandidatureShow({
     const interview = useCard(c.id, {
         interview_at: c.interview_at,
         interviewer_user_id: c.interviewer_user_id,
-        ...(can.sensitive ? { interview_report: c.interview_report ?? '', rqth: c.rqth ?? false, adaptation_needs: c.adaptation_needs ?? '' } : {}),
+        ...(can.interview_report ? { interview_report: c.interview_report ?? '' } : {}),
+        ...(can.rqth ? { rqth: c.rqth ?? false } : {}),
+        ...(can.adaptation ? { adaptation_needs: c.adaptation_needs ?? '' } : {}),
     });
     const situation = useCard(c.id, { ...c.situation });
     const custom = useCard(c.id, {
@@ -640,50 +651,53 @@ export default function CandidatureShow({
                                         disabled={disabled}
                                     />
                                 </div>
-                                {can.sensitive ? (
-                                    <div className="grid gap-3">
-                                        <div className="grid gap-1">
-                                            <Label htmlFor="interview_report">Compte rendu</Label>
-                                            <textarea
-                                                id="interview_report"
-                                                rows={4}
-                                                className={textareaClass}
-                                                value={interview.str('interview_report')}
-                                                onChange={(e) => interview.set('interview_report', e.target.value)}
-                                                disabled={disabled}
-                                            />
-                                        </div>
-                                        <Label className="flex items-center gap-2 font-normal">
-                                            <input
-                                                type="checkbox"
-                                                checked={Boolean(interview.values.rqth)}
-                                                onChange={(e) => interview.set('rqth', e.target.checked)}
-                                                disabled={disabled}
-                                            />
-                                            Reconnaissance de travailleur handicapé (RQTH)
-                                        </Label>
-                                        <div className="grid gap-1">
-                                            <Label htmlFor="adaptation_needs">Besoins d'adaptation</Label>
-                                            <textarea
-                                                id="adaptation_needs"
-                                                rows={2}
-                                                className={textareaClass}
-                                                value={interview.str('adaptation_needs')}
-                                                onChange={(e) => interview.set('adaptation_needs', e.target.value)}
-                                                disabled={disabled}
-                                            />
-                                        </div>
+                                {can.interview_report && (
+                                    <div className="grid gap-1">
+                                        <Label htmlFor="interview_report">Compte rendu</Label>
+                                        <textarea
+                                            id="interview_report"
+                                            rows={4}
+                                            className={textareaClass}
+                                            value={interview.str('interview_report')}
+                                            onChange={(e) => interview.set('interview_report', e.target.value)}
+                                            disabled={disabled}
+                                        />
                                     </div>
-                                ) : (
+                                )}
+                                {can.rqth && (
+                                    <Label className="flex items-center gap-2 font-normal">
+                                        <input
+                                            type="checkbox"
+                                            checked={Boolean(interview.values.rqth)}
+                                            onChange={(e) => interview.set('rqth', e.target.checked)}
+                                            disabled={disabled}
+                                        />
+                                        Reconnaissance de travailleur handicapé (RQTH)
+                                    </Label>
+                                )}
+                                {can.adaptation && (
+                                    <div className="grid gap-1">
+                                        <Label htmlFor="adaptation_needs">Besoins d'adaptation</Label>
+                                        <textarea
+                                            id="adaptation_needs"
+                                            rows={2}
+                                            className={textareaClass}
+                                            value={interview.str('adaptation_needs')}
+                                            onChange={(e) => interview.set('adaptation_needs', e.target.value)}
+                                            disabled={disabled}
+                                        />
+                                    </div>
+                                )}
+                                {!(can.interview_report && can.rqth && can.adaptation) && (
                                     <p className="text-muted-foreground text-xs">
-                                        Le compte rendu, la RQTH et les besoins d'adaptation sont réservés au droit « Voir les données sensibles des
-                                        candidats ».
+                                        Certaines données sensibles (compte rendu, RQTH, besoins d'adaptation) sont réservées à un droit que vous
+                                        n'avez pas.
                                     </p>
                                 )}
-                                {/* With the sensitive data, saving also archives the interview report as a PDF. */}
+                                {/* With the interview report right, saving also archives the report as a PDF. */}
                                 {can.update && (
                                     <SaveButton
-                                        onClick={() => interview.save({ interview_card: true, interview_pdf: can.sensitive })}
+                                        onClick={() => interview.save({ interview_card: true, interview_pdf: can.interview_report })}
                                         processing={interview.processing}
                                     />
                                 )}

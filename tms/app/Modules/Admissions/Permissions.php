@@ -20,7 +20,14 @@ final class Permissions
 
     public const CANDIDATURES_DELETE = 'admissions.candidatures.delete';
 
+    /** The NIR (social security number): Région form, « Votre situation », person form. */
     public const SENSITIVE_VIEW = 'admissions.sensitive.view';
+
+    public const RQTH_VIEW = 'admissions.rqth.view';
+
+    public const ADAPTATION_VIEW = 'admissions.adaptation.view';
+
+    public const INTERVIEW_REPORT_VIEW = 'admissions.interview_report.view';
 
     /** See the information meetings, their dashboard, registrations and received records. */
     public const INFO_MEETINGS_VIEW = 'admissions.info_meetings.view';
@@ -48,7 +55,7 @@ final class Permissions
     public const GROUPS = [
         'Candidats' => [self::CANDIDATURES_VIEW, self::CANDIDATURES_UPDATE, self::CANDIDATURES_DELETE, self::POSITIONING_MANAGE],
         'Infos collectives' => [self::INFO_MEETINGS_VIEW, self::INFO_MEETINGS_MANAGE, self::INFO_MEETINGS_VALIDATE, self::ID_SCAN],
-        'Données sensibles des candidats' => [self::SENSITIVE_VIEW],
+        'Données sensibles des candidats' => [self::RQTH_VIEW, self::ADAPTATION_VIEW, self::INTERVIEW_REPORT_VIEW, self::SENSITIVE_VIEW],
         'Réglages des formations' => [self::SETTINGS],
     ];
 
@@ -67,7 +74,10 @@ final class Permissions
             self::ID_SCAN => ["Scanner les pièces d'identité", "Lire une pièce d'identité avec un téléphone pour remplir la fiche d'une personne à l'info collective."],
             self::CANDIDATURES_DELETE => ['Supprimer des candidatures', 'Mettre des candidatures à la corbeille et les restaurer.'],
             self::SETTINGS => ["Régler le livret d'apprentissage", "Textes, annexes et réglages du livret d'apprentissage."],
-            self::SENSITIVE_VIEW => ['Voir les données sensibles des candidats', 'Voir et saisir la RQTH, les besoins d\'adaptation et le compte rendu d\'entretien.'],
+            self::RQTH_VIEW => ['Voir et saisir la RQTH', 'Reconnaissance de travailleur handicapé : fiche candidat, fiche Région (BOE) et Cerfa.'],
+            self::ADAPTATION_VIEW => ["Voir et saisir les besoins d'adaptation", "Besoins d'adaptation notés sur la fiche candidat."],
+            self::INTERVIEW_REPORT_VIEW => ["Voir le compte rendu d'entretien", "Lire et saisir le compte rendu d'entretien et ouvrir son PDF, qui reprend la RQTH et les besoins d'adaptation."],
+            self::SENSITIVE_VIEW => ['Voir le numéro de sécurité sociale (NIR)', 'Voir et saisir le NIR : fiche Région, « Votre situation » des infos collectives et fiche de la personne.'],
         ];
     }
 
@@ -96,7 +106,7 @@ final class Permissions
 
         return match ($role) {
             Role::AdminOrganisme => self::all(),
-            Role::Direction => [self::CANDIDATURES_VIEW, self::SENSITIVE_VIEW, self::INFO_MEETINGS_VIEW],
+            Role::Direction => [self::CANDIDATURES_VIEW, self::SENSITIVE_VIEW, self::RQTH_VIEW, self::ADAPTATION_VIEW, self::INTERVIEW_REPORT_VIEW, self::INFO_MEETINGS_VIEW],
             Role::ResponsableDas, Role::ChargeRelations, Role::Assistant => $work,
             // « Admin (bureau) »: the direction's defaults (Permissions::defaultsFor).
             Role::Commercial => [],
@@ -127,6 +137,9 @@ final class Permissions
             'admissions.candidatures.update' => 'admissions.candidatures.view',
             'admissions.candidatures.delete' => 'admissions.candidatures.view',
             'admissions.sensitive.view' => 'admissions.candidatures.view',
+            'admissions.rqth.view' => 'admissions.candidatures.view',
+            'admissions.adaptation.view' => 'admissions.candidatures.view',
+            'admissions.interview_report.view' => 'admissions.candidatures.view',
             'admissions.positioning.manage' => 'admissions.candidatures.view',
             'admissions.info_meetings.manage' => 'admissions.info_meetings.view',
             'admissions.info_meetings.validate' => 'admissions.info_meetings.view',

@@ -231,7 +231,7 @@ class AdmissionsServiceProvider extends ServiceProvider
         FicheLinks::registerAnonymisation('admissions.candidatures', fn (array $personIds) => app(CandidatureAnonymisation::class)->forPeople($personIds));
         FicheLinks::registerTrash('admissions.candidatures', fn (string $personId, CarbonImmutable $at, bool $trashed) => CandidatureLinks::followPersonTrash($personId, $at, $trashed));
         FicheLinks::registerRetentionHold('admissions.candidatures', fn (CarbonImmutable $threshold) => CandidatureLinks::retentionHold($threshold));
-        FicheLinks::registerExport('admissions', fn (string $personId): array => PersonCandidaturesExport::for($personId), [Permissions::CANDIDATURES_VIEW, Permissions::SENSITIVE_VIEW]);
+        FicheLinks::registerExport('admissions', fn (string $personId): array => PersonCandidaturesExport::for($personId), [Permissions::CANDIDATURES_VIEW, Permissions::SENSITIVE_VIEW, Permissions::RQTH_VIEW, Permissions::ADAPTATION_VIEW, Permissions::INTERVIEW_REPORT_VIEW]);
     }
 
     /**
@@ -256,7 +256,10 @@ class AdmissionsServiceProvider extends ServiceProvider
             new GuideSection('admissions.alternance', $chapter, "Saisir le contrat d'alternance", 5, 'candidats/contrat-d-alternance.md', [$update, $view]),
             new GuideSection('admissions.alternance.documents', $chapter, "Les documents d'un alternant", 6, 'candidats/documents-de-l-alternant.md', [$view]),
             new GuideSection('admissions.dossier', $chapter, 'Créer le dossier de formation', 7, 'candidats/creer-le-dossier.md', [$update, $view, 'sessions.dossiers.update']),
-            new GuideSection('admissions.sensitive', $chapter, 'Les données sensibles des candidats', 8, 'candidats/donnees-sensibles.md', [Permissions::SENSITIVE_VIEW, $view]),
+            new GuideSection('admissions.sensitive', $chapter, 'Le numéro de sécurité sociale (NIR)', 8, 'candidats/donnees-sensibles.md', [Permissions::SENSITIVE_VIEW, $view]),
+            new GuideSection('admissions.rqth', $chapter, 'La RQTH', 8, 'candidats/rqth.md', [Permissions::RQTH_VIEW, $view]),
+            new GuideSection('admissions.adaptation', $chapter, "Les besoins d'adaptation", 8, 'candidats/besoins-d-adaptation.md', [Permissions::ADAPTATION_VIEW, $view]),
+            new GuideSection('admissions.interview_report', $chapter, "Le compte rendu d'entretien", 8, 'candidats/compte-rendu-d-entretien.md', [Permissions::INTERVIEW_REPORT_VIEW, $view]),
             new GuideSection('admissions.info_meetings', $chapter, 'Animer une info collective', 2, 'candidats/infos-collectives.md', [Permissions::INFO_MEETINGS_MANAGE, Permissions::INFO_MEETINGS_VIEW]),
             new GuideSection('admissions.info_meetings.read', $chapter, 'Consulter les infos collectives', 2, 'candidats/consulter-les-infos-collectives.md', [Permissions::INFO_MEETINGS_VIEW]),
             new GuideSection('admissions.info_meetings.entries', $chapter, 'Valider les fiches reçues', 2, 'candidats/fiches-recues.md', [Permissions::INFO_MEETINGS_VALIDATE, Permissions::INFO_MEETINGS_VIEW]),

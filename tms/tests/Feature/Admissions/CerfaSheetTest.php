@@ -56,6 +56,17 @@ it('leaves out the RQTH for a user without the right to sensitive data', functio
         ->and((string) $this->html)->not->toContain('>Oui<');
 });
 
+it('prints the RQTH on the Cerfa sheet with rqth.view only', function () {
+    $c = bookletApprentice();
+    $c->forceFill(['rqth' => true])->save();
+
+    $this->actingAs(adUser(['admissions.candidatures.view' => null, 'admissions.sensitive.view' => null]))->get("/admissions/candidatures/{$c->id}/cerfa.pdf")->assertOk();
+    expect((string) $this->html)->toContain('réservé aux personnes autorisées');
+
+    $this->actingAs(adUser(['admissions.candidatures.view' => null, 'admissions.rqth.view' => null]))->get("/admissions/candidatures/{$c->id}/cerfa.pdf")->assertOk();
+    expect((string) $this->html)->toContain('>Oui<');
+});
+
 it('needs a contract', function () {
     $c = adCandidature();
     $this->actingAs(admin(twoFactor: true))->get("/admissions/candidatures/{$c->id}/cerfa.pdf")->assertStatus(409);
