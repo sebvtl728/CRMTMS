@@ -966,6 +966,8 @@ Module `Marches` (spec `docs/superpowers/specs/2026-12-10-marches-m1-socle-desig
 
 `TenderDocument`, journalisée. `id`, `tenant_id`, `tender_id` (FK, cascade), `type_id` (FK `reference_items`, « Pièces des appels d'offres »), `provided` bool, `path` string(500), null (`TenantStorage` zone `tenders`), `original_name`, `comment` text, null, horodatages ; unique (`tender_id`, `type_id`). Une ligne par pièce type active à la création de l'appel d'offres.
 
+Réglage `tenants.settings.admissions.info_meeting_das` : liste des identifiants de DAS (`reference_items`, liste `das`) où les infos collectives sont activées ; absente = tous (`InfoMeetingDas`).
+
 Réglage `tenants.settings.marches.tender_notice_days` (1 à 60, 7 par défaut) : préavis « À traiter » de la date limite.
 
 ## Permissions CRM (catalogue global `permissions`)

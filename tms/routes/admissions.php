@@ -15,6 +15,7 @@ use App\Modules\Admissions\InfoMeetings\EntryReviewController;
 use App\Modules\Admissions\InfoMeetings\IdScan\IdScanController;
 use App\Modules\Admissions\InfoMeetings\IdScan\PublicIdScanController;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingController;
+use App\Modules\Admissions\InfoMeetings\InfoMeetingDasController;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingInvitationController;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingLinkController;
 use App\Modules\Admissions\InfoMeetings\PublicInfoMeetingController;
@@ -103,6 +104,7 @@ Route::middleware(['auth', 'can:catalogue.manage'])->prefix('admissions/online-t
 // Information meetings (« infos collectives »): their own rights (admissions.info_meetings.*, id_scan), 404 outside the view scope.
 Route::middleware(['auth'])->prefix('admissions/infos-collectives')->name('admissions.info-meetings.')->group(function () {
     Route::get('/', [InfoMeetingController::class, 'index'])->middleware('can:admissions.info_meetings.view')->name('index');
+    Route::post('das/{das}', [InfoMeetingDasController::class, 'update'])->middleware('can:admissions.info_meetings.activate')->whereUuid('das')->name('das.update');
     Route::get('create', [InfoMeetingController::class, 'create'])->middleware('can:admissions.info_meetings.manage')->name('create');
     Route::post('/', [InfoMeetingController::class, 'store'])->middleware('can:admissions.info_meetings.manage')->name('store');
     Route::get('{infoMeeting}', [InfoMeetingController::class, 'show'])->middleware('can:admissions.info_meetings.view')->name('show');

@@ -39,6 +39,9 @@ final class Permissions
     public const INFO_MEETINGS_VALIDATE = 'admissions.info_meetings.validate';
 
     /** Read an identity document with a phone at the meeting (no scope: the meeting is reached by its binding). */
+    /** Switch the information meetings on or off for a DAS (scope: which DAS). */
+    public const INFO_MEETINGS_ACTIVATE = 'admissions.info_meetings.activate';
+
     public const ID_SCAN = 'admissions.id_scan';
 
     /** Send the positioning test and grade the online tests. */
@@ -54,7 +57,7 @@ final class Permissions
      */
     public const GROUPS = [
         'Candidats' => [self::CANDIDATURES_VIEW, self::CANDIDATURES_UPDATE, self::CANDIDATURES_DELETE, self::POSITIONING_MANAGE],
-        'Infos collectives' => [self::INFO_MEETINGS_VIEW, self::INFO_MEETINGS_MANAGE, self::INFO_MEETINGS_VALIDATE, self::ID_SCAN],
+        'Infos collectives' => [self::INFO_MEETINGS_VIEW, self::INFO_MEETINGS_ACTIVATE, self::INFO_MEETINGS_MANAGE, self::INFO_MEETINGS_VALIDATE, self::ID_SCAN],
         'Données sensibles des candidats' => [self::RQTH_VIEW, self::ADAPTATION_VIEW, self::INTERVIEW_REPORT_VIEW, self::SENSITIVE_VIEW],
         'Réglages des formations' => [self::SETTINGS],
     ];
@@ -69,6 +72,7 @@ final class Permissions
             self::CANDIDATURES_UPDATE => ['Créer et modifier les candidatures', "Ouvrir une candidature, la modifier, changer l'étape, ses fichiers, le contrat d'alternance, les dispenses et créer le dossier."],
             self::POSITIONING_MANAGE => ['Envoyer et corriger les tests de positionnement', "Envoyer le lien du test à un candidat ou à tous les présents d'une info collective, et noter les tests en ligne."],
             self::INFO_MEETINGS_VIEW => ['Consulter les infos collectives', 'Voir les infos collectives, leur tableau de bord, leurs inscrits et les fiches reçues.'],
+            self::INFO_MEETINGS_ACTIVATE => ['Activer les infos collectives', 'Allumer ou éteindre les infos collectives d\'un DAS : un DAS éteint n\'accepte plus de nouvelle info collective.'],
             self::INFO_MEETINGS_MANAGE => ['Organiser les infos collectives et inscrire', 'Créer et modifier une info collective, inscrire ou ajouter une personne, déplacer, envoyer convocations, invitations et relances, ouvrir le lien public.'],
             self::INFO_MEETINGS_VALIDATE => ['Valider les fiches reçues', 'Valider, corriger ou écarter les fiches remplies par les candidats ; la validation crée ou complète la personne et sa candidature.'],
             self::ID_SCAN => ["Scanner les pièces d'identité", "Lire une pièce d'identité avec un téléphone pour remplir la fiche d'une personne à l'info collective."],
@@ -94,7 +98,7 @@ final class Permissions
      */
     public static function scoped(): array
     {
-        return [...self::GROUPS['Candidats'], self::INFO_MEETINGS_VIEW, self::INFO_MEETINGS_MANAGE, self::INFO_MEETINGS_VALIDATE];
+        return [...self::GROUPS['Candidats'], self::INFO_MEETINGS_VIEW, self::INFO_MEETINGS_ACTIVATE, self::INFO_MEETINGS_MANAGE, self::INFO_MEETINGS_VALIDATE];
     }
 
     /**
@@ -106,8 +110,9 @@ final class Permissions
 
         return match ($role) {
             Role::AdminOrganisme => self::all(),
-            Role::Direction => [self::CANDIDATURES_VIEW, self::SENSITIVE_VIEW, self::RQTH_VIEW, self::ADAPTATION_VIEW, self::INTERVIEW_REPORT_VIEW, self::INFO_MEETINGS_VIEW],
-            Role::ResponsableDas, Role::ChargeRelations, Role::Assistant => $work,
+            Role::Direction => [self::CANDIDATURES_VIEW, self::SENSITIVE_VIEW, self::RQTH_VIEW, self::ADAPTATION_VIEW, self::INTERVIEW_REPORT_VIEW, self::INFO_MEETINGS_VIEW, self::INFO_MEETINGS_ACTIVATE],
+            Role::ResponsableDas => [...$work, self::INFO_MEETINGS_ACTIVATE],
+            Role::ChargeRelations, Role::Assistant => $work,
             // « Admin (bureau) »: the direction's defaults (Permissions::defaultsFor).
             Role::Commercial => [],
             Role::Formateur => [],
@@ -141,6 +146,7 @@ final class Permissions
             'admissions.adaptation.view' => 'admissions.candidatures.view',
             'admissions.interview_report.view' => 'admissions.candidatures.view',
             'admissions.positioning.manage' => 'admissions.candidatures.view',
+            'admissions.info_meetings.activate' => 'admissions.info_meetings.view',
             'admissions.info_meetings.manage' => 'admissions.info_meetings.view',
             'admissions.info_meetings.validate' => 'admissions.info_meetings.view',
             'admissions.id_scan' => 'admissions.info_meetings.view',

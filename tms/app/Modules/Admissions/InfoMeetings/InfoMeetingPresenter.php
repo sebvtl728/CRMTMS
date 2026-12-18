@@ -134,12 +134,14 @@ final class InfoMeetingPresenter
     /**
      * @return array<string, mixed>
      */
-    public static function options(): array
+    public static function options(?string $keepDasId = null): array
     {
         $items = fn (ReferenceList $list) => ReferenceItem::options($list)->map(fn (ReferenceItem $i) => ['value' => $i->id, 'label' => $i->label])->values()->all();
+        // A DAS switched off is not offered, except the meeting's own.
+        $das = array_values(array_filter($items(ReferenceList::Das), fn (array $d) => $d['value'] === $keepDasId || InfoMeetingDas::enabled($d['value'])));
 
         return [
-            'das' => $items(ReferenceList::Das),
+            'das' => $das,
             'origins' => $items(ReferenceList::ContactOrigin),
             'users' => User::query()->whereNull('deactivated_at')->orderBy('name')->get(['id', 'name'])
                 ->map(fn (User $u) => ['value' => $u->id, 'label' => $u->name])->values()->all(),

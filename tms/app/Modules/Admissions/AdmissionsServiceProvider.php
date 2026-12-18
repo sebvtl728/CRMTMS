@@ -261,6 +261,7 @@ class AdmissionsServiceProvider extends ServiceProvider
             new GuideSection('admissions.adaptation', $chapter, "Les besoins d'adaptation", 8, 'candidats/besoins-d-adaptation.md', [Permissions::ADAPTATION_VIEW, $view]),
             new GuideSection('admissions.interview_report', $chapter, "Le compte rendu d'entretien", 8, 'candidats/compte-rendu-d-entretien.md', [Permissions::INTERVIEW_REPORT_VIEW, $view]),
             new GuideSection('admissions.info_meetings', $chapter, 'Animer une info collective', 2, 'candidats/infos-collectives.md', [Permissions::INFO_MEETINGS_MANAGE, Permissions::INFO_MEETINGS_VIEW]),
+            new GuideSection('admissions.info_meetings.activate', $chapter, "Activer les infos collectives d'un DAS", 2, 'candidats/activer-les-infos-collectives.md', [Permissions::INFO_MEETINGS_ACTIVATE, Permissions::INFO_MEETINGS_VIEW]),
             new GuideSection('admissions.info_meetings.read', $chapter, 'Consulter les infos collectives', 2, 'candidats/consulter-les-infos-collectives.md', [Permissions::INFO_MEETINGS_VIEW]),
             new GuideSection('admissions.info_meetings.entries', $chapter, 'Valider les fiches reçues', 2, 'candidats/fiches-recues.md', [Permissions::INFO_MEETINGS_VALIDATE, Permissions::INFO_MEETINGS_VIEW]),
             new GuideSection('admissions.id_scan', $chapter, "Scanner une pièce d'identité", 2, 'candidats/scanner-une-piece-d-identite.md', [Permissions::ID_SCAN, Permissions::INFO_MEETINGS_VIEW]),

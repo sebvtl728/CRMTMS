@@ -8,6 +8,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 ### Ajouté
 
 - Rôles et droits : nouvel écran, un rôle à la fois ; les droits sont rangés en cinq modules (CRM, Formations, Finances, Qualité, Admin), chacun avec un interrupteur qui accorde ou retire tous ses droits d'un coup, et les cases fines dessous. Cocher un droit coche aussi le droit « Consulter » dont il dépend.
+- Infos collectives : interrupteur « DAS activés » en haut de la liste ; un DAS éteint n'accepte plus de nouvelle info collective. Nouveau droit « Activer les infos collectives » (périmètre « Ses DAS » pour le responsable de DAS, tout l'organisme pour l'administrateur et la direction). Les DAS existants restent tous activés.
 - Droits plus fins pour les candidats : consulter les infos collectives, organiser et inscrire, valider les fiches reçues, scanner les pièces d'identité, envoyer et corriger les tests de positionnement ; RQTH, besoins d'adaptation, compte rendu d'entretien et NIR ont chacun leur droit.
 - Résultats des questionnaires : périmètre Tout l'organisme, Ses DAS, Ses fiches ou Ses séances.
 

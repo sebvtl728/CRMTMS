@@ -37,6 +37,7 @@ class InfoMeetingController extends Controller
             'when' => $when,
             'meetings' => InfoMeetingPresenter::page($page),
             'can' => ['create' => $user->can(Permissions::INFO_MEETINGS_MANAGE)],
+            'das_switches' => InfoMeetingDas::switches($user),
         ]);
     }
 
@@ -75,7 +76,7 @@ class InfoMeetingController extends Controller
         return Inertia::render('admissions/info-meetings/form', [
             'meeting' => InfoMeetingPresenter::form($infoMeeting),
             'defaults' => null,
-            'options' => InfoMeetingPresenter::options(),
+            'options' => InfoMeetingPresenter::options($infoMeeting->das_id),
         ]);
     }
 

@@ -110,6 +110,8 @@ final class InfoMeetingWriter
             $dasId = (string) $data['das_id'];
             if ($dasId !== $current?->das_id && ! AdmissionsVisibility::allowsDas($by, Permissions::INFO_MEETINGS_MANAGE, $dasId)) {
                 $v->errors()->add('das_id', 'Vous ne gérez pas les candidatures de ce DAS.');
+            } elseif ($dasId !== $current?->das_id && ! InfoMeetingDas::enabled($dasId)) {
+                $v->errors()->add('das_id', 'Les infos collectives ne sont pas activées pour ce DAS.');
             }
             if ($current !== null && $dasId !== $current->das_id && $current->entries()->where('status', InfoMeetingEntry::VALIDATED)->exists()) {
                 $v->errors()->add('das_id', 'Le DAS ne change plus : une fiche a déjà été validée.');
