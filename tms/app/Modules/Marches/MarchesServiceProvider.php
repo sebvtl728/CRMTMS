@@ -5,6 +5,7 @@ namespace App\Modules\Marches;
 use App\Modules\Catalogue\RegionDataTrainings;
 use App\Modules\Catalogue\TrainingUsage;
 use App\Modules\Core\Access\Permissions as CorePermissions;
+use App\Modules\Core\Access\ScreenModule;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Guide\GuideSection;
 use App\Modules\Core\Guide\UserGuide;
@@ -70,7 +71,7 @@ class MarchesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        CorePermissions::registerModule('marches', Permissions::all(), Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP, Permissions::scoped(), Permissions::defaultScopesFor(...));
+        CorePermissions::registerModule('marches', Permissions::all(), Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP, Permissions::scoped(), Permissions::defaultScopesFor(...), screen: ScreenModule::Finances, requires: Permissions::requires());
 
         MorphAliases::register([
             PublicCommitment::MORPH_ALIAS => PublicCommitment::class,

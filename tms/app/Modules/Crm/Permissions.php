@@ -209,4 +209,27 @@ final class Permissions
             default => [],
         };
     }
+
+    /**
+     * Prerequisite of each dependent right (the « Rôles et droits » screen
+     * grants it along and revokes the dependents with it).
+     *
+     * @return array<string, string>
+     */
+    public static function requires(): array
+    {
+        return [
+            'crm.fiches.update' => 'crm.fiches.view',
+            'crm.fiches.delete' => 'crm.fiches.view',
+            'crm.merge' => 'crm.fiches.view',
+            'crm.opportunities.update' => 'crm.opportunities.view',
+            'crm.opportunities.delete' => 'crm.opportunities.view',
+            'crm.quotes.update' => 'crm.quotes.view',
+            'crm.quotes.delete' => 'crm.quotes.view',
+            'crm.activities.update' => 'crm.activities.view',
+            'crm.activities.delete' => 'crm.activities.view',
+            'crm.activities.team' => 'crm.activities.view',
+            'crm.revenue.manage' => 'crm.revenue.view',
+        ];
+    }
 }

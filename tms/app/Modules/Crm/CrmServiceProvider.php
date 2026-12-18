@@ -10,6 +10,7 @@ use App\Modules\Core\Access\PrimaryRoleChanged;
 use App\Modules\Core\Access\Role;
 use App\Modules\Core\Access\RoleScopesChanged;
 use App\Modules\Core\Access\Scopes;
+use App\Modules\Core\Access\ScreenModule;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Guide\GuideSection;
 use App\Modules\Core\Guide\UserGuide;
@@ -112,6 +113,8 @@ class CrmServiceProvider extends ServiceProvider
                 $group,
                 array_values(array_intersect(Permissions::scoped(), $permissions)),
                 fn (Role $role): array => array_intersect_key(Permissions::defaultScopesFor($role), array_flip($permissions)),
+                screen: ScreenModule::Crm,
+                requires: Permissions::requires(),
             );
             $index++;
             $group === Permissions::DATA_GROUP ? $this->app->booting($register) : $register();

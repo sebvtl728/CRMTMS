@@ -47,6 +47,16 @@ final class Permissions
     public const GROUP = 'Factures';
 
     /**
+     * Groups of the « Rôles et droits » screen (Finances module).
+     *
+     * @var array<string, list<string>>
+     */
+    public const GROUPS = [
+        'Factures' => [self::VIEW, self::MANAGE, self::VALIDATE],
+        'Règlements et financeurs' => [self::PAYMENTS, self::FUNDERS_VIEW, self::FUNDERS_MANAGE],
+    ];
+
+    /**
      * @return array<string, array{0: string, 1: string}> permission => [French label, explanation]
      */
     public static function labels(): array
@@ -91,5 +101,20 @@ final class Permissions
             Role::Commercial => [],
             Role::ResponsableDas, Role::Formateur => [],
         };
+    }
+
+    /**
+     * Prerequisite of each dependent right (the « Rôles et droits » screen
+     * grants it along and revokes the dependents with it).
+     *
+     * @return array<string, string>
+     */
+    public static function requires(): array
+    {
+        return [
+            'finance.invoices.manage' => 'finance.invoices.view',
+            'finance.invoices.validate' => 'finance.invoices.view',
+            'finance.funders.manage' => 'finance.funders.view',
+        ];
     }
 }

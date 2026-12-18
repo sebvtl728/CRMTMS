@@ -16,7 +16,7 @@ final class Permissions
 
     public const MANAGE = 'qualite.manage';
 
-    public const GROUP = 'Qualité';
+    public const GROUP = 'Qualiopi';
 
     /** @return array<string, array{0: string, 1: string}> */
     public static function labels(): array
@@ -40,5 +40,16 @@ final class Permissions
             Role::AdminOrganisme, Role::Direction => [self::VIEW, self::MANAGE],
             default => [],
         };
+    }
+
+    /**
+     * Prerequisite of each dependent right (the « Rôles et droits » screen
+     * grants it along and revokes the dependents with it).
+     *
+     * @return array<string, string>
+     */
+    public static function requires(): array
+    {
+        return ['qualite.manage' => 'qualite.view'];
     }
 }

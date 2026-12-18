@@ -42,4 +42,15 @@ final class Permissions
             default => [],
         };
     }
+
+    /**
+     * Prerequisite of each dependent right (the « Rôles et droits » screen
+     * grants it along and revokes the dependents with it).
+     *
+     * @return array<string, string>
+     */
+    public static function requires(): array
+    {
+        return [];
+    }
 }

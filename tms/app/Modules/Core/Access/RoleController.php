@@ -25,6 +25,9 @@ class RoleController extends Controller
         $groups = [];
         foreach (Permissions::all() as $permission) {
             $label = Permissions::label($permission) ?? ['label' => $permission, 'description' => '', 'group' => 'Autres'];
+            if (Permissions::screenModule($permission) === ScreenModule::Admin) {
+                $label['group'] = Permissions::CORE_GROUP;
+            }
             $groups[$label['group']] ??= ['label' => $label['group'], 'permissions' => []];
             $groups[$label['group']]['permissions'][] = [
                 'name' => $permission,

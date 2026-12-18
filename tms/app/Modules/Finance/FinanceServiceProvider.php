@@ -4,6 +4,8 @@ namespace App\Modules\Finance;
 
 use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Access\Permissions as CorePermissions;
+use App\Modules\Core\Access\Role;
+use App\Modules\Core\Access\ScreenModule;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Companies\PrefixUsage;
 use App\Modules\Core\Guide\GuideSection;
@@ -54,7 +56,18 @@ class FinanceServiceProvider extends ServiceProvider
     {
         // In register(): the catalogue must be complete before
         // AccessServiceProvider::boot() defines one gate per permission.
-        CorePermissions::registerModule('finance', Permissions::all(), Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP, Permissions::scoped());
+        foreach (Permissions::GROUPS as $group => $permissions) {
+            CorePermissions::registerModule(
+                'finance.'.explode('.', $permissions[0])[1],
+                $permissions,
+                fn (Role $role): array => array_values(array_intersect(Permissions::defaultsFor($role), $permissions)),
+                Permissions::labels(),
+                $group,
+                array_values(array_intersect(Permissions::scoped(), $permissions)),
+                screen: ScreenModule::Finances,
+                requires: Permissions::requires(),
+            );
+        }
 
         MorphAliases::register([
             BillingPlan::MORPH_ALIAS => BillingPlan::class,

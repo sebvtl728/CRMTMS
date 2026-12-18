@@ -11,6 +11,7 @@ use App\Modules\Core\Access\PrimaryRoleChanged;
 use App\Modules\Core\Access\Role;
 use App\Modules\Core\Access\RoleScopesChanged;
 use App\Modules\Core\Access\Scopes;
+use App\Modules\Core\Access\ScreenModule;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Automation\DailyAutomations;
 use App\Modules\Core\Guide\GuideSection;
@@ -117,6 +118,8 @@ class SessionsServiceProvider extends ServiceProvider
                 array_values(array_intersect(Permissions::scoped(), $permissions)),
                 fn (Role $role): array => array_intersect_key(Permissions::defaultScopesFor($role), array_flip($permissions)),
                 array_intersect_key(Permissions::extraScopes(), array_flip($permissions)),
+                screen: ScreenModule::Formations,
+                requires: Permissions::requires(),
             );
         }
 

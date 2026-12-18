@@ -166,4 +166,24 @@ final class Permissions
             default => [],
         };
     }
+
+    /**
+     * Prerequisite of each dependent right (the « Rôles et droits » screen
+     * grants it along and revokes the dependents with it).
+     *
+     * @return array<string, string>
+     */
+    public static function requires(): array
+    {
+        return [
+            'sessions.dossiers.update' => 'sessions.dossiers.view',
+            'sessions.dossiers.delete' => 'sessions.dossiers.view',
+            'sessions.sessions.update' => 'sessions.sessions.view',
+            'sessions.sessions.delete' => 'sessions.sessions.view',
+            'sessions.seances.manage' => 'sessions.seances.view',
+            'sessions.attendance.manage' => 'sessions.seances.view',
+            'sessions.attendance.close' => 'sessions.seances.view',
+            'sessions.attendance.advance_entry' => 'sessions.seances.view',
+        ];
+    }
 }

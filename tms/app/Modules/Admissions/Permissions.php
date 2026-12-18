@@ -28,7 +28,7 @@ final class Permissions
      * @var array<string, list<string>>
      */
     public const GROUPS = [
-        'Candidatures' => [self::CANDIDATURES_VIEW, self::CANDIDATURES_UPDATE, self::CANDIDATURES_DELETE],
+        'Candidats' => [self::CANDIDATURES_VIEW, self::CANDIDATURES_UPDATE, self::CANDIDATURES_DELETE],
         'Données sensibles des candidats' => [self::SENSITIVE_VIEW],
     ];
 
@@ -58,7 +58,7 @@ final class Permissions
      */
     public static function scoped(): array
     {
-        return self::GROUPS['Candidatures'];
+        return self::GROUPS['Candidats'];
     }
 
     /**
@@ -87,5 +87,20 @@ final class Permissions
             Role::ResponsableDas => array_fill_keys(self::scoped(), AccessScope::Das),
             default => [],
         };
+    }
+
+    /**
+     * Prerequisite of each dependent right (the « Rôles et droits » screen
+     * grants it along and revokes the dependents with it).
+     *
+     * @return array<string, string>
+     */
+    public static function requires(): array
+    {
+        return [
+            'admissions.candidatures.update' => 'admissions.candidatures.view',
+            'admissions.candidatures.delete' => 'admissions.candidatures.view',
+            'admissions.sensitive.view' => 'admissions.candidatures.view',
+        ];
     }
 }
