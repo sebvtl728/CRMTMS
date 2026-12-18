@@ -22,32 +22,39 @@ class RoleController extends Controller
 
     public function index(Request $request): Response
     {
-        $groups = [];
-        foreach (Permissions::all() as $permission) {
-            $label = Permissions::label($permission) ?? ['label' => $permission, 'description' => '', 'group' => 'Autres'];
-            if (Permissions::screenModule($permission) === ScreenModule::Admin) {
-                $label['group'] = Permissions::CORE_GROUP;
+        $modules = [];
+        foreach (ScreenModule::cases() as $module) {
+            $groups = [];
+            foreach (Permissions::groupsOf($module) as $group => $permissions) {
+                $groups[] = ['label' => $group, 'permissions' => array_map(fn (string $p) => self::row($p), $permissions)];
             }
-            $groups[$label['group']] ??= ['label' => $label['group'], 'permissions' => []];
-            $groups[$label['group']]['permissions'][] = [
-                'name' => $permission,
-                'label' => $label['label'],
-                'description' => $label['description'],
-                'scoped' => Permissions::isScoped($permission),
-                // The scopes offered for this right (« Ses séances » for the séances and attendance only).
-                'scope_options' => array_map(fn (AccessScope $scope) => $scope->value, Permissions::scopesFor($permission)),
-                'locked' => in_array($permission, Permissions::LOCKED, true),
-                'warning' => Permissions::WARNINGS[$permission] ?? null,
-            ];
+            $modules[] = ['key' => $module->value, 'label' => $module->label(), 'groups' => $groups];
         }
 
         return Inertia::render('admin/roles/index', [
             'roles' => $this->roles(),
-            // Administration last, after the modules' themes.
-            'groups' => [...array_values(array_diff_key($groups, [Permissions::CORE_GROUP => true])), ...(isset($groups[Permissions::CORE_GROUP]) ? [$groups[Permissions::CORE_GROUP]] : [])],
+            'modules' => $modules,
             'scopeOptions' => AccessScope::options(),
             'status' => $request->session()->get('status'),
         ]);
+    }
+
+    /** @return array<string, mixed> one right of the matrix */
+    private static function row(string $permission): array
+    {
+        $label = Permissions::label($permission) ?? ['label' => $permission, 'description' => ''];
+
+        return [
+            'name' => $permission,
+            'label' => $label['label'],
+            'description' => $label['description'],
+            'scoped' => Permissions::isScoped($permission),
+            // The scopes offered for this right (« Ses séances » for the séances and attendance only).
+            'scope_options' => array_map(fn (AccessScope $scope) => $scope->value, Permissions::scopesFor($permission)),
+            'locked' => in_array($permission, Permissions::LOCKED, true),
+            'warning' => Permissions::WARNINGS[$permission] ?? null,
+            'requires' => Permissions::requires($permission),
+        ];
     }
 
     public function store(RoleRequest $request): RedirectResponse
@@ -115,12 +122,43 @@ class RoleController extends Controller
         }
 
         $granted = filter_var($data['granted'], FILTER_VALIDATE_BOOLEAN);
-        $this->matrix->set($role, $data['permission'], $granted);
+        $changed = $this->matrix->set($role, $data['permission'], $granted);
         $label = Permissions::label($data['permission'])['label'] ?? $data['permission'];
+        $others = array_values(array_diff($changed, [$data['permission']]));
 
-        return back()->with('status', $granted
-            ? "Droit « {$label} » accordé au rôle {$role->label()}."
-            : "Droit « {$label} » retiré au rôle {$role->label()}.");
+        if ($granted) {
+            $with = array_map(fn (string $p) => '« '.(Permissions::label($p)['label'] ?? $p).' »', $others);
+
+            return back()->with('status', $with === []
+                ? "Droit « {$label} » accordé au rôle {$role->label()}."
+                : "Droit « {$label} » accordé au rôle {$role->label()}, avec ".implode(', ', $with).'.');
+        }
+
+        return back()->with('status', $others === []
+            ? "Droit « {$label} » retiré au rôle {$role->label()}."
+            : "Droit « {$label} » retiré au rôle {$role->label()}, ainsi que ".count($others).' droit(s) qui en dépendent.');
+    }
+
+    /**
+     * Enables or disables every right of a screen module for the role.
+     */
+    public function module(Request $request, string $role, string $module): RedirectResponse
+    {
+        $role = $this->find($role);
+        $screen = ScreenModule::from($module);
+        $data = $request->validate(['enabled' => ['required', 'boolean']], [
+            'enabled.required' => 'Indiquez si le module est activé.',
+            'enabled.boolean' => 'Indiquez si le module est activé.',
+        ]);
+        $enabled = filter_var($data['enabled'], FILTER_VALIDATE_BOOLEAN);
+        $changed = $this->matrix->setModule($role, $screen, $enabled);
+        $n = count($changed);
+
+        return back()->with('status', match (true) {
+            $n === 0 => 'Aucune modification.',
+            $enabled => "Module {$screen->label()} activé pour le rôle {$role->label()} : {$n} droit(s) accordé(s).",
+            default => "Module {$screen->label()} désactivé pour le rôle {$role->label()} : {$n} droit(s) retiré(s).",
+        });
     }
 
     public function reset(string $role): RedirectResponse

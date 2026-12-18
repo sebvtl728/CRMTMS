@@ -117,11 +117,11 @@ it('offers « Ses séances » on the « Rôles et droits » screen for the two p
     $admin = admin(twoFactor: true);
     $this->actingAs($admin)->get('/admin/roles')->assertInertia(fn (Assert $page) => $page
         ->where('scopeOptions', fn ($options) => collect($options)->pluck('value')->all() === ['own', 'das', 'all', 'trainer'])
-        ->where('groups', function ($groups): bool {
-            $rows = collect($groups)->flatMap(fn ($g) => $g['permissions'])->keyBy('name');
+        ->where('modules', function ($modules): bool {
+            $rows = collect($modules)->flatMap(fn ($m) => $m['groups'])->flatMap(fn ($g) => $g['permissions'])->keyBy('name');
             $withTrainer = $rows->filter(fn ($p) => in_array('trainer', $p['scope_options'], true))->keys()->sort()->values()->all();
 
-            return $withTrainer === ['sessions.attendance.manage', 'sessions.booklets.manage', 'sessions.seances.view']
+            return $withTrainer === ['questionnaires.view', 'sessions.attendance.manage', 'sessions.booklets.manage', 'sessions.seances.view']
                 && $rows['sessions.sessions.view']['scope_options'] === ['own', 'das', 'all']
                 && $rows['sessions.trainers.manage']['scope_options'] === ['own', 'das', 'all'] && $rows['sessions.rooms.manage']['scope_options'] === [];
         }));

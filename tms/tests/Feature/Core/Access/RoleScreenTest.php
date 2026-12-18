@@ -54,8 +54,8 @@ it('gives the screen the roles, system first then custom, with 2fa lock, users a
                 && $byId[RoleModel::forSystem(Role::Assistant)->id]['users_count'] === 0;
         })
         ->where('scopeOptions', AccessScope::options())
-        ->where('groups', function ($groups) {
-            $all = collect($groups)->flatMap(fn ($g) => $g['permissions']);
+        ->where('modules', function ($modules) {
+            $all = collect($modules)->flatMap(fn ($m) => $m['groups'])->flatMap(fn ($g) => $g['permissions']);
             $view = $all->firstWhere('name', CrmPermissions::FICHES_VIEW);
             $locked = $all->firstWhere('name', Permissions::ROLES_MANAGE);
 
@@ -129,5 +129,21 @@ it('warns when a role without mandatory 2fa holds a sensitive right', function (
                 && $byId[$sensitive->id]['two_factor_warning'] === "Ce rôle détient un droit sensible (Consulter le journal d'audit) sans double authentification obligatoire : activez-la."
                 // Administrator and direction always have it.
                 && $byId[RoleModel::forSystem(Role::Direction)->id]['two_factor_warning'] === null;
+        }));
+});
+
+it('gives the screen the five modules in order, each right with its prerequisite', function () {
+    $this->actingAs(admin(twoFactor: true));
+
+    $this->get('/admin/roles')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('modules', function ($modules) {
+            $modules = collect($modules);
+            $rows = $modules->flatMap(fn ($m) => collect($m['groups'])->flatMap(fn ($g) => $g['permissions']));
+
+            return $modules->pluck('key')->all() === ['crm', 'formations', 'finances', 'qualite', 'admin']
+                && $modules->pluck('label')->all() === ['CRM', 'Formations', 'Finances', 'Qualité', 'Admin']
+                && $rows->firstWhere('name', 'admissions.id_scan')['requires'] === 'admissions.info_meetings.view'
+                && $rows->firstWhere('name', 'crm.fiches.view')['requires'] === null
+                && $rows->pluck('name')->sort()->values()->all() === collect(Permissions::all())->sort()->values()->all();
         }));
 });

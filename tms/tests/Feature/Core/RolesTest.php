@@ -58,8 +58,8 @@ it('shows the matrix with the default of each cell', function () {
         ->where('roles.1.admin', false)
         ->where('roles.1.permissions', fn ($granted) => collect($granted)->sort()->values()->all() === collect(Permissions::defaultsFor(Role::Direction))->sort()->values()->all())
         ->where('roles.1.defaults', fn ($d) => collect($d)->sort()->values()->all() === collect(Permissions::defaultsFor(Role::Direction))->sort()->values()->all())
-        ->where('groups', fn ($groups) => collect($groups)->flatMap(fn ($g) => collect($g['permissions'])->pluck('name'))->sort()->values()->all() === collect(Permissions::all())->sort()->values()->all())
-        ->where('groups', fn ($groups) => collect($groups)->flatMap(fn ($g) => $g['permissions'])->where('locked', true)->pluck('name')->sort()->values()->all() === collect(Permissions::LOCKED)->sort()->values()->all()));
+        ->where('modules', fn ($modules) => collect($modules)->flatMap(fn ($m) => $m['groups'])->flatMap(fn ($g) => collect($g['permissions'])->pluck('name'))->sort()->values()->all() === collect(Permissions::all())->sort()->values()->all())
+        ->where('modules', fn ($modules) => collect($modules)->flatMap(fn ($m) => $m['groups'])->flatMap(fn ($g) => $g['permissions'])->where('locked', true)->pluck('name')->sort()->values()->all() === collect(Permissions::LOCKED)->sort()->values()->all()));
 });
 
 it('grants and revokes a permission of a role, journaled, effective at the next request', function () {
@@ -132,9 +132,13 @@ it('warns about the administration-level rights on the screen', function () {
     $this->actingAs(admin(twoFactor: true));
 
     $this->get('/admin/roles')->assertInertia(fn (Assert $page) => $page
-        // Administration is the last theme.
-        ->where('groups', fn ($groups) => collect($groups)->last()['label'] === 'Administration'
-            && collect(collect($groups)->last()['permissions'])->whereNotNull('warning')->pluck('name')->sort()->values()->all() === ['backups.manage', 'exports.run', 'settings.gdpr', 'settings.sandbox', 'settings.security']
-            && collect($groups)->flatMap(fn ($g) => $g['permissions'])->whereNotNull('warning')->count() === 6
-            && str_contains((string) collect(collect($groups)->last()['permissions'])->firstWhere('name', 'settings.mail_templates')['description'], "l'invitation")));
+        // Admin is the last module.
+        ->where('modules', function ($modules) {
+            $admin = collect(collect($modules)->last()['groups'])->flatMap(fn ($g) => $g['permissions']);
+
+            return collect($modules)->last()['key'] === 'admin'
+                && $admin->whereNotNull('warning')->pluck('name')->sort()->values()->all() === ['backups.manage', 'exports.run', 'settings.gdpr', 'settings.sandbox', 'settings.security']
+                && collect($modules)->flatMap(fn ($m) => $m['groups'])->flatMap(fn ($g) => $g['permissions'])->whereNotNull('warning')->count() === 6
+                && str_contains((string) $admin->firstWhere('name', 'settings.mail_templates')['description'], "l'invitation");
+        }));
 });
