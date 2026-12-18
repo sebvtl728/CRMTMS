@@ -108,7 +108,7 @@ final class InfoMeetingWriter
                 $v->errors()->add('ends_at', 'La fin doit être après le début, le même jour.');
             }
             $dasId = (string) $data['das_id'];
-            if ($dasId !== $current?->das_id && ! AdmissionsVisibility::allowsDas($by, Permissions::CANDIDATURES_UPDATE, $dasId)) {
+            if ($dasId !== $current?->das_id && ! AdmissionsVisibility::allowsDas($by, Permissions::INFO_MEETINGS_MANAGE, $dasId)) {
                 $v->errors()->add('das_id', 'Vous ne gérez pas les candidatures de ce DAS.');
             }
             if ($current !== null && $dasId !== $current->das_id && $current->entries()->where('status', InfoMeetingEntry::VALIDATED)->exists()) {

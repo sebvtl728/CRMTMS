@@ -52,7 +52,7 @@ final class InfoMeetingRegistrations
         $meeting = is_string($meetingId) && Str::isUuid($meetingId) ? InfoMeeting::query()->find($meetingId) : null;
         $ok = $meeting !== null && $trainingId !== null
             && $meeting->ends_at->greaterThanOrEqualTo(CarbonImmutable::now())
-            && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_VIEW, $meeting)
+            && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::INFO_MEETINGS_VIEW, $meeting)
             && in_array($trainingId, $meeting->trainingIds(), true);
         if (! $ok) {
             throw ValidationException::withMessages(['info_meeting_id' => self::INVALID]);

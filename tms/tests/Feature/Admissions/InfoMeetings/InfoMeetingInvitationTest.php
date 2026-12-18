@@ -72,7 +72,7 @@ it('gives one personal link per registered candidature, the same each time, as a
 
     $other = imMeeting([adTraining()]);
     $this->getJson("/admissions/infos-collectives/{$other->id}/registrations/{$c->id}/invitation")->assertNotFound();
-    $this->actingAs(adUser(['admissions.candidatures.view' => null]))
+    $this->actingAs(adUser(['admissions.info_meetings.view' => null]))
         ->getJson("/admissions/infos-collectives/{$meeting->id}/registrations/{$c->id}/invitation")->assertForbidden();
 });
 

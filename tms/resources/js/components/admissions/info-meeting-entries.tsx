@@ -33,13 +33,19 @@ export function InfoMeetingEntries({
     entryForm,
     trainingSummary,
     live,
+    canAdd,
+    canValidate,
+    canScan,
 }: {
     meetingId: string;
     entries: InfoMeetingEntryRow[];
     trainingSummary: TrainingSummaryRow[];
-    /** Null without the right to update the meeting. */
+    /** Null without the right to add or validate a record. */
     entryForm: EntryFormFields | null;
     live: boolean;
+    canAdd: boolean;
+    canValidate: boolean;
+    canScan: boolean;
 }) {
     const [reviewing, setReviewing] = useState<InfoMeetingEntryRow | null>(null);
     const [adding, setAdding] = useState(false);
@@ -60,7 +66,7 @@ export function InfoMeetingEntries({
                 <h2 className="text-lg font-semibold">Fiches reçues</h2>
                 {entryForm && (
                     <div className="flex flex-wrap gap-2">
-                        {pending > 0 && (
+                        {canValidate && pending > 0 && (
                             <Button
                                 variant="outline"
                                 onClick={() => {
@@ -72,10 +78,12 @@ export function InfoMeetingEntries({
                                 Valider toutes sans personne semblable
                             </Button>
                         )}
-                        <Button variant="outline" onClick={() => setAdding(true)}>
-                            <UserPlus className="h-4 w-4" />
-                            Ajouter une personne
-                        </Button>
+                        {canAdd && (
+                            <Button variant="outline" onClick={() => setAdding(true)}>
+                                <UserPlus className="h-4 w-4" />
+                                Ajouter une personne
+                            </Button>
+                        )}
                     </div>
                 )}
             </div>
@@ -114,7 +122,7 @@ export function InfoMeetingEntries({
                                 <Badge variant={e.status === 'pending' ? 'destructive' : e.status === 'validated' ? 'secondary' : 'outline'}>
                                     {statusLabel[e.status]}
                                 </Badge>
-                                {e.status === 'pending' && entryForm && (
+                                {e.status === 'pending' && entryForm && canValidate && (
                                     <Button size="sm" onClick={() => setReviewing(e)}>
                                         Vérifier
                                     </Button>
@@ -125,7 +133,9 @@ export function InfoMeetingEntries({
                 </ul>
             )}
             {reviewing && entryForm && <ReviewDialog base={base} entry={reviewing} fields={entryForm} onClose={() => setReviewing(null)} />}
-            {adding && entryForm && <AddDialog meetingId={meetingId} base={base} fields={entryForm} onClose={() => setAdding(false)} />}
+            {adding && entryForm && (
+                <AddDialog meetingId={meetingId} base={base} fields={entryForm} canScan={canScan} onClose={() => setAdding(false)} />
+            )}
         </section>
     );
 }
@@ -358,7 +368,19 @@ function CorrectForm({
     );
 }
 
-function AddDialog({ meetingId, base, fields, onClose }: { meetingId: string; base: string; fields: EntryFormFields; onClose: () => void }) {
+function AddDialog({
+    meetingId,
+    base,
+    fields,
+    canScan,
+    onClose,
+}: {
+    meetingId: string;
+    base: string;
+    fields: EntryFormFields;
+    canScan: boolean;
+    onClose: () => void;
+}) {
     const form = useForm<EntryData>(emptyEntry());
     const submit = () => form.post(`${base}/entries`, { preserveScroll: true, onSuccess: onClose });
     const { setData } = form;
@@ -378,7 +400,7 @@ function AddDialog({ meetingId, base, fields, onClose }: { meetingId: string; ba
                     <DialogTitle>Ajouter une personne</DialogTitle>
                     <DialogDescription>Recueillez son accord à l'oral avant de transmettre sa fiche.</DialogDescription>
                 </DialogHeader>
-                <IdScanPanel meetingId={meetingId} onRead={fill} />
+                {canScan && <IdScanPanel meetingId={meetingId} onRead={fill} />}
                 <InfoMeetingEntryForm
                     fields={fields}
                     data={form.data}

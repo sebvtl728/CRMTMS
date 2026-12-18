@@ -251,13 +251,16 @@ class AdmissionsServiceProvider extends ServiceProvider
         return [
             new GuideSection('admissions.read', $chapter, 'Consulter les candidats', 1, 'candidats/consulter.md', [$view]),
             new GuideSection('admissions.write', $chapter, 'Ouvrir une candidature et la faire avancer', 2, 'candidats/ouvrir-et-faire-avancer.md', [$update, $view]),
-            new GuideSection('admissions.positioning', $chapter, 'Faire passer le test de positionnement', 3, 'candidats/test-de-positionnement.md', [$update, $view]),
+            new GuideSection('admissions.positioning', $chapter, 'Faire passer le test de positionnement', 3, 'candidats/test-de-positionnement.md', [Permissions::POSITIONING_MANAGE, $view]),
             new GuideSection('admissions.positioning.tests', $chapter, 'Préparer les tests de positionnement', 4, 'candidats/preparer-les-tests.md', ['catalogue.manage', 'catalogue.view']),
             new GuideSection('admissions.alternance', $chapter, "Saisir le contrat d'alternance", 5, 'candidats/contrat-d-alternance.md', [$update, $view]),
             new GuideSection('admissions.alternance.documents', $chapter, "Les documents d'un alternant", 6, 'candidats/documents-de-l-alternant.md', [$view]),
             new GuideSection('admissions.dossier', $chapter, 'Créer le dossier de formation', 7, 'candidats/creer-le-dossier.md', [$update, $view, 'sessions.dossiers.update']),
             new GuideSection('admissions.sensitive', $chapter, 'Les données sensibles des candidats', 8, 'candidats/donnees-sensibles.md', [Permissions::SENSITIVE_VIEW, $view]),
-            new GuideSection('admissions.info_meetings', $chapter, 'Animer une info collective', 2, 'candidats/infos-collectives.md', [Permissions::CANDIDATURES_UPDATE, $view]),
+            new GuideSection('admissions.info_meetings', $chapter, 'Animer une info collective', 2, 'candidats/infos-collectives.md', [Permissions::INFO_MEETINGS_MANAGE, Permissions::INFO_MEETINGS_VIEW]),
+            new GuideSection('admissions.info_meetings.read', $chapter, 'Consulter les infos collectives', 2, 'candidats/consulter-les-infos-collectives.md', [Permissions::INFO_MEETINGS_VIEW]),
+            new GuideSection('admissions.info_meetings.entries', $chapter, 'Valider les fiches reçues', 2, 'candidats/fiches-recues.md', [Permissions::INFO_MEETINGS_VALIDATE, Permissions::INFO_MEETINGS_VIEW]),
+            new GuideSection('admissions.id_scan', $chapter, "Scanner une pièce d'identité", 2, 'candidats/scanner-une-piece-d-identite.md', [Permissions::ID_SCAN, Permissions::INFO_MEETINGS_VIEW]),
             new GuideSection('admissions.trash', $chapter, 'Mettre une candidature à la corbeille et la restaurer', 9, 'candidats/corbeille.md', [Permissions::CANDIDATURES_DELETE, $view]),
             new GuideSection('admissions.settings', $chapter, "Réglages : livret d'apprentissage", 10, 'candidats/reglages.md', [Permissions::SETTINGS]),
         ];

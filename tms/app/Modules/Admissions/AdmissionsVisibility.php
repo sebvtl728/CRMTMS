@@ -66,7 +66,7 @@ final class AdmissionsVisibility
      * @param  Builder<InfoMeeting>  $query
      * @return Builder<InfoMeeting>
      */
-    public static function infoMeetings(Builder $query, User $user, string $permission = Permissions::CANDIDATURES_VIEW): Builder
+    public static function infoMeetings(Builder $query, User $user, string $permission = Permissions::INFO_MEETINGS_VIEW): Builder
     {
         return match (Scopes::of($user, $permission)) {
             null, AccessScope::Trainer => $query->whereRaw('false'),

@@ -72,19 +72,23 @@ final class InfoMeetingPresenter
             'counts' => self::counts([$meeting->id])[$meeting->id] ?? self::emptyCounts(),
             'entries' => $entries = self::entries($meeting),
             'training_summary' => self::trainingSummary($trainings, $entries),
-            'entry_form' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting) ? EntryForm::fields($meeting, withNir: AdmissionsVisibility::sensitive($user)) : null,
+            'entry_form' => ! $meeting->trashed() && (AdmissionsVisibility::allowsInfoMeeting($user, Permissions::INFO_MEETINGS_MANAGE, $meeting) || AdmissionsVisibility::allowsInfoMeeting($user, Permissions::INFO_MEETINGS_VALIDATE, $meeting)) ? EntryForm::fields($meeting, withNir: AdmissionsVisibility::sensitive($user)) : null,
             'link' => self::link($meeting),
             'can_open_link' => InfoMeetingLink::inWindow($meeting),
             'registrations' => InfoMeetingRegistrations::forMeeting($meeting),
             'stats' => InfoMeetingStats::forMeeting($meeting),
             'can_mark_attendance' => ! $meeting->trashed() && InfoMeetingRegistrations::canMark($meeting)
-                && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting),
+                && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::INFO_MEETINGS_MANAGE, $meeting),
             'can_follow_up' => $followUp = InfoMeetingFollowUp::open($meeting)
-                && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting),
+                && (AdmissionsVisibility::allowsInfoMeeting($user, Permissions::INFO_MEETINGS_MANAGE, $meeting)
+                    || AdmissionsVisibility::allowsInfoMeeting($user, Permissions::POSITIONING_MANAGE, $meeting)),
             'follow_up_meetings' => $followUp ? self::nextMeetings($meeting, $user) : [],
             'pathways' => Pathway::options(),
             'can' => [
-                'update' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_UPDATE, $meeting),
+                'manage' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::INFO_MEETINGS_MANAGE, $meeting),
+                'validate' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::INFO_MEETINGS_VALIDATE, $meeting),
+                'id_scan' => ! $meeting->trashed() && $user->can(Permissions::ID_SCAN),
+                'send_tests' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::POSITIONING_MANAGE, $meeting),
                 'delete' => ! $meeting->trashed() && AdmissionsVisibility::allowsInfoMeeting($user, Permissions::CANDIDATURES_DELETE, $meeting),
             ],
         ];
@@ -275,7 +279,7 @@ final class InfoMeetingPresenter
     {
         $trainingIds = $meeting->trainingIds();
 
-        return AdmissionsVisibility::infoMeetings(InfoMeeting::query(), $user, Permissions::CANDIDATURES_UPDATE)
+        return AdmissionsVisibility::infoMeetings(InfoMeeting::query(), $user, Permissions::INFO_MEETINGS_MANAGE)
             ->where('info_meetings.id', '<>', $meeting->id)->where('ends_at', '>=', now())
             ->whereIn('info_meetings.id', DB::table(InfoMeeting::TRAININGS_TABLE)->whereIn('training_id', $trainingIds)->select('info_meeting_id'))
             ->orderBy('starts_at')->limit(20)->get(['info_meetings.id', 'title', 'starts_at'])

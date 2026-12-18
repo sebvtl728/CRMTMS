@@ -16,7 +16,7 @@ class InfoMeetingLinkController extends Controller
 {
     public function store(Request $request, InfoMeeting $infoMeeting, InfoMeetingLink $link): JsonResponse
     {
-        InfoMeetingController::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);
+        InfoMeetingController::authorizeOn($request, Permissions::INFO_MEETINGS_MANAGE, $infoMeeting);
         $url = InfoMeetingLink::url($link->open($infoMeeting, CandidatureController::user($request)));
 
         return response()->json(['url' => $url, 'svg' => InfoMeetingQr::svg($url)]);
@@ -24,7 +24,7 @@ class InfoMeetingLinkController extends Controller
 
     public function destroy(Request $request, InfoMeeting $infoMeeting, InfoMeetingLink $link): JsonResponse
     {
-        InfoMeetingController::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);
+        InfoMeetingController::authorizeOn($request, Permissions::INFO_MEETINGS_MANAGE, $infoMeeting);
         $link->close($infoMeeting);
 
         return response()->json(['url' => null]);

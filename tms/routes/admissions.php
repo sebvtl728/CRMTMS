@@ -45,9 +45,9 @@ Route::middleware(['auth'])->prefix('admissions/candidatures')->name('admissions
     Route::get('{candidature}/files/{file}', [CandidatureFileController::class, 'show'])->middleware('can:admissions.candidatures.view')->name('files.show');
     Route::delete('{candidature}/files/{file}', [CandidatureFileController::class, 'destroy'])->middleware('can:admissions.candidatures.update')->name('files.destroy');
     Route::get('{candidature}/online-attempts/{attempt}/pdf', [OnlineReviewController::class, 'pdf'])->middleware('can:admissions.candidatures.view')->name('online.pdf');
-    Route::put('{candidature}/online-attempts/{attempt}/grades', [OnlineReviewController::class, 'grade'])->middleware('can:admissions.candidatures.update')->name('online.grade');
-    Route::post('{candidature}/positioning/link', [PositioningController::class, 'link'])->middleware(['can:admissions.candidatures.update', 'throttle:positioning-send'])->name('positioning.link');
-    Route::post('{candidature}/positioning/send', [PositioningController::class, 'send'])->middleware(['can:admissions.candidatures.update', 'throttle:positioning-send'])->name('positioning.send');
+    Route::put('{candidature}/online-attempts/{attempt}/grades', [OnlineReviewController::class, 'grade'])->middleware('can:admissions.positioning.manage')->name('online.grade');
+    Route::post('{candidature}/positioning/link', [PositioningController::class, 'link'])->middleware(['can:admissions.positioning.manage', 'throttle:positioning-send'])->name('positioning.link');
+    Route::post('{candidature}/positioning/send', [PositioningController::class, 'send'])->middleware(['can:admissions.positioning.manage', 'throttle:positioning-send'])->name('positioning.send');
     Route::put('{candidature}/alternance', [AlternanceController::class, 'update'])->middleware('can:admissions.candidatures.update')->name('alternance.update');
     Route::get('{candidature}/livret.pdf', [BookletController::class, 'show'])->middleware(['can:admissions.candidatures.view', 'throttle:admissions-booklet'])->name('booklet');
     Route::get('{candidature}/convention-alternance.pdf', [AlternanceConventionController::class, 'show'])->middleware(['can:admissions.candidatures.view', 'throttle:admissions-booklet'])->name('alternance-convention');
@@ -100,38 +100,38 @@ Route::middleware(['auth', 'can:catalogue.manage'])->prefix('admissions/online-t
     Route::delete('{test}', [OnlineTestController::class, 'destroy'])->name('destroy');
 });
 
-// Information meetings (« infos collectives »): rights of the candidatures, 404 outside the view scope.
+// Information meetings (« infos collectives »): their own rights (admissions.info_meetings.*, id_scan), 404 outside the view scope.
 Route::middleware(['auth'])->prefix('admissions/infos-collectives')->name('admissions.info-meetings.')->group(function () {
-    Route::get('/', [InfoMeetingController::class, 'index'])->middleware('can:admissions.candidatures.view')->name('index');
-    Route::get('create', [InfoMeetingController::class, 'create'])->middleware('can:admissions.candidatures.update')->name('create');
-    Route::post('/', [InfoMeetingController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('store');
-    Route::get('{infoMeeting}', [InfoMeetingController::class, 'show'])->middleware('can:admissions.candidatures.view')->name('show');
-    Route::get('{infoMeeting}/edit', [InfoMeetingController::class, 'edit'])->middleware('can:admissions.candidatures.update')->name('edit');
-    Route::put('{infoMeeting}', [InfoMeetingController::class, 'update'])->middleware('can:admissions.candidatures.update')->name('update');
+    Route::get('/', [InfoMeetingController::class, 'index'])->middleware('can:admissions.info_meetings.view')->name('index');
+    Route::get('create', [InfoMeetingController::class, 'create'])->middleware('can:admissions.info_meetings.manage')->name('create');
+    Route::post('/', [InfoMeetingController::class, 'store'])->middleware('can:admissions.info_meetings.manage')->name('store');
+    Route::get('{infoMeeting}', [InfoMeetingController::class, 'show'])->middleware('can:admissions.info_meetings.view')->name('show');
+    Route::get('{infoMeeting}/edit', [InfoMeetingController::class, 'edit'])->middleware('can:admissions.info_meetings.manage')->name('edit');
+    Route::put('{infoMeeting}', [InfoMeetingController::class, 'update'])->middleware('can:admissions.info_meetings.manage')->name('update');
     Route::delete('{infoMeeting}', [InfoMeetingController::class, 'destroy'])->middleware('can:admissions.candidatures.delete')->name('destroy');
-    Route::put('{infoMeeting}/registrations/{candidatureId}', [InfoMeetingController::class, 'attendance'])->middleware('can:admissions.candidatures.update')->name('registrations.attendance');
-    Route::delete('{infoMeeting}/registrations/{candidatureId}', [InfoMeetingController::class, 'unregister'])->middleware('can:admissions.candidatures.update')->name('registrations.destroy');
-    Route::get('{infoMeeting}/registrations/{candidatureId}/invitation', [InfoMeetingInvitationController::class, 'show'])->middleware('can:admissions.candidatures.update')->name('invitations.show');
-    Route::post('{infoMeeting}/registrations/{candidatureId}/invitation/email', [InfoMeetingInvitationController::class, 'email'])->middleware('can:admissions.candidatures.update')->name('invitations.email');
-    Route::post('{infoMeeting}/invitations/email', [InfoMeetingInvitationController::class, 'emailAll'])->middleware('can:admissions.candidatures.update')->name('invitations.email-all');
-    Route::get('{infoMeeting}/convocations.pdf', [InfoMeetingInvitationController::class, 'convocations'])->middleware('can:admissions.candidatures.update')->name('invitations.convocations');
-    Route::post('{infoMeeting}/follow-up/tests', [InfoMeetingController::class, 'sendTests'])->middleware('can:admissions.candidatures.update')->name('follow-up.tests');
-    Route::post('{infoMeeting}/registrations/{candidatureId}/pathway', [InfoMeetingController::class, 'pathway'])->middleware('can:admissions.candidatures.update')->name('registrations.pathway');
-    Route::post('{infoMeeting}/registrations/{candidatureId}/move', [InfoMeetingController::class, 'move'])->middleware('can:admissions.candidatures.update')->name('registrations.move');
-    Route::post('{infoMeeting}/registrations/{candidatureId}/remind', [InfoMeetingController::class, 'remind'])->middleware('can:admissions.candidatures.update')->name('registrations.remind');
-    Route::post('{infoMeeting}/absents/move', [InfoMeetingController::class, 'moveAbsents'])->middleware('can:admissions.candidatures.update')->name('absents.move');
-    Route::post('{infoMeeting}/absents/remind', [InfoMeetingController::class, 'remindAbsents'])->middleware('can:admissions.candidatures.update')->name('absents.remind');
-    Route::post('{infoMeeting}/link', [InfoMeetingLinkController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('link.store');
-    Route::delete('{infoMeeting}/link', [InfoMeetingLinkController::class, 'destroy'])->middleware('can:admissions.candidatures.update')->name('link.destroy');
-    Route::post('{infoMeeting}/entries', [EntryReviewController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('entries.store');
-    Route::post('{infoMeeting}/entries/validate-all', [EntryReviewController::class, 'validateAll'])->middleware('can:admissions.candidatures.update')->name('entries.validate-all');
-    Route::get('{infoMeeting}/entries/{entry}/preview', [EntryReviewController::class, 'preview'])->middleware('can:admissions.candidatures.update')->name('entries.preview');
-    Route::post('{infoMeeting}/entries/{entry}/validate', [EntryReviewController::class, 'approve'])->middleware('can:admissions.candidatures.update')->name('entries.validate');
-    Route::put('{infoMeeting}/entries/{entry}', [EntryReviewController::class, 'update'])->middleware('can:admissions.candidatures.update')->name('entries.update');
-    Route::post('{infoMeeting}/id-scan', [IdScanController::class, 'store'])->middleware('can:admissions.candidatures.update')->name('id-scan.store');
-    Route::get('{infoMeeting}/id-scan/{token}', [IdScanController::class, 'show'])->middleware('can:admissions.candidatures.update')->name('id-scan.show');
-    Route::delete('{infoMeeting}/id-scan/{token}', [IdScanController::class, 'destroy'])->middleware('can:admissions.candidatures.update')->name('id-scan.destroy');
-    Route::post('{infoMeeting}/entries/{entry}/discard', [EntryReviewController::class, 'discard'])->middleware('can:admissions.candidatures.update')->name('entries.discard');
+    Route::put('{infoMeeting}/registrations/{candidatureId}', [InfoMeetingController::class, 'attendance'])->middleware('can:admissions.info_meetings.manage')->name('registrations.attendance');
+    Route::delete('{infoMeeting}/registrations/{candidatureId}', [InfoMeetingController::class, 'unregister'])->middleware('can:admissions.info_meetings.manage')->name('registrations.destroy');
+    Route::get('{infoMeeting}/registrations/{candidatureId}/invitation', [InfoMeetingInvitationController::class, 'show'])->middleware('can:admissions.info_meetings.manage')->name('invitations.show');
+    Route::post('{infoMeeting}/registrations/{candidatureId}/invitation/email', [InfoMeetingInvitationController::class, 'email'])->middleware('can:admissions.info_meetings.manage')->name('invitations.email');
+    Route::post('{infoMeeting}/invitations/email', [InfoMeetingInvitationController::class, 'emailAll'])->middleware('can:admissions.info_meetings.manage')->name('invitations.email-all');
+    Route::get('{infoMeeting}/convocations.pdf', [InfoMeetingInvitationController::class, 'convocations'])->middleware('can:admissions.info_meetings.manage')->name('invitations.convocations');
+    Route::post('{infoMeeting}/follow-up/tests', [InfoMeetingController::class, 'sendTests'])->middleware('can:admissions.positioning.manage')->name('follow-up.tests');
+    Route::post('{infoMeeting}/registrations/{candidatureId}/pathway', [InfoMeetingController::class, 'pathway'])->middleware('can:admissions.info_meetings.manage')->name('registrations.pathway');
+    Route::post('{infoMeeting}/registrations/{candidatureId}/move', [InfoMeetingController::class, 'move'])->middleware('can:admissions.info_meetings.manage')->name('registrations.move');
+    Route::post('{infoMeeting}/registrations/{candidatureId}/remind', [InfoMeetingController::class, 'remind'])->middleware('can:admissions.info_meetings.manage')->name('registrations.remind');
+    Route::post('{infoMeeting}/absents/move', [InfoMeetingController::class, 'moveAbsents'])->middleware('can:admissions.info_meetings.manage')->name('absents.move');
+    Route::post('{infoMeeting}/absents/remind', [InfoMeetingController::class, 'remindAbsents'])->middleware('can:admissions.info_meetings.manage')->name('absents.remind');
+    Route::post('{infoMeeting}/link', [InfoMeetingLinkController::class, 'store'])->middleware('can:admissions.info_meetings.manage')->name('link.store');
+    Route::delete('{infoMeeting}/link', [InfoMeetingLinkController::class, 'destroy'])->middleware('can:admissions.info_meetings.manage')->name('link.destroy');
+    Route::post('{infoMeeting}/entries', [EntryReviewController::class, 'store'])->middleware('can:admissions.info_meetings.manage')->name('entries.store');
+    Route::post('{infoMeeting}/entries/validate-all', [EntryReviewController::class, 'validateAll'])->middleware('can:admissions.info_meetings.validate')->name('entries.validate-all');
+    Route::get('{infoMeeting}/entries/{entry}/preview', [EntryReviewController::class, 'preview'])->middleware('can:admissions.info_meetings.validate')->name('entries.preview');
+    Route::post('{infoMeeting}/entries/{entry}/validate', [EntryReviewController::class, 'approve'])->middleware('can:admissions.info_meetings.validate')->name('entries.validate');
+    Route::put('{infoMeeting}/entries/{entry}', [EntryReviewController::class, 'update'])->middleware('can:admissions.info_meetings.validate')->name('entries.update');
+    Route::post('{infoMeeting}/id-scan', [IdScanController::class, 'store'])->middleware('can:admissions.id_scan')->name('id-scan.store');
+    Route::get('{infoMeeting}/id-scan/{token}', [IdScanController::class, 'show'])->middleware('can:admissions.id_scan')->name('id-scan.show');
+    Route::delete('{infoMeeting}/id-scan/{token}', [IdScanController::class, 'destroy'])->middleware('can:admissions.id_scan')->name('id-scan.destroy');
+    Route::post('{infoMeeting}/entries/{entry}/discard', [EntryReviewController::class, 'discard'])->middleware('can:admissions.info_meetings.validate')->name('entries.discard');
 });
 
 // The public form of an information meeting (no account; the host gives the organisme):

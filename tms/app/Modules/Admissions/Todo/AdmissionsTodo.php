@@ -44,13 +44,13 @@ final class AdmissionsTodo
             fn (User $u): int => self::dossiersToCreate($u),
             fn (): string => self::DOSSIER_TO_CREATE_URL,
             fn (User $u): bool => Admission::dossierCreationDasIds($u) !== []);
-        TodoSources::register('admissions.info_meeting_entries', 'Admissions', 'Fiches d\'info collective à vérifier', Permissions::CANDIDATURES_UPDATE,
+        TodoSources::register('admissions.info_meeting_entries', 'Admissions', 'Fiches d\'info collective à vérifier', Permissions::INFO_MEETINGS_VALIDATE,
             fn (User $u): int => InfoMeetingEntry::query()->where('status', InfoMeetingEntry::PENDING)
-                ->whereIn('info_meeting_id', AdmissionsVisibility::infoMeetings(InfoMeeting::query(), $u, Permissions::CANDIDATURES_UPDATE)->select('info_meetings.id'))
+                ->whereIn('info_meeting_id', AdmissionsVisibility::infoMeetings(InfoMeeting::query(), $u, Permissions::INFO_MEETINGS_VALIDATE)->select('info_meetings.id'))
                 ->count(),
             fn (User $u): string => '/admissions/infos-collectives?when=past');
         // After a meeting: present candidates still to test, absent ones neither moved nor reminded.
-        TodoSources::register('admissions.info_meeting_follow_up', 'Admissions', 'Suite des infos collectives (tests à envoyer, absents à relancer)', Permissions::CANDIDATURES_UPDATE,
+        TodoSources::register('admissions.info_meeting_follow_up', 'Admissions', 'Suite des infos collectives (tests à envoyer, absents à relancer)', Permissions::INFO_MEETINGS_MANAGE,
             fn (User $u): int => InfoMeetingFollowUp::todo($u),
             fn (User $u): string => '/admissions/infos-collectives?when=past');
     }

@@ -95,7 +95,7 @@ class InfoMeetingInvitationController extends Controller
 
     private static function authorize(Request $request, InfoMeeting $meeting): void
     {
-        InfoMeetingController::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $meeting);
+        InfoMeetingController::authorizeOn($request, Permissions::INFO_MEETINGS_MANAGE, $meeting);
         abort_if($meeting->trashed(), 404);
     }
 
