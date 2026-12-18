@@ -72,7 +72,7 @@ it('records one payment for a transfer settling two invoices', function () {
     $result = app(OpcoSettlements::class)->apply($c, [seRow($a, 'REGLE', 2500, 'VIR-2024124578', '2027-01-08'), seRow($b, 'REGLE', 4000, 'VIR-2024124578', '2027-01-08')]);
 
     $payment = Payment::query()->sole();
-    expect($result)->toBe(['updated' => 2, 'payments' => 1])
+    expect($result)->toBe(['updated' => 2, 'recorded' => 1])
         ->and($payment->amount_cents)->toBe(650000)->and($payment->reference)->toBe('VIR-2024124578')->and($payment->received_on->toDateString())->toBe('2027-01-08')
         ->and(Balances::of([$a->id, $b->id])[$a->id]['remaining_cents'])->toBe(0)
         ->and(OpcoInvoiceTransmission::query()->where('payment_id', $payment->id)->count())->toBe(2)
@@ -99,7 +99,7 @@ it('does not double a payment typed by hand with the same transfer reference', f
 
     $result = app(OpcoSettlements::class)->apply($c, [seRow($a, 'REGLE', 2500, 'VIR-7', '2027-01-08')]);
 
-    expect($result['payments'])->toBe(0)->and(Payment::query()->count())->toBe(1)
+    expect($result['recorded'])->toBe(0)->and(Payment::query()->count())->toBe(1)
         ->and(OpcoInvoiceTransmission::query()->where('invoice_id', $a->id)->sole()->payment_id)->toBe($hand['id']);
 });
 
@@ -127,6 +127,6 @@ it('ignores the invoices of another configuration', function () {
     [$a] = seTransmitted();
     $other = opcoConfig(key: 'opco_akto');
 
-    expect(app(OpcoSettlements::class)->apply($other, [seRow($a, 'REGLE', 2500, 'VIR-1', '2027-01-08')]))->toBe(['updated' => 0, 'payments' => 0])
+    expect(app(OpcoSettlements::class)->apply($other, [seRow($a, 'REGLE', 2500, 'VIR-1', '2027-01-08')]))->toBe(['updated' => 0, 'recorded' => 0])
         ->and(OpcoInvoiceTransmission::query()->where('invoice_id', $a->id)->sole()->etat)->toBe('TRANSMIS');
 });

@@ -28,7 +28,7 @@ final class OpcoSettlements
 
     /**
      * @param  list<InvoiceStateRow>  $rows
-     * @return array{updated: int, payments: int}
+     * @return array{updated: int, recorded: int}
      */
     public function apply(ConnectorConfig $c, array $rows): array
     {
@@ -58,7 +58,7 @@ final class OpcoSettlements
             }
         }
 
-        return ['updated' => $updated, 'payments' => $this->record($c, $transfers)];
+        return ['updated' => $updated, 'recorded' => $this->record($c, $transfers)];
     }
 
     /**

@@ -71,7 +71,7 @@ final class OpcoSync
 
         $summary = "{$read} dossier{$plural($read)} lu{$plural($read)}, {$linked} relié{$plural($linked)}, {$toLink} à relier";
 
-        return $settled['updated'] === 0 ? $summary : "{$summary} ; {$settled['updated']} facture{$plural($settled['updated'])} suivie{$plural($settled['updated'])}, {$settled['payments']} règlement{$plural($settled['payments'])}";
+        return $settled['updated'] === 0 ? $summary : "{$summary} ; {$settled['updated']} facture{$plural($settled['updated'])} suivie{$plural($settled['updated'])}, {$settled['recorded']} règlement{$plural($settled['recorded'])}";
     }
 
     /**
