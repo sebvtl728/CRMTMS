@@ -26,8 +26,8 @@ export function RoleModules({
     onScope: (permission: string, scope: string) => void;
     onModule: (module: string, enabled: boolean) => void;
 }) {
-    // One module open at a time: the first the role uses, else the first one.
-    const [open, setOpen] = useState<string | null>(() => (modules.find((m) => heldRights(role, m).length > 0) ?? modules[0])?.key ?? null);
+    // One module open at a time, all folded when the page opens.
+    const [open, setOpen] = useState<string | null>(null);
     const [disabling, setDisabling] = useState<ScreenModule | null>(null);
     const fixed = role.admin;
 

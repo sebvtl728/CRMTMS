@@ -76,7 +76,10 @@ final class Permissions
     public const SETTINGS = 'crm.settings';
 
     /** Theme registered after the Catalogue's (see CrmServiceProvider). */
-    public const DATA_GROUP = 'Imports, exports et RGPD';
+    public const DATA_GROUP = 'Imports, exports';
+
+    /** Theme of the GDPR right, shown in the « Qualité » module, registered after « Imports, exports ». */
+    public const GDPR_GROUP = 'RGPD';
 
     public const GROUPS = [
         'Entreprises et personnes' => [self::FICHES_VIEW, self::FICHES_UPDATE, self::FICHES_DELETE, self::MERGE],
@@ -85,7 +88,8 @@ final class Permissions
         'Actions et agenda' => [self::ACTIVITIES_VIEW, self::ACTIVITIES_UPDATE, self::ACTIVITIES_DELETE, self::ACTIVITIES_TEAM],
         "Chiffre d'affaires" => [self::REVENUE_VIEW, self::REVENUE_MANAGE],
         'Tableaux de bord' => [self::DASHBOARDS_VIEW],
-        self::DATA_GROUP => [self::IMPORT, self::EXPORT, self::GDPR],
+        self::DATA_GROUP => [self::IMPORT, self::EXPORT],
+        self::GDPR_GROUP => [self::GDPR],
         'Réglages du CRM' => [self::SETTINGS],
     ];
 

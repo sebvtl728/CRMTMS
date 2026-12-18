@@ -125,7 +125,8 @@ test('custom role: created from Assistant, « Ses fiches » on the opportunities
     await expect(dialog.getByRole('alert')).toHaveText('Un rôle porte déjà ce libellé.');
     await dialog.getByRole('button', { name: 'Annuler' }).click();
 
-    // 3. « Consulter les opportunités » restricted to « Ses fiches » (module CRM, open by default).
+    // 3. « Consulter les opportunités » restricted to « Ses fiches » (module CRM, folded until opened).
+    await page.getByRole('button', { name: /^CRM/ }).click();
     const scope = page.getByLabel('Périmètre de Consulter les opportunités - Formateur externe');
     await expect(scope).toHaveText("Tout l'organisme");
     await scope.click();

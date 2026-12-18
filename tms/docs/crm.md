@@ -2,7 +2,7 @@
 
 Ce guide s'adresse aux personnes qui utilisent Octopus-ERP au quotidien (commerciaux, chargés de relations, assistants, direction, responsables de DAS). Les écrans sont désignés par leur libellé à l'écran. Ce que vous voyez dépend de votre rôle : les boutons auxquels vous n'avez pas droit n'apparaissent pas (voir `admin.md` pour la liste des droits par rôle).
 
-Le menu de gauche, section **Commercial**, donne accès, dans cet ordre, à **Pipeline**, **Opportunités**, **Devis**, **À faire** (avec le nombre d'actions en retard ou du jour), **Planning**, **Compte rendu de RDV**, **Catalogue**, **Entreprises**, **Interlocuteurs**, **Candidats** (voir `admissions.md`), **Imports** et **RGPD**. Le mot « entreprise » désigne ici toute organisation cliente ou prospect : entreprise, association, collectivité.
+Le menu de gauche, section **Commercial**, donne accès, dans cet ordre, à **Pipeline**, **Opportunités**, **Devis**, **À faire** (avec le nombre d'actions en retard ou du jour), **Planning**, **Compte rendu de RDV**, **Entreprises**, **Interlocuteurs**, **Imports** et **Réglages du CRM**. **Catalogue** et **Candidats** (voir `admissions.md`) sont dans la section **Formation**, **RGPD** dans la section **Qualité**. Le mot « entreprise » désigne ici toute organisation cliente ou prospect : entreprise, association, collectivité.
 
 ## 1. L'écran d'accueil
 
@@ -449,7 +449,7 @@ Une personne **sans relation contractuelle** (ni client, ni rattachée à une en
 
 ### L'écran RGPD
 
-L'écran **RGPD** (menu Commercial, réservé aux personnes ayant ce droit) présente :
+L'écran **RGPD** (menu Qualité, réservé aux personnes ayant ce droit) présente :
 
 - **Anonymisation prévue** : les personnes listées, leur dernier contact, la date d'inscription et la date d'anonymisation prévue. **Conserver** suspend l'anonymisation jusqu'à une date, avec un **motif** (formation en cours, litige…) ;
 - **Durée de conservation en cours** : les personnes que vous avez choisi de conserver ;

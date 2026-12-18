@@ -37,9 +37,9 @@ it('lists the core permission catalogue, then the modules\' permissions', functi
         'audit.view', 'settings.security', 'settings.mail_templates', 'settings.document_texts', 'settings.automation',
         'settings.custom_fields', 'settings.gdpr', 'settings.sandbox', 'exports.run', 'trash.manage', 'backups.manage',
     ])
-        // The CRM themes, the Catalogue, Sessions, Finance, Admissions, Qualité, Documents, Questionnaires, Marchés, then « Imports, exports et RGPD » (CrmServiceProvider).
+        // The CRM themes, the Catalogue, Sessions, Finance, Admissions, Qualité, Documents, Questionnaires, Marchés, then « Imports, exports » and « RGPD » (CrmServiceProvider).
         ->and(array_slice(Permissions::all(), 16))->toBe([
-            ...array_values(array_diff(App\Modules\Crm\Permissions::all(), App\Modules\Crm\Permissions::GROUPS[App\Modules\Crm\Permissions::DATA_GROUP])),
+            ...array_values(array_diff(App\Modules\Crm\Permissions::all(), App\Modules\Crm\Permissions::GROUPS[App\Modules\Crm\Permissions::DATA_GROUP], App\Modules\Crm\Permissions::GROUPS[App\Modules\Crm\Permissions::GDPR_GROUP])),
             ...App\Modules\Catalogue\Permissions::all(),
             ...App\Modules\Sessions\Permissions::all(),
             ...App\Modules\Finance\Permissions::all(),
@@ -49,6 +49,7 @@ it('lists the core permission catalogue, then the modules\' permissions', functi
             ...App\Modules\Questionnaires\Permissions::all(),
             ...App\Modules\Marches\Permissions::all(),
             ...App\Modules\Crm\Permissions::GROUPS[App\Modules\Crm\Permissions::DATA_GROUP],
+            ...App\Modules\Crm\Permissions::GROUPS[App\Modules\Crm\Permissions::GDPR_GROUP],
         ]);
 });
 

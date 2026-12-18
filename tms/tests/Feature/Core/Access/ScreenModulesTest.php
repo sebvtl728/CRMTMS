@@ -12,7 +12,8 @@ it('files every permission under one of the five modules', function () {
 it('files the groups of each module in the order of the screen', function () {
     expect(array_keys(Permissions::groupsOf(ScreenModule::Formations)))->toBe(['Catalogue', 'Candidats', 'Infos collectives', 'Données sensibles des candidats', 'Sessions et inscriptions', 'Dossiers', 'Planning et présences', 'Formateurs et salles', 'Livrets', 'Documents', 'Réglages des formations'])
         ->and(array_keys(Permissions::groupsOf(ScreenModule::Finances)))->toBe(['Factures', 'Règlements et financeurs', 'Marchés publics', 'Réglages de facturation et des marchés'])
-        ->and(array_keys(Permissions::groupsOf(ScreenModule::Qualite)))->toBe(['Qualiopi', 'Questionnaires'])
+        ->and(array_keys(Permissions::groupsOf(ScreenModule::Qualite)))->toBe(['Qualiopi', 'Questionnaires', 'RGPD'])
+        ->and(Permissions::screenModule('crm.gdpr'))->toBe(ScreenModule::Qualite)
         ->and(Permissions::groupsOf(ScreenModule::Admin)['Utilisateurs et rôles'])->toBe(['users.manage', 'roles.manage'])
         ->and(Permissions::screenModule('crm.export'))->toBe(ScreenModule::Crm);
 });

@@ -38,7 +38,7 @@ it('declares the rights per domain with their scope', function () {
     $this->actingAs(admin(twoFactor: true))->get('/admin/roles')->assertInertia(fn (Assert $page) => $page
         ->where('modules', fn ($modules) => collect($modules)->first()['groups'] !== null
             && collect(collect($modules)->first()['groups'])->pluck('label')->all() === [
-                'Entreprises et personnes', 'Opportunités', 'Devis', 'Actions et agenda', "Chiffre d'affaires", 'Tableaux de bord', 'Imports, exports et RGPD', 'Réglages du CRM',
+                'Entreprises et personnes', 'Opportunités', 'Devis', 'Actions et agenda', "Chiffre d'affaires", 'Tableaux de bord', 'Imports, exports', 'Réglages du CRM',
             ]));
 });
 

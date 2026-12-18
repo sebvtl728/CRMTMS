@@ -100,9 +100,9 @@ class CrmServiceProvider extends ServiceProvider
         // AccessServiceProvider::boot() defines one gate per permission.
         CrmMailTemplates::register();
         // One theme of the « Rôles et droits » screen per domain. « Imports,
-        // exports et RGPD » comes after the Catalogue (registered by its own
+        // exports » and « RGPD » come after the Catalogue (registered by its own
         // provider): added while the application boots, still before
-        // AccessServiceProvider::boot().
+        // AccessServiceProvider::boot(). « RGPD » belongs to the Qualité module.
         $index = 0;
         foreach (Permissions::GROUPS as $group => $permissions) {
             $register = fn () => CorePermissions::registerModule(
@@ -113,11 +113,11 @@ class CrmServiceProvider extends ServiceProvider
                 $group,
                 array_values(array_intersect(Permissions::scoped(), $permissions)),
                 fn (Role $role): array => array_intersect_key(Permissions::defaultScopesFor($role), array_flip($permissions)),
-                screen: ScreenModule::Crm,
+                screen: $group === Permissions::GDPR_GROUP ? ScreenModule::Qualite : ScreenModule::Crm,
                 requires: Permissions::requires(),
             );
             $index++;
-            $group === Permissions::DATA_GROUP ? $this->app->booting($register) : $register();
+            in_array($group, [Permissions::DATA_GROUP, Permissions::GDPR_GROUP], true) ? $this->app->booting($register) : $register();
         }
 
         MorphAliases::register([

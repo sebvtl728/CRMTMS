@@ -35,10 +35,10 @@ enum ScreenModule: string
     public function groupOrder(): array
     {
         return match ($this) {
-            self::Crm => ['Entreprises et personnes', 'Opportunités', 'Devis', 'Actions et agenda', "Chiffre d'affaires", 'Tableaux de bord', 'Imports, exports et RGPD', 'Réglages du CRM'],
+            self::Crm => ['Entreprises et personnes', 'Opportunités', 'Devis', 'Actions et agenda', "Chiffre d'affaires", 'Tableaux de bord', 'Imports, exports', 'Réglages du CRM'],
             self::Formations => ['Catalogue', 'Candidats', 'Infos collectives', 'Données sensibles des candidats', 'Sessions et inscriptions', 'Dossiers', 'Planning et présences', 'Formateurs et salles', 'Livrets', 'Documents', 'Réglages des formations'],
             self::Finances => ['Factures', 'Règlements et financeurs', 'Marchés publics', 'Réglages de facturation et des marchés'],
-            self::Qualite => ['Qualiopi', 'Questionnaires'],
+            self::Qualite => ['Qualiopi', 'Questionnaires', 'RGPD'],
             self::Admin => array_keys(Permissions::CORE_GROUPS),
         };
     }

@@ -74,7 +74,6 @@ const commercialNavItems: (NavItem & { permission: string })[] = [
     { title: 'Entreprises', url: '/crm/organisations', icon: Factory, permission: 'crm.fiches.view' },
     { title: 'Interlocuteurs', url: '/crm/people', icon: Contact, permission: 'crm.fiches.view' },
     { title: 'Imports', url: '/crm/import', icon: Upload, permission: 'crm.import' },
-    { title: 'RGPD', url: '/crm/gdpr', icon: ShieldAlert, permission: 'crm.gdpr' },
     { title: 'Réglages du CRM', url: '/admin/crm-settings', icon: Settings2, permission: 'crm.settings' },
 ];
 
@@ -116,6 +115,7 @@ const qualityNavItems: (NavItem & { permission: string })[] = [
     { title: 'Amélioration continue', url: '/qualite/amelioration', icon: TrendingUp, permission: 'qualite.view' },
     { title: 'Résultats des questionnaires', url: '/qualite/questionnaires', icon: Smile, permission: 'questionnaires.view' },
     { title: 'Modèles de questionnaires', url: '/admin/questionnaires', icon: Smile, permission: 'questionnaires.manage' },
+    { title: 'RGPD', url: '/crm/gdpr', icon: ShieldAlert, permission: 'crm.gdpr' },
 ];
 
 const myPlanningItem: NavItem = { title: 'Mon planning', url: '/mon-planning', icon: CalendarClock };
