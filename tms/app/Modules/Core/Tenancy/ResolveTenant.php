@@ -21,11 +21,11 @@ class ResolveTenant
         $tenant = $this->resolve($request);
 
         if ($tenant === null) {
-            return $this->unavailable(404, 'Organisme introuvable', 'Aucun organisme n\'est associé à cette adresse.');
+            return $this->unavailable($request, 404, 'Organisme introuvable', 'Aucun organisme n\'est associé à cette adresse.');
         }
 
         if ($tenant->isSuspended()) {
-            return $this->unavailable(503, 'Organisme suspendu', 'L\'accès à cet organisme est suspendu. Contactez votre administrateur.');
+            return $this->unavailable($request, 503, 'Organisme suspendu', 'L\'accès à cet organisme est suspendu. Contactez votre administrateur.');
         }
 
         $this->context->set($tenant);
@@ -52,8 +52,15 @@ class ResolveTenant
         };
     }
 
-    private function unavailable(int $status, string $title, string $message): Response
+    private function unavailable(Request $request, int $status, string $title, string $message): Response
     {
+        // The external API answers in its JSON convention (Api module).
+        if ($request->is('api/*')) {
+            $code = $status === 404 ? 'organisme_introuvable' : 'organisme_suspendu';
+
+            return response()->json(['erreur' => ['code' => $code, 'message' => $message]], $status);
+        }
+
         return response()->view('tenancy.unavailable', ['title' => $title, 'message' => $message], $status);
     }
 }

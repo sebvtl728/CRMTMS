@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Modules\Api\Public\ApiCaller;
 use App\Modules\Core\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -73,6 +74,10 @@ class RateLimitServiceProvider extends ServiceProvider
     /** NAS copy and export asked from « Sauvegardes »: per user and organisme, per hour. */
     public const BACKUP_OPS_PER_HOUR = 5;
 
+    public const API_READ_PER_MINUTE = 60;
+
+    public const API_RECEIVE_PER_MINUTE = 30;
+
     public function boot(): void
     {
         foreach (self::LIMITS as $name => $perMinute) {
@@ -90,6 +95,16 @@ class RateLimitServiceProvider extends ServiceProvider
         RateLimiter::for('ai', fn (Request $request) => Limit::perHour(self::AI_PER_HOUR)->by(self::key('ai', $request))
             ->response(fn (Request $request, array $headers) => response()->json(
                 ['message' => 'Vous avez atteint la limite de '.self::AI_PER_HOUR.' demandes à l\'intelligence artificielle par heure. Réessayez plus tard.'], 429, $headers)));
+
+        // External API, per access key: 30 a minute to receive, 60 to read.
+        RateLimiter::for('api-key', function (Request $request) {
+            $caller = $request->attributes->get('api.caller');
+            $function = (string) $request->attributes->get('api.function');
+            $perMinute = str_ends_with($function, '.receive') ? self::API_RECEIVE_PER_MINUTE : self::API_READ_PER_MINUTE;
+            $by = $caller instanceof ApiCaller ? $caller->keyId : (string) $request->ip();
+
+            return Limit::perMinute($perMinute)->by('api-key|'.(app(TenantContext::class)->current()?->id ?: 'none').'|'.$by);
+        });
     }
 
     public static function key(string $name, Request $request): string

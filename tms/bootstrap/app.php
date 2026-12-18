@@ -1,6 +1,10 @@
 <?php
 
 use App\Exceptions\UserFacingHttpException;
+use App\Modules\Api\Http\ApiExceptionRenderer;
+use App\Modules\Api\Http\AuthenticateApiKey;
+use App\Modules\Api\Http\AuthorizeApiFunction;
+use App\Modules\Api\Http\LogApiCall;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Core\Security\DatabaseErrorLog;
 use App\Modules\Core\Security\EnforceIdleTimeout;
@@ -23,6 +27,11 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function () {
             Route::group([], base_path('routes/health.php'));
             Route::group([], base_path('routes/calendar-feed.php'));
+            // External API: outside the "web" group (no session, cookie nor
+            // CSRF); the host resolves the organisme, the bearer key the caller.
+            Route::prefix('api/v1')
+                ->middleware([ResolveTenant::class, LogApiCall::class, AuthenticateApiKey::class, AuthorizeApiFunction::class, 'throttle:api-key'])
+                ->group(base_path('routes/api.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
@@ -56,6 +65,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Passwords encrypted for the host (« Sauvegardes ») and the NIR of a
         // Région form (Marchés M6b) never go back to the session.
         $exceptions->dontFlash(['password_encrypted', 'nir']);
+        // Every error of the external API answers in its JSON convention (first: it wins).
+        $exceptions->render(fn (Throwable $e, Request $request) => $request->is('api/*') ? ApiExceptionRenderer::render($e) : null);
         // Database errors embed the bound values (personal data) in their
         // message: logged scrubbed, and the default report is stopped.
         // Every throttled JSON/XHR request answers in French (HTML uses errors/429).
