@@ -239,3 +239,15 @@ Un engagement public (Marchés publics) facturé autrement que « par dossier »
 - **Dossiers** : un financement rattaché à un lot facturé au marché ne figure plus dans le dû de son dossier ; le bloc
   Facturation du dossier le liste sous « Facturés au marché ».
 - **Visibilité** : comme une facture libre, périmètre **« Tout »** des droits de facturation.
+
+## 19. Factures d'échéance OPCO (apprentissage)
+
+Pour un contrat d'apprentissage relié à son dossier chez l'OPCO (bloc « OPCO » du dossier, guide `sessions.md`), chaque **échéance** de l'OPCO se facture à part, par une facture du dossier adressée à l'OPCO :
+
+- **Brouillon** : préparé par la synchronisation dès l'ouverture de l'échéance, ou par **Créer le brouillon** dans le bloc OPCO. Une ligne « Pédagogie » (montant de l'échéance moins la majoration handicapé) et, s'il y en a une, une ligne « Majoration RQTH » ; société et SIRET de l'établissement indiqués par l'OPCO (Administration › Sociétés › Établissements). Un brouillon par échéance.
+- **Échéances non proposées** : ouvertes avant la date de bascule du connecteur, déjà payées ou en cours de paiement chez l'OPCO (« Facturée hors Octopus »), ou marquées **Facturée sur le portail**.
+- **Validation** : comme toute facture ; Finance re-contrôle le montant de l'échéance. La facture validée part ensuite à l'OPCO avec son PDF archivé (jamais par e-mail). En cas de refus, le message de l'OPCO s'affiche et **Transmettre** la renvoie ; une archive qui ne correspond plus à son empreinte n'est jamais envoyée.
+- **Avoir** : n'est pas transmis ; le bloc OPCO affiche « Avoir émis sur cette facture : régularisez sur le portail de l'OPCO ».
+- **Règlement** : quand l'OPCO a viré, la synchronisation enregistre un règlement par virement (mode du connecteur, référence du virement, source « Synchronisation OPCO ») et l'affecte aux factures qu'il règle, au plus leur reste dû ; un écart de montant s'affiche en alerte et reste dû. Un règlement déjà saisi à la main avec la même référence n'est pas doublé.
+- **Facturation ordinaire** : un financement relié à l'OPCO sort du dû ordinaire du dossier (« facturé ailleurs ») ; son financeur ne se change plus.
+
