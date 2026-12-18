@@ -26,6 +26,8 @@ return new class extends Migration
             $table->string('external_ref', 100)->nullable();
             $table->uuid('training_id')->nullable();
             $table->uuid('training_session_id')->nullable();
+            // The training's DAS at reception: the review queue is scoped by it.
+            $table->foreignUuid('das_id')->nullable()->constrained('reference_items');
             $table->text('data')->nullable();
             $table->string('status', 10)->default('pending');
             $table->timestampTz('consent_at');
@@ -36,7 +38,7 @@ return new class extends Migration
             $table->uuid('person_id')->nullable()->index();
             $table->uuid('candidature_id')->nullable();
             $table->timestampsTz();
-            $table->index(['tenant_id', 'status', 'received_at']);
+            $table->index(['tenant_id', 'status', 'das_id']);
             $table->index(['api_key_id', 'batch_ref']);
         });
         DB::statement("alter table api_receptions add constraint api_receptions_kind_check check (kind in ('candidature', 'trainee_list'))");

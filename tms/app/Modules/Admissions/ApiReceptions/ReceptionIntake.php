@@ -51,7 +51,7 @@ final class ReceptionIntake
         if (($input['consentement'] ?? null) !== true) {
             $errors['consentement'] = 'Le consentement du candidat est obligatoire (true).';
         }
-        [$trainingId, $sessionId] = self::training($input, false, $errors);
+        [$trainingId, $sessionId, $dasId] = self::training($input, false, $errors);
         if ($errors !== []) {
             throw ApiError::of(422, 'donnees_invalides', self::INVALID, $errors);
         }
@@ -63,7 +63,7 @@ final class ReceptionIntake
         try {
             $reception = ApiReception::query()->create([
                 'kind' => ApiReception::CANDIDATURE, 'api_key_id' => $caller->keyId, 'external_ref' => $reference,
-                'training_id' => $trainingId, 'training_session_id' => $sessionId, 'data' => ReceptionPayload::person($input),
+                'training_id' => $trainingId, 'training_session_id' => $sessionId, 'das_id' => $dasId, 'data' => ReceptionPayload::person($input),
                 'status' => ApiReception::PENDING, 'consent_at' => now(), 'received_at' => now(),
             ]);
         } catch (UniqueConstraintViolationException) {
@@ -87,7 +87,7 @@ final class ReceptionIntake
         if ($rows === []) {
             $errors['stagiaires'] = 'La liste des stagiaires est vide.';
         }
-        [$trainingId, $sessionId] = self::training($meta, true, $errors);
+        [$trainingId, $sessionId, $dasId] = self::training($meta, true, $errors);
         $batchRef = is_string($meta['reference'] ?? null) && trim($meta['reference']) !== '' ? trim($meta['reference']) : null;
         if ($batchRef !== null && mb_strlen($batchRef) > 100) {
             $errors['reference'] = 'La référence de la liste est trop longue (100 caractères au plus).';
@@ -100,17 +100,17 @@ final class ReceptionIntake
             throw ApiError::of(422, 'donnees_invalides', self::INVALID, $errors);
         }
 
-        $store = function () use ($rows, $caller, $trainingId, $sessionId, $batchRef): ApiResult {
+        $store = function () use ($rows, $caller, $trainingId, $sessionId, $dasId, $batchRef): ApiResult {
             if ($batchRef !== null && ($replay = self::replay($caller, $batchRef, $rows)) !== null) {
                 return $replay;
             }
             $batchId = (string) Str::uuid7();
-            DB::transaction(function () use ($rows, $caller, $trainingId, $sessionId, $batchRef, $batchId): void {
+            DB::transaction(function () use ($rows, $caller, $trainingId, $sessionId, $dasId, $batchRef, $batchId): void {
                 foreach ($rows as $row) {
                     ApiReception::query()->create([
                         'kind' => ApiReception::TRAINEE_LIST, 'batch_id' => $batchId, 'batch_ref' => $batchRef,
                         'api_key_id' => $caller->keyId, 'external_ref' => ReceptionPayload::reference($row),
-                        'training_id' => $trainingId, 'training_session_id' => $sessionId, 'data' => ReceptionPayload::person($row),
+                        'training_id' => $trainingId, 'training_session_id' => $sessionId, 'das_id' => $dasId, 'data' => ReceptionPayload::person($row),
                         // The consent is the sending tool's (agreement with the funder): no field per line.
                         'status' => ApiReception::PENDING, 'consent_at' => now(), 'received_at' => now(),
                     ]);
@@ -133,7 +133,7 @@ final class ReceptionIntake
      *
      * @param  array<string, mixed>  $input
      * @param  array<string, string>  $errors
-     * @return array{0: ?string, 1: ?string}
+     * @return array{0: ?string, 1: ?string, 2: ?string} training, session, the training's DAS
      */
     private static function training(array $input, bool $required, array &$errors): array
     {
@@ -147,7 +147,7 @@ final class ReceptionIntake
         if (($id !== null || $code !== null) && ($training === null || ! $training->is_active)) {
             $errors['formation'] = 'Formation inconnue ou inactive.';
 
-            return [null, null];
+            return [null, null, null];
         }
         if ($training === null && $session !== null) {
             $training = $trainings->find($session['training_id']);
@@ -159,7 +159,7 @@ final class ReceptionIntake
             $errors['formation'] = 'Indiquez la formation (formation_id ou formation_code).';
         }
 
-        return [$training?->id, $sessionId !== null && ! isset($errors['session']) ? $sessionId : null];
+        return [$training?->id, $sessionId !== null && ! isset($errors['session']) ? $sessionId : null, $training?->das_id];
     }
 
     private static function knownCandidature(ApiCaller $caller, string $reference): ?ApiReception

@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $external_ref the reference of the candidature or of the line
  * @property string|null $training_id
  * @property string|null $training_session_id
+ * @property string|null $das_id the training's DAS at reception (scope of the review)
  * @property array<string, mixed>|null $data
  * @property string $status pending|validated|discarded
  * @property \Illuminate\Support\Carbon $consent_at
@@ -49,7 +50,7 @@ class ApiReception extends Model
     public const API_STATUS = [self::PENDING => 'a_verifier', self::VALIDATED => 'validee', self::DISCARDED => 'ecartee'];
 
     protected $fillable = [
-        'kind', 'batch_id', 'batch_ref', 'api_key_id', 'external_ref', 'training_id', 'training_session_id', 'data',
+        'kind', 'batch_id', 'batch_ref', 'api_key_id', 'external_ref', 'training_id', 'training_session_id', 'das_id', 'data',
         'status', 'consent_at', 'received_at', 'reviewed_by', 'reviewed_at', 'discard_reason', 'person_id', 'candidature_id',
     ];
 

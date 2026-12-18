@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Admissions\Alternance\AlternanceController;
+use App\Modules\Admissions\ApiReceptions\ReceptionController;
 use App\Modules\Admissions\Alternance\AlternanceConventionController;
 use App\Modules\Admissions\Booklet\BookletController;
 use App\Modules\Admissions\Booklet\BookletSettingsController;
@@ -99,6 +100,16 @@ Route::middleware(['auth', 'can:catalogue.manage'])->prefix('admissions/online-t
     Route::get('{test}/versions/{version}', [OnlineTestController::class, 'version'])->name('versions.show');
     Route::post('{test}/versions/{version}/restore', [OnlineTestController::class, 'restore'])->name('versions.restore');
     Route::delete('{test}', [OnlineTestController::class, 'destroy'])->name('destroy');
+});
+
+// What the external API received (« Reçues par l'API »): scoped by the training's DAS, 404 outside.
+Route::middleware(['auth', 'can:admissions.api_receptions.review'])->prefix('admissions/recues-api')->name('admissions.api-receptions.')->group(function () {
+    Route::get('/', [ReceptionController::class, 'index'])->name('index');
+    Route::post('validate-all', [ReceptionController::class, 'validateAll'])->name('validate-all');
+    Route::get('{reception}', [ReceptionController::class, 'preview'])->name('show');
+    Route::get('{reception}/preview', [ReceptionController::class, 'preview'])->name('preview');
+    Route::post('{reception}/validate', [ReceptionController::class, 'approve'])->name('validate');
+    Route::post('{reception}/discard', [ReceptionController::class, 'discard'])->name('discard');
 });
 
 // Information meetings (« infos collectives »): their own rights (admissions.info_meetings.*, id_scan), 404 outside the view scope.
