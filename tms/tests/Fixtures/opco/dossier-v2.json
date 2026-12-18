@@ -1,0 +1,125 @@
+{
+  "engagement": 1000.5,
+  "cerfa": {
+    "employeur": {
+      "siret": "32077251001525",
+      "naf": "5610B",
+      "codeIdcc": "1979",
+      "codeIdccConventionAppliquee": "0043",
+      "denomination": "RESTAURANT EXEMPLE"
+    },
+    "apprenti": {
+      "nom": "EXEMPLE",
+      "nomUsage": null,
+      "prenom": "Camille",
+      "dateNaissance": "2004-03-15T00:00:00+00:00",
+      "handicap": false,
+      "situationAvantContrat": 3
+    },
+    "formation": {
+      "rncp": "string",
+      "codeDiplome": "string",
+      "typeDiplome": 13,
+      "intituleQualification": "string",
+      "dateDebutFormation": "2021-05-04T21:13:43+00:00",
+      "dateFinFormation": "2023-05-04T21:13:43+00:00",
+      "dureeFormation": 650,
+      "nombreHeuresEnDistanciel": 100
+    },
+    "contrat": {
+      "typeContratApp": 11,
+      "dateConclusion": "2021-01-15T00:00:00+00:00",
+      "dateDebutContrat": "2021-02-01T00:00:00+00:00",
+      "dateFormationPratiqueEmployeur": "2021-02-01T00:00:00+00:00",
+      "dateFinContrat": "2023-01-31T00:00:00+00:00",
+      "typeDerogation": 60,
+      "motifReductionDureeContrat": "1",
+      "anneeFormationEntreeContrat": 2020
+    },
+    "numeroExterne": "2020-CAPP-0001",
+    "numeroInterne": "12345",
+    "etat": "TRANSMIS",
+    "numeroDeca": "0102030405"
+  },
+  "echeances": [
+    {
+      "dateOuverture": "2021-02-01T00:00:00+00:00",
+      "montantTotal": 1000.5,
+      "dontMajorationRqth": 0,
+      "dontMontantPedagogie": 0,
+      "montantRegle": 0,
+      "montantEnCoursInstruction": 1000.5,
+      "numero": 1,
+      "siretCfa": "98765432400019",
+      "codification": "",
+      "dateDebut": "2021-02-01",
+      "dateFin": "2021-06-01"
+    },
+    {
+      "dateOuverture": "2022-02-01T00:00:00+00:00",
+      "montantTotal": 1000.5,
+      "dontMajorationRqth": 0,
+      "dontMontantPedagogie": 0,
+      "montantRegle": 0,
+      "montantEnCoursInstruction": 0,
+      "numero": 2,
+      "siretCfa": "98765432400019",
+      "codification": "",
+      "dateDebut": "2022-02-01",
+      "dateFin": "2022-06-01"
+    }
+  ],
+  "detailsFacturation": {
+    "fraisPremierEquipementRegles": true,
+    "fraisMobiliteRegles": false,
+    "plafondFraisPremierEquipement": 500,
+    "plafondFraisMobilite": 450,
+    "periodesFraisAnnexes": [
+      {
+        "numeroEcheance": 1,
+        "nature": "RESTAURATION"
+      },
+      {
+        "numeroEcheance": 1,
+        "nature": "HEBERGEMENT"
+      }
+    ]
+  },
+  "engagementsFraisAnnexe": [
+    {
+      "natureFrais": "PREMIEREQUIPEMENT",
+      "quantite": 1,
+      "prixUnitaire": 500,
+      "montantTotal": 500
+    },
+    {
+      "natureFrais": "MOBILITE",
+      "quantite": 1,
+      "prixUnitaire": 450,
+      "montantTotal": 450
+    },
+    {
+      "natureFrais": "RESTAURATION",
+      "quantite": 60,
+      "prixUnitaire": 6,
+      "montantTotal": 360
+    },
+    {
+      "natureFrais": "HEBERGEMENT",
+      "quantite": 60,
+      "prixUnitaire": 15,
+      "montantTotal": 900
+    }
+  ],
+  "status": "success",
+  "comment": "La déclaration en ligne des contributions Formation et Apprentissage sont ouvertes. Plus d'informations sur votre espace dédié.",
+  "etat": "TRANSMIS",
+  "commentaireEtat": "",
+  "versionCERFA": "10103*10",
+  "CERFASignatureProbante": true,
+  "CERFAAttestationExactitudeInformations": true,
+  "CERFAAttestationConformiteContratApprenti": true,
+  "CERFAAttestationSigneCFA": true,
+  "CERFAAttestationSigneEmployeurApprenti": true,
+  "CERFAEngagementDispositionPieces": true
+}

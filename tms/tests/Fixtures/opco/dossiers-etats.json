@@ -1,0 +1,22 @@
+{
+  "total": 200,
+  "count": 3,
+  "page": 1,
+  "EtatDossierResult": [
+    {
+      "numeroInterne": "123458",
+      "etat": "TRANSMIS"
+    },
+    {
+      "numeroExterne": "2021-APP-010204",
+      "numeroInterne": "123457",
+      "etat": "EN_COURS_INSTRUCTION"
+    },
+    {
+      "numeroExterne": "2021-APP-010203",
+      "numeroDeca": "0102030405",
+      "numeroInterne": "123456",
+      "etat": "ENGAGE"
+    }
+  ]
+}
