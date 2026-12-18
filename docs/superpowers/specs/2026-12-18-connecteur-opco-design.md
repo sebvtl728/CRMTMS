@@ -55,7 +55,7 @@ Anti-objectifs :
 - Un secret dans le dépôt, un secret en clair en base ou dans un journal.
 - Un nom d'OPCO, une URL ou un montant codé en dur dans le métier (l'OPCO est une fiche financeur du CRM ; ses accès sont un réglage).
 - Une donnée personnelle de l'apprenti dans `audit_logs`, les journaux ou `connector_runs`.
-- Un appel à l'API pendant une requête web qui bloque l'écran (tout passe par des jobs, sauf « Tester la connexion »).
+- Un appel à l'API pendant une requête web qui bloque l'écran (tout passe par des jobs, sauf « Tester la connexion » et l'aperçu de l'appairage manuel, délai 10 s, ajouté au plan d'implémentation).
 
 ## 4. Approches considérées
 
