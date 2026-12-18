@@ -15,6 +15,8 @@ use App\Modules\Finance\Integrity;
 use App\Modules\Finance\Payments\DossierSettlement;
 use App\Modules\Finance\Plans\BillingPlans;
 use App\Modules\Finance\Public\CommitmentDueCheck;
+use App\Modules\Finance\Public\InstalmentDueCheck;
+use App\Modules\Finance\Public\ValidatedInvoices;
 use App\Modules\Sessions\Public\Billing;
 use App\Modules\Sessions\Public\DossierStates;
 use Carbon\CarbonImmutable;
@@ -123,6 +125,10 @@ final class InvoiceValidator
             if ($invoice->origin === Invoice::ORIGIN_COMMITMENT && $invoice->kind === Invoice::INVOICE) {
                 CommitmentDueCheck::run($invoice);
             }
+            // An instalment invoice (an OPCO's schedule): the module re-reads the instalment under the lock of the draft.
+            if ($invoice->isInstalment() && $invoice->kind === Invoice::INVOICE) {
+                InstalmentDueCheck::run($invoice);
+            }
 
             $company = Company::withTrashed()->findOrFail($invoice->company_id);
             $lines = $invoice->lines()->get();
@@ -168,6 +174,8 @@ final class InvoiceValidator
             if ($invoice->dossier_id !== null) {
                 $this->followDossier($invoice->dossier_id);
             }
+            $validated = $invoice;
+            DB::afterCommit(fn () => ValidatedInvoices::dispatch($validated));
 
             return $invoice;
         });
@@ -248,7 +256,8 @@ final class InvoiceValidator
             throw new UserFacingHttpException(409, sprintf(self::WITHDRAWAL, Particulier::french($payable)));
         }
         $key = Ledger::keyOf($invoice);
-        $who = InvoiceDrafts::recipientOf($dossier, $key);
+        // An instalment invoice goes to the funder of its funding, billed elsewhere (by instalments) on purpose.
+        $who = $invoice->isInstalment() ? self::fundingRecipient($dossier, $invoice->funding_id) : InvoiceDrafts::recipientOf($dossier, $key);
         if ($who === null || $who['type'] !== $invoice->recipient_type || $who['id'] !== $invoice->recipient_id) {
             throw new UserFacingHttpException(409, self::NOT_INVOICEABLE);
         }
@@ -267,6 +276,23 @@ final class InvoiceValidator
                 throw new UserFacingHttpException(409, self::DUE_CHANGED);
             }
         }
+    }
+
+    /**
+     * The funder of a funding of the dossier, for an instalment invoice.
+     *
+     * @param  array<string, mixed>  $dossier
+     * @return array{type: string, id: string, funding_id: string}|null
+     */
+    private static function fundingRecipient(array $dossier, ?string $fundingId): ?array
+    {
+        foreach ($dossier['fundings'] as $f) {
+            if ($fundingId !== null && (string) $f['id'] === $fundingId && $f['funder']['id'] !== null) {
+                return ['type' => (string) $f['funder']['type'], 'id' => (string) $f['funder']['id'], 'funding_id' => $fundingId];
+            }
+        }
+
+        return null;
     }
 
     /**

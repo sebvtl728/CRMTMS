@@ -4,16 +4,19 @@ namespace App\Modules\Finance\Public;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Companies\Company;
+use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;
 use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Finance\Invoices\Invoice;
 use App\Modules\Finance\Invoices\InvoiceLine;
+use App\Modules\Finance\Invoices\InvoicePdf;
 use App\Modules\Finance\Invoices\InvoiceStatus;
 use App\Modules\Finance\Invoices\InvoiceTotals;
 use App\Modules\Finance\Invoices\InvoiceValidator;
 use App\Modules\Finance\Permissions;
 use App\Modules\Sessions\Public\Billing;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -26,6 +29,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class InstalmentInvoices
 {
+    public function __construct(private readonly InvoicePdf $pdf) {}
+
     public const DRAFT_OPEN = 'Un brouillon est déjà ouvert pour cette échéance.';
 
     public const NO_FUNDING = 'Financement inconnu sur ce dossier.';
@@ -135,5 +140,54 @@ final class InstalmentInvoices
         }
 
         return $result;
+    }
+
+    /**
+     * A validated (or sent) instalment invoice as it was frozen, null otherwise.
+     *
+     * @return array{id: string, number: string, issued_on: string, total_ttc_cents: int, company_id: string, recipient_id: string, funding_id: string, dossier_id: string, draft_key: string, lines: list<array{label: string, total_ht_cents: int, match_key: ?string}>}|null
+     */
+    public static function frozen(string $invoiceId): ?array
+    {
+        $invoice = Str::isUuid($invoiceId) ? Invoice::query()->find($invoiceId) : null;
+        if ($invoice === null || ! $invoice->isInstalment() || $invoice->kind !== Invoice::INVOICE
+            || ! in_array($invoice->status, InvoiceStatus::ISSUED, true) || $invoice->number === null || $invoice->issued_on === null) {
+            return null;
+        }
+
+        return [
+            'id' => $invoice->id,
+            'number' => $invoice->number,
+            'issued_on' => $invoice->issued_on->toDateString(),
+            'total_ttc_cents' => $invoice->total_ttc_cents,
+            'company_id' => $invoice->company_id,
+            'recipient_id' => $invoice->recipient_id,
+            'funding_id' => (string) $invoice->funding_id,
+            'dossier_id' => (string) $invoice->dossier_id,
+            'draft_key' => (string) $invoice->draft_key,
+            'lines' => $invoice->lines()->orderBy('position')->get(['label', 'total_ht_cents', 'match_key'])
+                ->map(fn (InvoiceLine $l) => ['label' => (string) $l->label, 'total_ht_cents' => (int) $l->total_ht_cents, 'match_key' => $l->match_key])->values()->all(),
+        ];
+    }
+
+    /**
+     * The archived PDF of a frozen instalment invoice, only when its SHA-256
+     * still matches (never rendered again).
+     *
+     * @return array{bytes: string, file_name: string}|null
+     */
+    public function archive(string $invoiceId): ?array
+    {
+        if (self::frozen($invoiceId) === null) {
+            return null;
+        }
+        $invoice = Invoice::query()->findOrFail($invoiceId);
+        $path = $this->pdf->archived($invoice);
+        $bytes = $path === null ? null : Storage::disk(TenantStorage::DISK)->get($path);
+        if (! is_string($bytes) || $invoice->pdf_sha256 === null || ! hash_equals($invoice->pdf_sha256, hash('sha256', $bytes))) {
+            return null;
+        }
+
+        return ['bytes' => $bytes, 'file_name' => InvoicePdf::fileName($invoice)];
     }
 }
