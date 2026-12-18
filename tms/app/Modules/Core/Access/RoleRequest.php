@@ -27,6 +27,7 @@ class RoleRequest extends FormRequest
         return [
             'label' => [$creating ? 'required' : 'sometimes', 'string', 'min:2', 'max:80'],
             'requires_2fa' => [$creating ? 'required' : 'sometimes', 'boolean'],
+            'das_from_trainer' => ['sometimes', 'boolean'],
             'copy_from' => ['nullable', 'uuid'],
         ];
     }
@@ -43,6 +44,7 @@ class RoleRequest extends FormRequest
             'label.max' => 'Le libellé doit contenir de 2 à 80 caractères.',
             'requires_2fa.required' => 'Indiquez si la double authentification est obligatoire.',
             'requires_2fa.boolean' => 'Indiquez si la double authentification est obligatoire.',
+            'das_from_trainer.boolean' => 'Indiquez si les DAS viennent de la fiche formateur.',
             'copy_from.uuid' => "Ce rôle n'existe pas.",
         ];
     }
@@ -62,6 +64,11 @@ class RoleRequest extends FormRequest
     public function requires2fa(): ?bool
     {
         return $this->has('requires_2fa') ? filter_var($this->validated('requires_2fa'), FILTER_VALIDATE_BOOLEAN) : null;
+    }
+
+    public function dasFromTrainer(): ?bool
+    {
+        return $this->has('das_from_trainer') ? filter_var($this->validated('das_from_trainer'), FILTER_VALIDATE_BOOLEAN) : null;
     }
 
     /**

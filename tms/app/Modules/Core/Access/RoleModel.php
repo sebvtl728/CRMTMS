@@ -3,6 +3,7 @@
 namespace App\Modules\Core\Access;
 
 use App\Modules\Core\Tenancy\BelongsToTenant;
+use App\Modules\Core\Users\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Support\Str;
@@ -26,6 +27,7 @@ use Spatie\Permission\Models\Role as SpatieRole;
  * @property string|null $label
  * @property string $guard_name
  * @property bool $requires_2fa
+ * @property bool $das_from_trainer
  * @property bool $system
  */
 class RoleModel extends SpatieRole
@@ -40,6 +42,7 @@ class RoleModel extends SpatieRole
     {
         return [
             'requires_2fa' => 'boolean',
+            'das_from_trainer' => 'boolean',
             'system' => 'boolean',
         ];
     }
@@ -74,6 +77,15 @@ class RoleModel extends SpatieRole
     public function label(): string
     {
         return $this->label ?? $this->systemRole()?->label() ?? 'Rôle personnalisé';
+    }
+
+    /**
+     * One of the user's roles takes its DAS from the trainer record: no
+     * followed DAS of his own, his « Ses DAS » are those of that record.
+     */
+    public static function dasFromTrainerFor(User $user): bool
+    {
+        return $user->roles()->where('das_from_trainer', true)->exists();
     }
 
     public function requires2fa(): bool

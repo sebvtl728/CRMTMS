@@ -66,10 +66,14 @@ final class FollowedDas
     }
 
     /**
-     * One of the user's roles uses « Ses DAS »: his followed DAS mean something.
+     * One of the user's roles uses « Ses DAS »: his followed DAS mean something;
+     * never for a role taking its DAS from the trainer record.
      */
     public static function applies(User $user): bool
     {
+        if (RoleModel::dasFromTrainerFor($user)) {
+            return false;
+        }
         foreach ($user->roles()->get() as $role) {
             if ($role instanceof RoleModel && Scopes::roleUses($role, AccessScope::Das)) {
                 return true;
@@ -86,7 +90,7 @@ final class FollowedDas
      */
     public static function onRoleChanged(PrimaryRoleChanged $event): void
     {
-        if (! Scopes::roleUses($event->role, AccessScope::Das)) {
+        if (! self::applies($event->user)) {
             self::clear($event->user);
         }
     }
@@ -98,7 +102,7 @@ final class FollowedDas
      */
     public static function onRoleScopesChanged(RoleScopesChanged $event): void
     {
-        if (Scopes::roleUses($event->role, AccessScope::Das)) {
+        if (Scopes::roleUses($event->role, AccessScope::Das) && ! $event->role->das_from_trainer) {
             return;
         }
 

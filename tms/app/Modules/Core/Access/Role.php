@@ -38,4 +38,12 @@ enum Role: string
     {
         return in_array($this, [self::AdminOrganisme, self::Direction], true);
     }
+
+    /**
+     * Default of « DAS pris sur la fiche formateur » (roles.das_from_trainer).
+     */
+    public function dasFromTrainer(): bool
+    {
+        return $this === self::Formateur;
+    }
 }

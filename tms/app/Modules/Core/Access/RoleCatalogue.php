@@ -131,6 +131,34 @@ final class RoleCatalogue
     }
 
     /**
+     * « DAS pris sur la fiche formateur »: RoleScopesChanged lets the CRM clear
+     * the followed DAS its holders no longer use.
+     */
+    public function setDasFromTrainer(RoleModel $role, bool $fromTrainer): void
+    {
+        if ($role->isAdmin()) {
+            throw new UserFacingHttpException(403, "Ce réglage ne s'applique pas à l'administrateur.");
+        }
+
+        $changed = DB::transaction(function () use ($role, $fromTrainer): bool {
+            $locked = RoleModel::query()->whereKey($role->getKey())->lockForUpdate()->firstOrFail();
+            if ($locked->das_from_trainer === $fromTrainer) {
+                return false;
+            }
+            $locked->forceFill(['das_from_trainer' => $fromTrainer])->save();
+            $role->setRawAttributes($locked->getAttributes(), true);
+            $this->audit->record('roles.das_from_trainer_changed', $role, ['das_from_trainer' => ! $fromTrainer], ['das_from_trainer' => $fromTrainer]);
+
+            return true;
+        });
+
+        $this->forget();
+        if ($changed) {
+            DB::afterCommit(fn () => RoleScopesChanged::dispatch($role));
+        }
+    }
+
+    /**
      * Refused for a system role (403) and while a user (active or not) holds
      * the role or a non-expired invitation targets it (422).
      */

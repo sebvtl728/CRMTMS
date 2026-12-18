@@ -8,7 +8,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 ### Modifié
 
 - Infos collectives : un DAS éteint cache ses infos collectives pour tout le monde et ferme leurs liens (QR code, fiches à remplir) ; la rubrique « Infos collectives » (menu et page Candidats) disparaît pour qui n'a plus aucun DAS allumé dans son périmètre. Rien n'est effacé : tout revient quand on rallume le DAS.
-- Formateurs : un compte relié à une fiche formateur a aussi les DAS de sa fiche (gérés par le responsable de DAS) pour tous ses droits « Ses DAS » ; la page Utilisateurs les affiche à part, en lecture seule, à côté des DAS suivis qu'on coche toujours pour un responsable de DAS. Le périmètre « Ses fiches » n'est plus proposé pour « Activer les infos collectives », et l'encadré « DAS activés » ne s'affiche plus sans DAS à gérer.
+- Formateurs : un compte relié à une fiche formateur a aussi les DAS de sa fiche (gérés par le responsable de DAS) pour tous ses droits « Ses DAS » ; la page Utilisateurs les affiche à part, en lecture seule, à côté des DAS suivis qu'on coche toujours pour un responsable de DAS. Nouvelle case « DAS pris sur la fiche formateur » sur chaque rôle (Rôles et droits), activée pour Formateur : ses titulaires n'ont plus de DAS suivis à cocher, même avec des droits « Ses DAS ». Le périmètre « Ses fiches » n'est plus proposé pour « Activer les infos collectives », et l'encadré « DAS activés » ne s'affiche plus sans DAS à gérer.
 
 ## [0.16.0] - 2026-12-18
 
