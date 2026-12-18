@@ -3,6 +3,7 @@
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Documents\PdfRenderingFailed;
 use App\Modules\Core\Tenancy\TenantStorage;
+use App\Modules\Core\Users\User;
 use App\Modules\Finance\Invoices\Invoice;
 use App\Modules\Finance\Invoices\InvoiceDrafts;
 use App\Modules\Finance\Invoices\InvoiceStatus;
@@ -50,7 +51,7 @@ function ivDraft(string $key = 'opco:x:1'): array
     return [Invoice::query()->findOrFail($r['id']), $x];
 }
 
-function ivAccountant(): \App\Modules\Core\Users\User
+function ivAccountant(): User
 {
     return fiManager([Permissions::VALIDATE => null]);
 }
