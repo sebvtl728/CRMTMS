@@ -45,21 +45,26 @@ final class Payments
     public function __construct(private readonly AuditRecorder $audit, private readonly Fiches $fiches, private readonly DossierSettlement $settlement) {}
 
     /**
+     * $by null: recorded by a synchronisation ($source names it in the journal).
+     *
      * @param  array<string, mixed>  $data  payer_type, payer_id, company_id, received_on, amount, method_id, reference, notes, allocations: [{invoice_id, amount}]
      *
      * @throws ValidationException
      */
-    public function record(User $by, array $data): Payment
+    public function record(?User $by, array $data, ?string $source = null): Payment
     {
         $values = $this->validated($data);
 
-        return DB::transaction(function () use ($by, $values): Payment {
+        return DB::transaction(function () use ($by, $values, $source): Payment {
             $this->checkAllocations($values, null);
             $payment = Payment::query()->create([
-                ...$values['payment'], 'created_by' => $by->id, 'updated_by' => $by->id,
+                ...$values['payment'], 'created_by' => $by?->id, 'updated_by' => $by?->id,
             ]);
             $this->writeAllocations($payment, $values['allocations'], $by);
-            $this->audit->record('payment.recorded', $payment, [], ['amount_cents' => $payment->amount_cents, 'allocations' => $this->summary($values['allocations'])], $by);
+            $this->audit->record('payment.recorded', $payment, [], [
+                'amount_cents' => $payment->amount_cents, 'allocations' => $this->summary($values['allocations']),
+                ...($source === null ? [] : ['source' => $source]),
+            ], $by);
             $this->followDossiers(array_column($values['allocations'], 'invoice_id'));
 
             return $payment;
@@ -273,10 +278,10 @@ final class Payments
     /**
      * @param  list<array{invoice_id: string, cents: int, index?: int}>  $allocations
      */
-    private function writeAllocations(Payment $payment, array $allocations, User $by): void
+    private function writeAllocations(Payment $payment, array $allocations, ?User $by): void
     {
         foreach ($allocations as $a) {
-            PaymentAllocation::query()->create(['payment_id' => $payment->id, 'invoice_id' => $a['invoice_id'], 'amount_cents' => $a['cents'], 'created_by' => $by->id]);
+            PaymentAllocation::query()->create(['payment_id' => $payment->id, 'invoice_id' => $a['invoice_id'], 'amount_cents' => $a['cents'], 'created_by' => $by?->id]);
         }
     }
 
