@@ -8,6 +8,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - **Connecteur OPCO (API Convergence), lot 1** : un connecteur par OPCO dans Administration › Connecteurs (accès éditeur OAuth et clé CFA chiffrés, date de bascule, mode de règlement des virements, test de connexion). Synchronisation horaire : chaque contrat d'apprentissage est relié à son dossier chez l'OPCO, même déposé par l'employeur (automatiquement, sinon par **Relier** avec le numéro du dossier et le numéro DECA) ; état, prise en charge et échéancier de l'OPCO suivis dans le nouveau bloc **OPCO** du dossier. Chaque échéance ouverte donne un brouillon de facture du dossier ; une fois validée, la facture part à l'OPCO avec son PDF, et le virement de l'OPCO s'enregistre seul en règlement. Alertes dans le bloc et dans « À traiter » (groupe Apprentissage OPCO), liste **Dossiers OPCO à relier**.
 - **Établissements d'une société** : Administration › Sociétés › fiche, un établissement par site avec son SIRET (Saint-Herblain, Mayenne…) ; la facture d'échéance OPCO porte celui de l'établissement indiqué par l'OPCO.
 
+## [0.15.95] - 2026-12-18
+
+### Sécurité
+
+- Dépendances : Guzzle passe en 7.19.1 (alerte GHSA-jxpx-53gf-mvvw).
+
+### Corrigé
+
+- Sessions : une session prévue reste « prévue » quelles que soient ses dates ; seule une session confirmée passe « en cours » puis « terminée » (liste, tableau et bloc des sessions de la formation).
+
 ## [0.15.94] - 2026-12-16
 
 ### Ajouté

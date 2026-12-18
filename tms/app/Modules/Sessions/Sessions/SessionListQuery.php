@@ -159,10 +159,12 @@ final class SessionListQuery
     private static function status(Builder $query, SessionStatus $status, CarbonImmutable $today): void
     {
         $day = $today->toDateString();
-        $open = [SessionStatus::Planned->value, SessionStatus::Confirmed->value];
+        // Only a confirmed session runs and ends with its dates (SessionStatus::effective()).
+        $open = [SessionStatus::Confirmed->value];
 
         match ($status) {
-            SessionStatus::Planned, SessionStatus::Confirmed => $query
+            SessionStatus::Planned => $query->where('training_sessions.status', $status->value),
+            SessionStatus::Confirmed => $query
                 ->where('training_sessions.status', $status->value)->where('training_sessions.starts_on', '>', $day),
             SessionStatus::Running => $query->where(fn (Builder $q) => $q
                 ->where('training_sessions.status', SessionStatus::Running->value)

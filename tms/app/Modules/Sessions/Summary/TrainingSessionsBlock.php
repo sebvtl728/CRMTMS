@@ -41,16 +41,19 @@ final class TrainingSessionsBlock
         $live = fn (): Builder => SessionsVisibility::sessions(TrainingSession::query(), $viewer)
             ->where('training_sessions.training_id', $trainingId)
             ->whereIn('training_sessions.status', array_map(fn (SessionStatus $s) => $s->value, SessionStatus::SETTABLE));
-        $upcoming = fn (): Builder => $live()->where('training_sessions.starts_on', '>', $day);
-        $running = fn (): Builder => $live()->where('training_sessions.starts_on', '<=', $day)->where('training_sessions.ends_on', '>=', $day);
-        $ended = fn (): Builder => $live()->where('training_sessions.ends_on', '<', $day)->where('training_sessions.ends_on', '>=', $since);
+        // Only a confirmed session runs and ends with its dates; a planned one stays upcoming.
+        $planned = SessionStatus::Planned->value;
+        $confirmed = fn (): Builder => $live()->where('training_sessions.status', SessionStatus::Confirmed->value);
+        $upcoming = fn (): Builder => $live()->where(fn (Builder $q) => $q->where('training_sessions.status', $planned)->orWhere('training_sessions.starts_on', '>', $day));
+        $running = fn (): Builder => $confirmed()->where('training_sessions.starts_on', '<=', $day)->where('training_sessions.ends_on', '>=', $day);
+        $ended = fn (): Builder => $confirmed()->where('training_sessions.ends_on', '<', $day)->where('training_sessions.ends_on', '>=', $since);
 
         $trainees = Enrolment::query()
             ->whereIn('training_session_id', $live()->where('training_sessions.starts_on', '<=', $day)->where('training_sessions.starts_on', '>=', $since)->select('training_sessions.id'))
             ->whereNotIn('status', EnrolmentStatus::values([EnrolmentStatus::Cancelled, EnrolmentStatus::Waitlisted]))
             ->count();
 
-        $open = $live()->where('training_sessions.ends_on', '>=', $day)
+        $open = $live()->where(fn (Builder $q) => $q->where('training_sessions.ends_on', '>=', $day)->orWhere('training_sessions.status', $planned))
             ->orderBy('training_sessions.starts_on')->orderBy('training_sessions.number')->limit(self::LIMIT)->get();
         $recent = $open->count() >= self::LIMIT ? collect() : $ended()
             ->orderByDesc('training_sessions.starts_on')->orderByDesc('training_sessions.number')->limit(self::LIMIT - $open->count())->get();
