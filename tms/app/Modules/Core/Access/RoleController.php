@@ -85,6 +85,14 @@ class RoleController extends Controller
                 : "Double authentification facultative pour le rôle {$role->label()}.";
         }
 
+        $fromTrainer = $request->dasFromTrainer();
+        if ($fromTrainer !== null && $fromTrainer !== $role->das_from_trainer) {
+            $this->catalogue->setDasFromTrainer($role, $fromTrainer);
+            $status[] = $fromTrainer
+                ? "Les DAS du rôle {$role->label()} viennent de la fiche formateur."
+                : "Les DAS du rôle {$role->label()} se choisissent sur la page Utilisateurs.";
+        }
+
         return back()->with('status', $status === [] ? 'Aucune modification.' : implode(' ', $status));
     }
 
@@ -208,6 +216,7 @@ class RoleController extends Controller
                 'admin' => $role->isAdmin(),
                 'requires_2fa' => $role->requires2fa(),
                 'locked_2fa' => $role->systemRole()?->requires2fa() === true,
+                'das_from_trainer' => $role->das_from_trainer,
                 'users_count' => (int) ($users[$role->id] ?? 0),
                 'permissions' => $granted,
                 'defaults' => RoleMatrix::defaults($role),

@@ -82,6 +82,7 @@ class AdmissionsServiceProvider extends ServiceProvider
                 fn (Role $role): array => array_intersect_key(Permissions::defaultScopesFor($role), array_flip($permissions)),
                 screen: ScreenModule::Formations,
                 requires: Permissions::requires(),
+                withoutScopes: array_intersect_key(Permissions::withoutScopes(), array_flip($permissions)),
             );
         }
 

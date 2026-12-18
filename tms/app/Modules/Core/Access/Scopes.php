@@ -151,9 +151,10 @@ final class Scopes
         foreach ($rows as $value) {
             $scope = AccessScope::tryFrom((string) $value) ?? AccessScope::All;
             // A scope never offered for this right (« Ses séances » on a CRM
-            // right…) is never applied: the narrowest ordinary one instead.
-            if ($scope === AccessScope::Trainer && ! Permissions::allowsScope($permission, $scope)) {
-                $scope = AccessScope::Own;
+            // right, « Ses fiches » on a right about DAS…) is never applied:
+            // the narrowest ordinary one offered instead.
+            if ($scope !== AccessScope::All && ! Permissions::allowsScope($permission, $scope)) {
+                $scope = Permissions::allowsScope($permission, AccessScope::Own) ? AccessScope::Own : AccessScope::Das;
             }
             if ($widest === null || $scope->rank() > $widest->rank()) {
                 $widest = $scope;

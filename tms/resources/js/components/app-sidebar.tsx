@@ -159,8 +159,18 @@ const adminNavItems: (NavItem & { permission: string; section: AdminSection })[]
 ];
 
 export function AppSidebar() {
-    const { auth, todo_count, todo_menu, todo_total, candidates_badge, dossiers_to_create_badge, backups_enabled, backup_alert, sandbox } =
-        usePage<SharedData>().props;
+    const {
+        auth,
+        todo_count,
+        todo_menu,
+        todo_total,
+        candidates_badge,
+        dossiers_to_create_badge,
+        info_meetings_menu,
+        backups_enabled,
+        backup_alert,
+        sandbox,
+    } = usePage<SharedData>().props;
     const commercialItems = commercialNavItems
         .filter((item) => auth.permissions.includes(item.permission))
         .map((item) => (item.url === '/crm/todo' ? { ...item, badge: todo_count } : item));
@@ -168,7 +178,8 @@ export function AppSidebar() {
         ...(auth.my_planning ? [myPlanningItem] : []),
         ...(auth.my_learners ? [myLearnersItem] : []),
         ...trainingNavItems
-            .filter((item) => auth.permissions.includes(item.permission))
+            // « Infos collectives »: also hidden when no DAS of the user's scope has them switched on.
+            .filter((item) => auth.permissions.includes(item.permission) && (item.url !== '/admissions/infos-collectives' || info_meetings_menu))
             // A DAS responsible: the candidatures of his DAS still « Identifié », in red.
             .map((item) =>
                 item.url === '/admissions/candidatures'

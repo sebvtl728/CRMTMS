@@ -10,6 +10,7 @@ use App\Modules\Crm\Opportunities\Opportunity;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
 use App\Modules\Crm\Permissions;
+use App\Modules\Crm\Public\UserDas;
 use App\Modules\Crm\Quotes\Quote;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -196,7 +197,7 @@ final class CrmVisibility
      */
     public static function followedDas(User $user): array
     {
-        return FollowedDas::ids($user);
+        return UserDas::ids($user);
     }
 
     /**

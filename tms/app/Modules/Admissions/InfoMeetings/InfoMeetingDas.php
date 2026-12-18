@@ -4,12 +4,15 @@ namespace App\Modules\Admissions\InfoMeetings;
 
 use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Permissions;
+use App\Modules\Core\Access\AccessScope;
+use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Audit\AuditRecorder;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Tenancy\Tenant;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\UserDas;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -60,8 +63,31 @@ final class InfoMeetingDas
     }
 
     /**
+     * Whether $user sees the « Infos collectives » entry: the consult right
+     * and a DAS switched on within its scope; always for whoever may switch
+     * a DAS back on.
+     */
+    public static function menu(User $user): bool
+    {
+        if (! $user->can(Permissions::INFO_MEETINGS_VIEW)) {
+            return false;
+        }
+        $ids = self::ids();
+        if ($ids === null || self::switches($user) !== null) {
+            return true;
+        }
+
+        return match (Scopes::of($user, Permissions::INFO_MEETINGS_VIEW)) {
+            null, AccessScope::Trainer => false,
+            AccessScope::Das => array_intersect(UserDas::ids($user), $ids) !== [],
+            AccessScope::All, AccessScope::Own => ReferenceItem::query()->where('list', ReferenceList::Das)->whereIn('id', $ids)->exists(),
+        };
+    }
+
+    /**
      * The switches $user may see and turn: active DAS within the scope of
-     * the « Activer les infos collectives » right, null without the right.
+     * the « Activer les infos collectives » right, null without the right or
+     * without any DAS in its scope.
      *
      * @return list<array{id: string, label: string, enabled: bool}>|null
      */
@@ -71,11 +97,13 @@ final class InfoMeetingDas
             return null;
         }
         $ids = self::ids();
-
-        return ReferenceItem::options(ReferenceList::Das)
+        $switches = ReferenceItem::options(ReferenceList::Das)
             ->filter(fn (ReferenceItem $d) => AdmissionsVisibility::allowsDas($user, Permissions::INFO_MEETINGS_ACTIVATE, $d->id))
             ->map(fn (ReferenceItem $d) => ['id' => $d->id, 'label' => $d->label, 'enabled' => $ids === null || in_array($d->id, $ids, true)])
             ->values()->all();
+
+        // No DAS to switch (none followed): no card at all.
+        return $switches === [] ? null : $switches;
     }
 
     /** @return list<string> */

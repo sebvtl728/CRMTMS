@@ -10,6 +10,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - API externe (Administration › API) : brancher le site web, l'outil d'un commanditaire ou un tableau de bord. Cinq fonctions, toutes éteintes au départ : lire le catalogue des formations, lire les sessions à venir et leurs places libres, recevoir des candidatures, recevoir des listes de stagiaires (JSON ou CSV), lire des chiffres (sessions, remplissage, candidatures par étape ; aucun montant). Une clé d'accès par outil, affichée une seule fois, révocable en un clic, avec ses fonctions cochées et, pour un commanditaire, son organisation comme prescripteur. Journal des appels sans donnée personnelle, effacé après 12 mois. Documentation pour le prestataire : `docs/api.md`.
 - Candidats › Reçues par l'API : les candidatures et stagiaires reçus attendent une vérification (personnes semblables, différences) avant de créer la fiche et la candidature, avec le prescripteur et la référence de la liste. Nouveau droit « Valider les candidatures reçues par l'API » (administrateur, responsable de DAS sur ses DAS, chargé de relations, assistant). Une réception non traitée en 6 mois est effacée.
 
+## [0.16.1] - 2026-12-18
+
+### Modifié
+
+- Infos collectives : un DAS éteint cache ses infos collectives pour tout le monde et ferme leurs liens (QR code, fiches à remplir) ; la rubrique « Infos collectives » (menu et page Candidats) disparaît pour qui n'a plus aucun DAS allumé dans son périmètre. Rien n'est effacé : tout revient quand on rallume le DAS.
+- Formateurs : un compte relié à une fiche formateur a aussi les DAS de sa fiche (gérés par le responsable de DAS) pour tous ses droits « Ses DAS » ; la page Utilisateurs les affiche à part, en lecture seule, à côté des DAS suivis qu'on coche toujours pour un responsable de DAS. Nouvelle case « DAS pris sur la fiche formateur » sur chaque rôle (Rôles et droits), activée pour Formateur : ses titulaires n'ont plus de DAS suivis à cocher, même avec des droits « Ses DAS ». Le périmètre « Ses fiches » n'est plus proposé pour « Activer les infos collectives », et l'encadré « DAS activés » ne s'affiche plus sans DAS à gérer.
+
 ## [0.16.0] - 2026-12-18
 
 ### Ajouté

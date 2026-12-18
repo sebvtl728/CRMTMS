@@ -39,26 +39,23 @@ function DasSwitches({ items }: { items: DasSwitch[] }) {
                 DAS activés
             </h2>
             <p className="text-muted-foreground mt-1 text-sm">
-                Un DAS éteint n’accepte plus de nouvelle info collective ; celles déjà prévues restent utilisables.
+                Un DAS éteint cache ses infos collectives à tout le monde et n’en accepte plus de nouvelle. Rien n’est effacé : tout revient quand on
+                le rallume.
             </p>
-            {items.length === 0 ? (
-                <p className="text-muted-foreground mt-3 text-sm">Aucun DAS dans votre périmètre.</p>
-            ) : (
-                <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
-                    {items.map((das) => (
-                        <li key={das.id} className="flex items-center gap-2 text-sm">
-                            <Switch
-                                id={`das-${das.id}`}
-                                checked={das.enabled}
-                                disabled={saving !== null}
-                                onCheckedChange={(checked) => toggle(das, checked)}
-                                aria-label={`Infos collectives du DAS ${das.label}`}
-                            />
-                            <label htmlFor={`das-${das.id}`}>{das.label}</label>
-                        </li>
-                    ))}
-                </ul>
-            )}
+            <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+                {items.map((das) => (
+                    <li key={das.id} className="flex items-center gap-2 text-sm">
+                        <Switch
+                            id={`das-${das.id}`}
+                            checked={das.enabled}
+                            disabled={saving !== null}
+                            onCheckedChange={(checked) => toggle(das, checked)}
+                            aria-label={`Infos collectives du DAS ${das.label}`}
+                        />
+                        <label htmlFor={`das-${das.id}`}>{das.label}</label>
+                    </li>
+                ))}
+            </ul>
         </section>
     );
 }

@@ -6,9 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { formatDate, type Paginated } from '@/lib/crm';
-import { type BreadcrumbItem } from '@/types';
+import { type BreadcrumbItem, type SharedData } from '@/types';
 import { type AdmissionOptions, type CandidatureRow, stageVariant } from '@/types/admissions';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, Download, Plus, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -60,6 +60,7 @@ function listQuery(filters: Filters): Record<string, string> {
 }
 
 export default function CandidaturesIndex({ rows, filters, counts, options, can }: IndexProps) {
+    const { info_meetings_menu } = usePage<SharedData>().props;
     const [search, setSearch] = useState(filters.q ?? '');
     const first = useRef(true);
 
@@ -98,12 +99,14 @@ export default function CandidaturesIndex({ rows, filters, counts, options, can 
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <Heading title="Candidats" description="Candidatures, stagiaires et alternants" />
                     <div className="flex flex-wrap gap-2">
-                        <Button asChild variant="outline">
-                            <Link href="/admissions/infos-collectives">
-                                <Users className="h-4 w-4" />
-                                Infos collectives
-                            </Link>
-                        </Button>
+                        {info_meetings_menu && (
+                            <Button asChild variant="outline">
+                                <Link href="/admissions/infos-collectives">
+                                    <Users className="h-4 w-4" />
+                                    Infos collectives
+                                </Link>
+                            </Button>
+                        )}
                         {can.export && (
                             <Button asChild variant="outline">
                                 <a href={exportUrl}>

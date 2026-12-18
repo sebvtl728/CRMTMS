@@ -3,13 +3,17 @@
 use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Access\Role;
+use App\Modules\Core\Access\RoleModel;
 use App\Modules\Core\Access\Scopes;
+use App\Modules\Core\Audit\AuditLog;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Tenancy\Tenant;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\UserDas;
+use App\Modules\Crm\Visibility\FollowedDas;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Planning\SeanceRows;
 use App\Modules\Sessions\Trainers\Trainer;
@@ -19,6 +23,7 @@ use App\Modules\Sessions\Trainers\Trainers;
 use App\Modules\Sessions\Trainers\TrainerStatus;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\PermissionRegistrar;
 
 require_once __DIR__.'/Support/lot2a.php';
 require_once __DIR__.'/Support/planning.php';
@@ -263,4 +268,90 @@ it('lets a DAS-scoped manager attach and detach only the DAS he follows, the oth
     // The whole-organisme scope is unrestricted.
     $this->actingAs(tdUser(null))->put("/trainers/{$other->id}/das", ['das_ids' => [$transverse]])->assertRedirect();
     expect(TrainerDas::query()->where('trainer_id', $other->id)->pluck('das_id')->all())->toBe([$transverse]);
+});
+
+it('counts the DAS of the trainer linked to an account as DAS followed by that account', function () {
+    $das = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
+    $trainer = plTrainer('Severine');
+    $user = userWithPermissions([]);
+    $trainer->forceFill(['user_id' => $user->id])->save();
+    TrainerDas::query()->create(['trainer_id' => $trainer->id, 'das_id' => $das->id]);
+
+    expect(UserDas::ids($user))->toBe([$das->id])
+        // The users page still shows (and edits) the DAS ticked on the account only.
+        ->and(FollowedDas::ids($user))->toBe([]);
+});
+
+it('adds the DAS of the trainer record to those ticked on the account', function () {
+    $hotel = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
+    $mobility = crmItem(ReferenceList::Das, 'Mobilités professionnelles');
+    $trainer = plTrainer('Severine');
+    $user = userWithRole(Role::ResponsableDas);
+    $trainer->forceFill(['user_id' => $user->id])->save();
+    TrainerDas::query()->create(['trainer_id' => $trainer->id, 'das_id' => $hotel->id]);
+    DB::table('user_das')->insert(['tenant_id' => tenant()->id, 'user_id' => $user->id, 'das_id' => $mobility->id]);
+
+    expect(UserDas::ids($user))->toEqualCanonicalizing([$hotel->id, $mobility->id]);
+});
+
+it('shows the DAS of the trainer record apart on the users page and keeps the followed DAS editable', function () {
+    $hotel = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
+    $trainer = plTrainer('Severine');
+    $user = userWithRole(Role::ResponsableDas);
+    $trainer->forceFill(['user_id' => $user->id])->save();
+    TrainerDas::query()->create(['trainer_id' => $trainer->id, 'das_id' => $hotel->id]);
+    $admin = admin(twoFactor: true);
+
+    $this->actingAs($admin)->get('/admin/users')->assertInertia(fn (Assert $page) => $page
+        ->where('users', fn ($users) => collect($users)->contains(fn ($u) => $u['id'] === $user->id
+            && $u['das_ids'] === [] && $u['owned_das_ids'] === [$hotel->id] && $u['das_managed_by'] === 'la fiche formateur')));
+
+    $mobility = crmItem(ReferenceList::Das, 'Mobilités professionnelles');
+    $this->actingAs($admin)->put("/admin/users/{$user->id}/das", ['das_ids' => [$mobility->id]])->assertRedirect();
+    expect(UserDas::ids($user))->toEqualCanonicalizing([$mobility->id, $hotel->id]);
+});
+
+it('flags the Formateur role as taking its DAS from the trainer record, and lets an admin change it', function () {
+    $formateur = RoleModel::query()->where('name', Role::Formateur->value)->firstOrFail();
+    $das = RoleModel::query()->where('name', Role::ResponsableDas->value)->firstOrFail();
+    expect($formateur->das_from_trainer)->toBeTrue()->and($das->das_from_trainer)->toBeFalse();
+
+    $this->actingAs(admin(twoFactor: true))->patch("/admin/roles/{$das->id}", ['das_from_trainer' => true])->assertSessionHasNoErrors();
+
+    expect($das->fresh()->das_from_trainer)->toBeTrue()
+        ->and(AuditLog::query()->where('event', 'roles.das_from_trainer_changed')->sole()->new_values)->toBe(['das_from_trainer' => true]);
+});
+
+it('offers no followed DAS to a role taking its DAS from the trainer record, even with « Ses DAS »', function () {
+    $hotel = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
+    $user = userWithRole(Role::Formateur);
+    $role = RoleModel::query()->where('name', Role::Formateur->value)->firstOrFail();
+    $role->givePermissionTo(App\Modules\Admissions\Permissions::INFO_MEETINGS_VIEW);
+    DB::table('role_permission_scopes')->insert(['tenant_id' => tenant()->id, 'role_id' => $role->id, 'permission' => App\Modules\Admissions\Permissions::INFO_MEETINGS_VIEW, 'scope' => AccessScope::Das->value]);
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    Scopes::forget();
+
+    expect(FollowedDas::applies($user))->toBeFalse();
+    $this->actingAs(admin(twoFactor: true))->putJson("/admin/users/{$user->id}/das", ['das_ids' => [$hotel->id]])->assertStatus(422);
+});
+
+it('clears the followed DAS of a user moved to a role taking its DAS from the trainer record', function () {
+    $hotel = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
+    $user = userWithRole(Role::ResponsableDas);
+    DB::table('user_das')->insert(['tenant_id' => tenant()->id, 'user_id' => $user->id, 'das_id' => $hotel->id]);
+
+    $this->actingAs(admin(twoFactor: true))->patchJson("/admin/users/{$user->id}/role", ['role' => Role::Formateur->value])->assertRedirect();
+
+    expect(FollowedDas::ids($user))->toBe([]);
+});
+
+it('clears the followed DAS of the holders once their role takes its DAS from the trainer record', function () {
+    $hotel = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
+    $user = userWithRole(Role::ResponsableDas);
+    DB::table('user_das')->insert(['tenant_id' => tenant()->id, 'user_id' => $user->id, 'das_id' => $hotel->id]);
+    $role = RoleModel::query()->where('name', Role::ResponsableDas->value)->firstOrFail();
+
+    $this->actingAs(admin(twoFactor: true))->patch("/admin/roles/{$role->id}", ['das_from_trainer' => true])->assertSessionHasNoErrors();
+
+    expect(FollowedDas::ids($user))->toBe([]);
 });
