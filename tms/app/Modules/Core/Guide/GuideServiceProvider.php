@@ -65,6 +65,8 @@ class GuideServiceProvider extends ServiceProvider
             new GuideSection('core.admin.companies', $chapter, 'Les sociétés', 4, 'administration/societes.md', [Permissions::COMPANIES_MANAGE]),
             new GuideSection('core.admin.references', $chapter, 'Les référentiels', 5, 'administration/referentiels.md', [Permissions::REFERENCES_MANAGE]),
             new GuideSection('core.admin.connectors', $chapter, 'Les connecteurs', 6, 'administration/connecteurs.md', [Permissions::CONNECTORS_MANAGE]),
+            // Api module right, named by its key: Core never imports a module.
+            new GuideSection('core.admin.api', $chapter, "L'API", 6, 'administration/api.md', ['api.manage']),
             new GuideSection('core.admin.audit', $chapter, "Le journal d'audit", 7, 'administration/journal-audit.md', [Permissions::AUDIT_VIEW]),
             new GuideSection('core.admin.settings', $chapter, 'La sécurité', 8, 'administration/parametres.md', [Permissions::SETTINGS_SECURITY]),
             new GuideSection('core.admin.automation', $chapter, 'Les automatismes', 8, 'administration/automatismes.md', [Permissions::SETTINGS_AUTOMATION]),
