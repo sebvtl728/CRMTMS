@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.16.0] - 2026-12-18
+
 ### Ajouté
 
 - Rôles et droits : nouvel écran, un rôle à la fois ; les droits sont rangés en cinq modules (CRM, Formations, Finances, Qualité, Admin), chacun avec un interrupteur qui accorde ou retire tous ses droits d'un coup, et les cases fines dessous. Cocher un droit coche aussi le droit « Consulter » dont il dépend.
