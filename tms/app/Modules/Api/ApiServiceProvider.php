@@ -14,9 +14,14 @@ use Illuminate\Support\ServiceProvider;
  */
 class ApiServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // In register(): AccessServiceProvider::boot defines one gate per catalogue right.
+        CorePermissions::registerModule('api', [Permissions::MANAGE], Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP, screen: ScreenModule::Admin);
+    }
+
     public function boot(): void
     {
         MorphAliases::register(['api_key' => ApiKey::class]);
-        CorePermissions::registerModule('api', [Permissions::MANAGE], Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP, screen: ScreenModule::Admin);
     }
 }

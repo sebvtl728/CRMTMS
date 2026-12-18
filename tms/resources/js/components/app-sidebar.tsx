@@ -55,6 +55,7 @@ import {
     UserMinus,
     UserRoundCheck,
     Users,
+    Webhook,
     Workflow,
 } from 'lucide-react';
 import AppLogo from './app-logo';
@@ -147,6 +148,7 @@ const adminNavItems: (NavItem & { permission: string; section: AdminSection })[]
     { title: "Modèles d'e-mails", url: '/admin/mail-templates', icon: Mail, permission: 'settings.mail_templates', section: 'modeles' },
     { title: 'Modèles de documents', url: '/admin/document-texts', icon: FileSignature, permission: 'settings.document_texts', section: 'modeles' },
     { title: 'Connecteurs', url: '/admin/connectors', icon: Plug, permission: 'connectors.manage', section: 'technique' },
+    { title: 'API', url: '/admin/api', icon: Webhook, permission: 'api.manage', section: 'technique' },
     { title: 'Sécurité', url: '/admin/security', icon: ShieldCheck, permission: 'settings.security', section: 'technique' },
     { title: 'Sauvegardes', url: '/admin/backups', icon: DatabaseBackup, permission: 'backups.manage', section: 'technique' },
     { title: "Journal d'audit", url: '/admin/audit', icon: History, permission: 'audit.view', section: 'technique' },
