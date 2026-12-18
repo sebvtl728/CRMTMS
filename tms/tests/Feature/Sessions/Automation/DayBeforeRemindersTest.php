@@ -21,6 +21,8 @@ require_once __DIR__.'/../Support/attendance.php';
 
 beforeEach(function () {
     plSetUp();
+    // The organisme name is in the mail: a random one (« Petit SARL ») would fail the « not Petit » checks.
+    tenant()->forceFill(['name' => 'CAP FORMATION'])->save();
     Mail::fake();
     $this->travelTo(CarbonImmutable::parse('2026-12-07 07:15', 'Europe/Paris'));
 });
