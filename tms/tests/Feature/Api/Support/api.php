@@ -32,3 +32,12 @@ function apiPost(string $path, ?string $secret, array $body): TestResponse
 {
     return test()->postJson(API_HOST.'/api/v1/'.$path, $body, $secret === null ? [] : ['Authorization' => "Bearer $secret"]);
 }
+
+/** A reference item of the current tenant (API tests run in a fresh organisme). */
+function apiReference(App\Modules\Core\References\ReferenceList $list, string $label): App\Modules\Core\References\ReferenceItem
+{
+    return App\Modules\Core\References\ReferenceItem::query()->firstOrCreate(
+        ['list' => $list, 'label' => $label],
+        ['code' => Illuminate\Support\Str::slug($label).'-'.Illuminate\Support\Str::lower(Illuminate\Support\Str::random(4)), 'position' => 99, 'is_system' => false, 'meta' => []],
+    );
+}
