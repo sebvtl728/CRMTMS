@@ -200,7 +200,7 @@ class CandidatureController extends Controller
         }
 
         // « Entretien » saved: its report archived as a PDF, for who may read it (sensitive data inside).
-        if ($request->boolean('interview_pdf') && AdmissionsVisibility::field($user, 'interview_report') && InterviewReportPdf::hasContent($candidature)) {
+        if ($request->boolean('interview_pdf') && AdmissionsVisibility::interviewPdf($user) && InterviewReportPdf::hasContent($candidature)) {
             try {
                 app(InterviewReportPdf::class)->archive($candidature, $user);
             } catch (PdfRenderingFailed $e) {

@@ -87,7 +87,7 @@ final class CandidaturePresenter
             'alternance' => AlternanceWriter::forPage($c),
             'booklet' => ['modules' => DispensesController::modules($c)],
             'files' => CandidatureFile::query()->where('candidature_id', $c->id)
-                ->when(! AdmissionsVisibility::field($viewer, 'interview_report'), fn ($q) => $q->where('kind', '!=', CandidatureFile::INTERVIEW))
+                ->when(! AdmissionsVisibility::interviewPdf($viewer), fn ($q) => $q->where('kind', '!=', CandidatureFile::INTERVIEW))
                 ->orderBy('created_at')->get()
                 ->map(fn (CandidatureFile $f) => [
                     'id' => $f->id, 'kind' => $f->kind, 'name' => $f->name, 'size' => $f->size,

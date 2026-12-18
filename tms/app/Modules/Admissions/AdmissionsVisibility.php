@@ -94,6 +94,12 @@ final class AdmissionsVisibility
         return $user->can(Permissions::SENSITIVE_VIEW);
     }
 
+    /** The interview report PDF: it also prints the RQTH and the adaptation needs, so it needs the three rights. */
+    public static function interviewPdf(User $user): bool
+    {
+        return self::field($user, 'interview_report') && self::field($user, 'rqth') && self::field($user, 'adaptation_needs');
+    }
+
     /** A sensitive field of the candidature (a key of Candidature::SENSITIVE_RIGHTS). */
     public static function field(User $user, string $field): bool
     {

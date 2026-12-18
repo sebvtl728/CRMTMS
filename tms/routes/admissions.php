@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Route;
 /*
  * Module Admissions: candidatures (scoped rights admissions.candidatures.*,
  * AdmissionsVisibility; the route binding answers 404 outside the view scope)
- * and the custom fields of the organisme (admissions.settings).
+ * and the custom fields of the organisme (settings.custom_fields).
  */
 Route::middleware(['auth'])->prefix('admissions/candidatures')->name('admissions.candidatures.')->group(function () {
     Route::get('/', [CandidatureController::class, 'index'])->middleware('can:admissions.candidatures.view')->name('index');

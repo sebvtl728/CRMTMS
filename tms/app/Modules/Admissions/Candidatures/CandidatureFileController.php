@@ -77,11 +77,11 @@ class CandidatureFileController extends Controller
         return back()->with('status', 'Fichier supprimé.');
     }
 
-    /** A file of the candidature; the interview report only for who sees the sensitive data. */
+    /** A file of the candidature; the interview report PDF only for who sees all the sensitive data it prints. */
     private static function find(Candidature $candidature, string $id, User $user): CandidatureFile
     {
         $file = Str::isUuid($id) ? CandidatureFile::query()->where('candidature_id', $candidature->id)->find($id) : null;
-        abort_if($file === null || ($file->kind === CandidatureFile::INTERVIEW && ! AdmissionsVisibility::field($user, 'interview_report')), 404);
+        abort_if($file === null || ($file->kind === CandidatureFile::INTERVIEW && ! AdmissionsVisibility::interviewPdf($user)), 404);
 
         return $file;
     }

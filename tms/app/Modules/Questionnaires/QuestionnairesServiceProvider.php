@@ -88,7 +88,7 @@ class QuestionnairesServiceProvider extends ServiceProvider
         return [
             new GuideSection('questionnaires.session', $chapter, "Lire les réponses d'une session", 1, 'questionnaires/reponses-session.md', ['sessions.sessions.view']),
             new GuideSection('questionnaires.launch', $chapter, 'Faire remplir un questionnaire en salle', 2, 'questionnaires/remplir-en-salle.md', ['sessions.sessions.update', 'sessions.sessions.view']),
-            new GuideSection('questionnaires.results', $chapter, 'Les résultats de toutes les sessions', 3, 'questionnaires/resultats.md', [Permissions::VIEW]),
+            new GuideSection('questionnaires.results', $chapter, 'Les résultats des sessions', 3, 'questionnaires/resultats.md', [Permissions::VIEW]),
             new GuideSection('questionnaires.templates', $chapter, 'Les modèles de questionnaires', 4, 'questionnaires/modeles.md', [Permissions::MANAGE]),
         ];
     }
