@@ -5,6 +5,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.15.95] - 2026-12-18
+
+### Sécurité
+
+- Dépendances : Guzzle passe en 7.19.1 (alerte GHSA-jxpx-53gf-mvvw).
+
+### Corrigé
+
+- Sessions : une session prévue reste « prévue » quelles que soient ses dates ; seule une session confirmée passe « en cours » puis « terminée » (liste, tableau et bloc des sessions de la formation).
+
 ## [0.15.94] - 2026-12-16
 
 ### Ajouté

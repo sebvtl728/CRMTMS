@@ -25,6 +25,8 @@ Dès que la copie arrive, elle s'affiche dans la carte, **Reçu le** se remplit 
 
 **Enregistrer** ne s'active qu'une fois le test reçu et, pour un test en ligne, ses réponses rédigées toutes corrigées. L'enregistrement fait passer la candidature à l'étape **Entretien**.
 
+**Enregistrer** ne s'active qu'une fois le test reçu et, pour un test en ligne, ses réponses rédigées toutes corrigées. L'enregistrement fait passer la candidature à l'étape **Entretien**.
+
 > **Bon à savoir** : un test en ligne s'ouvre uniquement sur un ordinateur. Le candidat ne peut ni copier les questions ni coller de texte, et chaque sortie de la page est relevée dans la carte. Ces mesures rendent la triche plus difficile et visible, sans l'empêcher tout à fait.
 
 ## Corriger un test en ligne
