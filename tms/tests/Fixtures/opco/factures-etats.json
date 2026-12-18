@@ -1,0 +1,32 @@
+{
+  "total": 200,
+  "count": 1,
+  "page": 1,
+  "factures": [
+    {
+      "numeroInterneFacture": "455545",
+      "referenceFactureCFA": "FAC-202107150102",
+      "organismeFormation": {
+        "siret": "12345678901234",
+        "IBAN": "FR7646644444466464444446"
+      },
+      "montantFacture": 6500,
+      "etatFacture": "REGLE",
+      "referenceVirement": "VIR-2024124578",
+      "dateReglement": "2023-01-02",
+      "commentaire": "string",
+      "dossiers": [
+        {
+          "numeroInterneDossier": "125557",
+          "numeroExterneDossier": "23APP20520.01",
+          "montant": 3000
+        },
+        {
+          "numeroInterneDossier": "125558",
+          "numeroExterneDossier": "23APP20521.01",
+          "montant": 3500
+        }
+      ]
+    }
+  ]
+}

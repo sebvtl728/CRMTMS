@@ -296,3 +296,28 @@ Les modules métier n'utilisent **que** ce service :
 ### Tests de bout en bout : IA hors ligne
 
 La pile e2e (`compose.e2e.yaml`) pose `TMS_E2E_FAKE_AI=true` (`tms.connectors.e2e_fake_ai`) : `ConnectorsServiceProvider::e2eAiClient()` remplace alors le client Anthropic par `tests/Support/E2eAiClient` (réponse fixe, aucun appel réseau ; le journal et la vérification du schéma restent ceux du vrai service). Ignoré en production, et la classe n'existe pas dans l'image de production (`tests/` est en `autoload-dev`). Ne jamais poser cette variable sur une installation.
+
+## Connecteurs OPCO (API Convergence)
+
+Un connecteur par OPCO (`Connectors\Opco`, `OpcoConnector::ALL` : AFDAS, AKTO, ATLAS, Constructys, OCAPIAT, OPCO 2i, OPCO EP, OPCO Mobilités, OPCO Santé, L'Opcommerce, Uniformation), tous sur la même API (spécification CFADock 3.0.4, `docs/superpowers/specs/2026-12-18-connecteur-opco-design.md`). Le module métier `Opco` lit et écrit par ces connecteurs ; il ne parle jamais HTTP lui-même.
+
+**Réglages** (Administration › Connecteurs, une configuration par OPCO, pour l'organisme ou une société) :
+
+| Réglage | Sens |
+|---|---|
+| Adresse de l'API, adresse du jeton OAuth | Données par l'OPCO (recette puis production) ; HTTPS, hôte public seulement. |
+| Portée OAuth | Vide = `.default`. |
+| Identifiant et secret du client OAuth | **Accès éditeur** d'Octopus, remis par l'OPCO. Secret chiffré. |
+| Clé CFA | Créée par l'organisme sur le portail de l'OPCO (6 à 12 mois). Secret chiffré, envoyée en en-tête `X-Api-Key`. |
+| Date de bascule | Obligatoire. Une échéance ouverte avant cette date n'est jamais proposée à la facturation (elle a été facturée sur le portail). |
+| Mode de règlement des virements | Mode du référentiel utilisé pour enregistrer les virements de l'OPCO ; sans lui, aucun règlement n'est enregistré (alerte « Connexion OPCO à vérifier »). |
+| Fiche financeur de l'OPCO | Vide = la fiche financeur au nom officiel de l'OPCO. |
+
+**Test de connexion** : jeton OAuth, état de l'API, puis validité de la clé CFA pour le SIREN de la société (date de fin affichée).
+
+**Synchronisation** : `tms:opco:sync`, toutes les heures de 7 h à 20 h (Paris), par organisme et configuration active, en tâche de fond (`SyncOpcoConnection`, un passage à la fois, reprise après 1, 5, 15 puis 60 minutes sur une réponse 429 ou 5xx ; arrêt et message sur une erreur de configuration). Chaque passage lit les dossiers modifiés depuis le précédent (`/v2/dossiers/etats`, puis `/v2/dossiers`), relie ou met à jour les dossiers, prépare les brouillons des échéances ouvertes, puis lit les états des factures (`/v2/factures/etats`) et enregistre les virements. Chaque passage est inscrit au journal du connecteur, sans donnée personnelle. Seuls le test de connexion et l'aperçu « Relier » appellent l'API pendant une requête (10 s au plus).
+
+**Recette, OPCO par OPCO** (aucun environnement de test commun) : avec le client OAuth et la clé CFA de recette de l'OPCO, faites le test de connexion, reliez un contrat déposé par l'employeur, puis transmettez une facture et suivez-la jusqu'au règlement. Recommencez en production avec les accès de production. Ordre prévu : AKTO, OPCO EP, puis Atlas.
+
+**Démarches** (hors Octopus) : demander à chaque OPCO l'accès éditeur pour Octopus et les adresses de ses serveurs de recette et de production (contacts sur le portail développeur CFADock) ; créer la clé CFA sur le portail de chaque OPCO et la renouveler avant sa fin (« À traiter » prévient 30 jours avant).
+

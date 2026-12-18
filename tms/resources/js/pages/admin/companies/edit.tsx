@@ -1,3 +1,4 @@
+import { EstablishmentsField, type Establishment } from '@/components/companies/establishments-field';
 import { PartnerLogosField, type PartnerLogo } from '@/components/companies/partner-logos-field';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -98,6 +99,8 @@ interface EditProps {
     vatExemptionNotice: string;
     /** The first free quote prefix (a new company), or the company's own. */
     nextPrefix: string;
+    /** the establishments (one SIRET per site) of the company */
+    establishments: Establishment[];
 }
 
 function xsrfToken(): string {
@@ -116,7 +119,16 @@ function Field({ id, label, error, children }: { id: string; label: string; erro
     );
 }
 
-export default function EditCompany({ company, mentions, legalForms, underlyingForms, vatRegimes, vatExemptionNotice, nextPrefix }: EditProps) {
+export default function EditCompany({
+    company,
+    mentions,
+    legalForms,
+    underlyingForms,
+    vatRegimes,
+    vatExemptionNotice,
+    nextPrefix,
+    establishments,
+}: EditProps) {
     const { data, setData, post, put, processing, errors } = useForm<CompanyForm>({
         name: company?.name ?? '',
         legal_form: company?.legal_form ?? 'autre',
@@ -470,6 +482,12 @@ export default function EditCompany({ company, mentions, legalForms, underlyingF
                             <PartnerLogosField companyId={company.id} logos={company.partner_logos} />
                         ) : (
                             <p className="text-muted-foreground text-sm">Enregistrez d’abord la société pour ajouter des logos partenaires.</p>
+                        )}
+
+                        {company ? (
+                            <EstablishmentsField companyId={company.id} establishments={establishments} />
+                        ) : (
+                            <p className="text-muted-foreground text-sm">Enregistrez d’abord la société pour ajouter des établissements.</p>
                         )}
 
                         <div className="grid gap-6 sm:grid-cols-2">

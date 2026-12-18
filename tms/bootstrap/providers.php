@@ -14,6 +14,7 @@ use App\Modules\Crm\CrmServiceProvider;
 use App\Modules\Documents\DocumentsServiceProvider;
 use App\Modules\Finance\FinanceServiceProvider;
 use App\Modules\Marches\MarchesServiceProvider;
+use App\Modules\Opco\OpcoServiceProvider;
 use App\Modules\Qualite\QualiteServiceProvider;
 use App\Modules\Questionnaires\QuestionnairesServiceProvider;
 use App\Modules\Sessions\SessionsServiceProvider;
@@ -42,4 +43,5 @@ return [
     DocumentsServiceProvider::class,
     QuestionnairesServiceProvider::class,
     MarchesServiceProvider::class,
+    OpcoServiceProvider::class,
 ];

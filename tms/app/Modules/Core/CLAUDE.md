@@ -45,6 +45,10 @@ Code dans `tms/app/Modules/Core/Trash/` ; guide : `tms/docs/admin.md` (§ 27) ; 
 - **Rétention** (`TrashRetention`) : 12 mois, comptés au plus tôt depuis `SINCE` (2026-12-15). `tms:trash:purge` (4 h 10, `ForEachTenant`) n'efface que les **feuilles** (notes, pièces jointes, tâches, séances sans présence, salles et tests en ligne inutilisés), chacune dans son point de sauvegarde (une clé étrangère la garde) ; journal `trash.purged`. Une fiche, une session, un dossier n'est jamais effacé : il sort de la liste.
 - **Index uniques** : sur une table à corbeille, un index unique doit être partiel (`where deleted_at is null`, ex. `dossiers.quote_id`) et la restauration vérifie le conflit avant d'écrire. Un pivot (ex. `brochure_trainings`) n'est pas effacé à la mise à la corbeille : ses lecteurs ignorent le parent à la corbeille.
 
+## Établissements d'une société (2026-12-18)
+
+- `Core\Companies\CompanyEstablishments` (table `company_establishments`, SIRET unique dans l'organisme, adresse et UAI facultatifs) ; `issuer($companyId, $siret)` rend l'établissement, ou « Siège » pour le SIRET de la société, sinon null. Lu par Opco pour l'émetteur d'une facture d'échéance ; la facture validée garde l'établissement imprimé.
+
 ## Rôles et droits par module (2026-12-18) : points d'architecture à connaître
 
 Guide : `tms/docs/admin.md` (§ 10) ; spec : `docs/superpowers/specs/2026-12-18-roles-droits-modules-design.md`.

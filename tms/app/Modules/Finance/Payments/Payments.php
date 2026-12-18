@@ -45,21 +45,26 @@ final class Payments
     public function __construct(private readonly AuditRecorder $audit, private readonly Fiches $fiches, private readonly DossierSettlement $settlement) {}
 
     /**
+     * $by null: recorded by a synchronisation ($source names it in the journal).
+     *
      * @param  array<string, mixed>  $data  payer_type, payer_id, company_id, received_on, amount, method_id, reference, notes, allocations: [{invoice_id, amount}]
      *
      * @throws ValidationException
      */
-    public function record(User $by, array $data): Payment
+    public function record(?User $by, array $data, ?string $source = null): Payment
     {
         $values = $this->validated($data);
 
-        return DB::transaction(function () use ($by, $values): Payment {
+        return DB::transaction(function () use ($by, $values, $source): Payment {
             $this->checkAllocations($values, null);
             $payment = Payment::query()->create([
-                ...$values['payment'], 'created_by' => $by->id, 'updated_by' => $by->id,
+                ...$values['payment'], 'created_by' => $by?->id, 'updated_by' => $by?->id,
             ]);
             $this->writeAllocations($payment, $values['allocations'], $by);
-            $this->audit->record('payment.recorded', $payment, [], ['amount_cents' => $payment->amount_cents, 'allocations' => $this->summary($values['allocations'])], $by);
+            $this->audit->record('payment.recorded', $payment, [], [
+                'amount_cents' => $payment->amount_cents, 'allocations' => $this->summary($values['allocations']),
+                ...($source === null ? [] : ['source' => $source]),
+            ], $by);
             $this->followDossiers(array_column($values['allocations'], 'invoice_id'));
 
             return $payment;
@@ -89,6 +94,54 @@ final class Payments
             $payment->setRawAttributes($locked->getAttributes(), true);
 
             return $locked;
+        });
+    }
+
+    /**
+     * More allocations on an existing payment, recorded by a synchronisation:
+     * the amount grows to $amountCents when given (never shrinks), then each
+     * invoice not yet allocated gets at most its remaining due and what is
+     * left of the payment. Invoices of another payer or company, drafts and
+     * credit notes are skipped. Returns every invoice the payment covers.
+     *
+     * @param  list<array{invoice_id: string, cents: int}>  $allocations
+     * @return array<string, int> invoice id => cents allocated by this payment
+     */
+    public function extend(Payment $payment, ?int $amountCents, array $allocations, string $source): array
+    {
+        return DB::transaction(function () use ($payment, $amountCents, $allocations, $source): array {
+            $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+            $already = PaymentAllocation::query()->where('payment_id', $locked->id)->pluck('amount_cents', 'invoice_id')->map(fn ($c) => (int) $c)->all();
+            $before = ['amount_cents' => $locked->amount_cents, 'allocations' => $this->summary(array_map(fn ($id, $c) => ['invoice_id' => (string) $id, 'cents' => $c], array_keys($already), $already))];
+            $amount = max($locked->amount_cents, $amountCents ?? 0);
+            $free = $amount - array_sum($already);
+            $wanted = array_values(array_filter($allocations, fn (array $a) => ! isset($already[$a['invoice_id']])));
+            $ids = array_column($wanted, 'invoice_id');
+            sort($ids);
+            $invoices = $ids === [] ? collect() : Invoice::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $balances = Balances::of($ids);
+            $new = [];
+            foreach ($wanted as $a) {
+                $invoice = $invoices[$a['invoice_id']] ?? null;
+                if ($invoice === null || $invoice->kind !== Invoice::INVOICE || $invoice->isDraft()
+                    || $invoice->recipient_type !== $locked->payer_type || $invoice->recipient_id !== $locked->payer_id || $invoice->company_id !== $locked->company_id) {
+                    continue;
+                }
+                $cents = min($a['cents'], (int) ($balances[$invoice->id]['remaining_cents'] ?? 0), $free);
+                if ($cents > 0) {
+                    $new[] = ['invoice_id' => $invoice->id, 'cents' => $cents];
+                    $free -= $cents;
+                }
+            }
+            if ($new === [] && $amount === $locked->amount_cents) {
+                return $already;
+            }
+            $locked->fill(['amount_cents' => $amount])->save();
+            $this->writeAllocations($locked, $new, null);
+            $this->audit->record('payment.updated', $locked, $before, ['amount_cents' => $locked->amount_cents, 'allocations' => $this->summary($new), 'source' => $source], null);
+            $this->followDossiers(array_column($new, 'invoice_id'));
+
+            return [...$already, ...array_column($new, 'cents', 'invoice_id')];
         });
     }
 
@@ -273,10 +326,10 @@ final class Payments
     /**
      * @param  list<array{invoice_id: string, cents: int, index?: int}>  $allocations
      */
-    private function writeAllocations(Payment $payment, array $allocations, User $by): void
+    private function writeAllocations(Payment $payment, array $allocations, ?User $by): void
     {
         foreach ($allocations as $a) {
-            PaymentAllocation::query()->create(['payment_id' => $payment->id, 'invoice_id' => $a['invoice_id'], 'amount_cents' => $a['cents'], 'created_by' => $by->id]);
+            PaymentAllocation::query()->create(['payment_id' => $payment->id, 'invoice_id' => $a['invoice_id'], 'amount_cents' => $a['cents'], 'created_by' => $by?->id]);
         }
     }
 

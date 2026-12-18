@@ -51,3 +51,6 @@ Schedule::command('tms:finance:verify')->dailyAt('04:10')->timezone('Europe/Pari
 
 // RNCP directory (France compétences open data, published nightly): every Monday.
 Schedule::command('tms:rncp:sync')->weeklyOn(1, '04:20')->timezone('Europe/Paris')->withoutOverlapping()->onOneServer();
+
+// Connecteur OPCO (API Convergence): every hour in the day, the dossiers, instalments and invoices of each OPCO.
+Schedule::command('tms:opco:sync')->hourly()->between('7:00', '20:00')->timezone('Europe/Paris')->withoutOverlapping()->onOneServer();

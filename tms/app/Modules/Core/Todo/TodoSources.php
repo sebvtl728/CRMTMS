@@ -18,7 +18,7 @@ use Throwable;
  */
 final class TodoSources
 {
-    public const GROUPS = ['Sessions', 'Documents', 'Commercial', 'Admissions', 'Catalogue', 'Finance', 'Marchés'];
+    public const GROUPS = ['Sessions', 'Documents', 'Commercial', 'Admissions', 'Catalogue', 'Finance', 'Apprentissage OPCO', 'Marchés'];
 
     public const TTL = 60;
 

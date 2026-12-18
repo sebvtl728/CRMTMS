@@ -514,3 +514,14 @@ function restoreGuideSections(array $sections): void
         UserGuide::register($section);
     }
 }
+
+/**
+ * A JSON example of the OPCO API (tests/Fixtures/opco/<name>.json, built from
+ * the examples of the specification 3.0.4, fictitious names only).
+ *
+ * @return array<string, mixed>
+ */
+function opcoFixture(string $name): array
+{
+    return json_decode((string) file_get_contents(__DIR__.'/Fixtures/opco/'.$name.'.json'), true, flags: JSON_THROW_ON_ERROR);
+}

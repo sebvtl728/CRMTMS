@@ -5,6 +5,7 @@ namespace App\Modules\Core\Audit;
 use App\Modules\Core\Access\PrimaryRoleChanged;
 use App\Modules\Core\Access\RoleModel;
 use App\Modules\Core\Companies\Company;
+use App\Modules\Core\Companies\CompanyEstablishment;
 use App\Modules\Core\CustomFields\CustomFieldDefinition;
 use App\Modules\Core\Mail\MailTemplate;
 use App\Modules\Core\References\ReferenceItem;
@@ -25,6 +26,7 @@ class AuditServiceProvider extends ServiceProvider
             'invitation' => Invitation::class,
             SignatureRequest::MORPH_ALIAS => SignatureRequest::class,
             'company' => Company::class,
+            'company_establishment' => CompanyEstablishment::class,
             'reference_item' => ReferenceItem::class,
             'role' => RoleModel::class,
             'mail_template' => MailTemplate::class,

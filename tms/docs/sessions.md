@@ -132,6 +132,16 @@ La page du dossier porte un bloc **Documents** (droit « Consulter les documents
 
 La page du dossier porte un bloc **Facturation** (droit « Consulter les factures ») : **rythme** (fin de formation, mensuel au réalisé, échéancier), **base** (au réalisé, au prévu), échéancier (dates et pourcentages, 100 % au total), règle des **absences non justifiées**, financeurs payant directement, **factures et avoirs du dossier** avec leur état, ce qui reste à facturer et « Bientôt à facturer ». Les réglages demandent « Préparer les factures » et se verrouillent à la première facture validée. Quand tout est facturé, le dossier passe à l'état **Facturé** ; un avoir qui fait revenir un dû le ramène à **Réalisé**. Un dossier qui a des factures validées ne va pas à la corbeille. Voir `finance.md`.
 
+### Bloc OPCO (apprentissage)
+
+Sur un dossier dont un financement vient d'un OPCO configuré (Administration › Connecteurs), le bloc **OPCO** montre, par financement :
+
+- **Relié** : numéro du dossier chez l'OPCO et numéro DECA, état (Transmis, En cours d'instruction, Engagé, Refusé, Annulé, Rompu, Soldé), prise en charge, frais annexes, date de la dernière synchronisation, puis les **échéances** (période, montant, état : À venir, Ouverte, Brouillon, Facturée, Transmise, Réglée, Facturée hors Octopus, Facturée sur le portail…) et les **factures transmises** (état chez l'OPCO, virement reçu). Les **alertes** : prix du dossier différent de la prise en charge, montant d'échéance changé après facturation, écart de règlement, dossier refusé, annulé ou rompu, avoir à régulariser, facture bloquée, refusée ou relancée.
+- **À relier** : la synchronisation relie seule un dossier OPCO quand l'apprenti (nom, prénom, date de naissance), le SIRET de l'employeur et la date de début correspondent à un seul contrat. Sinon, **Relier** : saisissez le numéro du dossier chez l'OPCO et son numéro DECA, **Vérifier** affiche l'aperçu lu chez l'OPCO (apprenti, employeur, dates), puis **Relier**. Le financement passe alors « Accordé » avec le montant et le numéro de l'OPCO.
+- **Actualiser** relit le dossier chez l'OPCO (en tâche de fond) ; **Délier** défait la liaison tant qu'aucune facture n'a été transmise.
+
+Droits : ceux des dossiers (consulter, modifier) et des factures (gérer) avec leur périmètre. Liste **Dossiers OPCO à relier** (`/opco/a-relier`) et entrées « À traiter » du groupe **Apprentissage OPCO** : dossiers à relier, échéances ouvertes non facturées, factures bloquées ou en écart, dossiers refusés, annulés ou rompus, connexion à vérifier (clé CFA à moins de 30 jours de sa fin ou refusée). Les dossiers OPCO non reconnus n'y montrent que leurs numéros et leur état.
+
 ### Étapes du dossier
 
 *Créé* → *Convention envoyée* → *Convention signée* → *Convocations envoyées* → *En cours* → *Réalisé* ; *Annulé*. Avec la facturation (0.9), le dossier réalisé passe à *Facturé* quand tout est facturé.

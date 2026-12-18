@@ -41,3 +41,12 @@ Spec `docs/superpowers/specs/2026-12-11-marches-m4-facturation-design.md` ; guid
 
 - **`Finance\Public\InvoicedRevenue::between(user, from, to, {das, responsible})`** : lignes des pièces `ISSUED` (validées, envoyées ; avoirs négatifs, somme simple), HT, centimes entiers, `issued_on` entre deux jours de Paris ; périmètre `finance.invoices.view` par `InvoiceAccess::scope` (dossiers en corbeille compris, pièces sans dossier sur « Tout »), 403 sans le droit. DAS d'une ligne = celui de sa ligne de dossier, sinon du dossier, lus en lot par `Sessions\Public\DossierDas::of` (une requête par sorte d'id) ; pièce sans dossier = `NO_DAS` (`''`). Requêtes bornées (test `InvoicedRevenueTest`).
 - **Déclaré dans `boot()`** (`InvoicedRevenue::register`) : carte `finance.invoiced_revenue` des tableaux de bord (`Crm\Public\DashboardIndicators::define`, lien de détail calculé sur les filtres) et colonne « Facturé » de la page Chiffre d'affaires et de l'accueil (`Crm\Public\RevenueColumns`). Le lien : `finance.invoices.index?from=&to=` (filtres `from` / `to` de la liste et de l'export).
+
+## Factures d'échéance OPCO (2026-12-18) : points d'architecture à connaître
+
+Spec `docs/superpowers/specs/2026-12-18-connecteur-opco-design.md` ; guide `tms/docs/finance.md` § 19. Finance n'importe jamais Opco : services et registres de `Finance\Public`.
+
+- **`InstalmentInvoices`** : `draft($by, $header, $lines)` (facture d'origine dossier, un brouillon ouvert par financement **et** `draft_key` d'échéance, `DRAFT_OPEN` sinon ; financement accordé exigé), `invoiced($fundingIds)` (pièces par financement et clé, en une requête), `frozen`, `archive` (PDF archivé vérifié par `pdf_sha256`, jamais re-rendu).
+- **`InstalmentDueCheck`** : registre appelé par `InvoiceValidator` pour une pièce à `draft_key` d'échéance (le financement est hors du dû ordinaire, `InvoicedElsewhere`) ; une erreur refuse la validation.
+- **`ValidatedInvoices`** : registre appelé après commit de la validation (`dispatch`), pour la transmission à l'OPCO.
+- **`AutomaticPayments::record($data, $source)`** : règlement saisi par une synchronisation (verrous et affectations de `Payments`, au plus le reste dû ; même payeur, société et référence = pas de doublon d'un règlement saisi à la main).

@@ -202,6 +202,7 @@ class CompanyController extends Controller
             // A new company: the first free prefix (one company per prefix).
             'nextPrefix' => $company === null ? Company::freePrefix() : $company->quote_prefix,
             'mentions' => $company === null ? '' : LegalMentions::for($company),
+            'establishments' => $company === null ? [] : CompanyEstablishments::list($company->id),
             'legalForms' => LegalForm::options(),
             'underlyingForms' => array_map(fn (string $f) => ['value' => $f, 'label' => mb_strtoupper($f)], LegalForm::underlyingForms()),
             'vatRegimes' => VatRegime::options(),

@@ -609,3 +609,69 @@ it('detects every way Marches could reach another module beyond its public servi
         expect(preg_match(MARCHES_FOREIGN_REFERENCE, $code), $code)->toBe(0);
     }
 });
+
+// ---------------------------------------------------------------- Opco (connector API Convergence, lot 1)
+
+const OPCO_TABLES = '/[\'"`](?:public\.)?(?:opco_connections|opco_dossiers|opco_instalments|opco_invoice_transmissions)(?:[\'"`.]|\s+as\b)'
+    .'|\b(?:exists|unique):(?:public\.)?(?:opco_connections|opco_dossiers|opco_instalments|opco_invoice_transmissions)\b'
+    .'|\b(?:from|join|into|update)\s+(?:public\.)?["`]?(?:opco_connections|opco_dossiers|opco_instalments|opco_invoice_transmissions)\b/i';
+
+it('keeps every other module free of any reference to the Opco module and its tables', function () {
+    foreach (['Sessions', 'Crm', 'Catalogue', 'Core', 'Connectors', 'Finance', 'Admissions', 'Qualite', 'Documents', 'Questionnaires', 'Marches'] as $module) {
+        expect(moduleFilesMatching($module, '/App\\\\Modules\\\\Opco\\\\|App\\\\Modules\\\\\{[^}]*\bOpco\\\\/'), $module)->toBe([])
+            ->and(moduleFilesMatching($module, OPCO_TABLES), $module)->toBe([]);
+    }
+});
+
+/**
+ * A reference to another module than Opco and Core beyond their public
+ * services: Sessions\Public, Finance\Public, Crm\Public, the connector
+ * configurations and runs (Connectors\Core) and the OPCO adapter
+ * (Connectors\Opco).
+ */
+const OPCO_FOREIGN_REFERENCE = '/App\\\\Modules\\\\(?!(?:Opco|Core)\b|Sessions\\\\Public\b|Finance\\\\Public\b|Crm\\\\Public\b|Connectors\\\\Core\\\\(?:ConnectorConfig|ConnectorRun|ConnectorRegistry)\b|Connectors\\\\Opco\b)\w+'
+    .'|App\\\\Modules\\\\\{[^}]*\b(?!(?:Opco|Core)\\\\|Sessions\\\\Public\b|Finance\\\\Public\b|Crm\\\\Public\b|Connectors\\\\Core\\\\(?:ConnectorConfig|ConnectorRun|ConnectorRegistry)\b|Connectors\\\\Opco\b)(?:Sessions|Crm|Catalogue|Connectors|Finance|Admissions|Qualite|Documents|Questionnaires|Marches)\\\\/';
+
+it('lets Opco reach the other modules through their public services only, never their tables', function () {
+    expect(moduleFilesMatching('Opco', OPCO_FOREIGN_REFERENCE))->toBe([]);
+
+    $offenders = [];
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(app_path('Modules/Opco'))) as $file) {
+        if ($file->getExtension() !== 'php') {
+            continue;
+        }
+        $code = (string) file_get_contents($file->getPathname());
+        if (namesCrmTables($code) || namesCatalogueTables($code) || namesSessionsTables($code) || preg_match('/\b(?:from|join|into|update)\s+["`]?(?:invoices|invoice_lines|payments|payment_allocations|connector_configs|connector_runs)\b|[\'"`](?:invoices|invoice_lines|payments|payment_allocations|connector_configs|connector_runs)[\'"`]/i', $code) === 1) {
+            $offenders[] = $file->getPathname();
+        }
+    }
+    expect($offenders)->toBe([]);
+});
+
+it('detects every way Opco could reach another module beyond its public services', function () {
+    foreach ([
+        'use App\Modules\Sessions\Fundings\Funding;',
+        'use App\Modules\Finance\Invoices\Invoice;',
+        'use App\Modules\Crm\Organisations\Organisation;',
+        'use App\Modules\Connectors\Core\ConnectorController;',
+        'use App\Modules\Marches\Commitments\PublicCommitment;',
+        'use App\Modules\{Sessions\Dossiers\Dossier, Core\Access\Role};',
+    ] as $code) {
+        expect(preg_match(OPCO_FOREIGN_REFERENCE, $code), $code)->toBe(1);
+    }
+    foreach ([
+        'use App\Modules\Sessions\Public\FundingUpdates;',
+        'use App\Modules\Finance\Public\InstalmentInvoices;',
+        'use App\Modules\Crm\Public\Funders;',
+        'use App\Modules\Connectors\Core\ConnectorConfig;',
+        'use App\Modules\Connectors\Opco\OpcoClient;',
+        'use App\Modules\Core\Access\Scopes;',
+    ] as $code) {
+        expect(preg_match(OPCO_FOREIGN_REFERENCE, $code), $code)->toBe(0);
+    }
+    expect(preg_match(OPCO_TABLES, "DB::table('opco_dossiers')"))->toBe(1);
+});
+
+it('keeps the OPCO adapter free of any business module', function () {
+    expect(moduleFilesMatching('Connectors/Opco', '/App\\\\Modules\\\\(?!(?:Core|Connectors)\\\\)\w+/'))->toBe([]);
+});
