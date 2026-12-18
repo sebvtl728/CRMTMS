@@ -33,7 +33,7 @@ it('ignores a sensitive field written without its right', function () {
     expect($c->fresh()->adaptation_needs)->toBe('Pauses')->and($c->fresh()->rqth)->toBeTrue();
 });
 
-it('serves the interview report PDF with interview_report.view only', function () {
+it('serves the interview report PDF only with the report, RQTH and adaptation rights it prints', function () {
     $c = adCandidature();
     $this->actingAs(admin(twoFactor: true))->put("/admissions/candidatures/{$c->id}", ['interview_at' => '2026-11-20T14:00', 'interview_report' => 'Motivée', 'interview_pdf' => true]);
     $file = CandidatureFile::query()->where('kind', CandidatureFile::INTERVIEW)->sole();
@@ -41,6 +41,8 @@ it('serves the interview report PDF with interview_report.view only', function (
     $this->actingAs(adUser(['admissions.candidatures.view' => null, 'admissions.rqth.view' => null]))
         ->get("/admissions/candidatures/{$c->id}/files/{$file->id}")->assertNotFound();
     $this->actingAs(adUser(['admissions.candidatures.view' => null, 'admissions.interview_report.view' => null]))
+        ->get("/admissions/candidatures/{$c->id}/files/{$file->id}")->assertNotFound();
+    $this->actingAs(adUser(['admissions.candidatures.view' => null, 'admissions.interview_report.view' => null, 'admissions.rqth.view' => null, 'admissions.adaptation.view' => null]))
         ->get("/admissions/candidatures/{$c->id}/files/{$file->id}")->assertOk();
 });
 
