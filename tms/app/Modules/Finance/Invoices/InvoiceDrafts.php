@@ -398,7 +398,7 @@ final class InvoiceDrafts
     /** The open draft of the recipient ($kind: of that kind only; else an invoice first). */
     private function openDraft(string $dossierId, string $recipient, ?string $kind = null): ?Invoice
     {
-        return Invoice::query()->where('dossier_id', $dossierId)->where('status', InvoiceStatus::Draft)
+        return Invoice::query()->where('dossier_id', $dossierId)->where('status', InvoiceStatus::Draft)->whereNull('draft_key')
             ->where('recipient_key', $recipient === Invoice::CONTRACTOR ? Invoice::CONTRACTOR : substr($recipient, strlen('funding:')))
             ->when($kind, fn ($q, string $k) => $q->where('kind', $k))
             ->orderByRaw("kind = 'invoice' desc")

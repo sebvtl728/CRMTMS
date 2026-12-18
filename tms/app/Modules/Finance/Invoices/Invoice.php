@@ -81,6 +81,9 @@ class Invoice extends Model
     /** Origins without dossier. */
     public const WITHOUT_DOSSIER = [self::ORIGIN_FREE, self::ORIGIN_COMMITMENT];
 
+    /** Rhythm and basis of an instalment invoice of a dossier funding (Finance\Public\InstalmentInvoices). */
+    public const RHYTHM_INSTALMENT = 'instalment';
+
     /** recipient_key of the contractor of the dossier. */
     public const CONTRACTOR = 'contractor';
 
@@ -139,6 +142,12 @@ class Invoice extends Model
     public function isWithoutDossier(): bool
     {
         return in_array($this->origin, self::WITHOUT_DOSSIER, true);
+    }
+
+    /** An instalment invoice of a dossier funding (an OPCO's schedule), keyed by draft_key. */
+    public function isInstalment(): bool
+    {
+        return $this->origin === self::ORIGIN_DOSSIER && $this->draft_key !== null;
     }
 
     public function isDraft(): bool
