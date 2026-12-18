@@ -89,7 +89,7 @@ final class PermissionSync
 
             foreach (Role::cases() as $role) {
                 $model = RoleModel::query()->where('name', $role->value)->where('guard_name', RoleSeeder::GUARD)->first()
-                    ?? RoleModel::create(['name' => $role->value, 'guard_name' => RoleSeeder::GUARD, 'system' => true, 'requires_2fa' => $role->requires2fa()]);
+                    ?? RoleModel::create(['name' => $role->value, 'guard_name' => RoleSeeder::GUARD, 'system' => true, 'requires_2fa' => $role->requires2fa(), 'das_from_trainer' => $role->dasFromTrainer()]);
 
                 $new = array_values(array_diff(Permissions::defaultsFor($role), $offered->get($role->value, [])));
 

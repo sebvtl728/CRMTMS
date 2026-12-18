@@ -131,6 +131,17 @@ final class Permissions
     }
 
     /**
+     * Ordinary scopes never offered for a right: switching a DAS on or off,
+     * « Ses fiches » means nothing there.
+     *
+     * @return array<string, list<AccessScope>>
+     */
+    public static function withoutScopes(): array
+    {
+        return [self::INFO_MEETINGS_ACTIVATE => [AccessScope::Own]];
+    }
+
+    /**
      * Prerequisite of each dependent right (the « Rôles et droits » screen
      * grants it along and revokes the dependents with it).
      *

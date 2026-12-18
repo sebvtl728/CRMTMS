@@ -8,6 +8,8 @@ export interface RoleColumn {
     requires_2fa: boolean;
     /** Double authentification always required (administrator, direction). */
     locked_2fa: boolean;
+    /** Its holders take their DAS from their trainer record (no followed DAS of their own). */
+    das_from_trainer: boolean;
     users_count: number;
     permissions: string[];
     /** Default rights of a system role (empty for a custom role). */

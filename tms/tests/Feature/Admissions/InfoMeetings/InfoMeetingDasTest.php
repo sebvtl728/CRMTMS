@@ -61,16 +61,15 @@ it('refuses a new meeting in a DAS switched off, and hides that DAS from the for
             && collect($das)->pluck('value')->contains(imdSupports()->id)));
 });
 
-it('keeps an existing meeting of a DAS switched off usable', function () {
+it('hides an existing meeting of a DAS switched off, its edit form included', function () {
     $this->actingAs(admin(twoFactor: true));
     $this->post('/admissions/infos-collectives', imdPayload())->assertSessionHasNoErrors();
     $meeting = InfoMeeting::query()->sole();
     $this->post('/admissions/infos-collectives/das/'.imdHotel()->id, ['enabled' => false]);
 
-    $this->put("/admissions/infos-collectives/{$meeting->id}", [...imdPayload(), 'location' => 'Salle 3'])->assertSessionHasNoErrors();
-    expect($meeting->fresh()->location)->toBe('Salle 3');
-    $this->get("/admissions/infos-collectives/{$meeting->id}/edit")->assertInertia(fn (Assert $p) => $p
-        ->where('options.das', fn ($das) => collect($das)->pluck('value')->contains(imdHotel()->id)));
+    $this->get("/admissions/infos-collectives/{$meeting->id}/edit")->assertNotFound();
+    $this->put("/admissions/infos-collectives/{$meeting->id}", [...imdPayload(), 'location' => 'Salle 3'])->assertNotFound();
+    expect($meeting->fresh()->location)->toBe('Salle 2');
 });
 
 it('lets a DAS responsible switch on and off only the DAS he follows, journaled', function () {

@@ -24,6 +24,7 @@ use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\FicheBlocks;
 use App\Modules\Crm\Public\FicheLinks;
 use App\Modules\Crm\Public\QuoteLinks;
+use App\Modules\Crm\Public\UserDas;
 use App\Modules\Sessions\Attendance\Attendance;
 use App\Modules\Sessions\Attendance\AttendanceClosure;
 use App\Modules\Sessions\Attendance\Attendances;
@@ -158,6 +159,8 @@ class SessionsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // « Ses DAS » of an account linked to a trainer: the DAS of its trainer record too.
+        UserDas::registerSource('sessions.trainer', 'la fiche formateur', Trainers::accountDas(...));
         DemoData::register('sessions', SessionsDemo::seed(...), ['core', 'catalogue', 'crm']);
         foreach (self::guideSections() as $section) {
             UserGuide::register($section);

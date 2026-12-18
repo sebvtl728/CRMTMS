@@ -53,7 +53,7 @@ final class InfoMeetingLink
         }
         $meeting = InfoMeeting::query()->where('token_hash', hash('sha256', $token))->first();
 
-        return $meeting === null || $meeting->link_closed_at !== null || ! self::inWindow($meeting) ? null : $meeting;
+        return $meeting === null || $meeting->link_closed_at !== null || ! self::inWindow($meeting) || ! InfoMeetingDas::enabled($meeting->das_id) ? null : $meeting;
     }
 
     /** The plain token of the open link, in its window, null otherwise. */

@@ -24,6 +24,7 @@ class InfoMeetingController extends Controller
     public function index(Request $request): Response
     {
         $user = CandidatureController::user($request);
+        abort_unless(InfoMeetingDas::menu($user), 403);
         $when = $request->query('when') === 'past' ? 'past' : 'upcoming';
         $today = now('Europe/Paris')->startOfDay();
         $query = AdmissionsVisibility::infoMeetings(InfoMeeting::query(), $user);
