@@ -43,4 +43,32 @@ final class Activities
 
         return $activity->id;
     }
+
+    /**
+     * A done « Note » on a live person, kept for whoever opens the fiche
+     * later (Admissions: the message a candidate sent through the external
+     * API). The action type is the value coded « note », else the last
+     * action type that plans nothing; null when none exists or the person
+     * is gone. Through ActivityRecorder: journal.
+     */
+    public static function recordNote(string $personId, string $userId, string $subject, string $report): ?string
+    {
+        $person = Person::query()->whereNull('anonymised_at')->find($personId);
+        $types = ReferenceItem::query()->where('list', ReferenceList::ActionType)->where('is_active', true)->orderBy('position')->get(['id', 'code', 'meta']);
+        $type = $types->firstWhere('code', 'note')->id ?? $types->filter(fn (ReferenceItem $t) => ($t->meta['planning'] ?? null) === null)->last()?->id;
+        if ($person === null || $type === null) {
+            return null;
+        }
+
+        [$activity] = app(ActivityRecorder::class)->create([
+            'type_id' => $type,
+            'subject' => mb_substr($subject, 0, 200),
+            'report' => $report,
+            'person_id' => $person->id,
+            'done_at' => CarbonImmutable::now(),
+            'responsible_user_id' => $userId,
+        ]);
+
+        return $activity->id;
+    }
 }

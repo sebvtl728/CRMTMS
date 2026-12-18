@@ -42,7 +42,7 @@ it('isolates candidatures by tenant', function () {
 
 it('declares the admissions rights, scoped but for the sensitive data', function () {
     expect(Permissions::all())->toBe([
-        'admissions.candidatures.view', 'admissions.candidatures.update', 'admissions.candidatures.delete', 'admissions.positioning.manage',
+        'admissions.candidatures.view', 'admissions.candidatures.update', 'admissions.candidatures.delete', 'admissions.positioning.manage', 'admissions.api_receptions.review',
         'admissions.info_meetings.view', 'admissions.info_meetings.activate', 'admissions.info_meetings.manage', 'admissions.info_meetings.validate', 'admissions.id_scan',
         'admissions.rqth.view', 'admissions.adaptation.view', 'admissions.interview_report.view', 'admissions.sensitive.view', 'admissions.settings',
     ])->and(CorePermissions::all())->toContain(...Permissions::all());
@@ -56,7 +56,7 @@ it('declares the admissions rights, scoped but for the sensitive data', function
 it('grants the default rights and scopes per role', function () {
     expect(Permissions::defaultsFor(Role::AdminOrganisme))->toEqualCanonicalizing(Permissions::all())
         ->and(Permissions::defaultsFor(Role::Direction))->toEqualCanonicalizing([Permissions::CANDIDATURES_VIEW, Permissions::SENSITIVE_VIEW, Permissions::RQTH_VIEW, Permissions::ADAPTATION_VIEW, Permissions::INTERVIEW_REPORT_VIEW, Permissions::INFO_MEETINGS_VIEW, Permissions::INFO_MEETINGS_ACTIVATE])
-        ->and(Permissions::defaultsFor(Role::ResponsableDas))->toEqualCanonicalizing([...($work = [Permissions::CANDIDATURES_VIEW, Permissions::CANDIDATURES_UPDATE,
+        ->and(Permissions::defaultsFor(Role::ResponsableDas))->toEqualCanonicalizing([...($work = [Permissions::CANDIDATURES_VIEW, Permissions::CANDIDATURES_UPDATE, Permissions::API_RECEPTIONS_REVIEW,
             Permissions::INFO_MEETINGS_VIEW, Permissions::INFO_MEETINGS_MANAGE, Permissions::INFO_MEETINGS_VALIDATE, Permissions::ID_SCAN, Permissions::POSITIONING_MANAGE]), Permissions::INFO_MEETINGS_ACTIVATE])
         ->and(Permissions::defaultsFor(Role::ChargeRelations))->toEqualCanonicalizing($work)
         ->and(Permissions::defaultsFor(Role::Formateur))->toBe([]);

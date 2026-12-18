@@ -9,6 +9,7 @@ use App\Modules\Admissions\Candidatures\CandidatureStatus;
 use App\Modules\Admissions\Candidatures\CandidatureWriter;
 use App\Modules\Admissions\Candidatures\EntrySituation;
 use App\Modules\Admissions\CustomFields\CustomFieldValues;
+use App\Modules\Admissions\Support\PersonComparison;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\Users\User;
@@ -30,24 +31,6 @@ final class EntryReview
     public const NOT_PENDING = 'Cette fiche a déjà été traitée.';
 
     public const TRAINING_GONE = 'Formation retirée du catalogue : candidature non créée.';
-
-    /** Labels of the compared fields. */
-    private const LABELS = [
-        'civility' => 'Civilité',
-        'first_name' => 'Prénom',
-        'last_name' => 'Nom',
-        'birth_date' => 'Date de naissance',
-        'email' => 'E-mail',
-        'mobile' => 'Portable',
-        'address_line1' => 'Adresse',
-        'address_line2' => 'Complément d\'adresse',
-        'postal_code' => 'Code postal',
-        'city' => 'Ville',
-        'education_level_id' => 'Niveau de diplôme',
-        'professional_situation_id' => 'Situation',
-    ];
-
-    private const REFERENCES = ['education_level_id', 'professional_situation_id'];
 
     public function __construct(
         private readonly Trainees $trainees,
@@ -72,17 +55,7 @@ final class EntryReview
         $differences = [];
         $canUpdate = false;
         if ($personId !== null && ($linked !== null || in_array($personId, array_column($similar, 'id'), true)) && $this->trainees->mayView($personId, $by)) {
-            $crm = $this->trainees->comparable($personId) ?? [];
-            $labels = self::labels([...array_values(array_intersect_key($crm, array_flip(self::REFERENCES))), ...array_values(array_intersect_key($data, array_flip(self::REFERENCES)))]);
-            foreach (self::LABELS as $field => $label) {
-                $mine = $crm[$field] ?? null;
-                $theirs = is_string($data[$field] ?? null) && $data[$field] !== '' ? $data[$field] : null;
-                if ($mine === null || $theirs === null || self::same($field, $mine, $theirs)) {
-                    continue;
-                }
-                $show = fn (string $v) => in_array($field, self::REFERENCES, true) ? ($labels[$v] ?? '-') : $v;
-                $differences[] = ['field' => $field, 'label' => $label, 'crm' => $show($mine), 'entry' => $show($theirs)];
-            }
+            $differences = PersonComparison::differences($this->trainees->comparable($personId) ?? [], $data);
             $canUpdate = $this->trainees->mayUpdate($personId, $by);
         }
 
@@ -122,7 +95,7 @@ final class EntryReview
      */
     private function typed(array $data): array
     {
-        $labels = self::labels([$data['education_level_id'] ?? null, $data['professional_situation_id'] ?? null]);
+        $labels = PersonComparison::labels([$data['education_level_id'] ?? null, $data['professional_situation_id'] ?? null]);
         $titles = [];
         foreach (InfoMeetingPresenter::trainings(array_values(array_filter((array) ($data['training_ids'] ?? []), 'is_string'))) as $t) {
             $titles[] = $t['title'];
@@ -175,7 +148,7 @@ final class EntryReview
                 if ($linked === null && ! in_array($personId, array_column($this->trainees->similar($data), 'id'), true)) {
                     throw ValidationException::withMessages(['person_id' => 'Choisissez une des personnes semblables.']);
                 }
-                $replace = array_values(array_intersect($choice['replace'] ?? [], array_keys(self::LABELS)));
+                $replace = array_values(array_intersect($choice['replace'] ?? [], array_keys(PersonComparison::LABELS)));
                 if ($this->trainees->complete($personId, $data, $replace, $by)) {
                     if (self::active($meeting->das_id) !== null) {
                         $this->trainees->addDas($personId, $meeting->das_id);
@@ -333,7 +306,7 @@ final class EntryReview
      */
     private function withoutInactive(array $data): array
     {
-        foreach (self::REFERENCES as $key) {
+        foreach (PersonComparison::REFERENCES as $key) {
             if (is_string($data[$key] ?? null)) {
                 $data[$key] = self::active($data[$key]);
             }
@@ -493,27 +466,5 @@ final class EntryReview
         if ($changes !== []) {
             $this->trainees->updateProfile($personId, $changes);
         }
-    }
-
-    private static function same(string $field, string $a, string $b): bool
-    {
-        if (in_array($field, ['email', 'first_name', 'last_name', 'city'], true)) {
-            return mb_strtolower(trim($a)) === mb_strtolower(trim($b));
-        }
-        if (in_array($field, ['mobile', 'postal_code'], true)) {
-            return preg_replace('/\D/', '', $a) === preg_replace('/\D/', '', $b);
-        }
-
-        return trim($a) === trim($b);
-    }
-
-    /**
-     * @param  list<mixed>  $ids
-     * @return array<string, string>
-     */
-    private static function labels(array $ids): array
-    {
-        /** @var array<string, string> */
-        return ReferenceItem::query()->whereIn('id', array_values(array_filter($ids, 'is_string')))->pluck('label', 'id')->all();
     }
 }

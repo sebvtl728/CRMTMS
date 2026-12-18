@@ -25,6 +25,7 @@ require __DIR__.'/branding.php';
 require __DIR__.'/references.php';
 require __DIR__.'/custom-fields.php';
 require __DIR__.'/connectors.php';
+require __DIR__.'/api-admin.php';
 require __DIR__.'/calendar.php';
 require __DIR__.'/security.php';
 require __DIR__.'/sandbox.php';

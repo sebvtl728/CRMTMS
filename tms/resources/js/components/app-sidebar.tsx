@@ -33,6 +33,7 @@ import {
     HandCoins,
     Handshake,
     History,
+    Inbox,
     KeyRound,
     Landmark,
     LayoutGrid,
@@ -55,6 +56,7 @@ import {
     UserMinus,
     UserRoundCheck,
     Users,
+    Webhook,
     Workflow,
 } from 'lucide-react';
 import AppLogo from './app-logo';
@@ -82,6 +84,7 @@ const trainingNavItems: (NavItem & { permission: string })[] = [
     { title: 'Catalogue', url: '/catalogue', icon: BookOpen, permission: 'catalogue.view' },
     { title: 'Candidats', url: '/admissions/candidatures', icon: UserRoundCheck, permission: 'admissions.candidatures.view' },
     { title: 'Infos collectives', url: '/admissions/infos-collectives', icon: Presentation, permission: 'admissions.info_meetings.view' },
+    { title: "Reçues par l'API", url: '/admissions/recues-api', icon: Inbox, permission: 'admissions.api_receptions.review' },
     { title: 'Dossiers', url: '/dossiers', icon: ClipboardList, permission: 'sessions.dossiers.view' },
     { title: 'Sessions', url: '/sessions', icon: CalendarDays, permission: 'sessions.sessions.view' },
     { title: 'Planning des séances', url: '/sessions/planning', icon: CalendarRange, permission: 'sessions.seances.view' },
@@ -147,6 +150,7 @@ const adminNavItems: (NavItem & { permission: string; section: AdminSection })[]
     { title: "Modèles d'e-mails", url: '/admin/mail-templates', icon: Mail, permission: 'settings.mail_templates', section: 'modeles' },
     { title: 'Modèles de documents', url: '/admin/document-texts', icon: FileSignature, permission: 'settings.document_texts', section: 'modeles' },
     { title: 'Connecteurs', url: '/admin/connectors', icon: Plug, permission: 'connectors.manage', section: 'technique' },
+    { title: 'API', url: '/admin/api', icon: Webhook, permission: 'api.manage', section: 'technique' },
     { title: 'Sécurité', url: '/admin/security', icon: ShieldCheck, permission: 'settings.security', section: 'technique' },
     { title: 'Sauvegardes', url: '/admin/backups', icon: DatabaseBackup, permission: 'backups.manage', section: 'technique' },
     { title: "Journal d'audit", url: '/admin/audit', icon: History, permission: 'audit.view', section: 'technique' },

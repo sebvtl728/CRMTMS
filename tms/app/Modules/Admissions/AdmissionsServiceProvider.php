@@ -4,6 +4,9 @@ namespace App\Modules\Admissions;
 
 use App\Modules\Admissions\Alternance\AlternanceContract;
 use App\Modules\Admissions\Alternance\AlternanceFacts;
+use App\Modules\Admissions\ApiReceptions\CandidatureFigures;
+use App\Modules\Admissions\ApiReceptions\ReceptionGdpr;
+use App\Modules\Admissions\ApiReceptions\ReceptionIntake;
 use App\Modules\Admissions\Booklet\BookletEvaluation;
 use App\Modules\Admissions\Booklet\BookletMonth;
 use App\Modules\Admissions\Booklet\BookletVisit;
@@ -27,6 +30,7 @@ use App\Modules\Admissions\OnlineTests\OnlineTest;
 use App\Modules\Admissions\Positioning\PositioningSending;
 use App\Modules\Admissions\Positioning\PositioningSendings;
 use App\Modules\Admissions\Todo\AdmissionsTodo;
+use App\Modules\Api\Public\ApiFunctions;
 use App\Modules\Catalogue\Brochures;
 use App\Modules\Catalogue\TrainingUsage;
 use App\Modules\Core\Access\Permissions as CorePermissions;
@@ -104,6 +108,10 @@ class AdmissionsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // External API: POST /api/v1/candidatures and /api/v1/listes-stagiaires.
+        ApiFunctions::register('candidatures.receive', ReceptionIntake::handleCandidature(...));
+        ApiFunctions::register('trainee_lists.receive', ReceptionIntake::handleTraineeList(...));
+        CandidatureFigures::register();
         AdmissionsTodo::register();
         DossierListNotices::register('admissions.dossier_to_create', function (User $viewer): ?array {
             if (! $viewer->can(Permissions::CANDIDATURES_UPDATE) || Admission::dossierCreationDasIds($viewer) === []) {
@@ -232,6 +240,9 @@ class AdmissionsServiceProvider extends ServiceProvider
         FicheLinks::registerAnonymisation('admissions.candidatures', fn (array $personIds) => app(CandidatureAnonymisation::class)->forPeople($personIds));
         FicheLinks::registerTrash('admissions.candidatures', fn (string $personId, CarbonImmutable $at, bool $trashed) => CandidatureLinks::followPersonTrash($personId, $at, $trashed));
         FicheLinks::registerRetentionHold('admissions.candidatures', fn (CarbonImmutable $threshold) => CandidatureLinks::retentionHold($threshold));
+        FicheLinks::registerMerge('admissions.api_receptions', fn (string $type, string $keepId, string $dropId) => ReceptionGdpr::merge($type, $keepId, $dropId));
+        FicheLinks::registerAnonymisation('admissions.api_receptions', fn (array $personIds) => ReceptionGdpr::anonymise($personIds));
+        FicheLinks::registerExport('admissions.api_receptions', fn (string $personId): array => ReceptionGdpr::export($personId), [Permissions::CANDIDATURES_VIEW]);
         FicheLinks::registerExport('admissions', fn (string $personId): array => PersonCandidaturesExport::for($personId), [Permissions::CANDIDATURES_VIEW, Permissions::SENSITIVE_VIEW, Permissions::RQTH_VIEW, Permissions::ADAPTATION_VIEW, Permissions::INTERVIEW_REPORT_VIEW]);
     }
 
@@ -266,6 +277,7 @@ class AdmissionsServiceProvider extends ServiceProvider
             new GuideSection('admissions.info_meetings.read', $chapter, 'Consulter les infos collectives', 2, 'candidats/consulter-les-infos-collectives.md', [Permissions::INFO_MEETINGS_VIEW]),
             new GuideSection('admissions.info_meetings.entries', $chapter, 'Valider les fiches reçues', 2, 'candidats/fiches-recues.md', [Permissions::INFO_MEETINGS_VALIDATE, Permissions::INFO_MEETINGS_VIEW]),
             new GuideSection('admissions.id_scan', $chapter, "Scanner une pièce d'identité", 2, 'candidats/scanner-une-piece-d-identite.md', [Permissions::ID_SCAN, Permissions::INFO_MEETINGS_VIEW]),
+            new GuideSection('admissions.api_receptions', $chapter, "Valider les candidatures reçues par l'API", 2, 'candidats/recues-par-l-api.md', [Permissions::API_RECEPTIONS_REVIEW, $update, $view]),
             new GuideSection('admissions.trash', $chapter, 'Mettre une candidature à la corbeille et la restaurer', 9, 'candidats/corbeille.md', [Permissions::CANDIDATURES_DELETE, $view]),
             new GuideSection('admissions.settings', $chapter, "Réglages : livret d'apprentissage", 10, 'candidats/reglages.md', [Permissions::SETTINGS]),
         ];
@@ -282,6 +294,7 @@ class AdmissionsServiceProvider extends ServiceProvider
         ReferenceUsage::register(ReferenceList::Das, 'online_test_das', 'das_id');
         ReferenceUsage::register(ReferenceList::Das, 'info_meetings', 'das_id');
         ReferenceUsage::register(ReferenceList::ContactOrigin, 'info_meetings', 'origin_id');
+        ReferenceUsage::register(ReferenceList::Das, 'api_receptions', 'das_id');
     }
 
     public static function registerTrainingUsage(): void

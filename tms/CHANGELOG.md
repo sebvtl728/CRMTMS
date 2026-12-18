@@ -8,6 +8,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - **Connecteur OPCO (API Convergence), lot 1** : un connecteur par OPCO dans Administration › Connecteurs (accès éditeur OAuth et clé CFA chiffrés, date de bascule, mode de règlement des virements, test de connexion). Synchronisation horaire : chaque contrat d'apprentissage est relié à son dossier chez l'OPCO, même déposé par l'employeur (automatiquement, sinon par **Relier** avec le numéro du dossier et le numéro DECA) ; état, prise en charge et échéancier de l'OPCO suivis dans le nouveau bloc **OPCO** du dossier. Chaque échéance ouverte donne un brouillon de facture du dossier ; une fois validée, la facture part à l'OPCO avec son PDF, et le virement de l'OPCO s'enregistre seul en règlement. Alertes dans le bloc et dans « À traiter » (groupe Apprentissage OPCO), liste **Dossiers OPCO à relier**.
 - **Établissements d'une société** : Administration › Sociétés › fiche, un établissement par site avec son SIRET (Saint-Herblain, Mayenne…) ; la facture d'échéance OPCO porte celui de l'établissement indiqué par l'OPCO.
 
+## [0.16.2] - 2026-12-18
+
+### Ajouté
+
+- API externe (Administration › API) : brancher le site web, l'outil d'un commanditaire ou un tableau de bord. Cinq fonctions, toutes éteintes au départ : lire le catalogue des formations, lire les sessions à venir et leurs places libres, recevoir des candidatures, recevoir des listes de stagiaires (JSON ou CSV), lire des chiffres (sessions, remplissage, candidatures par étape ; aucun montant). Une clé d'accès par outil, affichée une seule fois, révocable en un clic, avec ses fonctions cochées et, pour un commanditaire, son organisation comme prescripteur. Journal des appels sans donnée personnelle, effacé après 12 mois. Documentation pour le prestataire : `docs/api.md`.
+- Candidats › Reçues par l'API : les candidatures et stagiaires reçus attendent une vérification (personnes semblables, différences) avant de créer la fiche et la candidature, avec le prescripteur et la référence de la liste. Nouveau droit « Valider les candidatures reçues par l'API » (administrateur, responsable de DAS sur ses DAS, chargé de relations, assistant). Une réception non traitée en 6 mois est effacée.
+
 ## [0.16.1] - 2026-12-18
 
 ### Modifié
