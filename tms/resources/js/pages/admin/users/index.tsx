@@ -20,7 +20,8 @@ interface UserRow {
     last_login_at: string | null;
     role: string | null;
     das_ids?: string[];
-    // Set when another module owns the DAS (« la fiche formateur »): shown, not editable.
+    // DAS added by another module (« la fiche formateur »): shown apart, not editable here.
+    owned_das_ids?: string[];
     das_managed_by?: string | null;
     // Provided by the CRM module: the role uses the « Ses DAS » scope.
     follows_das?: boolean;
@@ -248,23 +249,28 @@ export default function UsersIndex({ users, dasOptions, roleOptions, invitations
                                     <td className="px-4 py-2.5">{formatDate(user.last_login_at)}</td>
                                     {dasOptions && (
                                         <td className="px-4 py-2.5">
-                                            {user.das_managed_by ? (
-                                                <span>
-                                                    {dasOptions
-                                                        .filter((o) => (user.das_ids ?? []).includes(o.value))
-                                                        .map((o) => o.label)
-                                                        .join(', ') || 'Aucun'}
-                                                    <span className="text-muted-foreground block text-xs">Géré par {user.das_managed_by}</span>
-                                                </span>
-                                            ) : user.follows_das ? (
-                                                <Button type="button" variant="outline" size="sm" onClick={() => setDasUser(user)}>
-                                                    {(user.das_ids ?? []).length === 0
-                                                        ? 'Aucun (à définir)'
-                                                        : dasOptions
-                                                              .filter((o) => (user.das_ids ?? []).includes(o.value))
-                                                              .map((o) => o.label)
-                                                              .join(', ')}
-                                                </Button>
+                                            {user.follows_das || (user.owned_das_ids ?? []).length > 0 ? (
+                                                <div className="space-y-1">
+                                                    {user.follows_das && (
+                                                        <Button type="button" variant="outline" size="sm" onClick={() => setDasUser(user)}>
+                                                            {(user.das_ids ?? []).length === 0
+                                                                ? 'Aucun (à définir)'
+                                                                : dasOptions
+                                                                      .filter((o) => (user.das_ids ?? []).includes(o.value))
+                                                                      .map((o) => o.label)
+                                                                      .join(', ')}
+                                                        </Button>
+                                                    )}
+                                                    {(user.owned_das_ids ?? []).length > 0 && (
+                                                        <p className="text-muted-foreground text-xs">
+                                                            {dasOptions
+                                                                .filter((o) => (user.owned_das_ids ?? []).includes(o.value))
+                                                                .map((o) => o.label)
+                                                                .join(', ')}{' '}
+                                                            (géré par {user.das_managed_by})
+                                                        </p>
+                                                    )}
+                                                </div>
                                             ) : (
                                                 '-'
                                             )}

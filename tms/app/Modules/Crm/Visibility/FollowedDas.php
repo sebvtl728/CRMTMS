@@ -50,16 +50,17 @@ final class FollowedDas
         UserPageExtensions::props(fn (Request $request): array => [
             'dasOptions' => ReferenceItem::options(ReferenceList::Das)->map(fn (ReferenceItem $i) => ['value' => $i->id, 'label' => $i->label])->values(),
         ]);
-        // DAS owned by another module (« la fiche formateur »): shown, never edited here.
+        // DAS added by another module (« la fiche formateur »): shown apart, never edited here.
         $owned = null;
         UserPageExtensions::rows(function (User $user) use (&$owned): array {
             $owned ??= UserDas::owned();
             $managed = $owned[(string) $user->getKey()] ?? null;
 
             return [
-                'das_ids' => $managed['das_ids'] ?? self::ids($user),
+                'das_ids' => self::ids($user),
+                'owned_das_ids' => $managed['das_ids'] ?? [],
                 'das_managed_by' => $managed['label'] ?? null,
-                'follows_das' => $managed !== null || self::applies($user),
+                'follows_das' => self::applies($user),
             ];
         });
     }

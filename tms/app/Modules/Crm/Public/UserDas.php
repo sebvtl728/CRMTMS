@@ -15,10 +15,10 @@ final class UserDas
     private static array $sources = [];
 
     /**
-     * Another module owns the DAS of some accounts (Sessions: an account linked
-     * to a trainer record takes the DAS of that record), declared in its
-     * boot(); same key = replaced. $holders maps each account it owns (user id)
-     * to its DAS ids, in one query; $label says where they are managed.
+     * Another module adds DAS to some accounts (Sessions: an account linked to
+     * a trainer record has the DAS of that record), declared in its boot();
+     * same key = replaced. $holders maps each such account (user id) to its
+     * DAS ids, in one query; $label says where they are managed.
      *
      * @param  \Closure(): array<string, list<string>>  $holders
      */
@@ -28,7 +28,7 @@ final class UserDas
     }
 
     /**
-     * Every account whose DAS a module owns, in one query per source.
+     * Every account a module adds DAS to, in one query per source.
      *
      * @return array<string, array{label: string, das_ids: list<string>}> keyed by user id
      */
@@ -46,8 +46,8 @@ final class UserDas
     }
 
     /**
-     * Where the DAS of $user are managed when a module owns them (« la fiche
-     * formateur »), null when they are ticked on the users page.
+     * Where the added DAS of $user are managed (« la fiche formateur »), null
+     * when no module adds any.
      */
     public static function managedBy(User $user): ?string
     {
@@ -55,14 +55,16 @@ final class UserDas
     }
 
     /**
-     * The DAS of $user for every « Ses DAS » scope: those of the module that
-     * owns its account, otherwise those ticked on the users page.
+     * The DAS of $user for every « Ses DAS » scope: those ticked on the users
+     * page plus those a module adds (the trainer record).
      *
      * @return list<string> ids of the DAS followed by $user
      */
     public static function ids(User $user): array
     {
-        return self::owned()[(string) $user->getKey()]['das_ids'] ?? FollowedDas::ids($user);
+        $added = self::owned()[(string) $user->getKey()]['das_ids'] ?? [];
+
+        return array_values(array_unique([...array_map('strval', FollowedDas::ids($user)), ...$added]));
     }
 
     /**
@@ -74,17 +76,12 @@ final class UserDas
     {
         $owned = array_map(fn (array $o) => $o['das_ids'], self::owned());
 
-        $followers = [];
-        foreach (FollowedDas::followers() as $dasId => $userIds) {
-            foreach ($userIds as $userId) {
-                if (! array_key_exists($userId, $owned)) {
-                    $followers[$dasId][] = $userId;
-                }
-            }
-        }
+        $followers = FollowedDas::followers();
         foreach ($owned as $userId => $dasIds) {
             foreach ($dasIds as $dasId) {
-                $followers[(string) $dasId][] = (string) $userId;
+                if (! in_array((string) $userId, $followers[(string) $dasId] ?? [], true)) {
+                    $followers[(string) $dasId][] = (string) $userId;
+                }
             }
         }
 

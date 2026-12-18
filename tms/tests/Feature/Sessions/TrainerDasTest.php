@@ -279,7 +279,7 @@ it('counts the DAS of the trainer linked to an account as DAS followed by that a
         ->and(FollowedDas::ids($user))->toBe([]);
 });
 
-it('takes the DAS of an account linked to a trainer from the trainer record only', function () {
+it('adds the DAS of the trainer record to those ticked on the account', function () {
     $hotel = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
     $mobility = crmItem(ReferenceList::Das, 'Mobilités professionnelles');
     $trainer = plTrainer('Severine');
@@ -288,10 +288,10 @@ it('takes the DAS of an account linked to a trainer from the trainer record only
     TrainerDas::query()->create(['trainer_id' => $trainer->id, 'das_id' => $hotel->id]);
     DB::table('user_das')->insert(['tenant_id' => tenant()->id, 'user_id' => $user->id, 'das_id' => $mobility->id]);
 
-    expect(UserDas::ids($user))->toBe([$hotel->id]);
+    expect(UserDas::ids($user))->toEqualCanonicalizing([$hotel->id, $mobility->id]);
 });
 
-it('shows the DAS of a trainer account read-only on the users page and refuses to change them there', function () {
+it('shows the DAS of the trainer record apart on the users page and keeps the followed DAS editable', function () {
     $hotel = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
     $trainer = plTrainer('Severine');
     $user = userWithRole(Role::ResponsableDas);
@@ -301,8 +301,9 @@ it('shows the DAS of a trainer account read-only on the users page and refuses t
 
     $this->actingAs($admin)->get('/admin/users')->assertInertia(fn (Assert $page) => $page
         ->where('users', fn ($users) => collect($users)->contains(fn ($u) => $u['id'] === $user->id
-            && $u['das_ids'] === [$hotel->id] && $u['das_managed_by'] === 'la fiche formateur')));
+            && $u['das_ids'] === [] && $u['owned_das_ids'] === [$hotel->id] && $u['das_managed_by'] === 'la fiche formateur')));
 
-    $this->actingAs($admin)->putJson("/admin/users/{$user->id}/das", ['das_ids' => []])->assertStatus(422);
-    expect(UserDas::ids($user))->toBe([$hotel->id]);
+    $mobility = crmItem(ReferenceList::Das, 'Mobilités professionnelles');
+    $this->actingAs($admin)->put("/admin/users/{$user->id}/das", ['das_ids' => [$mobility->id]])->assertRedirect();
+    expect(UserDas::ids($user))->toEqualCanonicalizing([$mobility->id, $hotel->id]);
 });
