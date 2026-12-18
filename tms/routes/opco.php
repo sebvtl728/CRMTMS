@@ -3,6 +3,7 @@
 use App\Modules\Opco\Http\OpcoDossierController;
 use App\Modules\Opco\Http\OpcoInstalmentController;
 use App\Modules\Opco\Http\OpcoLinkController;
+use App\Modules\Opco\Http\OpcoToLinkController;
 use App\Modules\Opco\Http\OpcoTransmissionController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Route;
  * dossier of the funding (404 out of reading reach, 403 without update).
  */
 Route::middleware('auth')->prefix('opco')->name('opco.')->group(function () {
+    Route::get('a-relier', OpcoToLinkController::class)->name('to-link');
     Route::post('fundings/{funding}/preview', [OpcoLinkController::class, 'preview'])->middleware('throttle:connector-test')->name('fundings.preview');
     Route::post('fundings/{funding}/link', [OpcoLinkController::class, 'link'])->name('fundings.link');
     Route::post('dossiers/{opcoDossier}/refresh', [OpcoDossierController::class, 'refresh'])->name('dossiers.refresh');

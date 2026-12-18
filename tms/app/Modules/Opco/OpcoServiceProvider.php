@@ -12,6 +12,7 @@ use App\Modules\Opco\Blocks\OpcoDossierBlock;
 use App\Modules\Opco\Linking\OpcoFundings;
 use App\Modules\Opco\Models\OpcoDossier;
 use App\Modules\Opco\Models\OpcoInvoiceTransmission;
+use App\Modules\Opco\Todo\OpcoTodo;
 use App\Modules\Opco\Transmission\OpcoTransmissions;
 use App\Modules\Sessions\Public\BillingGuards;
 use App\Modules\Sessions\Public\DossierBlocks;
@@ -35,6 +36,7 @@ class OpcoServiceProvider extends ServiceProvider
     {
         // A linked funding is invoiced by instalments (Finance leaves it out of the ordinary billing) and keeps its funder.
         InvoicedElsewhere::register('opco', fn (array $fundingIds): array => OpcoFundings::invoicedElsewhere($fundingIds));
+        OpcoTodo::register();
         DossierBlocks::register('opco.dossier', fn (string $dossierId, User $viewer) => OpcoDossierBlock::for($dossierId, $viewer), 25);
         ValidatedInvoices::register('opco', fn (array $piece) => OpcoTransmissions::onValidated($piece));
         InstalmentDueCheck::register('opco', fn (array $draft) => OpcoInstalmentBilling::check($draft));
