@@ -118,6 +118,23 @@ un document émis.
 | `is_default` | bool | Cochée d'office à l'émission ; seule retenue sans choix (conventions d'alternance automatiques) |
 | `created_at`, `updated_at` | timestamp | Ordre d'affichage (le plus ancien d'abord) ; suppression définitive (fichier effacé) |
 
+### `company_establishments` - établissements d'une société
+
+Sites qui ont leur propre SIRET (ex. Saint-Herblain, Mayenne), saisis dans Administration › Sociétés
+(`Core\Companies\CompanyEstablishments`). Le SIRET de la société reste celui du siège. Une facture d'échéance envoyée
+à un OPCO porte le SIRET de l'établissement qui forme l'apprenti (`CompanyEstablishments::issuer`). Journalisée
+(`company_establishment`).
+
+| Colonne | Type | Sens |
+|---|---|---|
+| `id`, `tenant_id` | uuid | Identifiant (v7), organisme (RLS) |
+| `company_id` | uuid (FK `companies`, cascade) | Société |
+| `label` | string(120) | Nom de l'établissement |
+| `siret` | char(14) | SIRET (clé de Luhn) ; unique par organisme |
+| `address_line1`, `address_postal_code`, `address_city` | string, null | Adresse |
+| `uai` | string(8), null | N° UAI (7 chiffres + 1 lettre), pour le dépôt du contrat (lot 2) |
+| `created_at`, `updated_at` | timestamp | Suppression définitive |
+
 ## Modèles d'e-mails (0.4.2, RLS)
 
 ### `mail_templates` - textes d'e-mails modifiés par l'organisme
