@@ -11,6 +11,7 @@ use App\Modules\Opco\Billing\OpcoInstalmentBilling;
 use App\Modules\Opco\Linking\OpcoLinker;
 use App\Modules\Opco\Models\OpcoDossier;
 use App\Modules\Opco\OpcoConfigs;
+use App\Modules\Opco\Transmission\OpcoSettlements;
 use App\Modules\Sessions\Public\FundingUpdates;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
@@ -26,11 +27,12 @@ final class OpcoSync
     /** States of a new dossier not worth reading: nothing will be invoiced on it. */
     private const CLOSED = [OpcoDossierState::Cancelled->value, OpcoDossierState::Refused->value, OpcoDossierState::Settled->value];
 
-    public function __construct(private readonly OpcoClient $client, private readonly OpcoLinker $linker, private readonly OpcoInstalmentBilling $billing) {}
+    public function __construct(private readonly OpcoClient $client, private readonly OpcoLinker $linker, private readonly OpcoInstalmentBilling $billing, private readonly OpcoSettlements $settlements) {}
 
     public function run(ConnectorConfig $c): string
     {
         $connection = OpcoConfigs::connection($c);
+        $connection->update(['last_error' => null, 'last_error_at' => null]);
         $since = $connection->dossiers_synced_on === null ? null : CarbonImmutable::parse($connection->dossiers_synced_on)->subDay()->toDateString();
         $read = 0;
         $linked = 0;
@@ -56,17 +58,20 @@ final class OpcoSync
                 }
             }
         }
+        $invoicesSince = $connection->invoices_synced_on === null ? null : CarbonImmutable::parse($connection->invoices_synced_on)->subDay()->toDateString();
+        $settled = $this->settlements->apply($c, iterator_to_array($this->client->invoiceStates($c, $invoicesSince), false));
         $siren = OpcoConnector::siren($c);
         $connection->fill([
             'cfa_key_expires_on' => $siren === null ? $connection->cfa_key_expires_on : $this->client->cfaKeyExpiresOn($c, $siren),
             'dossiers_synced_on' => CarbonImmutable::now('Europe/Paris')->toDateString(),
-            'last_error' => null,
-            'last_error_at' => null,
+            'invoices_synced_on' => CarbonImmutable::now('Europe/Paris')->toDateString(),
         ])->save();
 
         $plural = fn (int $n): string => $n > 1 ? 's' : '';
 
-        return "{$read} dossier{$plural($read)} lu{$plural($read)}, {$linked} relié{$plural($linked)}, {$toLink} à relier";
+        $summary = "{$read} dossier{$plural($read)} lu{$plural($read)}, {$linked} relié{$plural($linked)}, {$toLink} à relier";
+
+        return $settled['updated'] === 0 ? $summary : "{$summary} ; {$settled['updated']} facture{$plural($settled['updated'])} suivie{$plural($settled['updated'])}, {$settled['payments']} règlement{$plural($settled['payments'])}";
     }
 
     /**

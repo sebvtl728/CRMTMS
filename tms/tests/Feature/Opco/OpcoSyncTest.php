@@ -38,6 +38,7 @@ function osFake(array $dossiers): void
     opFakeApi($dossiers, [
         OPCO_API.'/v2/dossiers/etats?*' => fn (Request $r) => Http::response(['total' => count($states), 'count' => count($states), 'page' => 1, 'EtatDossierResult' => $states]),
         OPCO_API.'/v2/cfakeyinfo?*' => Http::response(['dateFinValidite' => '2028-01-02T00:00:00+01:00']),
+        OPCO_API.'/v2/factures/etats?*' => Http::response(['total' => 0, 'count' => 0, 'page' => 1, 'factures' => []]),
     ]);
 }
 
