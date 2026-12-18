@@ -137,3 +137,23 @@ it('tells the page once the interview report is archived, the dossier card waits
     $this->actingAs($admin)->get("/admissions/candidatures/{$c->id}")
         ->assertInertia(fn (Assert $page) => $page->where('candidature.interview_report_archived', true));
 });
+
+it('keeps the interview PDF from who may read the report but not the RQTH or the adaptation needs inside it', function () {
+    $c = adCandidature();
+    $this->actingAs(admin(twoFactor: true))->put("/admissions/candidatures/{$c->id}", irInterview());
+    $file = CandidatureFile::query()->where('candidature_id', $c->id)->where('kind', 'interview')->sole();
+
+    // The report alone: the text, never the PDF (it also prints the RQTH and the adaptation needs).
+    $reader = adUser([Permissions::CANDIDATURES_VIEW => null, Permissions::CANDIDATURES_UPDATE => null, Permissions::INTERVIEW_REPORT_VIEW => null]);
+    $this->actingAs($reader)->get("/admissions/candidatures/{$c->id}")->assertOk()
+        ->assertInertia(fn (Assert $p) => $p->where('candidature.interview_report', 'Motivée, projet clair.')
+            ->where('candidature.files', fn ($files) => collect($files)->where('kind', 'interview')->isEmpty()));
+    $this->get("/admissions/candidatures/{$c->id}/files/{$file->id}")->assertNotFound();
+    $this->put("/admissions/candidatures/{$c->id}", ['interview_report' => 'Revu.', 'interview_card' => true, 'interview_pdf' => true])
+        ->assertSessionHas('status', 'Candidature enregistrée.');
+    expect(CandidatureFile::query()->whereKey($file->id)->sole()->sha256)->toBe($file->sha256);
+
+    // The three rights: the PDF is listed and served.
+    $all = adUser([Permissions::CANDIDATURES_VIEW => null, Permissions::INTERVIEW_REPORT_VIEW => null, Permissions::RQTH_VIEW => null, Permissions::ADAPTATION_VIEW => null]);
+    $this->actingAs($all)->get("/admissions/candidatures/{$c->id}/files/{$file->id}")->assertOk();
+});

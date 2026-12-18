@@ -33,7 +33,7 @@ export interface ShowProps {
     can_mark_attendance: boolean;
     can_follow_up: boolean;
     follow_up_meetings: FollowUpMeeting[];
-    can: { update: boolean; delete: boolean };
+    can: { manage: boolean; validate: boolean; id_scan: boolean; send_tests: boolean; delete: boolean };
     status?: string;
 }
 
@@ -71,7 +71,7 @@ export default function InfoMeetingShow({
                         description={`${formatDay(meeting.day)}, ${meeting.starts}–${meeting.ends}${meeting.location ? ` · ${meeting.location}` : ''}`}
                     />
                     <div className="flex flex-wrap gap-2">
-                        {can.update && (
+                        {can.manage && (
                             <Button asChild variant="outline">
                                 <Link href={`/admissions/infos-collectives/${meeting.id}/edit`}>
                                     <Pencil className="h-4 w-4" />
@@ -116,10 +116,16 @@ export default function InfoMeetingShow({
                 </dl>
 
                 <InfoMeetingStatsBand stats={stats} />
-                <InfoMeetingQrPanel meetingId={meeting.id} link={link} canOpen={can_open_link} canUpdate={can.update} />
-                <InfoMeetingRegistrations meetingId={meeting.id} rows={registrations} canMark={can_mark_attendance} canUpdate={can.update} />
+                <InfoMeetingQrPanel meetingId={meeting.id} link={link} canOpen={can_open_link} canUpdate={can.manage} />
+                <InfoMeetingRegistrations meetingId={meeting.id} rows={registrations} canMark={can_mark_attendance} canUpdate={can.manage} />
                 {can_follow_up && (
-                    <InfoMeetingFollowUp meetingId={meeting.id} rows={registrations} meetings={follow_up_meetings} canUpdate={can.update} />
+                    <InfoMeetingFollowUp
+                        meetingId={meeting.id}
+                        rows={registrations}
+                        meetings={follow_up_meetings}
+                        canUpdate={can.manage}
+                        canSendTests={can.send_tests}
+                    />
                 )}
 
                 <div className="flex flex-wrap gap-2 text-sm">
@@ -134,6 +140,9 @@ export default function InfoMeetingShow({
                     entryForm={entry_form}
                     trainingSummary={training_summary}
                     live={can_open_link && !meeting.trashed}
+                    canAdd={can.manage}
+                    canValidate={can.validate}
+                    canScan={can.id_scan}
                 />
             </div>
         </AppLayout>

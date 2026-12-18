@@ -70,7 +70,7 @@ it('alerts the user who sent the test once the candidate has sent it back, until
 });
 
 it('never alerts a sender who can no longer see the candidature', function () {
-    $sender = adUser([Permissions::CANDIDATURES_VIEW => null, Permissions::CANDIDATURES_UPDATE => null]);
+    $sender = adUser([Permissions::CANDIDATURES_VIEW => null, Permissions::CANDIDATURES_UPDATE => null, Permissions::POSITIONING_MANAGE => null]);
     praReceived($sender);
     expect(praRow($sender)['count'])->toBe(1);
 

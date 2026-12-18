@@ -4,7 +4,7 @@
 
 ## Un test PDF
 
-1. Dans le menu, rubrique **Commercial**, ouvrez **Catalogue**, puis **Plaquettes** : l'écran **Plaquettes et tests** s'ouvre.
+1. Dans le menu, rubrique **Formation**, ouvrez **Catalogue**, puis **Plaquettes** : l'écran **Plaquettes et tests** s'ouvre.
 2. Cliquez sur **Nouveau test de positionnement**.
 3. Indiquez le **Titre \***, choisissez le **Fichier PDF \***, puis cochez les **DAS concernés (toutes leurs formations)** et/ou les **Formations concernées**.
 4. Cliquez sur **Enregistrer**.

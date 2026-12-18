@@ -95,7 +95,7 @@ Route::middleware(['auth', 'can:marches.view'])->prefix('marches')->name('marche
 });
 
 // Administration › Marchés publics: the notice before the end of a commitment or an order (M2).
-Route::middleware(['auth', 'can:settings.manage'])->prefix('admin/marches-settings')->name('admin.marches-settings.')->group(function () {
+Route::middleware(['auth', 'can:marches.settings'])->prefix('admin/marches-settings')->name('admin.marches-settings.')->group(function () {
     Route::get('/', [MarchesSettingsController::class, 'edit'])->name('edit');
     Route::put('/', [MarchesSettingsController::class, 'update'])->name('update');
 });

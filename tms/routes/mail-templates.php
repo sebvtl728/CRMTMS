@@ -3,8 +3,8 @@
 use App\Modules\Core\Mail\MailTemplateController;
 use Illuminate\Support\Facades\Route;
 
-// « Modèles d'e-mails »: settings.manage (the administrator by default).
-Route::middleware(['auth', 'can:settings.manage'])->prefix('admin/mail-templates')->name('admin.mail-templates.')->group(function () {
+// « Modèles d'e-mails »: settings.mail_templates (the administrator by default).
+Route::middleware(['auth', 'can:settings.mail_templates'])->prefix('admin/mail-templates')->name('admin.mail-templates.')->group(function () {
     Route::get('/', [MailTemplateController::class, 'index'])->name('index');
     Route::get('{key}', [MailTemplateController::class, 'edit'])->name('edit');
     Route::put('{key}', [MailTemplateController::class, 'update'])->middleware('throttle:mail-templates-write')->name('update');

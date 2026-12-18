@@ -15,7 +15,7 @@ class PositioningController extends Controller
     public function send(Request $request, Candidature $candidature, PositioningSendings $sendings): RedirectResponse
     {
         $user = CandidatureController::user($request);
-        CandidatureController::authorizeOn($user, Permissions::CANDIDATURES_UPDATE, $candidature);
+        CandidatureController::authorizeOn($user, Permissions::POSITIONING_MANAGE, $candidature);
         abort_if($candidature->trashed(), 404);
         $sendings->send($candidature, $request->only(['version_ids', 'online_test_id', 'to', 'subject', 'body']), $user);
 
@@ -25,7 +25,7 @@ class PositioningController extends Controller
     public function link(Request $request, Candidature $candidature, PositioningSendings $sendings): RedirectResponse
     {
         $user = CandidatureController::user($request);
-        CandidatureController::authorizeOn($user, Permissions::CANDIDATURES_UPDATE, $candidature);
+        CandidatureController::authorizeOn($user, Permissions::POSITIONING_MANAGE, $candidature);
         abort_if($candidature->trashed(), 404);
         $sendings->link($candidature, $request->only(['version_ids', 'online_test_id']), $user);
 

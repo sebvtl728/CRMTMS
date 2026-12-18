@@ -70,7 +70,7 @@ final class CerfaSheet
         $legal = is_array($candidature->legal_representative) ? $candidature->legal_representative : [];
         $labels = ReferenceItem::withTrashed()->whereKey(array_filter([$profile['professional_situation_id'] ?? null, $profile['education_level_id'] ?? null]))->pluck('label', 'id');
         $label = fn (?string $id) => $id === null ? null : ($labels[$id] ?? null);
-        $sensitive = AdmissionsVisibility::sensitive($viewer);
+        $sensitive = AdmissionsVisibility::field($viewer, 'rqth');
 
         return [
             ['title' => 'Employeur', 'rows' => [

@@ -35,7 +35,7 @@ use App\Modules\Sessions\Trainers\TrainerController;
 use App\Modules\Sessions\Trainers\UnavailabilityApprovalController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'can:settings.manage'])->prefix('admin/abandon-rule')->name('admin.abandon-rule.')->group(function () {
+Route::middleware(['auth', 'can:sessions.settings'])->prefix('admin/abandon-rule')->name('admin.abandon-rule.')->group(function () {
     Route::get('/', [AbandonRuleController::class, 'edit'])->name('edit');
     Route::put('/', [AbandonRuleController::class, 'update'])->name('update');
     Route::put('trainer-follow-up', [AbandonRuleController::class, 'updateTrainerFollowUp'])->name('trainer-follow-up');

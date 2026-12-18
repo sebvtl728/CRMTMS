@@ -12,7 +12,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Security settings of the current organisme (permission settings.manage).
+ * Security settings of the current organisme (permission settings.security).
  */
 class SecuritySettingsController extends Controller
 {

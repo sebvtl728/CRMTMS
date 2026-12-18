@@ -32,13 +32,14 @@ it('defines the seven roles with French labels and the 2FA requirement', functio
 });
 
 it('lists the core permission catalogue, then the modules\' permissions', function () {
-    expect(array_slice(Permissions::all(), 0, 10))->toBe([
+    expect(array_slice(Permissions::all(), 0, 16))->toBe([
         'users.manage', 'roles.manage', 'companies.manage', 'references.manage', 'connectors.manage',
-        'audit.view', 'settings.manage', 'exports.run', 'trash.manage', 'backups.manage',
+        'audit.view', 'settings.security', 'settings.mail_templates', 'settings.document_texts', 'settings.automation',
+        'settings.custom_fields', 'settings.gdpr', 'settings.sandbox', 'exports.run', 'trash.manage', 'backups.manage',
     ])
-        // The CRM themes, the Catalogue, Sessions, Finance, Admissions, Qualité, Documents, Questionnaires, Marchés, then « Imports, exports et RGPD » (CrmServiceProvider).
-        ->and(array_slice(Permissions::all(), 10))->toBe([
-            ...array_values(array_diff(App\Modules\Crm\Permissions::all(), App\Modules\Crm\Permissions::GROUPS[App\Modules\Crm\Permissions::DATA_GROUP])),
+        // The CRM themes, the Catalogue, Sessions, Finance, Admissions, Qualité, Documents, Questionnaires, Marchés, then « Imports, exports » and « RGPD » (CrmServiceProvider).
+        ->and(array_slice(Permissions::all(), 16))->toBe([
+            ...array_values(array_diff(App\Modules\Crm\Permissions::all(), App\Modules\Crm\Permissions::GROUPS[App\Modules\Crm\Permissions::DATA_GROUP], App\Modules\Crm\Permissions::GROUPS[App\Modules\Crm\Permissions::GDPR_GROUP])),
             ...App\Modules\Catalogue\Permissions::all(),
             ...App\Modules\Sessions\Permissions::all(),
             ...App\Modules\Finance\Permissions::all(),
@@ -48,6 +49,7 @@ it('lists the core permission catalogue, then the modules\' permissions', functi
             ...App\Modules\Questionnaires\Permissions::all(),
             ...App\Modules\Marches\Permissions::all(),
             ...App\Modules\Crm\Permissions::GROUPS[App\Modules\Crm\Permissions::DATA_GROUP],
+            ...App\Modules\Crm\Permissions::GROUPS[App\Modules\Crm\Permissions::GDPR_GROUP],
         ]);
 });
 
@@ -85,7 +87,7 @@ it('does not overwrite the matrix of an existing role when seeding again', funct
             'sessions.dossiers.view', 'sessions.sessions.view', 'sessions.seances.view', 'sessions.seances.manage', 'sessions.attendance.manage',
             'sessions.attendance.close', 'sessions.attendance.advance_entry', 'sessions.trainers.manage', 'sessions.trainers.validate_unavailabilities', 'sessions.rooms.manage',
             'finance.invoices.view', 'finance.invoices.manage', 'finance.invoices.validate', 'finance.payments.manage', 'finance.funders.view', 'finance.funders.manage',
-            'admissions.candidatures.view', 'admissions.sensitive.view', 'marches.view', 'marches.manage', 'qualite.view', 'qualite.manage', 'documents.view', 'documents.manage', 'questionnaires.view', 'questionnaires.manage']);
+            'admissions.candidatures.view', 'admissions.sensitive.view', 'admissions.info_meetings.view', 'admissions.info_meetings.activate', 'admissions.rqth.view', 'admissions.adaptation.view', 'admissions.interview_report.view', 'marches.view', 'marches.manage', 'qualite.view', 'qualite.manage', 'documents.view', 'documents.manage', 'questionnaires.view', 'questionnaires.manage']);
 });
 
 // ---------------------------------------------------------------- authorization
@@ -102,7 +104,7 @@ it('direction can view the audit and run exports but not manage users', function
     expect($direction->can('audit.view'))->toBeTrue()
         ->and($direction->can('exports.run'))->toBeTrue()
         ->and($direction->can('users.manage'))->toBeFalse()
-        ->and($direction->can('settings.manage'))->toBeFalse();
+        ->and($direction->can('settings.security'))->toBeFalse();
 });
 
 it('refuses everything to a deactivated user, whatever the role', function () {

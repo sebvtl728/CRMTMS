@@ -8,6 +8,7 @@ use App\Modules\Catalogue\Brochures\BrochureVersion;
 use App\Modules\Catalogue\Demo\CatalogueDemo;
 use App\Modules\Catalogue\Trash\CatalogueTrash;
 use App\Modules\Core\Access\Permissions as CorePermissions;
+use App\Modules\Core\Access\ScreenModule;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Guide\GuideSection;
 use App\Modules\Core\Guide\UserGuide;
@@ -35,7 +36,7 @@ class CatalogueServiceProvider extends ServiceProvider
     {
         // In register(): the catalogue must be complete before
         // AccessServiceProvider::boot() defines one gate per permission.
-        CorePermissions::registerModule('catalogue', Permissions::all(), Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP);
+        CorePermissions::registerModule('catalogue', Permissions::all(), Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP, screen: ScreenModule::Formations, requires: Permissions::requires());
 
         TrainingCustomFields::registerEntity();
         MorphAliases::register(['training' => Training::class, 'training_module' => TrainingModule::class, 'brochure' => Brochure::class, 'brochure_version' => BrochureVersion::class]);

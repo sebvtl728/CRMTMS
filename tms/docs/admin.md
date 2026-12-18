@@ -6,12 +6,12 @@ Ce guide s'adresse à l'**administrateur de l'organisme** (rôle « Administrate
 |---|---|---|
 | Sociétés | `/admin/companies` | `companies.manage` |
 | Rôles et droits | `/admin/roles` | `roles.manage` |
-| Modèles d'e-mails | `/admin/mail-templates` | `settings.manage` |
+| Modèles d'e-mails | `/admin/mail-templates` | `settings.mail_templates` |
 | Utilisateurs | `/admin/users` | `users.manage` |
 | Référentiels | `/admin/references` | `references.manage` |
 | Connecteurs | `/admin/connectors` | `connectors.manage` |
 | Journal d'audit | `/admin/audit` | `audit.view` |
-| Sécurité | `/admin/security` | `settings.manage` |
+| Sécurité | `/admin/security` | `settings.security` |
 | Documentation | `/admin/guide` | `users.manage` |
 
 Par défaut, l'administrateur détient toutes les permissions d'administration ; la direction a seulement `audit.view` et `exports.run` ; les autres rôles n'ont aucune permission d'administration. Les droits propres au CRM (fiches, import, RGPD, devis) et au catalogue font l'objet de la section 10 ci-dessous.
@@ -120,7 +120,7 @@ Filtres : utilisateur, évènement, type d'objet, période (du / au). Chaque lig
 
 ## 8. Sécurité
 
-*Sécurité* (permission `settings.manage`) règle deux paramètres, propres à l'organisme :
+*Sécurité* (permission `settings.security`) règle deux paramètres, propres à l'organisme :
 
 | Paramètre | Valeurs | Défaut |
 |---|---|---|
@@ -137,7 +137,7 @@ Autres garanties (non paramétrables) : mots de passe Argon2id d'au moins 12 car
 
 ### Modèles d'e-mails
 
-Administration › **Modèles d'e-mails** (droit `settings.manage`, celui de l'écran Sécurité : l'administrateur par défaut). Six e-mails sont modifiables (objet de 200 caractères au plus, texte brut de 10 000 caractères au plus) :
+Administration › **Modèles d'e-mails** (droit `settings.mail_templates` : l'administrateur par défaut). Six e-mails sont modifiables (objet de 200 caractères au plus, texte brut de 10 000 caractères au plus) :
 
 - **Envoi d'un devis** et **Relance d'un devis** : proposés dans la fenêtre d'envoi, toujours modifiables au cas par cas avant l'envoi ; le PDF est joint par le système.
 - **Envoi d'une plaquette** (modèle `brochure`) : proposé dans la fenêtre « Envoyer une plaquette » (variables `{destinataire}`, `{commercial}`, `{organisme}`), toujours modifiable avant l'envoi ; les plaquettes choisies sont jointes par le système (20 Mo au plus en tout), le message part en texte simple. Droits : envoyer demande `crm.activities.update`, télécharger une version depuis l'historique `catalogue.view`.
@@ -207,7 +207,7 @@ Les factures (0.9) ajoutent le thème *Factures*, à périmètre (celui du dossi
 | `finance.funders.view` (« Consulter les financeurs », **sans périmètre**) | Menu **Finance › Financeurs** : annuaire, règles de facturation et encours de chaque financeur |
 | `finance.funders.manage` (« Gérer les financeurs », **sans périmètre**) | Ajouter des financeurs (annuaire ou fiche existante) et modifier leurs règles de facturation |
 
-**Défauts** (accordés une fois par `tms:permissions:sync` lors de la mise à jour vers la 0.9.0) : administrateur de l'organisme, direction et Admin (bureau), les trois droits ; chargé de relations et assistant, *Consulter* et *Préparer* ; Responsable DAS et Formateur, aucun. Seuls l'administrateur et la direction valident par défaut. Le menu **Finance › Réglages de facturation** exige `settings.manage`. **Financeurs** : `finance.funders.view` et `finance.funders.manage` sont accordés une fois à l'administrateur et à la direction par `tms:permissions:sync`. **0.9.1** : `finance.payments.manage` est accordé une fois à l'administrateur et à la direction par `tms:permissions:sync` ; **Finance › À relancer** et l'envoi des relances suivent `finance.invoices.manage` et son périmètre.
+**Défauts** (accordés une fois par `tms:permissions:sync` lors de la mise à jour vers la 0.9.0) : administrateur de l'organisme, direction et Admin (bureau), les trois droits ; chargé de relations et assistant, *Consulter* et *Préparer* ; Responsable DAS et Formateur, aucun. Seuls l'administrateur et la direction valident par défaut. Le menu **Finance › Réglages de facturation** exige `finance.settings`. **Financeurs** : `finance.funders.view` et `finance.funders.manage` sont accordés une fois à l'administrateur et à la direction par `tms:permissions:sync`. **0.9.1** : `finance.payments.manage` est accordé une fois à l'administrateur et à la direction par `tms:permissions:sync` ; **Finance › À relancer** et l'envoi des relances suivent `finance.invoices.manage` et son périmètre.
 
 Le planning (0.8.0) ajoute les thèmes *Planning et présences* (droits à périmètre) et *Formateurs et salles* (organisme entier) :
 
@@ -223,7 +223,7 @@ Le planning (0.8.0) ajoute les thèmes *Planning et présences* (droits à péri
 
 Les séances et présences suivent le périmètre de leur session (« Ses fiches », « Ses DAS »). « Consulter les séances » et « Saisir les présences » proposent aussi le périmètre **Ses séances** : les séances dont l'utilisateur est le formateur (fiche formateur liée à son compte), et les sessions qui les portent, en lecture. Ce périmètre n'est proposé, ni appliqué, pour aucun autre droit.
 
-Les droits d'**administration** (`users.manage`, `roles.manage`, `companies.manage`, `references.manage`, `connectors.manage`, `audit.view`, `settings.manage`, `exports.run`) sont inchangés.
+Les droits d'**administration** (`users.manage`, `roles.manage`, `companies.manage`, `references.manage`, `connectors.manage`, `audit.view`, `exports.run`) sont inchangés ; les paramètres ont un droit par écran (« Mise à jour : droits rangés par module » ci-dessous).
 
 **Mes apprenants (formateur)** : aucun droit nouveau. La page suit le droit « Consulter les séances » et le lien entre l'utilisateur et sa fiche
 formateur ; elle ne donne jamais le droit de voir les sessions des autres. La saisie d'une présence depuis le suivi exige
@@ -286,7 +286,25 @@ Un rôle qui n'avait que `crm.create` sans `crm.update` ne reçoit aucun droit d
 
 ### L'écran « Rôles et droits »
 
-Administration › **Rôles et droits** (droit `roles.manage`, accordé au seul administrateur). Un tableau croise les rôles (en colonnes) et les droits (en lignes, regroupés par thème, avec une phrase d'explication). Cochez ou décochez une case : elle est enregistrée aussitôt, et les utilisateurs du rôle ont leurs nouveaux droits dès leur page suivante, sans être déconnectés. Une case surlignée diffère des droits ou du périmètre par défaut du rôle (rôles système). Un rôle **sans** double authentification obligatoire qui détient « Gérer les paramètres », « Gérer les sauvegardes », « Consulter le journal d'audit » ou « Lancer les exports système » affiche un avertissement sous son en-tête (non bloquant) : activez la double authentification pour ce rôle. La liste de périmètre est grisée tant que la case est décochée. L'en-tête de chaque colonne indique le nombre d'utilisateurs, l'interrupteur « Double authentification obligatoire » et un menu **Renommer** / **Revenir aux droits par défaut** (avec confirmation : remet exactement le tableau ci-dessus pour un rôle système, retire tous les droits d'un rôle personnalisé) / **Supprimer**.
+Administration › **Rôles et droits** (droit `roles.manage`, accordé au seul administrateur). L'écran montre **un rôle à la fois** : la liste des rôles à gauche (sous chaque nom, les modules qu'il utilise), le rôle choisi à droite. L'adresse garde le rôle choisi (`?role=`).
+
+- **En-tête du rôle** : nombre d'utilisateurs, interrupteur « Double authentification obligatoire » et menu **Renommer** / **Revenir aux droits par défaut** (avec confirmation : remet exactement le tableau ci-dessus pour un rôle système, retire tous les droits d'un rôle personnalisé) / **Supprimer**. Un rôle **sans** double authentification obligatoire qui détient « Gérer la sécurité », « Régler la conservation RGPD », « Gérer le bac à sable », « Gérer les sauvegardes », « Consulter le journal d'audit » ou « Lancer les exports système » affiche un avertissement (non bloquant).
+- **Cinq modules** : CRM, Formations, Finances, Qualité, Admin, chacun avec un **interrupteur**, le compteur « n droits sur m » et ses droits rangés par thème. Activer un module accorde d'un coup tous ses droits (rôle système : périmètres par défaut ; rôle personnalisé : « Ses DAS » ; un droit déjà accordé garde son périmètre) ; le désactiver retire tous ses droits, après confirmation. Un module actif apparaît dans la barre latérale ; les cases règlent ensuite finement ce que le rôle y fait.
+- **Dépendances** : certains droits exigent un droit « Consulter » (par exemple « Scanner les pièces d'identité » exige « Consulter les infos collectives »). Cocher le droit coche aussi celui dont il dépend ; décocher le droit « Consulter » décoche ceux qui en dépendent. Le message de l'écran le dit.
+- **Cases** : chaque case est enregistrée aussitôt ; les utilisateurs du rôle ont leurs nouveaux droits dès leur page suivante, sans être déconnectés. La liste de périmètre est grisée tant que la case est décochée. « Modifié » signale un droit ou un périmètre qui diffère du défaut (rôles système).
+
+### Mise à jour : droits rangés par module
+
+La mise à jour qui range les droits par module découpe plusieurs droits larges, sans changer aucun accès : chaque rôle (et chaque utilisateur à qui l'ancien droit était donné directement) reçoit les nouveaux droits issus de l'ancien, avec le même périmètre quand le nouveau droit en a un.
+
+| Ancien droit | Nouveaux droits |
+|---|---|
+| `settings.manage` (retiré) | `settings.security`, `settings.mail_templates`, `settings.document_texts`, `settings.automation`, `settings.custom_fields`, `settings.gdpr`, `settings.sandbox`, `crm.settings`, `sessions.settings`, `admissions.settings`, `finance.settings`, `marches.settings` |
+| `admissions.candidatures.view` | `admissions.info_meetings.view` |
+| `admissions.candidatures.update` | `admissions.info_meetings.manage`, `admissions.info_meetings.validate`, `admissions.positioning.manage`, `admissions.id_scan` |
+| `admissions.sensitive.view` (garde le NIR) | `admissions.rqth.view`, `admissions.adaptation.view`, `admissions.interview_report.view` |
+
+Ces droits sont enregistrés comme déjà proposés : `tms:permissions:sync` ne les accorde plus ensuite, et un droit retiré reste retiré.
 
 ### Rôles personnalisés
 
@@ -303,7 +321,7 @@ La double authentification est **toujours obligatoire** pour l'Administrateur et
 
 - Le rôle **Administrateur de l'organisme** n'est pas modifiable (droits, périmètres, libellé, double authentification, suppression) : il garde tous les droits.
 - **Gérer les utilisateurs** (`users.manage`), **Gérer les rôles et droits** (`roles.manage`) et **Gérer les connecteurs** (`connectors.manage`) ne s'accordent à aucun autre rôle, système ou personnalisé : qui les détiendrait pourrait se donner tous les droits (pour les connecteurs : faire passer la messagerie de l'organisme par son propre serveur et intercepter le lien d'invitation suivant).
-- **Lancer les exports système** (`exports.run`) et **Gérer les paramètres** (`settings.manage`) sont des droits de niveau administrateur, signalés sur l'écran : les exports système portent sur tout l'organisme sans tenir compte des périmètres ; les paramètres couvrent la sécurité des sessions, les modèles d'e-mails (dont le texte de l'invitation) et la durée de conservation RGPD. **Gérer les sauvegardes** (`backups.manage`) l'est aussi : l'export complet contient toutes les données de l'organisme.
+- **Lancer les exports système** (`exports.run`), **Paramétrer la sécurité** (`settings.security`), **Régler la conservation RGPD** (`settings.gdpr`) et **Gérer le bac à sable** (`settings.sandbox`) sont des droits de niveau administrateur, signalés sur l'écran : les exports système portent sur tout l'organisme sans tenir compte des périmètres ; la sécurité règle les sessions et la conservation RGPD efface des données. Les modèles d'e-mails (`settings.mail_templates`) contiennent le texte de l'invitation. **Gérer les sauvegardes** (`backups.manage`) l'est aussi : l'export complet contient toutes les données de l'organisme.
 - Chaque changement est journalisé (`roles.permission_granted`, `roles.permission_revoked`, `roles.scope_changed`, `roles.reset`, création, renommage, suppression d'un rôle, double authentification). Les modifications n'ont aucun effet sur un autre organisme, et une mise à jour ne rétablit jamais un droit retiré.
 
 ## 11. RGPD : durée de conservation et anonymisation
@@ -358,7 +376,7 @@ Guide utilisateur : `sessions.md`.
 - **Droits** : domaines *Dossiers* (`sessions.dossiers.*`) et *Sessions et inscriptions* (`sessions.sessions.*`), voir § 10. Thème *Livrets* : `sessions.booklets.manage` (« Suivre les livrets » : observations du centre, grille, visites, visa des pages centre, entreprise et stage, envoi des liens à l'apprenti, au représentant légal, au stagiaire et au tuteur), à périmètre « Ses fiches », « Ses DAS », « Ses séances » ou « Tout » ; par défaut administrateur, chargé de relations et assistant tout, responsable DAS ses DAS, formateur « Ses séances » (`sessions.md` § 13). L'ancien droit `admissions.booklet.manage` (« Suivre le livret d'apprentissage ») n'existe plus : à la mise à jour, chaque rôle ou utilisateur qui l'avait sans `sessions.booklets.manage` reçoit ce dernier avec le même périmètre.
 - **Export RGPD d'une personne** : il contient aussi ses inscriptions et ses dossiers ; toujours complet, il exige désormais, en plus des quatre droits « Consulter » du CRM, « Consulter les dossiers » et « Consulter les sessions » sur « Tout l'organisme ».
 - **Corbeille et fusion** : une personne inscrite peut aller à la corbeille (ses inscriptions restent et reviennent avec elle) ; une fusion déplace sessions, dossiers, inscriptions et financements, et est refusée pour deux personnes inscrites sur la même session. L'annulation d'un import conserve les fiches qu'un dossier, une session, une inscription ou un financement nomme.
-- **Règle d'abandon** (Administration > Règle d'abandon, droit `settings.manage`) : *prorata seulement* (défaut) ou *prorata et dédit* de 1 à 100 %. Réglage `sessions.abandon_rule` de l'organisme (changement journalisé) ; un dossier pourra la remplacer par la sienne. Le lot 2a l'enregistre et l'affiche ; les heures suivies (2d) et la facturation (lot 3) l'appliqueront.
+- **Règle d'abandon** (Formation › Règle d'abandon et suivi, droit `sessions.settings`) : *prorata seulement* (défaut) ou *prorata et dédit* de 1 à 100 %. Réglage `sessions.abandon_rule` de l'organisme (changement journalisé) ; un dossier pourra la remplacer par la sienne. Le lot 2a l'enregistre et l'affiche ; les heures suivies (2d) et la facturation (lot 3) l'appliqueront.
 
 ## 16. Planning : salles, fermetures et formateurs (0.8.0)
 
@@ -373,7 +391,7 @@ Guide utilisateur : `sessions.md` (§ 9).
 
 Guide d'installation et d'exploitation : `install.md` (« Sauvegardes » et « Déménager vers un autre serveur »).
 
-- **Qui la voit** : Administration › Sauvegardes, droit « Gérer les sauvegardes » (`backups.manage`), distinct de « Gérer les paramètres » ; donné par défaut à l'administrateur de l'organisme et, à la mise à jour 0.15.59, à tout rôle qui avait « Gérer les paramètres ». Droit de niveau administrateur (l'export contient toutes les données) : activez la double authentification du rôle qui le porte. En mode multi-organismes, la page et la pastille n'existent pas : l'hébergeur gère le serveur.
+- **Qui la voit** : Administration › Sauvegardes, droit « Gérer les sauvegardes » (`backups.manage`), distinct des autres paramètres ; donné par défaut à l'administrateur de l'organisme et, à la mise à jour 0.15.59, à tout rôle qui avait « Gérer les paramètres ». Droit de niveau administrateur (l'export contient toutes les données) : activez la double authentification du rôle qui le porte. En mode multi-organismes, la page et la pastille n'existent pas : l'hébergeur gère le serveur.
 - **Contenu** : dernière sauvegarde (date en heure de Paris, résultat, message d'erreur en français en cas d'échec, taille, version, identifiant court), **copie hors site** (« Non configurée », « Configurée, dernière copie réussie », « Configurée, dernière copie échouée » ou « résultat inconnu »), liste des sauvegardes disponibles (au plus 60, avec leurs étiquettes : `manuel`, `export`, `pre-import`, `pre-update-…`, `version:…`) et un rappel de conserver hors du serveur le mot de passe des sauvegardes et la clé de l'application.
 - **États** : *Réussie* ; *Échouée* (alerte rouge avec le message) ; *Réussie depuis plus de 36 heures* (alerte) ; *Aucune sauvegarde connue* (alerte : le serveur n'a jamais écrit son état, ou le fichier est illisible ; la page n'affiche jamais « réussie » sans preuve).
 - **Pastille** : point rouge sur « Sauvegardes » dans le menu des détenteurs de « Gérer les sauvegardes » (son libellé accessible donne le message « La dernière sauvegarde… ») quand la dernière sauvegarde a échoué, date de plus de **36 heures** ou est inconnue ; aucune alerte sur l'accueil. Le détail s'affiche en haut de la page.
@@ -388,7 +406,7 @@ Guide d'installation et d'exploitation : `install.md` (« Sauvegardes » et « D
 
 Guide utilisateur : `finance.md`.
 
-- **Finance › Réglages de facturation** (droit `settings.manage`) : **absences non justifiées** de l'organisme, « Non facturées » (défaut) ou « Facturées au contractant » ; chaque dossier peut remplacer ce réglage. Il ne s'applique qu'aux **dossiers pas encore facturés** : la première facture validée fige la règle du dossier, qu'un changement ultérieur du réglage de l'organisme ne touche plus. Changement journalisé.
+- **Finance › Réglages de facturation** (droit `finance.settings`) : **absences non justifiées** de l'organisme, « Non facturées » (défaut) ou « Facturées au contractant » ; chaque dossier peut remplacer ce réglage. Il ne s'applique qu'aux **dossiers pas encore facturés** : la première facture validée fige la règle du dossier, qu'un changement ultérieur du réglage de l'organisme ne touche plus. Changement journalisé.
 - **Sociétés** : préfixes de factures et d'avoirs, délai de paiement (0 à 60 jours), **banque, IBAN et BIC** (IBAN vérifié par sa clé, imprimés sur chaque facture, jamais sur un avoir), pied de facture ; voir § 3.
 - **Référentiel « Modes de financement »** : champ **Financement du dossier** (un type de financeur). Le dossier créé depuis un devis de ce mode commence avec un financement de ce type, « À demander », pour tout son prix ; sans valeur, le type par défaut du contractant. Posé à l'installation et à la mise à jour sur le type du même nom (OPCO, CPF, France Travail, Entreprise, Personnel, Région), sauf choix déjà fait ; « Autre » n'en a pas.
 - **Référentiel « Types de financeur »** : case **Payé par l'OPCO de la convention collective** (cochée d'origine sur « OPCO », et par la mise à jour 0.15.18 sauf réglage déjà fait) : le dossier créé depuis un devis donne ce financement à l'OPCO de la convention collective de l'entreprise quand sa fiche existe.
@@ -405,8 +423,8 @@ Guide utilisateur : `finance.md`.
 
 Guide utilisateur : `admissions.md`.
 
-- **Droits** (Rôles et droits, thèmes « Candidatures » et « Données sensibles des candidats ») : `admissions.candidatures.view`, `admissions.candidatures.update` (créer, modifier, changer d'étape, contrat, fichiers), `admissions.candidatures.delete` (corbeille), à périmètre (« Ses fiches » : responsable ou créateur ; « Ses DAS » : DAS de la candidature) ; `admissions.sensitive.view` (RQTH, besoins d'adaptation, compte rendu d'entretien), sans périmètre. Le suivi en ligne du livret d'apprentissage relève du droit `sessions.booklets.manage` (§ 15). Par défaut : administrateur tout ; direction et Admin (bureau) consulter + données sensibles ; responsable DAS consulter et modifier sur ses DAS ; chargé de relations et assistant consulter et modifier ; formateur rien. « Créer le dossier » exige en plus `sessions.dossiers.update`. L'export CSV exige `crm.export`. L'**export RGPD** d'une personne exige désormais aussi `admissions.candidatures.view` et `admissions.sensitive.view` sur « Tout l'organisme ».
-- **Administration › Champs personnalisés** (droit `settings.manage`) : champs propres à l'organisme sur la fiche candidat (texte court ou long, nombre, date, oui/non, liste de choix, fichier joint, **N° de sécurité sociale**), ordonnés, « obligatoire pour l'admission » au choix. Le type **N° de sécurité sociale** vérifie les 15 caractères et la clé (Corse 2A / 2B comprise), l'affiche par groupes (« 1 85 05 78 006 084 91 ») et le traite en **donnée sensible** : sans le droit « Voir les données sensibles », il n'apparaît pas et ne se modifie pas. Un numéro de téléphone ou un autre identifiant se met en **Texte court**, jamais en **Nombre** (12 chiffres au plus). Un champ rempli sur au moins une candidature ne se supprime pas : **masquez-le** (ses valeurs restent dans l'historique et l'export RGPD) ; son type ne change plus et un choix utilisé ne peut pas être retiré.
+- **Droits** (Rôles et droits, thèmes « Candidatures » et « Données sensibles des candidats ») : `admissions.candidatures.view`, `admissions.candidatures.update` (créer, modifier, changer d'étape, contrat, fichiers), `admissions.candidatures.delete` (corbeille), à périmètre (« Ses fiches » : responsable ou créateur ; « Ses DAS » : DAS de la candidature) ; thème « Infos collectives » : `admissions.info_meetings.view` (consulter), `admissions.info_meetings.activate` (activer les infos collectives d'un DAS : « Ses DAS » = les DAS suivis, « Tout l'organisme » = tous ; par défaut responsable de DAS sur « Ses DAS », administrateur et direction sur tout), `admissions.info_meetings.manage` (organiser et inscrire), `admissions.info_meetings.validate` (valider les fiches reçues), à périmètre, et `admissions.id_scan` (scanner les pièces d'identité, exige de consulter les infos collectives) ; `admissions.positioning.manage` (envoyer et corriger les tests de positionnement, à périmètre) ; données sensibles, sans périmètre, un droit chacune : `admissions.rqth.view` (RQTH), `admissions.adaptation.view` (besoins d'adaptation), `admissions.interview_report.view` (compte rendu d'entretien ; son PDF exige aussi la RQTH et les besoins d'adaptation), `admissions.sensitive.view` (NIR). Le suivi en ligne du livret d'apprentissage relève du droit `sessions.booklets.manage` (§ 15). Par défaut : administrateur tout ; direction et Admin (bureau) consulter + données sensibles ; responsable DAS consulter et modifier sur ses DAS ; chargé de relations et assistant consulter et modifier ; formateur rien. « Créer le dossier » exige en plus `sessions.dossiers.update`. L'export CSV exige `crm.export`. L'**export RGPD** d'une personne exige désormais aussi `admissions.candidatures.view` et les quatre droits des données sensibles (RQTH, besoins d'adaptation, compte rendu d'entretien, NIR) sur « Tout l'organisme ». Le **PDF du compte rendu d'entretien** imprime aussi la RQTH et les besoins d'adaptation : il n'est listé, ouvert et archivé que par qui détient les trois droits correspondants.
+- **Administration › Champs personnalisés** (droit `settings.custom_fields`) : champs propres à l'organisme sur la fiche candidat (texte court ou long, nombre, date, oui/non, liste de choix, fichier joint, **N° de sécurité sociale**), ordonnés, « obligatoire pour l'admission » au choix. Le type **N° de sécurité sociale** vérifie les 15 caractères et la clé (Corse 2A / 2B comprise), l'affiche par groupes (« 1 85 05 78 006 084 91 ») et le traite en **donnée sensible** : sans le droit « Voir les données sensibles », il n'apparaît pas et ne se modifie pas. Un numéro de téléphone ou un autre identifiant se met en **Texte court**, jamais en **Nombre** (12 chiffres au plus). Un champ rempli sur au moins une candidature ne se supprime pas : **masquez-le** (ses valeurs restent dans l'historique et l'export RGPD) ; son type ne change plus et un choix utilisé ne peut pas être retiré.
 - **Référentiel « Motifs de non-admission (candidatures) »** : Niveau insuffisant, Projet non adapté, Pas d'entreprise d'accueil, Places complètes, Autre (ajoutés à chaque organisme existant par la mise à jour).
 - **Catalogue** : champ **Code RNCP** sur la fiche formation (`RNCP` suivi de chiffres), repris par les candidatures ; champ **Code RS** (`RS` suivi de chiffres), vérifié de la même façon.
 - **Fichiers** : zone `admissions` du disque privé de l'organisme (`TenantStorage`), comprise dans la sauvegarde.
@@ -414,7 +432,7 @@ Guide utilisateur : `admissions.md`.
 
 ### 19 bis. Livret d'apprentissage
 
-**Administration › Livret d'apprentissage** (droit `settings.manage`) règle ce qui est imprimé dans le livret de chaque apprenti (voir `admissions.md` § 4 bis) :
+**Formation › Livret d'apprentissage** (droit `admissions.settings`) règle ce qui est imprimé dans le livret de chaque apprenti (voir `admissions.md` § 4 bis) :
 
 - l'**équipe** : rôle, nom, téléphone, e-mail, 15 lignes au plus. Exemples : responsable de formation, référent handicap, référent mobilité, assistante correspondante OPCO. Les formateurs des séances s'ajoutent tout seuls.
 - le **mot de la direction**, imprimé sur la page de garde ;
@@ -424,7 +442,7 @@ Réglages dans `tenants.settings.admissions.booklet`.
 
 ## 20. Documents de formation (0.10)
 
-- **Modèles de documents** (droit `settings.manage`) : textes de la convention et du contrat, pour l'organisme ou par
+- **Modèles de documents** (droit `settings.document_texts`) : textes de la convention et du contrat, pour l'organisme ou par
   société, avec retour au texte d'origine ; détails dans `documents.md` § 4.
 - **Signature et cachet** : Administration › Sociétés, image PNG ou JPEG (1 Mo), imprimée sur les documents émis.
 - **Logos partenaires** : Administration › Sociétés › fiche, 12 logos au plus par société (nom, PNG ou JPEG de 1 Mo, case « Par défaut ») ; choisis à l'émission des conventions et contrats (ceux « Par défaut » cochés), journal `company.partner_logo_added|changed|removed` (nom, taille et empreinte, jamais l'image).
@@ -450,7 +468,10 @@ Réglages dans `tenants.settings.admissions.booklet`.
   direction) : modèles (types, destinataires, actif, par défaut, questions) et délai du questionnaire à froid (3 mois par
   défaut, de 0 à 24 ; 0 = jamais). Le changement de délai est journalisé. Guide : `questionnaires.md`.
 - Droit « Consulter les résultats des questionnaires » : par défaut administrateur, direction, responsable de DAS,
-  assistant. Il est aussi exigé (sur tout l'organisme) pour télécharger l'export RGPD d'une personne.
+  assistant, sur tout l'organisme. Périmètre au choix : « Tout l'organisme », « Ses DAS » (sessions de ses DAS),
+  « Ses fiches » (sessions dont il est responsable ou qu'il a créées) ou « Ses séances » (sessions où il est formateur) ;
+  la liste et l'export suivent ce périmètre. Il est aussi exigé (sur tout l'organisme) pour télécharger l'export RGPD
+  d'une personne.
 - **Modèles d'e-mails** : « Questionnaire de satisfaction à chaud », « à froid », « entreprise » (`{lien}` obligatoire).
 - Le questionnaire à chaud part le **dernier jour à 13 h 30** (`tms:automation:last-day`, avec les attestations) ; la
   commande `tms:questionnaires:daily` (7 h, heure de Paris) rattrape les questionnaires à chaud non lancés et lance les
@@ -458,7 +479,7 @@ Réglages dans `tenants.settings.admissions.booklet`.
 
 ## 23. Automatismes et « À traiter »
 
-- **Administration › Automatismes** (droit « Paramétrer l'organisme ») : ce qui part tout seul chaque matin à 7 h 15
+- **Administration › Automatismes** (droit « Gérer les automatismes ») : ce qui part tout seul chaque matin à 7 h 15
   (commande `tms:automation:daily`, organisme par organisme) :
   - **Convocations** : émises et envoyées aux stagiaires des sessions **confirmées** dont la première séance est dans
     *N* jours (7 par défaut, de 0 à 30 ; 0 = désactivé). Une session confirmée plus tard reçoit ses convocations le
@@ -538,7 +559,7 @@ Le serveur doit pouvoir joindre `www.data.gouv.fr` et `static.data.gouv.fr`. Tan
 
 ## 25. Champs personnalisés des formations
 
-- **Administration › Champs personnalisés** (droit `settings.manage`) a un onglet par fiche : **Candidatures** (§ 19) et **Formations**. Un champ de formation est un **texte court** (255 caractères), un **texte long** (5 000) ou une **liste de choix** (50 choix au plus) ; on choisit son libellé, son ordre (flèches) et s'il est **obligatoire pour enregistrer une formation** (une formation existante sans valeur ne s'enregistre plus tant qu'il n'est pas rempli).
+- **Administration › Champs personnalisés** (droit `settings.custom_fields`) a un onglet par fiche : **Candidatures** (§ 19) et **Formations**. Un champ de formation est un **texte court** (255 caractères), un **texte long** (5 000) ou une **liste de choix** (50 choix au plus) ; on choisit son libellé, son ordre (flèches) et s'il est **obligatoire pour enregistrer une formation** (une formation existante sans valeur ne s'enregistre plus tant qu'il n'est pas rempli).
 - Les champs se remplissent dans la carte **Présentation** de la fiche formation (Catalogue › Modifier), s'affichent sur la page de la formation, sont proposés comme colonnes de l'export du catalogue et, remplis, figurent dans le programme (PDF). **Dupliquer** les copie.
 - Un champ rempli sur au moins une formation (supprimée comprise) ne se supprime pas : **masquez-le** (il disparaît de la fiche, de l'export et du programme, ses valeurs restent) ; son type ne change plus et un choix utilisé ne peut pas être retiré.
 - Technique : socle commun `Core\CustomFields` (registre `CustomFieldEntities`, chaque module déclare sa fiche) ; valeurs dans `trainings.custom_values`.

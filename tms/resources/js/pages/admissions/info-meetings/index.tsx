@@ -1,18 +1,66 @@
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import AppLayout from '@/layouts/app-layout';
 import { type Paginated } from '@/lib/crm';
 import { type BreadcrumbItem } from '@/types';
 import { formatDay, type InfoMeetingRow } from '@/types/info-meetings';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { useState } from 'react';
 
 interface IndexProps {
     meetings: Paginated<InfoMeetingRow>;
     when: 'upcoming' | 'past';
     can: { create: boolean };
+    /** DAS the user may switch on or off; null without the right. */
+    das_switches: DasSwitch[] | null;
     status?: string;
+}
+
+interface DasSwitch {
+    id: string;
+    label: string;
+    enabled: boolean;
+}
+
+/** One switch per DAS: a DAS switched off accepts no new information meeting. */
+function DasSwitches({ items }: { items: DasSwitch[] }) {
+    const [saving, setSaving] = useState<string | null>(null);
+    const toggle = (das: DasSwitch, enabled: boolean) => {
+        setSaving(das.id);
+        router.post(`/admissions/infos-collectives/das/${das.id}`, { enabled }, { preserveScroll: true, onFinish: () => setSaving(null) });
+    };
+
+    return (
+        <section aria-labelledby="das-switches" className="rounded-xl border p-4">
+            <h2 id="das-switches" className="text-sm font-semibold">
+                DAS activés
+            </h2>
+            <p className="text-muted-foreground mt-1 text-sm">
+                Un DAS éteint n’accepte plus de nouvelle info collective ; celles déjà prévues restent utilisables.
+            </p>
+            {items.length === 0 ? (
+                <p className="text-muted-foreground mt-3 text-sm">Aucun DAS dans votre périmètre.</p>
+            ) : (
+                <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+                    {items.map((das) => (
+                        <li key={das.id} className="flex items-center gap-2 text-sm">
+                            <Switch
+                                id={`das-${das.id}`}
+                                checked={das.enabled}
+                                disabled={saving !== null}
+                                onCheckedChange={(checked) => toggle(das, checked)}
+                                aria-label={`Infos collectives du DAS ${das.label}`}
+                            />
+                            <label htmlFor={`das-${das.id}`}>{das.label}</label>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
+    );
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -25,7 +73,7 @@ const WHEN: { value: IndexProps['when']; label: string }[] = [
     { value: 'past', label: 'Passées' },
 ];
 
-export default function InfoMeetingsIndex({ meetings, when, can, status }: IndexProps) {
+export default function InfoMeetingsIndex({ meetings, when, can, das_switches, status }: IndexProps) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Infos collectives" />
@@ -42,6 +90,7 @@ export default function InfoMeetingsIndex({ meetings, when, can, status }: Index
                     )}
                 </div>
                 {status && <p className="text-sm text-green-700">{status}</p>}
+                {das_switches && <DasSwitches items={das_switches} />}
 
                 <div role="tablist" aria-label="Période" className="flex flex-wrap gap-1 border-b">
                     {WHEN.map((tab) => (

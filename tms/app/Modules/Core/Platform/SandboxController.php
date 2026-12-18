@@ -11,7 +11,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Administration › Bac à sable (settings.manage): 404 outside a sandbox
+ * Administration › Bac à sable (settings.sandbox): 404 outside a sandbox
  * (a server never has one), a reset confirmed by typing RÉINITIALISER.
  */
 class SandboxController extends Controller

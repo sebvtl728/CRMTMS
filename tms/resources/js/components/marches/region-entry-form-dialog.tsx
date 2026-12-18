@@ -41,7 +41,7 @@ interface RegionFormData {
     options: Record<string, { id: string; label: string }[]> & { countries: { code: string; label: string }[] };
     communes: { insee_code: string; name: string }[];
     errors: { column: number; code: string | null; message: string }[];
-    can: { update: boolean; sensitive: boolean };
+    can: { update: boolean; nir: boolean; boe: boolean };
 }
 
 const BOOLEAN_OPTIONS: Option[] = [
@@ -163,12 +163,12 @@ export function RegionEntryFormDialog({
         if (!data) return;
         const payload: Record<string, unknown> = {};
         Object.entries(values).forEach(([key, value]) => {
-            if (key === 'boe_id' && !data.can.sensitive) return;
+            if (key === 'boe_id' && !data.can.boe) return;
             payload[key] = BOOLEANS.includes(key) ? (value === '' ? null : value === '1') : value === '' ? null : value;
         });
         IDENTITY.forEach((key) => {
             const before = key === 'nir' ? (data.identity?.nir ?? '') : (data.identity?.[key] ?? '');
-            if (key === 'nir' && !data.can.sensitive) return;
+            if (key === 'nir' && !data.can.nir) return;
             if (identity[key] !== before) payload[key] = identity[key] === '' ? null : identity[key];
         });
         if (data.prescriber.organisation_id && !data.prescriber.code && prescriber.prescriber_type_id !== '') payload.prescriber = prescriber;
@@ -307,7 +307,7 @@ export function RegionEntryFormDialog({
                                     error={errors.birth_insee_code}
                                     maxLength={5}
                                 />
-                                {data.can.sensitive ? (
+                                {data.can.nir ? (
                                     <Field
                                         id="rg-nir"
                                         label={`N° de sécurité sociale${person.nir === null && person.nir_proposed ? ' · proposé' : ''}${person.nir_masked ? ` (${person.nir_masked})` : ''}`}
@@ -418,7 +418,7 @@ export function RegionEntryFormDialog({
                             {yesNo('other_allowance_beneficiary', "Bénéficiaire d'une autre allocation")}
                             {yesNo('rsa_beneficiary', 'Bénéficiaire du RSA')}
                             {yesNo('aah_beneficiary', "Bénéficiaire de l'AAH")}
-                            {data.can.sensitive ? (
+                            {data.can.boe ? (
                                 choice('boe_id', "Obligation d'emploi (BOE)", 'region_boe')
                             ) : (
                                 <p className="text-sm">Obligation d'emploi (BOE) : {data.boe.state}</p>

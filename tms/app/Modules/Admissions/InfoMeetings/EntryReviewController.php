@@ -18,7 +18,7 @@ class EntryReviewController extends Controller
 {
     public function preview(Request $request, InfoMeeting $infoMeeting, string $entry, EntryReview $review): JsonResponse
     {
-        InfoMeetingController::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);
+        InfoMeetingController::authorizeOn($request, Permissions::INFO_MEETINGS_VALIDATE, $infoMeeting);
         $personId = $request->query('person_id');
 
         return response()->json($review->preview(self::entry($infoMeeting, $entry), is_string($personId) && Str::isUuid($personId) ? $personId : null, CandidatureController::user($request)));
@@ -26,7 +26,7 @@ class EntryReviewController extends Controller
 
     public function approve(Request $request, InfoMeeting $infoMeeting, string $entry, EntryReview $review): RedirectResponse
     {
-        InfoMeetingController::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);
+        InfoMeetingController::authorizeOn($request, Permissions::INFO_MEETINGS_VALIDATE, $infoMeeting);
         $personId = $request->input('person_id');
         $replace = $request->input('replace', []);
         $done = $review->validate(self::entry($infoMeeting, $entry), [
@@ -39,7 +39,7 @@ class EntryReviewController extends Controller
 
     public function update(Request $request, InfoMeeting $infoMeeting, string $entry, EntryReview $review): RedirectResponse
     {
-        InfoMeetingController::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);
+        InfoMeetingController::authorizeOn($request, Permissions::INFO_MEETINGS_VALIDATE, $infoMeeting);
         abort_if($infoMeeting->trashed(), 404);
         $review->correct(self::entry($infoMeeting, $entry), $request->all(), CandidatureController::user($request));
 
@@ -48,7 +48,7 @@ class EntryReviewController extends Controller
 
     public function discard(Request $request, InfoMeeting $infoMeeting, string $entry, EntryReview $review): RedirectResponse
     {
-        InfoMeetingController::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);
+        InfoMeetingController::authorizeOn($request, Permissions::INFO_MEETINGS_VALIDATE, $infoMeeting);
         $reason = $request->input('reason');
         $review->discard(self::entry($infoMeeting, $entry), is_string($reason) ? $reason : null, CandidatureController::user($request));
 
@@ -57,7 +57,7 @@ class EntryReviewController extends Controller
 
     public function validateAll(Request $request, InfoMeeting $infoMeeting, EntryReview $review): RedirectResponse
     {
-        InfoMeetingController::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);
+        InfoMeetingController::authorizeOn($request, Permissions::INFO_MEETINGS_VALIDATE, $infoMeeting);
         $count = $review->validateAllWithoutSimilar($infoMeeting, CandidatureController::user($request));
 
         return back()->with('status', $count === 0 ? 'Aucune fiche à valider sans vérification.' : "{$count} fiche(s) validée(s).");
@@ -65,7 +65,7 @@ class EntryReviewController extends Controller
 
     public function store(Request $request, InfoMeeting $infoMeeting, EntryReview $review): RedirectResponse
     {
-        InfoMeetingController::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);
+        InfoMeetingController::authorizeOn($request, Permissions::INFO_MEETINGS_MANAGE, $infoMeeting);
         abort_if($infoMeeting->trashed(), 404);
         $done = $review->addByStaff($infoMeeting, $request->all(), CandidatureController::user($request));
 

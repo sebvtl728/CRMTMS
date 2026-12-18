@@ -180,7 +180,7 @@ final class InfoMeetingFollowUp
     public static function todo(User $user): int
     {
         $today = CarbonImmutable::now('Europe/Paris');
-        $meetings = AdmissionsVisibility::infoMeetings(InfoMeeting::query(), $user, Permissions::CANDIDATURES_UPDATE)
+        $meetings = AdmissionsVisibility::infoMeetings(InfoMeeting::query(), $user, Permissions::INFO_MEETINGS_MANAGE)
             ->where('starts_at', '<', $today->endOfDay())->where('starts_at', '>=', $today->subDays(self::TODO_DAYS)->startOfDay())
             ->select('info_meetings.id');
         $present = Candidature::query()->whereIn('info_meeting_id', $meetings)->where('info_meeting_attendance', 'present')

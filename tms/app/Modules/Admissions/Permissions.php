@@ -20,7 +20,35 @@ final class Permissions
 
     public const CANDIDATURES_DELETE = 'admissions.candidatures.delete';
 
+    /** The NIR (social security number): Région form, « Votre situation », person form. */
     public const SENSITIVE_VIEW = 'admissions.sensitive.view';
+
+    public const RQTH_VIEW = 'admissions.rqth.view';
+
+    public const ADAPTATION_VIEW = 'admissions.adaptation.view';
+
+    public const INTERVIEW_REPORT_VIEW = 'admissions.interview_report.view';
+
+    /** See the information meetings, their dashboard, registrations and received records. */
+    public const INFO_MEETINGS_VIEW = 'admissions.info_meetings.view';
+
+    /** Create and edit a meeting, register or add a person, invite, convene, remind, open the public link. */
+    public const INFO_MEETINGS_MANAGE = 'admissions.info_meetings.manage';
+
+    /** Validate, correct or discard the records filled in by the candidates. */
+    public const INFO_MEETINGS_VALIDATE = 'admissions.info_meetings.validate';
+
+    /** Read an identity document with a phone at the meeting (no scope: the meeting is reached by its binding). */
+    /** Switch the information meetings on or off for a DAS (scope: which DAS). */
+    public const INFO_MEETINGS_ACTIVATE = 'admissions.info_meetings.activate';
+
+    public const ID_SCAN = 'admissions.id_scan';
+
+    /** Send the positioning test and grade the online tests. */
+    public const POSITIONING_MANAGE = 'admissions.positioning.manage';
+
+    /** Administration › Livret d'apprentissage. */
+    public const SETTINGS = 'admissions.settings';
 
     /**
      * Themes of the « Rôles et droits » screen, in order: theme => permissions.
@@ -28,8 +56,10 @@ final class Permissions
      * @var array<string, list<string>>
      */
     public const GROUPS = [
-        'Candidatures' => [self::CANDIDATURES_VIEW, self::CANDIDATURES_UPDATE, self::CANDIDATURES_DELETE],
-        'Données sensibles des candidats' => [self::SENSITIVE_VIEW],
+        'Candidats' => [self::CANDIDATURES_VIEW, self::CANDIDATURES_UPDATE, self::CANDIDATURES_DELETE, self::POSITIONING_MANAGE],
+        'Infos collectives' => [self::INFO_MEETINGS_VIEW, self::INFO_MEETINGS_ACTIVATE, self::INFO_MEETINGS_MANAGE, self::INFO_MEETINGS_VALIDATE, self::ID_SCAN],
+        'Données sensibles des candidats' => [self::RQTH_VIEW, self::ADAPTATION_VIEW, self::INTERVIEW_REPORT_VIEW, self::SENSITIVE_VIEW],
+        'Réglages des formations' => [self::SETTINGS],
     ];
 
     /**
@@ -39,9 +69,19 @@ final class Permissions
     {
         return [
             self::CANDIDATURES_VIEW => ['Consulter les candidatures', 'Voir les candidats, apprenants et alternants, leur parcours d\'admission et leur contrat.'],
-            self::CANDIDATURES_UPDATE => ['Créer et modifier les candidatures', 'Ouvrir une candidature, saisir le positionnement, l\'entretien, le contrat d\'alternance, changer l\'étape.'],
+            self::CANDIDATURES_UPDATE => ['Créer et modifier les candidatures', "Ouvrir une candidature, la modifier, changer l'étape, ses fichiers, le contrat d'alternance, les dispenses et créer le dossier."],
+            self::POSITIONING_MANAGE => ['Envoyer et corriger les tests de positionnement', "Envoyer le lien du test à un candidat ou à tous les présents d'une info collective, et noter les tests en ligne."],
+            self::INFO_MEETINGS_VIEW => ['Consulter les infos collectives', 'Voir les infos collectives, leur tableau de bord, leurs inscrits et les fiches reçues.'],
+            self::INFO_MEETINGS_ACTIVATE => ['Activer les infos collectives', 'Allumer ou éteindre les infos collectives d\'un DAS : un DAS éteint n\'accepte plus de nouvelle info collective.'],
+            self::INFO_MEETINGS_MANAGE => ['Organiser les infos collectives et inscrire', 'Créer et modifier une info collective, inscrire ou ajouter une personne, déplacer, envoyer convocations, invitations et relances, ouvrir le lien public.'],
+            self::INFO_MEETINGS_VALIDATE => ['Valider les fiches reçues', 'Valider, corriger ou écarter les fiches remplies par les candidats ; la validation crée ou complète la personne et sa candidature.'],
+            self::ID_SCAN => ["Scanner les pièces d'identité", "Lire une pièce d'identité avec un téléphone pour remplir la fiche d'une personne à l'info collective."],
             self::CANDIDATURES_DELETE => ['Supprimer des candidatures', 'Mettre des candidatures à la corbeille et les restaurer.'],
-            self::SENSITIVE_VIEW => ['Voir les données sensibles des candidats', 'Voir et saisir la RQTH, les besoins d\'adaptation et le compte rendu d\'entretien.'],
+            self::SETTINGS => ["Régler le livret d'apprentissage", "Textes, annexes et réglages du livret d'apprentissage."],
+            self::RQTH_VIEW => ['Voir et saisir la RQTH', 'Reconnaissance de travailleur handicapé : fiche candidat, fiche Région (BOE) et Cerfa.'],
+            self::ADAPTATION_VIEW => ["Voir et saisir les besoins d'adaptation", "Besoins d'adaptation notés sur la fiche candidat."],
+            self::INTERVIEW_REPORT_VIEW => ["Voir le compte rendu d'entretien", "Lire et saisir le compte rendu d'entretien et ouvrir son PDF, qui reprend la RQTH et les besoins d'adaptation."],
+            self::SENSITIVE_VIEW => ['Voir le numéro de sécurité sociale (NIR)', 'Voir et saisir le NIR : fiche Région, « Votre situation » des infos collectives et fiche de la personne.'],
         ];
     }
 
@@ -58,7 +98,7 @@ final class Permissions
      */
     public static function scoped(): array
     {
-        return self::GROUPS['Candidatures'];
+        return [...self::GROUPS['Candidats'], self::INFO_MEETINGS_VIEW, self::INFO_MEETINGS_ACTIVATE, self::INFO_MEETINGS_MANAGE, self::INFO_MEETINGS_VALIDATE];
     }
 
     /**
@@ -66,12 +106,13 @@ final class Permissions
      */
     public static function defaultsFor(Role $role): array
     {
-        $work = [self::CANDIDATURES_VIEW, self::CANDIDATURES_UPDATE];
+        $work = [self::CANDIDATURES_VIEW, self::CANDIDATURES_UPDATE, self::INFO_MEETINGS_VIEW, self::INFO_MEETINGS_MANAGE, self::INFO_MEETINGS_VALIDATE, self::ID_SCAN, self::POSITIONING_MANAGE];
 
         return match ($role) {
             Role::AdminOrganisme => self::all(),
-            Role::Direction => [self::CANDIDATURES_VIEW, self::SENSITIVE_VIEW],
-            Role::ResponsableDas, Role::ChargeRelations, Role::Assistant => $work,
+            Role::Direction => [self::CANDIDATURES_VIEW, self::SENSITIVE_VIEW, self::RQTH_VIEW, self::ADAPTATION_VIEW, self::INTERVIEW_REPORT_VIEW, self::INFO_MEETINGS_VIEW, self::INFO_MEETINGS_ACTIVATE],
+            Role::ResponsableDas => [...$work, self::INFO_MEETINGS_ACTIVATE],
+            Role::ChargeRelations, Role::Assistant => $work,
             // « Admin (bureau) »: the direction's defaults (Permissions::defaultsFor).
             Role::Commercial => [],
             Role::Formateur => [],
@@ -87,5 +128,28 @@ final class Permissions
             Role::ResponsableDas => array_fill_keys(self::scoped(), AccessScope::Das),
             default => [],
         };
+    }
+
+    /**
+     * Prerequisite of each dependent right (the « Rôles et droits » screen
+     * grants it along and revokes the dependents with it).
+     *
+     * @return array<string, string>
+     */
+    public static function requires(): array
+    {
+        return [
+            'admissions.candidatures.update' => 'admissions.candidatures.view',
+            'admissions.candidatures.delete' => 'admissions.candidatures.view',
+            'admissions.sensitive.view' => 'admissions.candidatures.view',
+            'admissions.rqth.view' => 'admissions.candidatures.view',
+            'admissions.adaptation.view' => 'admissions.candidatures.view',
+            'admissions.interview_report.view' => 'admissions.candidatures.view',
+            'admissions.positioning.manage' => 'admissions.candidatures.view',
+            'admissions.info_meetings.activate' => 'admissions.info_meetings.view',
+            'admissions.info_meetings.manage' => 'admissions.info_meetings.view',
+            'admissions.info_meetings.validate' => 'admissions.info_meetings.view',
+            'admissions.id_scan' => 'admissions.info_meetings.view',
+        ];
     }
 }

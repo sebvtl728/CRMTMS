@@ -10,7 +10,7 @@ Chaque demande en attente apparaît dans **À traiter** (ligne **Formateurs exte
 
 ## Valider ou refuser
 
-1. Dans le menu, ouvrez **Formateurs à valider** (rubrique **Admin · Organisme**) ; l'entrée n'apparaît qu'avec ce droit.
+1. Dans le menu, ouvrez **Formateurs à valider** (rubrique **Formation**) ; l'entrée n'apparaît qu'avec ce droit.
 2. La liste montre chaque formateur en attente : nom, e-mail, statut, DAS, qui l'a ajouté et quand.
 3. Cliquez sur **Valider** : il peut aussitôt être affecté à des séances.
 4. Ou cliquez sur **Refuser**, saisissez le **Motif du refus** et confirmez : il reste dans la liste des formateurs avec l'état **Refusé** et le motif sur sa page, sans pouvoir être affecté à une séance.

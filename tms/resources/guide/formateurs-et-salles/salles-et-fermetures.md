@@ -2,7 +2,7 @@
 
 **À quoi ça sert** : déclarer les salles de formation (avec leur capacité) et les périodes où l'organisme est fermé, pour que le planning en tienne compte.
 
-1. Dans le menu, ouvrez **Salles et fermetures** (rubrique **Admin · Listes et réglages**).
+1. Dans le menu, ouvrez **Salles et fermetures** (rubrique **Formation**).
 2. **Salles** : cliquez sur **Ajouter une salle**, indiquez son **Nom**, sa **Capacité (places)** et son **Adresse**, puis **Enregistrer**. Le crayon de sa ligne permet de la modifier.
 3. **Périodes de fermeture** : cliquez sur **Ajouter une fermeture**, indiquez un **Intitulé** (par exemple « Vacances de Noël »), **Du** et **Au**, puis **Enregistrer**.
 

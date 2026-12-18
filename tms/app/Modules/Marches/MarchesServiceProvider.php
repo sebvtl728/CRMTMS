@@ -5,6 +5,8 @@ namespace App\Modules\Marches;
 use App\Modules\Catalogue\RegionDataTrainings;
 use App\Modules\Catalogue\TrainingUsage;
 use App\Modules\Core\Access\Permissions as CorePermissions;
+use App\Modules\Core\Access\Role;
+use App\Modules\Core\Access\ScreenModule;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Guide\GuideSection;
 use App\Modules\Core\Guide\UserGuide;
@@ -70,7 +72,19 @@ class MarchesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        CorePermissions::registerModule('marches', Permissions::all(), Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP, Permissions::scoped(), Permissions::defaultScopesFor(...));
+        foreach (Permissions::GROUPS as $group => $permissions) {
+            CorePermissions::registerModule(
+                $group === Permissions::GROUP ? 'marches' : 'marches.settings',
+                $permissions,
+                fn (Role $role): array => array_values(array_intersect(Permissions::defaultsFor($role), $permissions)),
+                Permissions::labels(),
+                $group,
+                array_values(array_intersect(Permissions::scoped(), $permissions)),
+                fn (Role $role): array => array_intersect_key(Permissions::defaultScopesFor($role), array_flip($permissions)),
+                screen: ScreenModule::Finances,
+                requires: Permissions::requires(),
+            );
+        }
 
         MorphAliases::register([
             PublicCommitment::MORPH_ALIAS => PublicCommitment::class,
@@ -185,6 +199,7 @@ class MarchesServiceProvider extends ServiceProvider
         return [
             new GuideSection('marches.read', $chapter, 'Consulter les marchés publics', 1, 'marches/consulter.md', [Permissions::VIEW]),
             new GuideSection('marches.manage', $chapter, 'Gérer les marchés publics', 2, 'marches/gerer.md', [Permissions::MANAGE, Permissions::VIEW]),
+            new GuideSection('marches.settings', $chapter, 'Les réglages des marchés publics', 3, 'marches/reglages.md', [Permissions::SETTINGS]),
         ];
     }
 }

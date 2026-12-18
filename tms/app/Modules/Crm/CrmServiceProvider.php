@@ -10,6 +10,7 @@ use App\Modules\Core\Access\PrimaryRoleChanged;
 use App\Modules\Core\Access\Role;
 use App\Modules\Core\Access\RoleScopesChanged;
 use App\Modules\Core\Access\Scopes;
+use App\Modules\Core\Access\ScreenModule;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Guide\GuideSection;
 use App\Modules\Core\Guide\UserGuide;
@@ -99,9 +100,9 @@ class CrmServiceProvider extends ServiceProvider
         // AccessServiceProvider::boot() defines one gate per permission.
         CrmMailTemplates::register();
         // One theme of the « Rôles et droits » screen per domain. « Imports,
-        // exports et RGPD » comes after the Catalogue (registered by its own
+        // exports » and « RGPD » come after the Catalogue (registered by its own
         // provider): added while the application boots, still before
-        // AccessServiceProvider::boot().
+        // AccessServiceProvider::boot(). « RGPD » belongs to the Qualité module.
         $index = 0;
         foreach (Permissions::GROUPS as $group => $permissions) {
             $register = fn () => CorePermissions::registerModule(
@@ -112,9 +113,11 @@ class CrmServiceProvider extends ServiceProvider
                 $group,
                 array_values(array_intersect(Permissions::scoped(), $permissions)),
                 fn (Role $role): array => array_intersect_key(Permissions::defaultScopesFor($role), array_flip($permissions)),
+                screen: $group === Permissions::GDPR_GROUP ? ScreenModule::Qualite : ScreenModule::Crm,
+                requires: Permissions::requires(),
             );
             $index++;
-            $group === Permissions::DATA_GROUP ? $this->app->booting($register) : $register();
+            in_array($group, [Permissions::DATA_GROUP, Permissions::GDPR_GROUP], true) ? $this->app->booting($register) : $register();
         }
 
         MorphAliases::register([
@@ -506,6 +509,7 @@ class CrmServiceProvider extends ServiceProvider
             new GuideSection('crm.revenue.read', $revenue, "Le chiffre d'affaires par DAS", 1, 'chiffre-d-affaires/chiffre-d-affaires.md', [Permissions::REVENUE_VIEW]),
             new GuideSection('crm.revenue.targets', $revenue, "Fixer les objectifs de chiffre d'affaires", 2, 'chiffre-d-affaires/objectifs.md', [Permissions::REVENUE_MANAGE, Permissions::REVENUE_VIEW]),
             new GuideSection('crm.dashboards', $revenue, 'Les tableaux de bord commerciaux', 3, 'chiffre-d-affaires/tableaux-de-bord.md', [Permissions::DASHBOARDS_VIEW]),
+            new GuideSection('crm.settings', $revenue, 'Les réglages du CRM', 4, 'administration/reglages-crm.md', [Permissions::SETTINGS]),
 
             new GuideSection('crm.data.import', $data, 'Importer un fichier', 1, 'imports-exports-rgpd/importer.md', [Permissions::IMPORT]),
             new GuideSection('crm.data.export', $data, 'Exporter une liste vers Excel', 2, 'imports-exports-rgpd/exporter.md', [Permissions::EXPORT, Permissions::FICHES_VIEW]),

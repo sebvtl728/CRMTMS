@@ -18,10 +18,10 @@ beforeEach(fn () => tenant());
 afterEach(fn () => CarbonImmutable::setTestNow());
 
 it('lists the sources the user may see with their counts and links', function () {
-    TodoSources::register('test.one', 'Commercial', 'Devis de test', 'settings.manage', fn (User $u) => 2, fn (User $u) => '/crm/quotes');
+    TodoSources::register('test.one', 'Commercial', 'Devis de test', 'settings.security', fn (User $u) => 2, fn (User $u) => '/crm/quotes');
     TodoSources::register('test.hidden', 'Finance', 'Invisible', 'finance.payments.manage', fn (User $u) => 5, fn (User $u) => '/finance');
     $user = userWithRole(Role::ChargeRelations);
-    $user->givePermissionTo('settings.manage');
+    $user->givePermissionTo('settings.security');
 
     $rows = collect(TodoSources::for($user));
     expect($rows->firstWhere('key', 'test.one'))->toMatchArray(['group' => 'Commercial', 'label' => 'Devis de test', 'count' => 2, 'url' => '/crm/quotes'])
@@ -29,8 +29,8 @@ it('lists the sources the user may see with their counts and links', function ()
 });
 
 it('shows Indisponible for a failing source without breaking the page', function () {
-    TodoSources::register('test.broken', 'Sessions', 'Cassée', 'settings.manage', fn (User $u) => throw new RuntimeException('boom'), fn (User $u) => '/sessions');
-    TodoSources::register('test.fine', 'Sessions', 'Juste', 'settings.manage', fn (User $u) => 1, fn (User $u) => '/sessions');
+    TodoSources::register('test.broken', 'Sessions', 'Cassée', 'settings.security', fn (User $u) => throw new RuntimeException('boom'), fn (User $u) => '/sessions');
+    TodoSources::register('test.fine', 'Sessions', 'Juste', 'settings.security', fn (User $u) => 1, fn (User $u) => '/sessions');
     $admin = admin(twoFactor: true);
 
     $this->actingAs($admin)->get('/a-traiter')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('todo/index')

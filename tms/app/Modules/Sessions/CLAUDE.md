@@ -71,7 +71,7 @@ Spec `docs/superpowers/specs/2026-12-12-marches-m5-stagiaires-orientes-design.md
 
 ## Données d'entrée (Marchés M6b, 2026-12-14)
 
-- `Sessions\Public\EntryFacts` : registre (comme `Prescriptions`) où Admissions déclare, par dossier, le n° France Travail, la RQTH et le NIR (champ personnalisé de type « nir ») de la candidature ; `forEnrolments` ne les donne qu'à l'inscription du candidat. Données sensibles : Marches ne montre RQTH et NIR qu'avec `admissions.sensitive.view`. `SessionLookup::canUpdateDossier` (droit `sessions.dossiers.update` et son périmètre).
+- `Sessions\Public\EntryFacts` : registre (comme `Prescriptions`) où Admissions déclare, par dossier, le n° France Travail, la RQTH et le NIR (champ personnalisé de type « nir ») de la candidature ; `forEnrolments` ne les donne qu'à l'inscription du candidat. Données sensibles : Marches ne montre la RQTH qu'avec `admissions.rqth.view` et le NIR qu'avec `admissions.sensitive.view`. `SessionLookup::canUpdateDossier` (droit `sessions.dossiers.update` et son périmètre).
 
 ## Mise à jour d'un financement par un autre module (2026-12-18)
 

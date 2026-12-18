@@ -17,7 +17,9 @@ use App\Modules\Sessions\Public\SessionLookup;
 final class RegionAccess
 {
     /** Sensitive data (NIR in clear, BOE), as the RQTH of a candidature. */
-    public const SENSITIVE = 'admissions.sensitive.view';
+    public const NIR = 'admissions.sensitive.view';
+
+    public const BOE = 'admissions.rqth.view';
 
     /** @param array{dossier_id: string, commitment_id: string} $enrolment */
     public static function can(User $user, array $enrolment, bool $write): bool
@@ -30,8 +32,13 @@ final class RegionAccess
         return $commitment !== null && MarchesVisibility::allows($user, $write ? Permissions::MANAGE : Permissions::VIEW, $commitment);
     }
 
-    public static function sensitive(User $user): bool
+    public static function nir(User $user): bool
     {
-        return $user->can(self::SENSITIVE);
+        return $user->can(self::NIR);
+    }
+
+    public static function boe(User $user): bool
+    {
+        return $user->can(self::BOE);
     }
 }

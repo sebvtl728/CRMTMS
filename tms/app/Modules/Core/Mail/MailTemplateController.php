@@ -14,7 +14,7 @@ use Inertia\Response;
 use Throwable;
 
 /**
- * « Modèles d'e-mails » (settings.manage): the organisme's texts of the
+ * « Modèles d'e-mails » (settings.mail_templates): the organisme's texts of the
  * TMS e-mails; system templates are shown read only.
  */
 class MailTemplateController extends Controller

@@ -8,6 +8,20 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - **Connecteur OPCO (API Convergence), lot 1** : un connecteur par OPCO dans Administration › Connecteurs (accès éditeur OAuth et clé CFA chiffrés, date de bascule, mode de règlement des virements, test de connexion). Synchronisation horaire : chaque contrat d'apprentissage est relié à son dossier chez l'OPCO, même déposé par l'employeur (automatiquement, sinon par **Relier** avec le numéro du dossier et le numéro DECA) ; état, prise en charge et échéancier de l'OPCO suivis dans le nouveau bloc **OPCO** du dossier. Chaque échéance ouverte donne un brouillon de facture du dossier ; une fois validée, la facture part à l'OPCO avec son PDF, et le virement de l'OPCO s'enregistre seul en règlement. Alertes dans le bloc et dans « À traiter » (groupe Apprentissage OPCO), liste **Dossiers OPCO à relier**.
 - **Établissements d'une société** : Administration › Sociétés › fiche, un établissement par site avec son SIRET (Saint-Herblain, Mayenne…) ; la facture d'échéance OPCO porte celui de l'établissement indiqué par l'OPCO.
 
+## [0.16.0] - 2026-12-18
+
+### Ajouté
+
+- Rôles et droits : nouvel écran, un rôle à la fois ; les droits sont rangés en cinq modules (CRM, Formations, Finances, Qualité, Admin), chacun avec un interrupteur qui accorde ou retire tous ses droits d'un coup, et les cases fines dessous. Cocher un droit coche aussi le droit « Consulter » dont il dépend.
+- Infos collectives : interrupteur « DAS activés » en haut de la liste ; un DAS éteint n'accepte plus de nouvelle info collective. Nouveau droit « Activer les infos collectives » (périmètre « Ses DAS » pour le responsable de DAS, tout l'organisme pour l'administrateur et la direction). Les DAS existants restent tous activés.
+- Droits plus fins pour les candidats : consulter les infos collectives, organiser et inscrire, valider les fiches reçues, scanner les pièces d'identité, envoyer et corriger les tests de positionnement ; RQTH, besoins d'adaptation, compte rendu d'entretien et NIR ont chacun leur droit.
+- Résultats des questionnaires : périmètre Tout l'organisme, Ses DAS, Ses fiches ou Ses séances.
+
+### Modifié
+
+- « Gérer les paramètres » est remplacé par un droit par écran (sécurité, modèles d'e-mails, modèles de documents, automatismes, champs personnalisés, conservation RGPD, bac à sable, réglages du CRM, des formations, de la facturation et des marchés). La mise à jour accorde chaque nouveau droit aux rôles qui avaient l'ancien, avec le même périmètre : aucun accès ne change.
+- Barre latérale : chaque entrée est rangée dans la section de son module (Catalogue et réglages des formations sous Formation, réglages du CRM sous Commercial, réglages de facturation et des marchés sous Finance, modèles de questionnaires et RGPD sous Qualité). Le droit « Gérer le RGPD » passe dans le module Qualité ; le thème CRM devient « Imports, exports ».
+
 ## [0.15.95] - 2026-12-18
 
 ### Sécurité

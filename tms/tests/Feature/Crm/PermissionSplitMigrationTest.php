@@ -61,6 +61,8 @@ function backTo042(): Tenant
     // Nor the dashboards right (lot 1e).
     // (The administrator keeps every right whatever its age.)
     RoleModel::query()->where('name', '!=', Role::AdminOrganisme->value)->get()->each(fn (RoleModel $r) => $r->revokePermissionTo('crm.dashboards.view'));
+    // Nor the CRM settings right (split from the old settings right in 2026-12).
+    RoleModel::query()->get()->each(fn (RoleModel $r) => $r->revokePermissionTo('crm.settings'));
     splitMigration()->down();
     Scopes::forget();
 
@@ -93,7 +95,7 @@ it('migration maps every default role', function () {
         // The trainer's own actions (lot 1e) are granted later by tms:permissions:sync, not by this 0.5.0 migration.
         $expected = collect(Permissions::defaultsFor($defaultsOf))
             ->filter(fn (string $p) => str_starts_with($p, 'crm.') || str_starts_with($p, 'catalogue.'))
-            ->reject(fn (string $p) => ($role === Role::Formateur && in_array($p, Scopes::TRAINER_OWN_EXTRAS, true)) || ($role !== Role::AdminOrganisme && $p === 'crm.dashboards.view'))->sort()->values()->all();
+            ->reject(fn (string $p) => ($role === Role::Formateur && in_array($p, Scopes::TRAINER_OWN_EXTRAS, true)) || ($role !== Role::AdminOrganisme && $p === 'crm.dashboards.view') || $p === 'crm.settings')->sort()->values()->all();
         expect(crmMatrix()[$role->value], $role->value)->toBe($expected)
             // Like a new organisme: the default scope of each scoped right the role holds.
             ->and(scopesOfRole($role), $role->value)->toEqualCanonicalizing(array_map(fn (AccessScope $s) => $s->value,
@@ -108,7 +110,8 @@ it('migration maps every default role', function () {
     // The assistant keeps removing actions (crm.update), and nothing else.
     expect(collect(crmMatrix()['assistant'])->filter(fn (string $p) => str_ends_with($p, '.delete'))->values()->all())->toBe(['crm.activities.delete']);
 
-    // The administrator of the organisme keeps everything.
+    // The administrator of the organisme keeps everything (crm.settings comes back with the 2027 settings split).
+    RoleModel::forSystem(Role::AdminOrganisme)->givePermissionTo('crm.settings');
     $admin = admin();
     foreach (Permissions::all() as $permission) {
         expect($admin->fresh()->can($permission), $permission)->toBeTrue();

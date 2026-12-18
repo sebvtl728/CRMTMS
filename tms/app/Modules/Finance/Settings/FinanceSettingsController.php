@@ -12,7 +12,7 @@ use Inertia\Response;
 
 /**
  * Finance › Réglages: the invoicing defaults of the organisme
- * (settings.manage, like the other rules of the organisme).
+ * (finance.settings).
  */
 class FinanceSettingsController extends Controller
 {

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Administration › Automatismes (settings.manage): delays of the automatic sends, and « Exécuter maintenant ». */
+/** Administration › Automatismes (settings.automation): delays of the automatic sends, and « Exécuter maintenant ». */
 class AutomationSettingsController extends Controller
 {
     public function __construct(private readonly TenantContext $tenants, private readonly AuditRecorder $audit) {}

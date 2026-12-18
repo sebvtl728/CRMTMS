@@ -3,6 +3,7 @@
 namespace App\Modules\Qualite;
 
 use App\Modules\Core\Access\Permissions as CorePermissions;
+use App\Modules\Core\Access\ScreenModule;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Guide\GuideSection;
 use App\Modules\Core\Guide\UserGuide;
@@ -26,7 +27,7 @@ class QualiteServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        CorePermissions::registerModule('qualite', Permissions::all(), Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP);
+        CorePermissions::registerModule('qualite', Permissions::all(), Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP, screen: ScreenModule::Qualite, requires: Permissions::requires());
 
         MorphAliases::register([
             QualityIndicator::MORPH_ALIAS => QualityIndicator::class,

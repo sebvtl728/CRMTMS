@@ -48,3 +48,12 @@ Code dans `tms/app/Modules/Core/Trash/` ; guide : `tms/docs/admin.md` (§ 27) ; 
 ## Établissements d'une société (2026-12-18)
 
 - `Core\Companies\CompanyEstablishments` (table `company_establishments`, SIRET unique dans l'organisme, adresse et UAI facultatifs) ; `issuer($companyId, $siret)` rend l'établissement, ou « Siège » pour le SIRET de la société, sinon null. Lu par Opco pour l'émetteur d'une facture d'échéance ; la facture validée garde l'établissement imprimé.
+
+## Rôles et droits par module (2026-12-18) : points d'architecture à connaître
+
+Guide : `tms/docs/admin.md` (§ 10) ; spec : `docs/superpowers/specs/2026-12-18-roles-droits-modules-design.md`.
+
+- **Modules d'écran** (`Core\Access\ScreenModule` : crm, formations, finances, qualite, admin) : chaque `Permissions::registerModule(..., screen:, requires:)` range ses droits dans un module ; `Permissions::screenModule($droit)`, `groupsOf(ScreenModule)`. La barre latérale suit le même rangement (`tests/Arch/SidebarModulesTest`).
+- **Prérequis** : `requires` (droit → droits « Consulter » exigés), lus par `Permissions::requires|dependents`. `RoleMatrix::set` accorde les prérequis et retire les dépendants, transitivement, une ligne d'audit par droit.
+- **Module en masse** : `RoleMatrix::setModule(rôle, module, bool)` (transaction, jamais `LOCKED`, refus pour l'administrateur ; rôle système : périmètres par défaut, rôle personnalisé : `das` ; un droit déjà accordé garde son périmètre ; une ligne d'audit `roles.module_enabled|disabled`). Route `admin.roles.module`.
+- **Découpage** (migration `2027_02_23_000005_split_roles_rights`) : l'ancien droit « Gérer les paramètres » remplacé par un droit par écran ; `admissions.candidatures.update` et `admissions.sensitive.view` découpés ; chaque nouveau droit va à qui avait l'ancien (rôles et permissions directes), même périmètre ; nouveaux droits marqués proposés (`role_permission_defaults_applied`).

@@ -10,8 +10,8 @@ use App\Modules\Finance\Reminders\ReminderController;
 use App\Modules\Finance\Settings\FinanceSettingsController;
 use Illuminate\Support\Facades\Route;
 
-// Finance › Réglages: the defaults of the organisme (settings.manage).
-Route::middleware(['auth', 'can:settings.manage'])->prefix('finance/settings')->name('finance.settings.')->group(function () {
+// Finance › Réglages: the defaults of the organisme (finance.settings).
+Route::middleware(['auth', 'can:finance.settings'])->prefix('finance/settings')->name('finance.settings.')->group(function () {
     Route::get('/', [FinanceSettingsController::class, 'edit'])->name('edit');
     Route::put('/', [FinanceSettingsController::class, 'update'])->name('update');
     Route::put('reminders', [FinanceSettingsController::class, 'reminders'])->name('reminders');

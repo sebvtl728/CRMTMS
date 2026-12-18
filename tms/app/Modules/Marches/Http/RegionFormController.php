@@ -28,8 +28,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * The Région form of a trainee (Marchés M6b), opened from the dossier or the
  * commitment: JSON for the dialog, saved by PUT. Out of reading reach: 404;
- * reading without writing: 403 on PUT. The NIR in clear and the BOE only
- * with admissions.sensitive.view.
+ * reading without writing: 403 on PUT. The NIR in clear only with
+ * admissions.sensitive.view, the BOE only with admissions.rqth.view.
  */
 class RegionFormController extends Controller
 {
@@ -48,7 +48,7 @@ class RegionFormController extends Controller
         if (! RegionAccess::can($user, $enrolment, true)) {
             throw new AccessDeniedHttpException;
         }
-        RegionEntryForms::save(RegionEntryForms::open($enrolment), $request->except(['_token', '_method']), $user, RegionAccess::sensitive($user));
+        RegionEntryForms::save(RegionEntryForms::open($enrolment), $request->except(['_token', '_method']), $user, RegionAccess::nir($user), RegionAccess::boe($user));
 
         return back()->with('success', 'Fiche Région enregistrée.');
     }
@@ -85,7 +85,8 @@ class RegionFormController extends Controller
      */
     private static function payload(RegionEntryForm $form, array $enrolment, User $user): array
     {
-        $sensitive = RegionAccess::sensitive($user);
+        $sensitive = RegionAccess::nir($user);
+        $boe = RegionAccess::boe($user);
         $identity = app(Trainees::class)->identities([$form->person_id])[$form->person_id] ?? null;
         $nir = $identity['nir'] ?? null;
         $proposedNir = null;
@@ -117,7 +118,7 @@ class RegionFormController extends Controller
                 'nir_proposed' => $proposedNir,
                 'person_url' => '/crm/people/'.$form->person_id,
             ],
-            'boe' => $sensitive ? ['id' => $form->boe_id] : ['state' => $form->boe_id === null ? 'à renseigner' : 'renseigné'],
+            'boe' => $boe ? ['id' => $form->boe_id] : ['state' => $form->boe_id === null ? 'à renseigner' : 'renseigné'],
             'prescriber' => [
                 'label' => $prescription['prescriber_label'] ?? null,
                 'organisation_id' => $organisationId,
@@ -127,7 +128,7 @@ class RegionFormController extends Controller
             'options' => self::options($form),
             'communes' => $form->postal_code === null ? [] : InseeCommunes::communesOf($form->postal_code),
             'errors' => $line['errors'] ?? [],
-            'can' => ['update' => RegionAccess::can($user, $enrolment, true), 'sensitive' => $sensitive],
+            'can' => ['update' => RegionAccess::can($user, $enrolment, true), 'nir' => $sensitive, 'boe' => $boe],
         ];
     }
 
