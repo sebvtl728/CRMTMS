@@ -6,6 +6,7 @@ use App\Modules\Core\Tenancy\Tenant;
 use App\Modules\Core\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 it('creates a key whose secret is shown once and stored hashed', function () {
     $by = admin();
@@ -56,7 +57,7 @@ it('refuses to revoke a key twice', function () {
     ApiKeys::revoke($key, $by);
 
     ApiKeys::revoke($key->fresh(), $by);
-})->throws(Symfony\Component\HttpKernel\Exception\HttpException::class);
+})->throws(HttpException::class);
 
 it('drops unknown function keys', function () {
     ['key' => $key] = ApiKeys::create('Site web', ['catalogue.read', 'inconnue'], null, admin());

@@ -6,6 +6,7 @@ use App\Modules\Admissions\Gdpr\PurgeApiReceptions;
 use App\Modules\Admissions\Permissions;
 use App\Modules\Api\Switches\ApiSwitches;
 use App\Modules\Core\Access\AccessScope;
+use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
@@ -148,7 +149,7 @@ it('hides receptions of another DAS', function () {
     $this->post(reviewUrl($reception, 'validate'))->assertNotFound();
     $this->get('/admissions/recues-api')->assertOk()->assertInertia(fn ($page) => $page->has('receptions', 0));
 
-    followDas($user, App\Modules\Core\References\ReferenceItem::query()->findOrFail($this->training->das_id));
+    followDas($user, ReferenceItem::query()->findOrFail($this->training->das_id));
     $this->get('/admissions/recues-api')->assertOk()->assertInertia(fn ($page) => $page->has('receptions', 1));
 });
 

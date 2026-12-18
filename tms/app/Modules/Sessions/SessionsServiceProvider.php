@@ -3,8 +3,6 @@
 namespace App\Modules\Sessions;
 
 use App\Modules\Api\Public\ApiFunctions;
-use App\Modules\Sessions\Public\ApiSessionFigures;
-use App\Modules\Sessions\Public\ApiSessions;
 use App\Modules\Catalogue\TrainingBlocks;
 use App\Modules\Catalogue\TrainingUsage;
 use App\Modules\Connectors\Calendar\CalendarSources;
@@ -76,6 +74,8 @@ use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Planning\SeanceCalendar;
 use App\Modules\Sessions\Planning\SeanceOutlook;
 use App\Modules\Sessions\Planning\Seances;
+use App\Modules\Sessions\Public\ApiSessionFigures;
+use App\Modules\Sessions\Public\ApiSessions;
 use App\Modules\Sessions\Resources\ClosurePeriod;
 use App\Modules\Sessions\Resources\Room;
 use App\Modules\Sessions\Resources\Rooms;

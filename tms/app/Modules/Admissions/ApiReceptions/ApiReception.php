@@ -5,6 +5,7 @@ namespace App\Modules\Admissions\ApiReceptions;
 use App\Modules\Core\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * A candidature or a trainee-list line received through the external API,
@@ -24,10 +25,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $das_id the training's DAS at reception (scope of the review)
  * @property array<string, mixed>|null $data
  * @property string $status pending|validated|discarded
- * @property \Illuminate\Support\Carbon $consent_at
- * @property \Illuminate\Support\Carbon $received_at
+ * @property Carbon $consent_at
+ * @property Carbon $received_at
  * @property string|null $reviewed_by
- * @property \Illuminate\Support\Carbon|null $reviewed_at
+ * @property Carbon|null $reviewed_at
  * @property string|null $discard_reason
  * @property string|null $person_id
  * @property string|null $candidature_id

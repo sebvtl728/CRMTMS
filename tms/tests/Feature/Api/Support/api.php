@@ -1,7 +1,10 @@
 <?php
 
 use App\Modules\Api\Keys\ApiKeys;
+use App\Modules\Core\References\ReferenceItem;
+use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Tenancy\TenantContext;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
 const API_HOST = 'http://of.example.test';
@@ -34,10 +37,10 @@ function apiPost(string $path, ?string $secret, array $body): TestResponse
 }
 
 /** A reference item of the current tenant (API tests run in a fresh organisme). */
-function apiReference(App\Modules\Core\References\ReferenceList $list, string $label): App\Modules\Core\References\ReferenceItem
+function apiReference(ReferenceList $list, string $label): ReferenceItem
 {
-    return App\Modules\Core\References\ReferenceItem::query()->firstOrCreate(
+    return ReferenceItem::query()->firstOrCreate(
         ['list' => $list, 'label' => $label],
-        ['code' => Illuminate\Support\Str::slug($label).'-'.Illuminate\Support\Str::lower(Illuminate\Support\Str::random(4)), 'position' => 99, 'is_system' => false, 'meta' => []],
+        ['code' => Str::slug($label).'-'.Str::lower(Str::random(4)), 'position' => 99, 'is_system' => false, 'meta' => []],
     );
 }

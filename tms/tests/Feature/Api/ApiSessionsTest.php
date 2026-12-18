@@ -1,6 +1,8 @@
 <?php
 
 use App\Modules\Api\Switches\ApiSwitches;
+use App\Modules\Core\References\ReferenceList;
+use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Enrolments\EnrolmentStatus;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -26,7 +28,7 @@ function apiSession(array $overrides = []): TrainingSession
 
 function apiCancel(TrainingSession $session): void
 {
-    $reason = apiReference(App\Modules\Core\References\ReferenceList::CancelReason, 'Pas assez d\'inscrits');
+    $reason = apiReference(ReferenceList::CancelReason, 'Pas assez d\'inscrits');
     TrainingSession::query()->whereKey($session->id)->update(['status' => 'cancelled', 'cancel_reason_id' => $reason->id, 'cancelled_on' => '2026-12-17']);
 }
 
@@ -63,7 +65,7 @@ it('lists upcoming inter sessions with free seats', function () {
 
 it('never lists intra, individual, cancelled or past sessions', function () {
     $kept = apiSession();
-    apiSession(['kind' => 'intra', 'organisation_id' => App\Modules\Crm\Organisations\Organisation::query()->create(['name' => 'Client'])->id]);
+    apiSession(['kind' => 'intra', 'organisation_id' => Organisation::query()->create(['name' => 'Client'])->id]);
     $cancelled = apiSession();
     apiCancel($cancelled);
     apiSession(['starts_on' => '2026-12-01', 'ends_on' => '2026-12-20']);

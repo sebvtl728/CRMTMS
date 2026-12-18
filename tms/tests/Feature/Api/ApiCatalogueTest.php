@@ -2,7 +2,6 @@
 
 use App\Modules\Api\Switches\ApiSwitches;
 use App\Modules\Catalogue\Training;
-use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use Illuminate\Support\Facades\DB;
 

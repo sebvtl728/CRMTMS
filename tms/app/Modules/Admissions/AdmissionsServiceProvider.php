@@ -2,12 +2,11 @@
 
 namespace App\Modules\Admissions;
 
+use App\Modules\Admissions\Alternance\AlternanceContract;
+use App\Modules\Admissions\Alternance\AlternanceFacts;
 use App\Modules\Admissions\ApiReceptions\CandidatureFigures;
 use App\Modules\Admissions\ApiReceptions\ReceptionGdpr;
 use App\Modules\Admissions\ApiReceptions\ReceptionIntake;
-use App\Modules\Api\Public\ApiFunctions;
-use App\Modules\Admissions\Alternance\AlternanceContract;
-use App\Modules\Admissions\Alternance\AlternanceFacts;
 use App\Modules\Admissions\Booklet\BookletEvaluation;
 use App\Modules\Admissions\Booklet\BookletMonth;
 use App\Modules\Admissions\Booklet\BookletVisit;
@@ -31,6 +30,7 @@ use App\Modules\Admissions\OnlineTests\OnlineTest;
 use App\Modules\Admissions\Positioning\PositioningSending;
 use App\Modules\Admissions\Positioning\PositioningSendings;
 use App\Modules\Admissions\Todo\AdmissionsTodo;
+use App\Modules\Api\Public\ApiFunctions;
 use App\Modules\Catalogue\Brochures;
 use App\Modules\Catalogue\TrainingUsage;
 use App\Modules\Core\Access\Permissions as CorePermissions;

@@ -79,7 +79,11 @@ final class ReceptionPayload
         return [...Trainees::normalise($out), 'message' => $message];
     }
 
-    /** The row's reference, if any. */
+    /**
+     * The row's reference, if any.
+     *
+     * @param  array<string, mixed>  $row
+     */
     public static function reference(array $row): ?string
     {
         return self::clean($row)['reference'] ?? null;

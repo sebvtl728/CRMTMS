@@ -1,8 +1,8 @@
 <?php
 
 use App\Modules\Admissions\Alternance\AlternanceController;
-use App\Modules\Admissions\ApiReceptions\ReceptionController;
 use App\Modules\Admissions\Alternance\AlternanceConventionController;
+use App\Modules\Admissions\ApiReceptions\ReceptionController;
 use App\Modules\Admissions\Booklet\BookletController;
 use App\Modules\Admissions\Booklet\BookletSettingsController;
 use App\Modules\Admissions\Booklet\DispensesController;

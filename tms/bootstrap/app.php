@@ -1,11 +1,11 @@
 <?php
 
 use App\Exceptions\UserFacingHttpException;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Api\Http\ApiExceptionRenderer;
 use App\Modules\Api\Http\AuthenticateApiKey;
 use App\Modules\Api\Http\AuthorizeApiFunction;
 use App\Modules\Api\Http\LogApiCall;
-use App\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Core\Security\DatabaseErrorLog;
 use App\Modules\Core\Security\EnforceIdleTimeout;
 use App\Modules\Core\Security\SecurityHeaders;

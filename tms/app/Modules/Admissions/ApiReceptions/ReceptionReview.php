@@ -3,7 +3,6 @@
 namespace App\Modules\Admissions\ApiReceptions;
 
 use App\Exceptions\UserFacingHttpException;
-use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Candidatures\CandidatureWriter;
 use App\Modules\Admissions\InfoMeetings\EntryReview;
 use App\Modules\Admissions\Permissions;

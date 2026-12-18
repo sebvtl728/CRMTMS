@@ -2,9 +2,9 @@
 
 namespace App\Modules\Admissions\Todo;
 
+use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\ApiReceptions\ApiReception;
 use App\Modules\Admissions\ApiReceptions\ReceptionReview;
-use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureListQuery;
 use App\Modules\Admissions\Candidatures\CandidatureStatus;

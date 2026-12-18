@@ -2,6 +2,7 @@
 
 namespace App\Modules\Api\Public;
 
+use Carbon\CarbonImmutable;
 use Closure;
 
 /**
@@ -17,7 +18,7 @@ final class ApiFigures
     private static array $figures = [];
 
     /**
-     * @param  Closure(\Carbon\CarbonImmutable $from, \Carbon\CarbonImmutable $to, ?string $dasId): array{valeur: int|float|null, detail?: list<array{libelle: string, valeur: int|float}>}  $compute
+     * @param  Closure(CarbonImmutable $from, CarbonImmutable $to, ?string $dasId): array{valeur: int|float|null, detail?: list<array{libelle: string, valeur: int|float}>}  $compute
      */
     public static function register(string $key, string $label, string $unit, Closure $compute): void
     {
