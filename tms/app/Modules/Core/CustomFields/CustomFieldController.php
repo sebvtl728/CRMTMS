@@ -9,7 +9,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Administration › Champs personnalisés (settings.manage): one tab per
+ * Administration › Champs personnalisés (settings.custom_fields): one tab per
  * entity of CustomFieldEntities (?entity=, the first one by default).
  */
 class CustomFieldController extends Controller

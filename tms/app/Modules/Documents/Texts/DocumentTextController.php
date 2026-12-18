@@ -12,7 +12,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Administration › Modèles de documents (settings.manage): the texts of each
+ * Administration › Modèles de documents (settings.document_texts): the texts of each
  * training document, for the organisme or one company.
  */
 class DocumentTextController extends Controller

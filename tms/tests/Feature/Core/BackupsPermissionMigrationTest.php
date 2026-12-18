@@ -1,11 +1,11 @@
 <?php
 
+use App\Modules\Core\Access\PermissionModel;
 use App\Modules\Core\Access\PermissionSync;
 use App\Modules\Core\Access\Role;
 use App\Modules\Core\Access\RoleCatalogue;
 use App\Modules\Core\Access\RoleModel;
 use Illuminate\Support\Facades\DB;
-use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 
 function backupsPermissionMigration(): object
@@ -16,6 +16,9 @@ function backupsPermissionMigration(): object
 it('gives « Gérer les sauvegardes » to every role and user that could open the backups page', function () {
     inTenant();
     backupsPermissionMigration()->down();
+    // settings.manage left the catalogue (split per screen): recreate it as an older install had it.
+    PermissionModel::findOrCreate('settings.manage', 'web');
+    RoleModel::forSystem(Role::AdminOrganisme)->givePermissionTo('settings.manage');
     $custom = app(RoleCatalogue::class)->create('Responsable informatique', false);
     $custom->givePermissionTo('settings.manage');
     $none = app(RoleCatalogue::class)->create('Accueil', false);
@@ -35,5 +38,5 @@ it('gives « Gérer les sauvegardes » to every role and user that could open th
 
     // Run again: nothing changes, nothing fails.
     backupsPermissionMigration()->up();
-    expect(Permission::query()->where('name', 'backups.manage')->count())->toBe(1);
+    expect(PermissionModel::query()->where('name', 'backups.manage')->count())->toBe(1);
 });

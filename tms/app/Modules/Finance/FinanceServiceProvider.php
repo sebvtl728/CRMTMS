@@ -165,7 +165,7 @@ class FinanceServiceProvider extends ServiceProvider
             new GuideSection('finance.send', $billing, 'Envoyer une facture par e-mail', 6, 'facturation/envoyer.md', [Permissions::MANAGE, Permissions::VIEW]),
             new GuideSection('finance.credit_notes', $billing, 'Corriger une facture par un avoir', 7, 'facturation/avoirs.md', [Permissions::MANAGE, Permissions::VIEW]),
             new GuideSection('finance.free', $billing, 'Facture libre et co-traitance', 8, 'facturation/facture-libre.md', [Permissions::MANAGE, Permissions::VIEW], $all),
-            new GuideSection('finance.settings', $billing, 'Les réglages de facturation', 9, 'facturation/reglages.md', [CorePermissions::SETTINGS_MANAGE]),
+            new GuideSection('finance.settings', $billing, 'Les réglages de facturation', 9, 'facturation/reglages.md', [Permissions::SETTINGS]),
             new GuideSection('finance.payments', $payments, 'Enregistrer les règlements', 1, 'reglements-et-relances/reglements.md', [Permissions::PAYMENTS]),
             new GuideSection('finance.reminders', $payments, 'Relancer les factures impayées', 2, 'reglements-et-relances/relances.md', [Permissions::MANAGE, Permissions::VIEW]),
             new GuideSection('finance.payouts', $payments, 'Reverser leur part aux co-traitants', 3, 'reglements-et-relances/reverser.md', [Permissions::VIEW, Permissions::PAYMENTS], $all),

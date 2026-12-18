@@ -74,7 +74,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('crm/people/{person}/anonymise', [PersonGdprController::class, 'anonymise'])->middleware('can:crm.gdpr')->name('crm.people.anonymise');
     Route::get('crm/gdpr', [GdprController::class, 'index'])->middleware('can:crm.gdpr')->name('crm.gdpr.index');
     Route::post('crm/gdpr/{person}/keep', [GdprController::class, 'keep'])->middleware('can:crm.gdpr')->name('crm.gdpr.keep');
-    Route::put('crm/gdpr/retention', [GdprController::class, 'retention'])->middleware(['can:crm.gdpr', 'can:settings.manage'])->name('crm.gdpr.retention');
+    Route::put('crm/gdpr/retention', [GdprController::class, 'retention'])->middleware(['can:crm.gdpr', 'can:settings.gdpr'])->name('crm.gdpr.retention');
 
     // Prefill an entreprise from its SIRET (Sirene connector); create or update right, 30/min/user.
     Route::get('crm/sirene/{siret}', SireneLookupController::class)->middleware('throttle:crm-sirene')->name('crm.sirene');

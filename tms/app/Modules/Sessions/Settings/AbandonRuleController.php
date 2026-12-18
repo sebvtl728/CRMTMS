@@ -15,7 +15,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Administration of the abandon rule of the organisme (settings.manage).
+ * Administration of the abandon rule of the organisme (sessions.settings).
  */
 class AbandonRuleController extends Controller
 {

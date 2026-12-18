@@ -37,7 +37,7 @@ it('declares the rights per domain with their scope', function () {
     // Themes of the « Rôles et droits » screen, in the order of the plan.
     $this->actingAs(admin(twoFactor: true))->get('/admin/roles')->assertInertia(fn (Assert $page) => $page
         ->where('groups', fn ($groups) => collect($groups)->pluck('label')->all() === [
-            'Entreprises et personnes', 'Opportunités', 'Devis', 'Actions et agenda', "Chiffre d'affaires", 'Tableaux de bord', 'Catalogue', 'Dossiers', 'Sessions et inscriptions', 'Planning et présences', 'Formateurs et salles', 'Livrets', 'Factures', 'Règlements et financeurs', 'Candidats', 'Données sensibles des candidats', 'Qualiopi', 'Documents', 'Questionnaires', 'Marchés publics', 'Imports, exports et RGPD', 'Administration',
+            'Entreprises et personnes', 'Opportunités', 'Devis', 'Actions et agenda', "Chiffre d'affaires", 'Tableaux de bord', 'Réglages du CRM', 'Catalogue', 'Dossiers', 'Sessions et inscriptions', 'Planning et présences', 'Formateurs et salles', 'Livrets', 'Réglages des formations', 'Factures', 'Règlements et financeurs', 'Réglages de facturation et des marchés', 'Candidats', 'Données sensibles des candidats', 'Qualiopi', 'Documents', 'Questionnaires', 'Marchés publics', 'Imports, exports et RGPD', 'Administration',
         ]));
 });
 

@@ -509,6 +509,7 @@ class CrmServiceProvider extends ServiceProvider
             new GuideSection('crm.revenue.read', $revenue, "Le chiffre d'affaires par DAS", 1, 'chiffre-d-affaires/chiffre-d-affaires.md', [Permissions::REVENUE_VIEW]),
             new GuideSection('crm.revenue.targets', $revenue, "Fixer les objectifs de chiffre d'affaires", 2, 'chiffre-d-affaires/objectifs.md', [Permissions::REVENUE_MANAGE, Permissions::REVENUE_VIEW]),
             new GuideSection('crm.dashboards', $revenue, 'Les tableaux de bord commerciaux', 3, 'chiffre-d-affaires/tableaux-de-bord.md', [Permissions::DASHBOARDS_VIEW]),
+            new GuideSection('crm.settings', $revenue, 'Les réglages du CRM', 4, 'administration/reglages-crm.md', [Permissions::SETTINGS]),
 
             new GuideSection('crm.data.import', $data, 'Importer un fichier', 1, 'imports-exports-rgpd/importer.md', [Permissions::IMPORT]),
             new GuideSection('crm.data.export', $data, 'Exporter une liste vers Excel', 2, 'imports-exports-rgpd/exporter.md', [Permissions::EXPORT, Permissions::FICHES_VIEW]),

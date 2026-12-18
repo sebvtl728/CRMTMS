@@ -231,7 +231,7 @@ it('caps the error at 500 characters and ignores a negative size', function () {
 it('opens with « Gérer les sauvegardes » alone, not with « Gérer les paramètres » alone', function () {
     writeStatus(['success' => false, 'error' => 'Échec.']);
     $backups = userWithPermissions(['backups.manage']);
-    $settings = userWithPermissions(['settings.manage']);
+    $settings = userWithPermissions(['settings.security']);
 
     $this->actingAs($backups)->get('/admin/backups')->assertOk();
     $this->actingAs($backups)->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('backup_alert', 'La dernière sauvegarde a échoué : Échec.'));

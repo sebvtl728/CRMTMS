@@ -320,7 +320,7 @@ it('shows the billing block on the dossier page to who reads its invoicing', fun
 // ---------------------------------------------------------------- Finance › Réglages
 
 it('edits the organisme default for unjustified absences', function () {
-    $admin = l2User([CorePermissions::SETTINGS_MANAGE => null]);
+    $admin = l2User(['finance.settings' => null]);
 
     $this->actingAs($admin)->get('/finance/settings')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('finance/settings')->where('settings.unjustified_absences', 'not_billed'));

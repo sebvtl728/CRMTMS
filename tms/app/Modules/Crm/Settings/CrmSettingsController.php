@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Administration › CRM: follow-up delays and dashboard settings (settings.manage). */
+/** Administration › CRM: follow-up delays and dashboard settings (crm.settings). */
 class CrmSettingsController extends Controller
 {
     public function __construct(private readonly TenantContext $tenants, private readonly AuditRecorder $audit) {}

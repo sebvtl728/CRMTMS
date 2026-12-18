@@ -7,7 +7,7 @@
 1. Dans le menu, rubrique **Commercial**, ouvrez **RGPD**.
 2. **À anonymiser** liste les personnes sans relation contractuelle (ni client, ni rattachées à une entreprise cliente) dont le dernier contact est trop ancien. Pour chacune : son dernier contact, la date où elle a été listée et l'**Anonymisation prévue**, 30 jours plus tard.
 3. Pour garder une personne (formation en cours, litige…), cliquez sur **Conserver**, indiquez le **Motif**, puis confirmez avec **Conserver**. Elle passe dans **Conservées** et sort de la liste pour une nouvelle durée de conservation, avant d'être réexaminée.
-4. **Durée de conservation** indique le nombre d'**Années après le dernier contact** retenu par l'organisme (3 ans par défaut). Il se modifie avec **Enregistrer** si vous avez aussi la main sur les paramètres de l'organisme.
+4. **Durée de conservation** indique le nombre d'**Années après le dernier contact** retenu par l'organisme (3 ans par défaut). Il se modifie avec **Enregistrer** si vous avez le droit de régler la conservation RGPD.
 
 ![L'écran RGPD](capture:imports-rgpd)
 

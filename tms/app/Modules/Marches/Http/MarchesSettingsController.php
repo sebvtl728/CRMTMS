@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Administration › Marchés publics: the notices before an end and before a tender deadline (settings.manage). */
+/** Administration › Marchés publics: the notices before an end and before a tender deadline (marches.settings). */
 final class MarchesSettingsController extends Controller
 {
     public function __construct(private readonly TenantContext $tenants, private readonly AuditRecorder $audit) {}

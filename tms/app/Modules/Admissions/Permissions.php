@@ -22,6 +22,9 @@ final class Permissions
 
     public const SENSITIVE_VIEW = 'admissions.sensitive.view';
 
+    /** Administration › Livret d'apprentissage. */
+    public const SETTINGS = 'admissions.settings';
+
     /**
      * Themes of the « Rôles et droits » screen, in order: theme => permissions.
      *
@@ -30,6 +33,7 @@ final class Permissions
     public const GROUPS = [
         'Candidats' => [self::CANDIDATURES_VIEW, self::CANDIDATURES_UPDATE, self::CANDIDATURES_DELETE],
         'Données sensibles des candidats' => [self::SENSITIVE_VIEW],
+        'Réglages des formations' => [self::SETTINGS],
     ];
 
     /**
@@ -41,6 +45,7 @@ final class Permissions
             self::CANDIDATURES_VIEW => ['Consulter les candidatures', 'Voir les candidats, apprenants et alternants, leur parcours d\'admission et leur contrat.'],
             self::CANDIDATURES_UPDATE => ['Créer et modifier les candidatures', 'Ouvrir une candidature, saisir le positionnement, l\'entretien, le contrat d\'alternance, changer l\'étape.'],
             self::CANDIDATURES_DELETE => ['Supprimer des candidatures', 'Mettre des candidatures à la corbeille et les restaurer.'],
+            self::SETTINGS => ["Régler le livret d'apprentissage", "Textes, annexes et réglages du livret d'apprentissage."],
             self::SENSITIVE_VIEW => ['Voir les données sensibles des candidats', 'Voir et saisir la RQTH, les besoins d\'adaptation et le compte rendu d\'entretien.'],
         ];
     }

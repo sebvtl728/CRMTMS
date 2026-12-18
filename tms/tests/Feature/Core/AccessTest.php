@@ -32,12 +32,13 @@ it('defines the seven roles with French labels and the 2FA requirement', functio
 });
 
 it('lists the core permission catalogue, then the modules\' permissions', function () {
-    expect(array_slice(Permissions::all(), 0, 10))->toBe([
+    expect(array_slice(Permissions::all(), 0, 16))->toBe([
         'users.manage', 'roles.manage', 'companies.manage', 'references.manage', 'connectors.manage',
-        'audit.view', 'settings.manage', 'exports.run', 'trash.manage', 'backups.manage',
+        'audit.view', 'settings.security', 'settings.mail_templates', 'settings.document_texts', 'settings.automation',
+        'settings.custom_fields', 'settings.gdpr', 'settings.sandbox', 'exports.run', 'trash.manage', 'backups.manage',
     ])
         // The CRM themes, the Catalogue, Sessions, Finance, Admissions, Qualité, Documents, Questionnaires, Marchés, then « Imports, exports et RGPD » (CrmServiceProvider).
-        ->and(array_slice(Permissions::all(), 10))->toBe([
+        ->and(array_slice(Permissions::all(), 16))->toBe([
             ...array_values(array_diff(App\Modules\Crm\Permissions::all(), App\Modules\Crm\Permissions::GROUPS[App\Modules\Crm\Permissions::DATA_GROUP])),
             ...App\Modules\Catalogue\Permissions::all(),
             ...App\Modules\Sessions\Permissions::all(),
@@ -102,7 +103,7 @@ it('direction can view the audit and run exports but not manage users', function
     expect($direction->can('audit.view'))->toBeTrue()
         ->and($direction->can('exports.run'))->toBeTrue()
         ->and($direction->can('users.manage'))->toBeFalse()
-        ->and($direction->can('settings.manage'))->toBeFalse();
+        ->and($direction->can('settings.security'))->toBeFalse();
 });
 
 it('refuses everything to a deactivated user, whatever the role', function () {

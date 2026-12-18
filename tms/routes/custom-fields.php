@@ -4,7 +4,7 @@ use App\Modules\Core\CustomFields\CustomFieldController;
 use Illuminate\Support\Facades\Route;
 
 // Administration › Champs personnalisés: one tab per fiche declared in CustomFieldEntities (?entity=).
-Route::middleware(['auth', 'can:settings.manage'])->prefix('admin/custom-fields')->name('admin.custom-fields.')->group(function () {
+Route::middleware(['auth', 'can:settings.custom_fields'])->prefix('admin/custom-fields')->name('admin.custom-fields.')->group(function () {
     Route::get('/', [CustomFieldController::class, 'index'])->name('index');
     Route::post('/', [CustomFieldController::class, 'store'])->name('store');
     Route::post('reorder', [CustomFieldController::class, 'reorder'])->name('reorder');

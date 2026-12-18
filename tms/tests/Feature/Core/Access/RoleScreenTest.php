@@ -85,7 +85,7 @@ it('refuses a scope for an ungranted, unscoped or administrator permission, or a
     // Not granted (Assistant has no delete): 422 with the server's message.
     $this->postJson($url, ['permission' => CrmPermissions::FICHES_DELETE, 'scope' => 'own'])->assertStatus(422);
     // Not a scoped permission.
-    $this->post($url, ['permission' => Permissions::SETTINGS_MANAGE, 'scope' => 'own'])->assertForbidden();
+    $this->post($url, ['permission' => Permissions::SETTINGS_SECURITY, 'scope' => 'own'])->assertForbidden();
     $this->postJson($url, ['permission' => CrmPermissions::OPPORTUNITIES_VIEW, 'scope' => 'everything'])->assertStatus(422)->assertJsonValidationErrors('scope');
     $this->post('/admin/roles/'.RoleModel::forSystem(Role::AdminOrganisme)->id, ['permission' => CrmPermissions::OPPORTUNITIES_VIEW, 'scope' => 'own'])->assertForbidden();
     // Neither granted nor scope.

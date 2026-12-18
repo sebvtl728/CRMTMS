@@ -72,6 +72,9 @@ final class Permissions
      *
      * @var array<string, list<string>>
      */
+    /** Administration › Réglages du CRM (follow-up delays, dashboards). */
+    public const SETTINGS = 'crm.settings';
+
     /** Theme registered after the Catalogue's (see CrmServiceProvider). */
     public const DATA_GROUP = 'Imports, exports et RGPD';
 
@@ -83,6 +86,7 @@ final class Permissions
         "Chiffre d'affaires" => [self::REVENUE_VIEW, self::REVENUE_MANAGE],
         'Tableaux de bord' => [self::DASHBOARDS_VIEW],
         self::DATA_GROUP => [self::IMPORT, self::EXPORT, self::GDPR],
+        'Réglages du CRM' => [self::SETTINGS],
     ];
 
     /**
@@ -110,6 +114,7 @@ final class Permissions
             self::DASHBOARDS_VIEW => ['Consulter les tableaux de bord', 'Voir les tableaux de bord commerciaux et les exporter (avec « Exporter vers Excel ») ; chaque indicateur suit le droit de son domaine.'],
             self::IMPORT => ['Importer des fichiers', 'Importer des fichiers CSV ou Excel et annuler un import.'],
             self::EXPORT => ['Exporter vers Excel', 'Télécharger les listes filtrées au format Excel.'],
+            self::SETTINGS => ['Régler le CRM', 'Délais de relance et réglages des tableaux de bord commerciaux.'],
             self::GDPR => ['Gérer le RGPD', "Exporter les données d'une personne, l'anonymiser, gérer les durées de conservation."],
         ];
     }

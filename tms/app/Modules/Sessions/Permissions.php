@@ -59,6 +59,9 @@ final class Permissions
     /** Follow-up booklets of the trainees: centre pages, visa, grid (spec 2026-11-30). */
     public const BOOKLETS_MANAGE = 'sessions.booklets.manage';
 
+    /** Administration › Règle d'abandon et suivi. */
+    public const SETTINGS = 'sessions.settings';
+
     /**
      * Themes of the « Rôles et droits » screen, in order: theme => permissions.
      *
@@ -70,6 +73,7 @@ final class Permissions
         'Planning et présences' => [self::SEANCES_VIEW, self::SEANCES_MANAGE, self::ATTENDANCE_MANAGE, self::ATTENDANCE_CLOSE, self::ATTENDANCE_ADVANCE_ENTRY],
         'Formateurs et salles' => [self::TRAINERS_MANAGE, self::TRAINERS_APPROVE, self::UNAVAILABILITIES_VALIDATE, self::ROOMS_MANAGE],
         'Livrets' => [self::BOOKLETS_MANAGE],
+        'Réglages des formations' => [self::SETTINGS],
     ];
 
     /** Rights that may also carry « Ses séances » (AccessScope::Trainer). */
@@ -96,6 +100,7 @@ final class Permissions
             self::UNAVAILABILITIES_VALIDATE => ['Valider les indisponibilités des formateurs', 'Valider ou refuser les indisponibilités qu\'un formateur saisit dans « Mon planning » ; seules les validées comptent dans les alertes du planning. « Ses DAS » : les formateurs rattachés à un de ses DAS. Jamais les siennes.'],
             self::TRAINERS_APPROVE => ['Valider les formateurs externes', 'Recevoir les demandes de validation des formateurs indépendants ajoutés par quelqu\'un qui n\'a pas ce droit, et les valider ou les refuser (Administration › Formateurs à valider). Un formateur en attente ne peut pas être affecté à une séance ; un indépendant ajouté par un détenteur de ce droit est validé d\'office.'],
             self::BOOKLETS_MANAGE => ['Suivre les livrets', 'Saisir les observations du centre, la grille de compétences et les visites, viser les pages du mois des livrets de suivi (centre, entreprise, stage) et envoyer les liens de suivi à l\'apprenti, au stagiaire et au tuteur. « Ses fiches » : les dossiers dont il est responsable ou qu\'il a créés ; « Ses DAS » : le DAS de la session ; « Ses séances » : les stagiaires des sessions où le formateur a des séances.'],
+            self::SETTINGS => ["Régler l'abandon et le suivi", 'Fixer la règle d\'abandon des stagiaires et le suivi après la formation.'],
             self::ROOMS_MANAGE => ['Gérer les salles et fermetures', 'Paramétrer les salles de formation et les périodes de fermeture de l\'organisme.'],
         ];
     }
@@ -109,13 +114,13 @@ final class Permissions
     }
 
     /**
-     * The rights of the module that carry a scope: all but rooms.
+     * The rights of the module that carry a scope: all but rooms and settings.
      *
      * @return list<string>
      */
     public static function scoped(): array
     {
-        return array_values(array_diff(self::all(), [self::ROOMS_MANAGE]));
+        return array_values(array_diff(self::all(), [self::ROOMS_MANAGE, self::SETTINGS]));
     }
 
     /**

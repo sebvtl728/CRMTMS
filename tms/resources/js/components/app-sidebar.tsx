@@ -98,7 +98,7 @@ const financeNavItems: (NavItem & { permission: string })[] = [
     { title: 'Financeurs', url: '/finance/funders', icon: Landmark, permission: 'finance.funders.view' },
     { title: 'Marchés publics', url: '/marches', icon: Gavel, permission: 'marches.view' },
     { title: 'À reverser', url: '/finance/payouts', icon: HandCoins, permission: 'finance.payments.manage' },
-    { title: 'Réglages de facturation', url: '/finance/settings', icon: Settings2, permission: 'settings.manage' },
+    { title: 'Réglages de facturation', url: '/finance/settings', icon: Settings2, permission: 'finance.settings' },
 ];
 
 // « Qualité »: the Qualiopi file.
@@ -134,22 +134,22 @@ const adminNavItems: (NavItem & { permission: string; section: AdminSection })[]
     },
     { title: 'Corbeille', url: '/admin/corbeille', icon: Trash2, permission: 'trash.manage', section: 'organisme' },
     { title: 'Référentiels', url: '/admin/references', icon: ListChecks, permission: 'references.manage', section: 'reglages' },
-    { title: 'Champs personnalisés', url: '/admin/custom-fields', icon: SlidersHorizontal, permission: 'settings.manage', section: 'reglages' },
-    { title: 'Réglages du CRM', url: '/admin/crm-settings', icon: Settings2, permission: 'settings.manage', section: 'reglages' },
-    { title: 'Réglages des marchés publics', url: '/admin/marches-settings', icon: Gavel, permission: 'settings.manage', section: 'reglages' },
-    { title: "Règle d'abandon et suivi", url: '/admin/abandon-rule', icon: UserMinus, permission: 'settings.manage', section: 'reglages' },
+    { title: 'Champs personnalisés', url: '/admin/custom-fields', icon: SlidersHorizontal, permission: 'settings.custom_fields', section: 'reglages' },
+    { title: 'Réglages du CRM', url: '/admin/crm-settings', icon: Settings2, permission: 'crm.settings', section: 'reglages' },
+    { title: 'Réglages des marchés publics', url: '/admin/marches-settings', icon: Gavel, permission: 'marches.settings', section: 'reglages' },
+    { title: "Règle d'abandon et suivi", url: '/admin/abandon-rule', icon: UserMinus, permission: 'sessions.settings', section: 'reglages' },
     { title: 'Salles et fermetures', url: '/admin/sessions-settings', icon: DoorOpen, permission: 'sessions.rooms.manage', section: 'reglages' },
-    { title: 'Automatismes', url: '/admin/automation', icon: Workflow, permission: 'settings.manage', section: 'reglages' },
-    { title: "Livret d'apprentissage", url: '/admin/livret-apprentissage', icon: BookOpenCheck, permission: 'settings.manage', section: 'reglages' },
-    { title: "Modèles d'e-mails", url: '/admin/mail-templates', icon: Mail, permission: 'settings.manage', section: 'modeles' },
-    { title: 'Modèles de documents', url: '/admin/document-texts', icon: FileSignature, permission: 'settings.manage', section: 'modeles' },
+    { title: 'Automatismes', url: '/admin/automation', icon: Workflow, permission: 'settings.automation', section: 'reglages' },
+    { title: "Livret d'apprentissage", url: '/admin/livret-apprentissage', icon: BookOpenCheck, permission: 'admissions.settings', section: 'reglages' },
+    { title: "Modèles d'e-mails", url: '/admin/mail-templates', icon: Mail, permission: 'settings.mail_templates', section: 'modeles' },
+    { title: 'Modèles de documents', url: '/admin/document-texts', icon: FileSignature, permission: 'settings.document_texts', section: 'modeles' },
     { title: 'Modèles de questionnaires', url: '/admin/questionnaires', icon: Smile, permission: 'questionnaires.manage', section: 'modeles' },
     { title: 'Connecteurs', url: '/admin/connectors', icon: Plug, permission: 'connectors.manage', section: 'technique' },
-    { title: 'Sécurité', url: '/admin/security', icon: ShieldCheck, permission: 'settings.manage', section: 'technique' },
+    { title: 'Sécurité', url: '/admin/security', icon: ShieldCheck, permission: 'settings.security', section: 'technique' },
     { title: 'Sauvegardes', url: '/admin/backups', icon: DatabaseBackup, permission: 'backups.manage', section: 'technique' },
     { title: "Journal d'audit", url: '/admin/audit', icon: History, permission: 'audit.view', section: 'technique' },
     // Local sandbox only (shown when the shared prop « sandbox » is true; never on a server).
-    { title: 'Bac à sable', url: '/admin/sandbox', icon: RotateCcw, permission: 'settings.manage', section: 'technique' },
+    { title: 'Bac à sable', url: '/admin/sandbox', icon: RotateCcw, permission: 'settings.sandbox', section: 'technique' },
 ];
 
 export function AppSidebar() {
