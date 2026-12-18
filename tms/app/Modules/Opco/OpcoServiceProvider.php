@@ -3,7 +3,9 @@
 namespace App\Modules\Opco;
 
 use App\Modules\Core\Audit\MorphAliases;
+use App\Modules\Finance\Public\InstalmentDueCheck;
 use App\Modules\Finance\Public\InvoicedElsewhere;
+use App\Modules\Opco\Billing\OpcoInstalmentBilling;
 use App\Modules\Opco\Linking\OpcoFundings;
 use App\Modules\Opco\Models\OpcoDossier;
 use App\Modules\Opco\Models\OpcoInvoiceTransmission;
@@ -28,6 +30,7 @@ class OpcoServiceProvider extends ServiceProvider
     {
         // A linked funding is invoiced by instalments (Finance leaves it out of the ordinary billing) and keeps its funder.
         InvoicedElsewhere::register('opco', fn (array $fundingIds): array => OpcoFundings::invoicedElsewhere($fundingIds));
+        InstalmentDueCheck::register('opco', fn (array $draft) => OpcoInstalmentBilling::check($draft));
         BillingGuards::register(BillingGuards::FUNDER_LOCKED, 'opco.linked', fn (string $fundingId): ?string => OpcoFundings::funderLocked($fundingId));
     }
 }

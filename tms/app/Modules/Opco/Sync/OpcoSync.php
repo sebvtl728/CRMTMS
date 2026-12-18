@@ -7,6 +7,7 @@ use App\Modules\Connectors\Opco\Data\OpcoDossier as ApiDossier;
 use App\Modules\Connectors\Opco\OpcoClient;
 use App\Modules\Connectors\Opco\OpcoConnector;
 use App\Modules\Connectors\Opco\OpcoDossierState;
+use App\Modules\Opco\Billing\OpcoInstalmentBilling;
 use App\Modules\Opco\Linking\OpcoLinker;
 use App\Modules\Opco\Models\OpcoDossier;
 use App\Modules\Opco\OpcoConfigs;
@@ -25,7 +26,7 @@ final class OpcoSync
     /** States of a new dossier not worth reading: nothing will be invoiced on it. */
     private const CLOSED = [OpcoDossierState::Cancelled->value, OpcoDossierState::Refused->value, OpcoDossierState::Settled->value];
 
-    public function __construct(private readonly OpcoClient $client, private readonly OpcoLinker $linker) {}
+    public function __construct(private readonly OpcoClient $client, private readonly OpcoLinker $linker, private readonly OpcoInstalmentBilling $billing) {}
 
     public function run(ConnectorConfig $c): string
     {
@@ -49,6 +50,11 @@ final class OpcoSync
                 $dossier = $this->linker->autoLink($c, $api) ?? $dossier;
             }
             $dossier->funding_id === null ? $toLink++ : $linked++;
+            if ($dossier->funding_id !== null) {
+                foreach ($dossier->instalments()->whereNull('auto_drafted_at')->get() as $instalment) {
+                    $this->billing->autoDraft($instalment);
+                }
+            }
         }
         $siren = OpcoConnector::siren($c);
         $connection->fill([
