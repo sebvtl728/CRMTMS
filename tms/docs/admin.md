@@ -604,3 +604,15 @@ Module **Marchés publics** (menu du même nom, guide utilisateur : `marches.md`
 - **Communes INSEE (M6b)** : le référentiel des communes de la Région (code postal, code INSEE, nom), utilisé par la fiche Région, est rechargé à chaque mise à jour par `ops/migrate.sh` (`tms:region:load-communes`, identifiants propriétaire : table commune à tous les organismes, en lecture seule pour l'application). Rien à régler.
 - **Types d'organisation prescripteurs (M6b)** : la case « Prescripteur : oriente des stagiaires » (cochée sur « Prescripteur », livré) donne aux organisations de ce type leur code prescripteur Région.
 - **Limite connue** : un engagement supprimé ne passe pas encore par Administration › Corbeille ; il reste en base (suppression logique) et se restaure par l'équipe technique.
+
+## 29. API externe
+
+**Administration › API** (droit « Gérer l'API », `api.manage`, administrateur par défaut). Documentation à transmettre au prestataire : `docs/api.md`.
+
+- **Fonctions** : cinq interrupteurs (catalogue, sessions, candidatures, listes de stagiaires, chiffres), **tous éteints** à l'installation (`tenants.settings.api.functions`). Éteindre une fonction la ferme tout de suite pour toutes les clés. Chaque bascule est journalisée (`api.function.enabled|disabled`).
+- **Origine des candidatures** : la valeur du référentiel « Origines » posée sur les candidatures validées depuis l'API (une seule pour toutes les clés ; inactive ou vide : aucune origine).
+- **Clés d'accès** : une par outil ; le secret (`oct_…`) s'affiche une seule fois, seul son sha256 est gardé. Une clé n'ouvre que ses fonctions cochées **et** allumées. Une clé peut être liée à une organisation du CRM : elle devient le **prescripteur** des candidatures validées reçues par cette clé. Révoquer est définitif (créer une nouvelle clé). Pas d'expiration : la colonne « Dernier appel » montre une clé dormante. Journal : `api.key.created|updated|revoked` (jamais le secret).
+- **Limites** : 60 requêtes par minute et par clé en lecture, 30 en réception  ; après 30 clés refusées en une minute, une adresse IP est bloquée une minute.
+- **Journal des appels** : clé, fonction, motif d'adresse, statut, durée, nombre d'éléments ; ni contenu, ni paramètres, ni IP en clair (empreinte). Effacé après **12 mois** (`tms:api:purge-calls`, 4 h 20 Paris).
+- **Réceptions** : candidatures et stagiaires reçus attendent dans **Candidats › Reçues par l'API** (droit « Valider les candidatures reçues par l'API », voir `admissions.md` § 4 quinquies).
+

@@ -5,6 +5,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- API externe (Administration › API) : brancher le site web, l'outil d'un commanditaire ou un tableau de bord. Cinq fonctions, toutes éteintes au départ : lire le catalogue des formations, lire les sessions à venir et leurs places libres, recevoir des candidatures, recevoir des listes de stagiaires (JSON ou CSV), lire des chiffres (sessions, remplissage, candidatures par étape ; aucun montant). Une clé d'accès par outil, affichée une seule fois, révocable en un clic, avec ses fonctions cochées et, pour un commanditaire, son organisation comme prescripteur. Journal des appels sans donnée personnelle, effacé après 12 mois. Documentation pour le prestataire : `docs/api.md`.
+- Candidats › Reçues par l'API : les candidatures et stagiaires reçus attendent une vérification (personnes semblables, différences) avant de créer la fiche et la candidature, avec le prescripteur et la référence de la liste. Nouveau droit « Valider les candidatures reçues par l'API » (administrateur, responsable de DAS sur ses DAS, chargé de relations, assistant). Une réception non traitée en 6 mois est effacée.
+
 ## [0.16.0] - 2026-12-18
 
 ### Ajouté

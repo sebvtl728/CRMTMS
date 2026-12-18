@@ -14,4 +14,4 @@
 
 > **Bon à savoir** : les candidatures et les stagiaires reçus n'entrent pas directement dans le CRM : ils attendent dans **Candidats › Reçues par l'API**, où un gestionnaire les vérifie.
 
-La documentation technique, à transmettre au prestataire de votre site, est dans `docs/api.md`.
+La documentation technique, à transmettre au prestataire de votre site, s'obtient auprès de l'équipe qui installe Octopus-ERP (« Documentation de l'API »).
