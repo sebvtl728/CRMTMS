@@ -7,7 +7,7 @@ Document à transmettre au prestataire qui branche un site web, l'outil d'un com
 - L'API sert à **brancher un serveur sur Octopus-ERP** : le serveur du site web, de l'outil du commanditaire ou du tableau de bord appelle l'API. **Ne mettez jamais la clé dans du JavaScript exécuté par le navigateur** ni dans une page publique : quiconque la lirait pourrait envoyer des candidatures au nom de votre site.
 - Adresse : `https://<domaine de l'organisme>/api/v1/…` (le domaine désigne l'organisme).
 - Chaque appel porte la clé dans l'en-tête `Authorization: Bearer oct_…`, jamais dans l'URL.
-- Réponses en JSON, UTF-8. Dates `AAAA-MM-JJ` (jours de Paris), montants en centimes entiers.
+- Réponses en JSON, UTF-8. Aucun accès depuis un autre site (pas d'en-têtes CORS) : un appel fait par le navigateur d'un visiteur est refusé par celui-ci. Dates `AAAA-MM-JJ` (jours de Paris), montants en centimes entiers.
 - Une fonction ne répond que si elle est **allumée** pour l'organisme (Administration › API) **et** cochée pour la clé.
 
 ## Obtenir une clé

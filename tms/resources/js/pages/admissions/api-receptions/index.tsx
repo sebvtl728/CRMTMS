@@ -278,6 +278,7 @@ function ReviewDialog({ reception, onClose }: { reception: ReceptionRow; onClose
                         variant="outline"
                         disabled={busy}
                         onClick={() => {
+                            if (!window.confirm('Écarter cette réception ? Les données reçues seront effacées.')) return;
                             setBusy(true);
                             router.post(`${BASE}/${reception.id}/discard`, { reason }, done);
                         }}

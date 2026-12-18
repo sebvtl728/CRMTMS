@@ -8,6 +8,7 @@ use App\Modules\Api\Public\ApiFunctions;
 use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Access\ScreenModule;
 use App\Modules\Core\Audit\MorphAliases;
+use App\Modules\Crm\Public\FicheLinks;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -27,5 +28,11 @@ class ApiServiceProvider extends ServiceProvider
         MorphAliases::register(['api_key' => ApiKey::class]);
         // GET /api/v1/chiffres: the indicators declared by the modules (Api\Public\ApiFigures).
         ApiFunctions::register('figures.read', FiguresHandler::handle(...));
+        // A merged organisation hands its keys' prescriber role to the kept one.
+        FicheLinks::registerMerge('api.keys', function (string $type, string $keepId, string $dropId): void {
+            if ($type === 'organisation') {
+                ApiKey::query()->where('prescriber_organisation_id', $dropId)->update(['prescriber_organisation_id' => $keepId]);
+            }
+        });
     }
 }

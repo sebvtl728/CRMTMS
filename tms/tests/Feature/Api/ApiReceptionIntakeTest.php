@@ -155,3 +155,13 @@ it('needs a training for a list', function () {
     apiPost('listes-stagiaires', $this->secret, ['stagiaires' => apiTrainees()])->assertStatus(422)
         ->assertJsonStructure(['erreur' => ['champs' => ['formation']]]);
 });
+
+it('refuses a session whose training is inactive when only the session is given', function () {
+    $inactive = Training::query()->create(['title' => 'Ancienne', 'das_id' => $this->training->das_id, 'duration_hours' => '7.00', 'is_active' => true]);
+    $session = l2Session($inactive, ['starts_on' => '2027-03-01', 'ends_on' => '2027-03-02']);
+    Training::query()->whereKey($inactive->id)->update(['is_active' => false]);
+
+    apiPost('candidatures', $this->secret, apiCandidature(['formation_id' => null, 'formation_code' => null, 'session_id' => $session->id]))->assertStatus(422)
+        ->assertJsonStructure(['erreur' => ['champs' => ['formation']]]);
+    expect(DB::table('api_receptions')->count())->toBe(0);
+});

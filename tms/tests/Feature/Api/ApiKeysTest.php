@@ -4,6 +4,8 @@ use App\Modules\Api\Keys\ApiKey;
 use App\Modules\Api\Keys\ApiKeys;
 use App\Modules\Core\Tenancy\Tenant;
 use App\Modules\Core\Tenancy\TenantContext;
+use App\Modules\Crm\Organisations\Organisation;
+use App\Modules\Crm\Public\FicheLinks;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -73,4 +75,23 @@ it('never finds a key of another tenant', function () {
 
     inTenant();
     expect(ApiKeys::authenticate($secret))->toBeNull();
+});
+
+it('moves the prescriber of a key to the kept organisation on a merge', function () {
+    apiSetUp();
+    $drop = Organisation::query()->create(['name' => 'CARSAT doublon']);
+    $keep = Organisation::query()->create(['name' => 'CARSAT']);
+    apiKey(['trainee_lists.receive'], 'CARSAT', $drop->id);
+
+    FicheLinks::merge('organisation', $keep->id, $drop->id);
+
+    expect(ApiKey::query()->sole()->prescriber_organisation_id)->toBe($keep->id);
+});
+
+it('never answers a cross-origin browser request', function () {
+    apiSetUp();
+    $this->call('OPTIONS', API_HOST.'/api/v1/formations', [], [], [], [
+        'HTTP_ORIGIN' => 'https://site.example.org', 'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET',
+    ])->assertHeaderMissing('Access-Control-Allow-Origin');
+    apiGet('moi', apiKey(), ['Origin' => 'https://site.example.org'])->assertOk()->assertHeaderMissing('Access-Control-Allow-Origin');
 });

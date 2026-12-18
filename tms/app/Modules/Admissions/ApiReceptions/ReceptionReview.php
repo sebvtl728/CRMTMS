@@ -14,6 +14,7 @@ use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\Activities;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Crm\Public\Trainees;
 use App\Modules\Crm\Public\UserDas;
@@ -140,6 +141,13 @@ final class ReceptionReview
                     'prescription_number' => $prescriber !== null && $reference !== null ? mb_substr($reference, 0, 50) : null,
                     'responsible_user_id' => $by->id,
                 ], $by)->id;
+            }
+
+            // The candidate's free message survives the erasure of the data as a note on the CRM person.
+            $message = is_string($data['message'] ?? null) ? trim($data['message']) : '';
+            if ($message !== '') {
+                $keyName = ApiKeyFacts::of([$locked->api_key_id])[$locked->api_key_id]['name'] ?? 'clé révoquée';
+                Activities::recordNote($personId, $by->id, "Message reçu par l'API ({$keyName})", $message);
             }
 
             $locked->forceFill([

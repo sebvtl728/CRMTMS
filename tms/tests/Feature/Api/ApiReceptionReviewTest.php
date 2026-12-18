@@ -175,3 +175,20 @@ it('anonymises and exports the receptions of a person', function () {
     FicheLinks::anonymise([$personId]);
     expect($reception->refresh()->person_id)->toBeNull();
 });
+
+it('keeps the candidate message as a done note on the CRM person', function () {
+    $reception = apiReceived($this->secret, ['message' => "Demandeur d'emploi, disponible en mars."]);
+
+    $this->actingAs($this->reviewer)->post(reviewUrl($reception, 'validate'), ['person_id' => null])->assertRedirect();
+
+    $person = Person::query()->where('last_name', 'Martin')->sole();
+    $note = DB::table('activities')->where('person_id', $person->id)->sole();
+    expect($note->report)->toBe("Demandeur d'emploi, disponible en mars.")
+        ->and($note->subject)->toBe("Message reçu par l'API (Site web)")
+        ->and($note->done_at)->not->toBeNull()
+        ->and($note->responsible_user_id)->toBe($this->reviewer->id);
+});
+
+it('asks before discarding in the queue page', function () {
+    expect(file_get_contents(resource_path('js/pages/admissions/api-receptions/index.tsx')))->toContain("window.confirm('Écarter cette réception");
+});

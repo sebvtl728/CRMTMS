@@ -29,10 +29,10 @@ final class Permissions
 
     public const INTERVIEW_REPORT_VIEW = 'admissions.interview_report.view';
 
-    /** See the information meetings, their dashboard, registrations and received records. */
     /** Validate or discard what the external API received (scoped by the training's DAS). */
     public const API_RECEPTIONS_REVIEW = 'admissions.api_receptions.review';
 
+    /** See the information meetings, their dashboard, registrations and received records. */
     public const INFO_MEETINGS_VIEW = 'admissions.info_meetings.view';
 
     /** Create and edit a meeting, register or add a person, invite, convene, remind, open the public link. */

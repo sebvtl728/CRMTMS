@@ -151,6 +151,11 @@ final class ReceptionIntake
         }
         if ($training === null && $session !== null) {
             $training = $trainings->find($session['training_id']);
+            if ($training !== null && ! $training->is_active) {
+                $errors['formation'] = 'Formation inconnue ou inactive.';
+
+                return [null, null, null];
+            }
         }
         if ($sessionId !== null && ($session === null || $session['status'] === 'cancelled' || $session['training_id'] !== $training?->id)) {
             $errors['session'] = 'Session inconnue, annulée ou d’une autre formation.';
