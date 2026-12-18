@@ -313,12 +313,31 @@ it('computes « En cours » and « Terminée » from the Paris dates while plann
     expect($session->effectiveStatus(CarbonImmutable::parse('2026-12-08')))->toBe(SessionStatus::Cancelled);
 
     // 00:30 in Paris on 7 December is still 6 December in UTC: already running.
-    $session->forceFill(['status' => 'planned', 'cancel_reason_id' => null, 'cancelled_on' => null])->save();
+    $session->forceFill(['status' => 'confirmed', 'cancel_reason_id' => null, 'cancelled_on' => null])->save();
     $this->travelTo(CarbonImmutable::parse('2026-12-07 00:30', 'Europe/Paris'));
     $this->actingAs(admin(twoFactor: true))->get("/sessions/{$session->id}")->assertInertia(fn (Assert $page) => $page
         ->where('session.status', 'running')->where('session.status_label', 'En cours'));
     $this->get('/sessions?vue=liste&status=running')->assertInertia(fn (Assert $page) => $page->has('sessions.data', 1));
-    $this->get('/sessions?vue=liste&status=planned')->assertInertia(fn (Assert $page) => $page->has('sessions.data', 0));
+    $this->get('/sessions?vue=liste&status=confirmed')->assertInertia(fn (Assert $page) => $page->has('sessions.data', 0));
+});
+
+it('keeps a planned session « Planifiée » whatever its dates: only a confirmed one runs', function () {
+    $training = sessTraining();
+    $session = app(SessionWriter::class)->create(sessPayload($training, ['starts_on' => '2026-12-07', 'ends_on' => '2026-12-09', 'status' => 'planned']));
+
+    expect($session->effectiveStatus(CarbonImmutable::parse('2026-12-08')))->toBe(SessionStatus::Planned)
+        ->and($session->effectiveStatus(CarbonImmutable::parse('2026-12-10')))->toBe(SessionStatus::Planned);
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 10:00', 'Europe/Paris'));
+    $this->actingAs(admin(twoFactor: true))->get("/sessions/{$session->id}")->assertInertia(fn (Assert $page) => $page
+        ->where('session.status', 'planned')->where('session.status_label', 'Planifiée'));
+    $this->get('/sessions?vue=liste&status=planned')->assertInertia(fn (Assert $page) => $page->has('sessions.data', 1));
+    $this->get('/sessions?vue=liste&status=running')->assertInertia(fn (Assert $page) => $page->has('sessions.data', 0));
+
+    // Confirmed during its dates: running at once, and no longer moved back by the board.
+    $this->postJson("/sessions/{$session->id}/status", ['status' => 'confirmed'])->assertOk();
+    expect($session->refresh()->effectiveStatus(CarbonImmutable::parse('2026-12-08')))->toBe(SessionStatus::Running);
+    $this->get('/sessions?vue=liste&status=running')->assertInertia(fn (Assert $page) => $page->has('sessions.data', 1));
 });
 
 // ---------------------------------------------------------------- calendar

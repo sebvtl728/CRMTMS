@@ -160,8 +160,8 @@ it('describes a dossier for invoicing: lines, enrolments, fundings and sessions 
         ['id' => $x['cpfFunding']->id, 'funder' => ['type' => 'organisation', 'id' => $x['cpfFunding']->funder_organisation_id], 'type_id' => $x['cpf']->id,
             'external_billing' => true, 'amount_cents' => 50000, 'status' => 'requested', 'agreement_number' => null, 'pays_directly' => false, 'advance_percent' => null, 'advance_on' => null, 'line_id' => null, 'enrolment_id' => $x['lea']->id],
     ])->and($data['sessions'])->toBe([
-        ['id' => $x['s1']->id, 'starts_on' => '2026-09-01', 'ends_on' => '2026-11-30', 'status' => 'running', 'label' => "HACCP 3 jours ({$x['s1']->number})"],
-        ['id' => $x['s2']->id, 'starts_on' => '2026-10-01', 'ends_on' => '2026-11-30', 'status' => 'running', 'label' => "Sauveteur secouriste du travail ({$x['s2']->number})"],
+        ['id' => $x['s1']->id, 'starts_on' => '2026-09-01', 'ends_on' => '2026-11-30', 'status' => 'planned', 'label' => "HACCP 3 jours ({$x['s1']->number})"],
+        ['id' => $x['s2']->id, 'starts_on' => '2026-10-01', 'ends_on' => '2026-11-30', 'status' => 'planned', 'label' => "Sauveteur secouriste du travail ({$x['s2']->number})"],
     ]);
 
     expect(Billing::dossier('0195f5b0-0000-7000-8000-000000000000'))->toBeNull();

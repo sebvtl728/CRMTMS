@@ -43,9 +43,9 @@ function sbCancel(TrainingSession $session): TrainingSession
 it('puts the sessions in columns by their shown state, with the list filters and scope', function () {
     $planned = plSession('2026-12-07', '2026-12-09');
     $confirmed = plSession('2026-12-14', '2026-12-16', ['status' => 'confirmed']);
-    $running = plSession('2026-11-10', '2026-11-20');
+    $running = plSession('2026-11-10', '2026-11-20', ['status' => 'confirmed']);
     $recent = plSession('2026-10-01', '2026-10-03', ['status' => 'confirmed']);
-    $old = plSession('2026-06-01', '2026-06-03');
+    $old = plSession('2026-06-01', '2026-06-03', ['status' => 'confirmed']);
     $cancelled = sbCancel(plSession('2026-12-01', '2026-12-02'));
 
     $this->actingAs(admin(twoFactor: true))->get('/sessions?vue=colonnes')->assertInertia(fn (Assert $page) => $page
@@ -86,8 +86,8 @@ it('shows at most 50 cards per column, ordered by start (most recent end first w
         CarbonImmutable::parse('2027-01-01')->addDays($i)->toDateString(),
         CarbonImmutable::parse('2027-01-01')->addDays($i + 1)->toDateString(),
     ));
-    plSession('2026-10-01', '2026-10-02');
-    $later = plSession('2026-09-28', '2026-11-05');
+    plSession('2026-10-01', '2026-10-02', ['status' => 'confirmed']);
+    $later = plSession('2026-09-28', '2026-11-05', ['status' => 'confirmed']);
 
     $board = SessionBoard::build(SessionListQuery::filters([]), admin(), CarbonImmutable::parse('2026-11-17', 'Europe/Paris'), false);
 
@@ -137,10 +137,10 @@ it('moves a session between « Planifiée » and « Confirmée » only', functio
 
     $this->postJson("/sessions/{$session->id}/status", ['status' => 'done'])->assertUnprocessable()->assertJsonValidationErrors('status');
 
-    $running = plSession('2026-11-10', '2026-11-20');
-    $this->postJson("/sessions/{$running->id}/status", ['status' => 'confirmed'])->assertStatus(409)
+    $running = plSession('2026-11-10', '2026-11-20', ['status' => 'confirmed']);
+    $this->postJson("/sessions/{$running->id}/status", ['status' => 'planned'])->assertStatus(409)
         ->assertJson(['message' => 'Cette session ne peut plus changer d\'état ainsi.']);
-    expect($running->refresh()->status->value)->toBe('planned');
+    expect($running->refresh()->status->value)->toBe('confirmed');
 
     $cancelled = sbCancel(plSession('2026-12-01', '2026-12-02'));
     $this->postJson("/sessions/{$cancelled->id}/status", ['status' => 'planned'])->assertStatus(409);
@@ -192,7 +192,7 @@ it('builds the board in a fixed number of queries', function () {
 });
 
 it('shows a session done on its last day once its last month is closed', function () {
-    $session = plSession('2026-11-02', '2026-11-20');
+    $session = plSession('2026-11-02', '2026-11-20', ['status' => 'confirmed']);
     $today = CarbonImmutable::parse('2026-11-20', 'Europe/Paris');
     $user = l2User([Permissions::SESSIONS_VIEW => null]);
     $ids = fn (string $status) => SessionListQuery::build(SessionListQuery::filters(['status' => $status]), $user, $today)->pluck('training_sessions.id')->all();

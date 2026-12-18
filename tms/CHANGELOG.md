@@ -17,6 +17,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - « Gérer les paramètres » est remplacé par un droit par écran (sécurité, modèles d'e-mails, modèles de documents, automatismes, champs personnalisés, conservation RGPD, bac à sable, réglages du CRM, des formations, de la facturation et des marchés). La mise à jour accorde chaque nouveau droit aux rôles qui avaient l'ancien, avec le même périmètre : aucun accès ne change.
 - Barre latérale : chaque entrée est rangée dans la section de son module (Catalogue et réglages des formations sous Formation, réglages du CRM sous Commercial, réglages de facturation et des marchés sous Finance, modèles de questionnaires et RGPD sous Qualité). Le droit « Gérer le RGPD » passe dans le module Qualité ; le thème CRM devient « Imports, exports ».
 
+## [0.15.95] - 2026-12-18
+
+### Sécurité
+
+- Dépendances : Guzzle passe en 7.19.1 (alerte GHSA-jxpx-53gf-mvvw).
+
+### Corrigé
+
+- Sessions : une session prévue reste « prévue » quelles que soient ses dates ; seule une session confirmée passe « en cours » puis « terminée » (liste, tableau et bloc des sessions de la formation).
+
 ## [0.15.94] - 2026-12-16
 
 ### Ajouté
