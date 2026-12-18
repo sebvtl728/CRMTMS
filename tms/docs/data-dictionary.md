@@ -985,6 +985,22 @@ Module `Marches` (spec `docs/superpowers/specs/2026-12-10-marches-m1-socle-desig
 
 Réglage `tenants.settings.marches.tender_notice_days` (1 à 60, 7 par défaut) : préavis « À traiter » de la date limite.
 
+## Module Opco : connecteur API Convergence (lot 1, RLS)
+
+Suivi des contrats d'apprentissage financés par un OPCO (`App\Modules\Opco`). Aucune clé étrangère vers les tables d'un autre module ; aucune donnée personnelle (l'identité de l'apprenti lue à l'API reste en mémoire).
+
+### `opco_connections` - état d'une configuration OPCO
+`id`, `tenant_id` · `connector_config_id` uuid (unique, configuration `opco_<code>`) · `dossiers_synced_on`, `invoices_synced_on` date (dernière synchronisation réussie, reprise par `dateModification`) · `cfa_key_expires_on` date (fin de validité de la clé CFA, `/v2/cfakeyinfo`) · `last_error` text (message français, jamais un secret), `last_error_at` · `created_at`, `updated_at`.
+
+### `opco_dossiers` - dossier d'un OPCO
+`id`, `tenant_id` · `connector_key` string(40) (`opco_akto`…) · `connector_config_id` uuid · `funding_id` uuid null (financement du dossier relié ; unique quand renseigné) · `dossier_id` uuid null (index) · `numero_interne` string(50) (numéro de l'OPCO ; unique par configuration) · `numero_externe` string(50) null · `numero_deca` string(50) null · `etat` string(30) (`TRANSMIS`, `EN_COURS_INSTRUCTION`, `ENGAGE`, `ANNULE`, `REFUSE`, `RUTPURE`, `SOLDE` ; tout autre texte gardé tel quel) · `engagement_cents` bigint null (prise en charge) · `annex_fees` jsonb null (`[{nature, total_cents}]`, frais annexes engagés : affichés, jamais facturés au lot 1) · `linked_by` string(10) null (`auto` / `manual`, CHECK) · `synced_at` · `last_error` text · `created_at`, `updated_at`. Journalisée (`opco_dossier`).
+
+### `opco_instalments` - échéances d'un dossier OPCO
+`id`, `tenant_id` · `opco_dossier_id` (FK, cascade) · `numero` int (unique par dossier) · `codification` string(50) (vide permis) · `opens_on`, `starts_on`, `ends_on` date · `siret_cfa` char(14) (établissement émetteur de la facture) · `total_cents`, `pedagogy_cents`, `rqth_cents`, `paid_cents` (déjà réglé), `pending_cents` (en cours d'instruction) bigint · `portal_billed_at` (« Facturée sur le portail », saisi à la main) · `auto_drafted_at` (brouillon préparé par la synchronisation) · `created_at`, `updated_at`.
+
+### `opco_invoice_transmissions` - transmission d'une facture d'échéance
+`id`, `tenant_id` · `invoice_id` uuid (unique) · `opco_dossier_id` (FK) · `instalment_numero` int · `status` string(10) (`pending`, `sent`, `failed`, CHECK) · `numero_interne_facture` string(50) (numéro rendu par l'OPCO) · `etat` string(30) (`TRANSMIS`, `EN_COURS_REGLEMENT`, `REGLE`, `BLOQUE`, `REFUSE`, `ANNULE`, `RELANCE`) · `reference_virement` string(100), `paid_on` date, `paid_cents` bigint, `payment_id` uuid (règlement enregistré) · `opco_comment` text (commentaire de l'OPCO, journalisé sans valeur) · `error` text · `connector_run_id` uuid · `created_at`, `updated_at`. Journalisée (`opco_invoice_transmission`).
+
 ## Permissions CRM (catalogue global `permissions`)
 
 CRM : `crm.fiches.view|update|delete`, `crm.opportunities.view|update|delete`, `crm.quotes.view|update|delete`, `crm.activities.view|update|delete`, `crm.activities.team`, `crm.revenue.view`, `crm.revenue.manage`, `crm.merge`, `crm.import`, `crm.export`, `crm.gdpr` ; catalogue : `catalogue.view`, `catalogue.manage`, `catalogue.delete`. Les anciens `crm.view|create|update|delete` sont supprimés par la migration 0.5.0 (convertis organisme par organisme). La matrice par rôle est dans `admin.md`. `role_permission_defaults_applied` (`tenant_id`, `role`, `permission`) mémorise les droits par défaut déjà accordés à chaque organisme, pour qu'une mise à jour n'ajoute que les nouveaux droits sans rétablir ceux qu'un administrateur a retirés. `role_permission_scopes` (`tenant_id`, `role_id`, `permission`, `scope` = `own`/`das`/`all`/`trainer`) : périmètre d'un rôle pour un droit à périmètre ; sans ligne, le périmètre vaut `all` ; `trainer` (« Ses séances », 0.8.0) n'est accepté que pour `sessions.seances.view` et `sessions.attendance.manage`.
