@@ -3,6 +3,7 @@ import { DocumentsBlock } from '@/components/documents/documents-block';
 import { BillingBlock } from '@/components/finance/billing-block';
 import { DossierCommitmentField } from '@/components/marches/dossier-commitment-field';
 import { RegionDossierBlock } from '@/components/marches/region-dossier-block';
+import { OpcoDossierBlock } from '@/components/opco/opco-dossier-block';
 import { type ComponentType } from 'react';
 
 /**
@@ -24,6 +25,7 @@ const COMPONENTS: Record<string, ComponentType<any>> = {
     'documents.dossier': DocumentsBlock,
     'marches.dossier': DossierCommitmentField,
     'marches.region': RegionDossierBlock,
+    'opco.dossier': OpcoDossierBlock,
 };
 
 /** A block of the dossier page: its component (when known), then its rows. */

@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Opco\Http\OpcoDossierController;
 use App\Modules\Opco\Http\OpcoInstalmentController;
 use App\Modules\Opco\Http\OpcoLinkController;
 use App\Modules\Opco\Http\OpcoTransmissionController;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->prefix('opco')->name('opco.')->group(function () {
     Route::post('fundings/{funding}/preview', [OpcoLinkController::class, 'preview'])->middleware('throttle:connector-test')->name('fundings.preview');
     Route::post('fundings/{funding}/link', [OpcoLinkController::class, 'link'])->name('fundings.link');
+    Route::post('dossiers/{opcoDossier}/refresh', [OpcoDossierController::class, 'refresh'])->name('dossiers.refresh');
     Route::delete('dossiers/{opcoDossier}/link', [OpcoLinkController::class, 'unlink'])->name('dossiers.unlink');
     Route::post('instalments/{instalment}/draft', [OpcoInstalmentController::class, 'draft'])->name('instalments.draft');
     Route::post('instalments/{instalment}/portal', [OpcoInstalmentController::class, 'portal'])->name('instalments.portal');
