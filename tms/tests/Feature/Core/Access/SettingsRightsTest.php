@@ -32,15 +32,12 @@ it('opens the security page with settings.security alone', function () {
     $this->actingAs(userWithPermissions(['settings.mail_templates']))->get('/admin/security')->assertForbidden();
 });
 
-it('names settings.manage nowhere but the catalogue', function () {
+it('names settings.manage nowhere', function () {
     $hits = [];
     foreach (['app', 'routes', 'resources/js'] as $dir) {
         $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($dir), FilesystemIterator::SKIP_DOTS));
         foreach ($files as $file) {
             $path = $file->getPathname();
-            if (str_ends_with($path, 'Core/Access/Permissions.php')) {
-                continue;
-            }
             if (str_contains((string) file_get_contents($path), 'settings.manage')) {
                 $hits[] = str_replace(base_path().'/', '', $path);
             }

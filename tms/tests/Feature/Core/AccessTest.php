@@ -86,7 +86,7 @@ it('does not overwrite the matrix of an existing role when seeding again', funct
             'sessions.dossiers.view', 'sessions.sessions.view', 'sessions.seances.view', 'sessions.seances.manage', 'sessions.attendance.manage',
             'sessions.attendance.close', 'sessions.attendance.advance_entry', 'sessions.trainers.manage', 'sessions.trainers.validate_unavailabilities', 'sessions.rooms.manage',
             'finance.invoices.view', 'finance.invoices.manage', 'finance.invoices.validate', 'finance.payments.manage', 'finance.funders.view', 'finance.funders.manage',
-            'admissions.candidatures.view', 'admissions.sensitive.view', 'marches.view', 'marches.manage', 'qualite.view', 'qualite.manage', 'documents.view', 'documents.manage', 'questionnaires.view', 'questionnaires.manage']);
+            'admissions.candidatures.view', 'admissions.sensitive.view', 'admissions.info_meetings.view', 'admissions.rqth.view', 'admissions.adaptation.view', 'admissions.interview_report.view', 'marches.view', 'marches.manage', 'qualite.view', 'qualite.manage', 'documents.view', 'documents.manage', 'questionnaires.view', 'questionnaires.manage']);
 });
 
 // ---------------------------------------------------------------- authorization
