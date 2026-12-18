@@ -66,12 +66,17 @@ class GuideServiceProvider extends ServiceProvider
             new GuideSection('core.admin.references', $chapter, 'Les référentiels', 5, 'administration/referentiels.md', [Permissions::REFERENCES_MANAGE]),
             new GuideSection('core.admin.connectors', $chapter, 'Les connecteurs', 6, 'administration/connecteurs.md', [Permissions::CONNECTORS_MANAGE]),
             new GuideSection('core.admin.audit', $chapter, "Le journal d'audit", 7, 'administration/journal-audit.md', [Permissions::AUDIT_VIEW]),
-            new GuideSection('core.admin.settings', $chapter, 'Sécurité, automatismes et sauvegardes', 8, 'administration/parametres.md', [Permissions::SETTINGS_MANAGE]),
+            new GuideSection('core.admin.settings', $chapter, 'La sécurité', 8, 'administration/parametres.md', [Permissions::SETTINGS_SECURITY]),
+            new GuideSection('core.admin.automation', $chapter, 'Les automatismes', 8, 'administration/automatismes.md', [Permissions::SETTINGS_AUTOMATION]),
+            new GuideSection('core.admin.custom-fields', $chapter, 'Les champs personnalisés', 8, 'administration/champs-personnalises.md', [Permissions::SETTINGS_CUSTOM_FIELDS]),
+            new GuideSection('core.admin.gdpr-retention', $chapter, 'La durée de conservation RGPD', 8, 'administration/conservation-rgpd.md', [Permissions::SETTINGS_GDPR]),
+            new GuideSection('core.admin.sandbox', $chapter, 'Le bac à sable', 8, 'administration/bac-a-sable.md', [Permissions::SETTINGS_SANDBOX]),
             // The Backups screen exists only on a single-organisation server (BackupController).
             ...(config('tms.mode') === 'multi' ? [] : [
                 new GuideSection('core.admin.backups', $chapter, 'Les sauvegardes', 9, 'administration/sauvegardes.md', [Permissions::BACKUPS_MANAGE]),
             ]),
-            new GuideSection('core.admin.mail-templates', $chapter, "Les modèles d'e-mails", 10, 'administration/modeles-emails.md', [Permissions::SETTINGS_MANAGE]),
+            new GuideSection('core.admin.mail-templates', $chapter, "Les modèles d'e-mails", 10, 'administration/modeles-emails.md', [Permissions::SETTINGS_MAIL_TEMPLATES]),
+            new GuideSection('core.admin.document-texts', $chapter, 'Les modèles de documents', 10, 'administration/modeles-documents.md', [Permissions::SETTINGS_DOCUMENT_TEXTS]),
             new GuideSection('core.admin.exports', $chapter, 'Les exports système', 11, 'administration/exports-systeme.md', [Permissions::EXPORTS_RUN]),
             new GuideSection('core.admin.trash', $chapter, 'La corbeille', 12, 'administration/corbeille.md', [Permissions::TRASH_MANAGE]),
         ];

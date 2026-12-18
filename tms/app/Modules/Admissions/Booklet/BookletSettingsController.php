@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Administration › Livret d'apprentissage (settings.manage). */
+/** Administration › Livret d'apprentissage (admissions.settings). */
 class BookletSettingsController extends Controller
 {
     public function edit(Request $request): Response

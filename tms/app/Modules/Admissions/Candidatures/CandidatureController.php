@@ -92,7 +92,7 @@ class CandidatureController extends Controller
         $person = $personId !== '' ? app(Fiches::class)->person($personId) : null;
 
         return Inertia::render('admissions/candidatures/create', [
-            'custom_fields' => CustomFieldValues::forPage(new Candidature, AdmissionsVisibility::sensitive(self::user($request))),
+            'custom_fields' => CustomFieldValues::forPage(new Candidature, AdmissionsVisibility::nir(self::user($request))),
             'person' => $person === null ? null : ['id' => $person['id'], 'label' => $person['label'], ...self::candidateCard($person['id'])],
             'options' => self::options(null),
             // Who receives the candidature, by DAS (the page follows the DAS of the training chosen).
@@ -145,7 +145,7 @@ class CandidatureController extends Controller
             'status' => $request->session()->get('status'),
             'dossier_to_create' => $toCreate,
             'candidature' => CandidaturePresenter::show($candidature, $user),
-            'custom_fields' => CustomFieldValues::forPage($candidature, AdmissionsVisibility::sensitive($user)),
+            'custom_fields' => CustomFieldValues::forPage($candidature, AdmissionsVisibility::nir($user)),
             'history' => CandidatureHistory::forCandidature($candidature),
             // Planning, attendance and signatures of the trainee, as the rights on Sessions allow (null: nothing to show).
             // The « Entreprise » part of the follow-up booklet (Formation › Livrets), null without dossier or right.
@@ -154,7 +154,10 @@ class CandidatureController extends Controller
             'can' => [
                 'update' => AdmissionsVisibility::allows($user, Permissions::CANDIDATURES_UPDATE, $candidature) && ! $candidature->trashed(),
                 'delete' => AdmissionsVisibility::allows($user, Permissions::CANDIDATURES_DELETE, $candidature),
-                'sensitive' => AdmissionsVisibility::sensitive($user),
+                'rqth' => AdmissionsVisibility::field($user, 'rqth'),
+                'adaptation' => AdmissionsVisibility::field($user, 'adaptation_needs'),
+                'interview_report' => AdmissionsVisibility::field($user, 'interview_report'),
+                'nir' => AdmissionsVisibility::nir($user),
                 // « Suivi du livret » (carte Alternance): the « Entreprise » part of the apprentice's follow-up booklet.
                 'booklet' => $bookletUrl !== null,
                 'create_dossier' => $toCreate
@@ -169,10 +172,10 @@ class CandidatureController extends Controller
                 'online_tests' => app(OnlineTests::class)->offered($candidature->training_id, $candidature->das_id),
                 'defaults' => app(PositioningSendings::class)->defaults($candidature),
                 'sendings' => PositioningSendings::forPage($candidature),
-                'attempt' => OnlineReview::forPage($candidature, AdmissionsVisibility::allows($user, Permissions::CANDIDATURES_UPDATE, $candidature)),
+                'attempt' => OnlineReview::forPage($candidature, AdmissionsVisibility::allows($user, Permissions::POSITIONING_MANAGE, $candidature)),
                 // The link to copy: only for who may change the candidature.
-                'link' => AdmissionsVisibility::allows($user, Permissions::CANDIDATURES_UPDATE, $candidature) ? PositioningSendings::activeLink($candidature) : null,
-                'can_send' => AdmissionsVisibility::allows($user, Permissions::CANDIDATURES_UPDATE, $candidature) && ! $candidature->trashed(),
+                'link' => AdmissionsVisibility::allows($user, Permissions::POSITIONING_MANAGE, $candidature) ? PositioningSendings::activeLink($candidature) : null,
+                'can_send' => AdmissionsVisibility::allows($user, Permissions::POSITIONING_MANAGE, $candidature) && ! $candidature->trashed(),
             ],
         ]);
     }
@@ -197,7 +200,7 @@ class CandidatureController extends Controller
         }
 
         // « Entretien » saved: its report archived as a PDF, for who may read it (sensitive data inside).
-        if ($request->boolean('interview_pdf') && AdmissionsVisibility::sensitive($user) && InterviewReportPdf::hasContent($candidature)) {
+        if ($request->boolean('interview_pdf') && AdmissionsVisibility::interviewPdf($user) && InterviewReportPdf::hasContent($candidature)) {
             try {
                 app(InterviewReportPdf::class)->archive($candidature, $user);
             } catch (PdfRenderingFailed $e) {

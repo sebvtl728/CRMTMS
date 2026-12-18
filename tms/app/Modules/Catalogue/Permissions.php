@@ -58,4 +58,15 @@ final class Permissions
             Role::Formateur => [],
         };
     }
+
+    /**
+     * Prerequisite of each dependent right (the « Rôles et droits » screen
+     * grants it along and revokes the dependents with it).
+     *
+     * @return array<string, string>
+     */
+    public static function requires(): array
+    {
+        return ['catalogue.manage' => 'catalogue.view', 'catalogue.delete' => 'catalogue.view'];
+    }
 }

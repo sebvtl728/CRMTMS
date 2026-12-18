@@ -103,7 +103,7 @@ it('kills the link after 10 minutes, and answers the same 404 to any unknown lin
     $this->get('/piece-identite/'.str_repeat('a', 40))->assertNotFound();
 });
 
-it('keeps the scan to its user and meeting, and needs the right to update candidatures', function () {
+it('keeps the scan to its user and meeting, and needs the right to scan', function () {
     $meeting = imMeeting();
     $admin = admin(twoFactor: true);
     [$token] = isStart($this, $meeting, $admin);
@@ -111,7 +111,7 @@ it('keeps the scan to its user and meeting, and needs the right to update candid
     $this->actingAs(admin(twoFactor: true))->getJson("/admissions/infos-collectives/{$meeting->id}/id-scan/{$token}")->assertNotFound();
     $this->actingAs($admin)->getJson('/admissions/infos-collectives/'.imMeeting()->id."/id-scan/{$token}")->assertNotFound();
 
-    $viewer = userWithPermissions([Permissions::CANDIDATURES_VIEW]);
+    $viewer = userWithPermissions([Permissions::INFO_MEETINGS_VIEW, Permissions::INFO_MEETINGS_MANAGE]);
     $this->actingAs($viewer)->postJson("/admissions/infos-collectives/{$meeting->id}/id-scan")->assertForbidden();
 });
 

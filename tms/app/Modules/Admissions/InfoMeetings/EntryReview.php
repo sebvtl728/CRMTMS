@@ -364,7 +364,7 @@ final class EntryReview
         $kept = [];
         foreach ($values as $id => $value) {
             try {
-                $kept += array_filter(CustomFieldValues::validate(CustomFieldValues::ENTITY, [(string) $id => $value], AdmissionsVisibility::sensitive($by)), fn ($v) => $v !== null);
+                $kept += array_filter(CustomFieldValues::validate(CustomFieldValues::ENTITY, [(string) $id => $value], AdmissionsVisibility::nir($by)), fn ($v) => $v !== null);
             } catch (ValidationException) {
                 // Dropped.
             }
@@ -454,7 +454,7 @@ final class EntryReview
      */
     private static function withoutNir(array $input, User $by): array
     {
-        if (is_array($input['region'] ?? null) && ! AdmissionsVisibility::sensitive($by)) {
+        if (is_array($input['region'] ?? null) && ! AdmissionsVisibility::nir($by)) {
             unset($input['region']['nir']);
         }
 

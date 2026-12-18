@@ -49,10 +49,10 @@ it('counts the records to check within the DAS scope, trashed meetings left out'
 
     expect(ilTodo(admin(twoFactor: true)))->toBe(2);
 
-    $user = adUser([Permissions::CANDIDATURES_VIEW => AccessScope::Das, Permissions::CANDIDATURES_UPDATE => AccessScope::Das]);
+    $user = adUser([Permissions::INFO_MEETINGS_VIEW => AccessScope::Das, Permissions::INFO_MEETINGS_VALIDATE => AccessScope::Das]);
     followDas($user, ReferenceItem::query()->findOrFail($mine->das_id));
     expect(ilTodo($user))->toBe(1)
-        ->and(ilTodo(adUser([Permissions::CANDIDATURES_VIEW => null])))->toBeNull();
+        ->and(ilTodo(adUser([Permissions::INFO_MEETINGS_VIEW => null])))->toBeNull();
 });
 
 it('purges the records not validated three months after the meeting', function () {

@@ -106,7 +106,7 @@ it('lists the registered candidates on the meeting and marks their attendance fr
 
     $other = irMeeting('2026-12-16', [adTraining()]);
     $this->put("/admissions/infos-collectives/{$other->id}/registrations/{$lea->id}", ['attendance' => 'present'])->assertNotFound();
-    $this->actingAs(adUser(['admissions.candidatures.view' => null]))->put($url, ['attendance' => 'present'])->assertForbidden();
+    $this->actingAs(adUser(['admissions.info_meetings.view' => null]))->put($url, ['attendance' => 'present'])->assertForbidden();
 });
 
 it('serves the meeting page with a number of queries independent of the registered candidates', function () {
@@ -178,7 +178,7 @@ it('removes a registered candidate from the meeting page', function () {
     $this->actingAs(admin(twoFactor: true));
 
     $this->delete("/admissions/infos-collectives/{$other->id}/registrations/{$candidature->id}")->assertNotFound();
-    $this->actingAs(adUser(['admissions.candidatures.view' => null]))
+    $this->actingAs(adUser(['admissions.info_meetings.view' => null]))
         ->delete("/admissions/infos-collectives/{$meeting->id}/registrations/{$candidature->id}")->assertForbidden();
 
     $this->actingAs(admin(twoFactor: true))

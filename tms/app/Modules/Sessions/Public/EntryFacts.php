@@ -13,7 +13,7 @@ use App\Modules\Sessions\Enrolments\Enrolment;
  * module of the candidatures (Admissions) declares it for each dossier;
  * Sessions gives it to the enrolment of the candidate (person of the
  * candidature) only, as Prescriptions. Sensitive: Marches shows the RQTH
- * and the NIR only to admissions.sensitive.view.
+ * only to admissions.rqth.view and the NIR only to admissions.sensitive.view.
  */
 final class EntryFacts
 {

@@ -12,6 +12,7 @@ Route::middleware(['auth', 'can:roles.manage'])->prefix('admin/roles')->name('ad
         Route::patch('{role}', [RoleController::class, 'modify'])->whereUuid('role')->name('modify');
         Route::delete('{role}', [RoleController::class, 'destroy'])->whereUuid('role')->name('destroy');
         Route::post('{role}', [RoleController::class, 'update'])->whereUuid('role')->name('update');
+        Route::post('{role}/modules/{module}', [RoleController::class, 'module'])->whereUuid('role')->whereIn('module', ['crm', 'formations', 'finances', 'qualite', 'admin'])->name('module');
         Route::post('{role}/reset', [RoleController::class, 'reset'])->whereUuid('role')->name('reset');
     });
 });

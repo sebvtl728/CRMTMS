@@ -5,6 +5,20 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.16.0] - 2026-12-18
+
+### Ajouté
+
+- Rôles et droits : nouvel écran, un rôle à la fois ; les droits sont rangés en cinq modules (CRM, Formations, Finances, Qualité, Admin), chacun avec un interrupteur qui accorde ou retire tous ses droits d'un coup, et les cases fines dessous. Cocher un droit coche aussi le droit « Consulter » dont il dépend.
+- Infos collectives : interrupteur « DAS activés » en haut de la liste ; un DAS éteint n'accepte plus de nouvelle info collective. Nouveau droit « Activer les infos collectives » (périmètre « Ses DAS » pour le responsable de DAS, tout l'organisme pour l'administrateur et la direction). Les DAS existants restent tous activés.
+- Droits plus fins pour les candidats : consulter les infos collectives, organiser et inscrire, valider les fiches reçues, scanner les pièces d'identité, envoyer et corriger les tests de positionnement ; RQTH, besoins d'adaptation, compte rendu d'entretien et NIR ont chacun leur droit.
+- Résultats des questionnaires : périmètre Tout l'organisme, Ses DAS, Ses fiches ou Ses séances.
+
+### Modifié
+
+- « Gérer les paramètres » est remplacé par un droit par écran (sécurité, modèles d'e-mails, modèles de documents, automatismes, champs personnalisés, conservation RGPD, bac à sable, réglages du CRM, des formations, de la facturation et des marchés). La mise à jour accorde chaque nouveau droit aux rôles qui avaient l'ancien, avec le même périmètre : aucun accès ne change.
+- Barre latérale : chaque entrée est rangée dans la section de son module (Catalogue et réglages des formations sous Formation, réglages du CRM sous Commercial, réglages de facturation et des marchés sous Finance, modèles de questionnaires et RGPD sous Qualité). Le droit « Gérer le RGPD » passe dans le module Qualité ; le thème CRM devient « Imports, exports ».
+
 ## [0.15.95] - 2026-12-18
 
 ### Sécurité

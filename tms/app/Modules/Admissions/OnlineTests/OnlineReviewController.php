@@ -31,7 +31,7 @@ class OnlineReviewController extends Controller
     public function grade(Request $request, Candidature $candidature, string $attempt, OnlineReview $review): RedirectResponse
     {
         $user = CandidatureController::user($request);
-        CandidatureController::authorizeOn($user, Permissions::CANDIDATURES_UPDATE, $candidature);
+        CandidatureController::authorizeOn($user, Permissions::POSITIONING_MANAGE, $candidature);
         abort_unless(Str::isUuid($attempt), 404);
         $scores = $request->input('scores');
         abort_unless(is_array($scores), 422);

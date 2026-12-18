@@ -2,7 +2,9 @@
 
 namespace App\Modules\Questionnaires;
 
+use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Access\Permissions as CorePermissions;
+use App\Modules\Core\Access\ScreenModule;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Guide\GuideSection;
 use App\Modules\Core\Guide\UserGuide;
@@ -43,7 +45,7 @@ class QuestionnairesServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        CorePermissions::registerModule('questionnaires', Permissions::all(), Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP);
+        CorePermissions::registerModule('questionnaires', Permissions::all(), Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP, scoped: [Permissions::VIEW], extraScopes: [Permissions::VIEW => [AccessScope::Trainer]], screen: ScreenModule::Qualite, requires: Permissions::requires());
 
         MorphAliases::register([
             SurveyTemplate::MORPH_ALIAS => SurveyTemplate::class,
@@ -86,7 +88,7 @@ class QuestionnairesServiceProvider extends ServiceProvider
         return [
             new GuideSection('questionnaires.session', $chapter, "Lire les réponses d'une session", 1, 'questionnaires/reponses-session.md', ['sessions.sessions.view']),
             new GuideSection('questionnaires.launch', $chapter, 'Faire remplir un questionnaire en salle', 2, 'questionnaires/remplir-en-salle.md', ['sessions.sessions.update', 'sessions.sessions.view']),
-            new GuideSection('questionnaires.results', $chapter, 'Les résultats de toutes les sessions', 3, 'questionnaires/resultats.md', [Permissions::VIEW]),
+            new GuideSection('questionnaires.results', $chapter, 'Les résultats des sessions', 3, 'questionnaires/resultats.md', [Permissions::VIEW]),
             new GuideSection('questionnaires.templates', $chapter, 'Les modèles de questionnaires', 4, 'questionnaires/modeles.md', [Permissions::MANAGE]),
         ];
     }

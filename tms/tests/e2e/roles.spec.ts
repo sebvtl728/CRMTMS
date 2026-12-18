@@ -41,36 +41,54 @@ async function createOpportunity(page: Page, organisationUrl: string, subject: s
     await expect(page.getByText('Opportunité créée.')).toBeVisible();
 }
 
-test('roles and rights: grant a right to a role, highlighted as changed, then back to the defaults', async ({ browser }) => {
+test('roles and rights: one role at a time, a right granted with its prerequisite, then back to the defaults', async ({ browser }) => {
     const { context, page } = await adminPage(browser);
 
     await page.goto('/dashboard');
     await page.getByRole('link', { name: 'Rôles et droits', exact: true }).first().click();
     await expect(page).toHaveURL(/\/admin\/roles$/);
 
-    // The administrator's column and the locked rights cannot be changed.
-    await expect(page.getByLabel("Exporter vers Excel - Administrateur de l'organisme")).toBeDisabled();
-    await expect(page.getByLabel('Gérer les utilisateurs - Direction')).toBeDisabled();
-    // The double authentification of the administrator and the direction cannot be switched off.
-    await expect(page.getByRole('switch', { name: "Double authentification obligatoire - Administrateur de l'organisme" })).toHaveAttribute(
-        'aria-disabled',
-        'true',
-    );
-    await expect(page.getByRole('switch', { name: 'Double authentification obligatoire - Direction' })).toHaveAttribute('aria-disabled', 'true');
+    // The administrator cannot be changed; its double authentification stays on.
+    await expect(page.getByText('Le rôle Administrateur a tous les droits et ne se modifie pas.')).toBeVisible();
+    await expect(page.getByRole('switch', { name: "Double authentification obligatoire - Administrateur de l'organisme" })).toBeDisabled();
 
-    const cell = page.getByLabel('Exporter vers Excel - Assistant');
-    await expect(cell).not.toBeChecked();
-    await cell.click();
-    await expect(page.getByText('Droit « Exporter vers Excel » accordé au rôle Assistant.')).toBeVisible();
-    await expect(cell).toBeChecked();
-    await expect(page.locator('td[data-changed="true"]')).toHaveCount(1);
+    const roles = page.getByRole('navigation', { name: 'Rôles' });
+    await roles.getByRole('button', { name: /^Assistant/ }).click();
+    await expect(page).toHaveURL(/\?role=/);
+    await expect(page.getByRole('heading', { name: 'Assistant', exact: true })).toBeVisible();
+
+    // Formations: the scan needs the infos collectives.
+    await page.getByRole('button', { name: /^Formations/ }).click();
+    const view = page.getByLabel('Consulter les infos collectives - Assistant');
+    const scan = page.getByLabel("Scanner les pièces d'identité - Assistant");
+    await expect(scan).toBeChecked();
+    await view.click();
+    await expect(
+        page.getByText(/Droit « Consulter les infos collectives » retiré au rôle Assistant, ainsi que \d+ droit\(s\) qui en dépendent\./),
+    ).toBeVisible();
+    await expect(scan).not.toBeChecked();
+    await scan.click();
+    await expect(
+        page.getByText("Droit « Scanner les pièces d'identité » accordé au rôle Assistant, avec « Consulter les infos collectives »."),
+    ).toBeVisible();
+    await expect(view).toBeChecked();
+    await expect(page.locator('li[data-changed="true"]').first()).toBeVisible();
+
+    // A whole module switched off, after confirmation.
+    const finances = page.getByRole('switch', { name: 'Module Finances - Assistant' });
+    await expect(finances).toBeChecked();
+    await finances.click();
+    await expect(page.getByRole('dialog', { name: 'Désactiver le module Finances ?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Retirer' }).click();
+    await expect(page.getByText(/Module Finances désactivé pour le rôle Assistant : \d+ droit\(s\) retiré\(s\)\./)).toBeVisible();
+    await expect(finances).not.toBeChecked();
 
     page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Actions du rôle Assistant' }).click();
     await page.getByRole('menuitem', { name: 'Revenir aux droits par défaut' }).click();
     await expect(page.getByText('Droits par défaut rétablis pour le rôle Assistant.')).toBeVisible();
-    await expect(cell).not.toBeChecked();
-    await expect(page.locator('td[data-changed="true"]')).toHaveCount(0);
+    await expect(finances).toBeChecked();
+    await expect(page.locator('li[data-changed="true"]')).toHaveCount(0);
 
     await context.close();
 });
@@ -93,7 +111,12 @@ test('custom role: created from Assistant, « Ses fiches » on the opportunities
     await dialog.getByRole('checkbox', { name: 'Double authentification obligatoire' }).click(); // not needed for this test account
     await dialog.getByRole('button', { name: 'Créer le rôle' }).click();
     await expect(page.getByText('Rôle « Formateur externe » créé.')).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: /^Formateur externe/ })).toContainText('0 utilisateur');
+    await page
+        .getByRole('navigation', { name: 'Rôles' })
+        .getByRole('button', { name: /^Formateur externe/ })
+        .click();
+    await expect(page.getByRole('heading', { name: 'Formateur externe', exact: true })).toBeVisible();
+    await expect(page.getByText('0 utilisateur', { exact: true })).toBeVisible();
 
     // 2. The same name is refused, with the server's message.
     await page.getByRole('button', { name: 'Nouveau rôle' }).click();
@@ -102,7 +125,8 @@ test('custom role: created from Assistant, « Ses fiches » on the opportunities
     await expect(dialog.getByRole('alert')).toHaveText('Un rôle porte déjà ce libellé.');
     await dialog.getByRole('button', { name: 'Annuler' }).click();
 
-    // 3. « Consulter les opportunités » restricted to « Ses fiches ».
+    // 3. « Consulter les opportunités » restricted to « Ses fiches » (module CRM, folded until opened).
+    await page.getByRole('button', { name: /^CRM/ }).click();
     const scope = page.getByLabel('Périmètre de Consulter les opportunités - Formateur externe');
     await expect(scope).toHaveText("Tout l'organisme");
     await scope.click();
@@ -141,17 +165,21 @@ test('custom role: created from Assistant, « Ses fiches » on the opportunities
 
     // 6. The role is held by a user: deletion refused, the server's message is shown.
     await page.goto('/admin/roles');
-    await expect(page.getByRole('columnheader', { name: /^Formateur externe/ })).toContainText('1 utilisateur');
+    await page
+        .getByRole('navigation', { name: 'Rôles' })
+        .getByRole('button', { name: /^Formateur externe/ })
+        .click();
+    await expect(page.getByText('1 utilisateur', { exact: true })).toBeVisible();
     page.once('dialog', (d) => d.accept());
     await page.getByRole('button', { name: 'Actions du rôle Formateur externe' }).click();
     await page.getByRole('menuitem', { name: 'Supprimer' }).click();
     await expect(page.getByRole('alert')).toContainText('Ce rôle est attribué à 1 utilisateur(s) ou invitation(s)');
-    await expect(page.getByRole('columnheader', { name: /^Formateur externe/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Formateur externe', exact: true })).toBeVisible();
 
     await context.close();
 });
 
-test('roles screen on a phone: only the matrix scrolls sideways', async ({ browser }) => {
+test('roles screen on a phone: nothing scrolls sideways', async ({ browser }) => {
     const { context, page } = await adminPage(browser, { width: 375, height: 800 });
     await page.goto('/admin/roles');
     await expect(page.getByRole('button', { name: 'Nouveau rôle' })).toBeVisible();

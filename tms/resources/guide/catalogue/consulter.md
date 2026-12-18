@@ -4,7 +4,7 @@
 
 ## La liste des formations
 
-1. Dans le menu, rubrique **Commercial**, ouvrez **Catalogue**.
+1. Dans le menu, rubrique **Formation**, ouvrez **Catalogue**.
 2. Cherchez par intitulé ou code, ou filtrez par **DAS** (domaine d'activité stratégique : un grand domaine de formation de l'organisme), **Financement** (CPF, OPCO…) et **État** (active ou désactivée).
 3. Le tableau donne pour chaque formation son **Code**, son **Intitulé**, son **DAS**, sa **Durée**, son **Tarif entreprise HT** et son **Tarif particulier HT** (par stagiaire, hors taxes) et ses **Financements**.
 

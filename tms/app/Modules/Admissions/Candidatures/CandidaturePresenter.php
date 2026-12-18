@@ -87,7 +87,7 @@ final class CandidaturePresenter
             'alternance' => AlternanceWriter::forPage($c),
             'booklet' => ['modules' => DispensesController::modules($c)],
             'files' => CandidatureFile::query()->where('candidature_id', $c->id)
-                ->when(! AdmissionsVisibility::sensitive($viewer), fn ($q) => $q->where('kind', '!=', CandidatureFile::INTERVIEW))
+                ->when(! AdmissionsVisibility::interviewPdf($viewer), fn ($q) => $q->where('kind', '!=', CandidatureFile::INTERVIEW))
                 ->orderBy('created_at')->get()
                 ->map(fn (CandidatureFile $f) => [
                     'id' => $f->id, 'kind' => $f->kind, 'name' => $f->name, 'size' => $f->size,
@@ -99,10 +99,10 @@ final class CandidaturePresenter
             'deleted_at' => $c->deleted_at?->toIso8601String(),
         ];
 
-        if (AdmissionsVisibility::sensitive($viewer)) {
-            $data['rqth'] = $c->rqth;
-            $data['adaptation_needs'] = $c->adaptation_needs;
-            $data['interview_report'] = $c->interview_report;
+        foreach (array_keys(Candidature::SENSITIVE_RIGHTS) as $field) {
+            if (AdmissionsVisibility::field($viewer, $field)) {
+                $data[$field] = $c->{$field};
+            }
         }
 
         return $data;

@@ -19,7 +19,7 @@ it('declares the rights of the Sessions module, scoped but for trainers and room
         'sessions.sessions.view', 'sessions.sessions.update', 'sessions.sessions.delete',
         'sessions.seances.view', 'sessions.seances.manage', 'sessions.attendance.manage', 'sessions.attendance.close', 'sessions.attendance.advance_entry',
         'sessions.trainers.manage', 'sessions.trainers.approve', 'sessions.trainers.validate_unavailabilities', 'sessions.rooms.manage',
-        'sessions.booklets.manage',
+        'sessions.booklets.manage', 'sessions.settings',
     ])
         ->and(Permissions::DOSSIERS_VIEW)->toBe('sessions.dossiers.view')
         ->and(Permissions::SESSIONS_VIEW)->toBe('sessions.sessions.view')
@@ -27,7 +27,7 @@ it('declares the rights of the Sessions module, scoped but for trainers and room
 
     foreach (Permissions::all() as $permission) {
         $label = CorePermissions::label($permission);
-        expect(CorePermissions::isScoped($permission), $permission)->toBe($permission !== Permissions::ROOMS_MANAGE)
+        expect(CorePermissions::isScoped($permission), $permission)->toBe(! in_array($permission, [Permissions::ROOMS_MANAGE, 'sessions.settings'], true))
             ->and($label, $permission)->not->toBeNull()
             ->and($label['label'] ?? '', $permission)->not->toBe('')
             ->and($label['description'] ?? '', $permission)->not->toBe('');
@@ -66,7 +66,7 @@ it('grants the default rights and scopes per role', function () {
 
 it('shows the two themes on the « Rôles et droits » screen', function () {
     $this->actingAs(admin(twoFactor: true))->get('/admin/roles')->assertInertia(fn (Assert $page) => $page
-        ->where('groups', fn ($groups) => collect($groups)->pluck('label')->intersect(['Dossiers', 'Sessions et inscriptions'])->values()->all() === ['Dossiers', 'Sessions et inscriptions']));
+        ->where('modules', fn ($modules) => collect($modules)->flatMap(fn ($m) => $m['groups'])->pluck('label')->intersect(['Dossiers', 'Sessions et inscriptions'])->values()->all() === ['Sessions et inscriptions', 'Dossiers']));
 });
 
 /**

@@ -20,14 +20,16 @@ final class SurveyOverview
 {
     /**
      * @param  array<string, mixed>  $filters  from, to (Y-m-d), kind, audience, training_id
+     * @param  list<string>|null  $sessionIds  sessions in the reader's scope; null: every session (Qualiopi)
      * @return list<array{campaign_id: string, session_id: string, session_label: string, training_id: string, ends_on: string, kind: string, audience: string, label: string, invited: int, answered: int, response_rate: ?int, average: ?int, satisfaction_rate: ?int, scores: list<int>}>
      */
-    public static function rows(array $filters = []): array
+    public static function rows(array $filters = [], ?array $sessionIds = null): array
     {
         [$from, $to] = self::period($filters);
         $campaigns = SurveyCampaign::query()
             ->when(in_array($filters['kind'] ?? null, ['hot', 'cold'], true), fn ($q) => $q->where('kind', $filters['kind']))
             ->when(in_array($filters['audience'] ?? null, ['trainee', 'client'], true), fn ($q) => $q->where('audience', $filters['audience']))
+            ->when($sessionIds !== null, fn ($q) => $q->whereIn('training_session_id', $sessionIds))
             ->get(['id', 'training_session_id', 'kind', 'audience']);
         $sessions = Surveys::describe($campaigns->pluck('training_session_id')->unique()->values()->all());
         $training = is_string($filters['training_id'] ?? null) && $filters['training_id'] !== '' ? $filters['training_id'] : null;

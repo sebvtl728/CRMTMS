@@ -35,7 +35,7 @@ it('opens the form with its proposals for a reader of the commitment', function 
         ->and($json['form'])->not->toHaveKey('boe_id')
         ->and($json['identity']['nir'])->toBeNull()
         ->and($json['identity']['nir_state'])->toBe('à renseigner')
-        ->and($json['can'])->toBe(['update' => false, 'sensitive' => false])
+        ->and($json['can'])->toBe(['update' => false, 'nir' => false, 'boe' => false])
         ->and($json['options']['region_street_type'])->not->toBeEmpty()
         ->and($json['communes'])->toBe([['insee_code' => '44109', 'name' => 'NANTES']])
         ->and(RegionEntryForm::query()->count())->toBe(1);
@@ -70,7 +70,7 @@ it('shows the NIR and the BOE with the sensitive right only, and proposes the NI
     $json = $this->getJson(rfUrl($e))->assertOk()->json();
     expect($json['identity']['nir_proposed'])->toBe(RF_NIR)
         ->and($json['boe']['id'])->toBe(rgItem(ReferenceList::RegionBoe, '1')->id)
-        ->and($json['can']['sensitive'])->toBeTrue();
+        ->and($json['can']['nir'])->toBeTrue()->and($json['can']['boe'])->toBeTrue();
 
     $this->put(rfUrl($e), ['nir' => RF_NIR.'91'])->assertSessionHasNoErrors();
     $json = $this->getJson(rfUrl($e))->json();
@@ -83,6 +83,18 @@ it('shows the NIR and the BOE with the sensitive right only, and proposes the NI
         ->and($reader['identity']['nir_state'])->toBe('renseigné')
         ->and($reader['boe'])->toBe(['state' => 'renseigné'])
         ->and(json_encode($reader))->not->toContain(RF_NIR);
+});
+
+it('splits NIR and BOE on the Région form', function () {
+    [, , , [$e]] = rgFunded([rgTrainee('Martin')]);
+    $boe = rgItem(ReferenceList::RegionBoe, '1');
+    $this->actingAs(rgUser(['marches.view' => null, 'marches.manage' => null, 'admissions.candidatures.view' => null, 'admissions.rqth.view' => null]));
+
+    expect($this->getJson(rfUrl($e))->json('can'))->toBe(['update' => true, 'nir' => false, 'boe' => true]);
+    $this->put(rfUrl($e), ['boe_id' => $boe->id, 'nir' => RF_NIR.'91'])->assertSessionHasNoErrors();
+
+    expect(RegionEntryForm::query()->sole()->boe_id)->toBe($boe->id)
+        ->and($this->actingAs(admin(twoFactor: true))->getJson(rfUrl($e))->json('identity.nir'))->toBeNull();
 });
 
 it('refuses a city outside the postal and INSEE codes, and lists the communes of a postal code', function () {

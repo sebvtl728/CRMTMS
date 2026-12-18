@@ -36,7 +36,8 @@ class InfoMeetingController extends Controller
             'status' => $request->session()->get('status'),
             'when' => $when,
             'meetings' => InfoMeetingPresenter::page($page),
-            'can' => ['create' => $user->can(Permissions::CANDIDATURES_UPDATE)],
+            'can' => ['create' => $user->can(Permissions::INFO_MEETINGS_MANAGE)],
+            'das_switches' => InfoMeetingDas::switches($user),
         ]);
     }
 
@@ -70,18 +71,18 @@ class InfoMeetingController extends Controller
 
     public function edit(Request $request, InfoMeeting $infoMeeting): Response
     {
-        self::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);
+        self::authorizeOn($request, Permissions::INFO_MEETINGS_MANAGE, $infoMeeting);
 
         return Inertia::render('admissions/info-meetings/form', [
             'meeting' => InfoMeetingPresenter::form($infoMeeting),
             'defaults' => null,
-            'options' => InfoMeetingPresenter::options(),
+            'options' => InfoMeetingPresenter::options($infoMeeting->das_id),
         ]);
     }
 
     public function update(Request $request, InfoMeeting $infoMeeting, InfoMeetingWriter $writer): RedirectResponse
     {
-        self::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);
+        self::authorizeOn($request, Permissions::INFO_MEETINGS_MANAGE, $infoMeeting);
         $writer->update($infoMeeting, $request->all(), CandidatureController::user($request));
 
         return to_route('admissions.info-meetings.show', $infoMeeting)->with('status', 'Info collective enregistrée.');
@@ -98,7 +99,7 @@ class InfoMeetingController extends Controller
     /** Present / absent (or unmarked) for a candidature registered to the meeting, from its day on. */
     public function attendance(Request $request, InfoMeeting $infoMeeting, string $candidatureId): RedirectResponse
     {
-        self::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);
+        self::authorizeOn($request, Permissions::INFO_MEETINGS_MANAGE, $infoMeeting);
         abort_if($infoMeeting->trashed() || ! Str::isUuid($candidatureId), 404);
         abort_unless(InfoMeetingRegistration::query()->where('info_meeting_id', $infoMeeting->id)->where('candidature_id', $candidatureId)->exists(), 404);
         $registered = Candidature::query()->findOrFail($candidatureId);
@@ -110,7 +111,7 @@ class InfoMeetingController extends Controller
     /** Takes a candidature off the meeting (its attendance with it). */
     public function unregister(Request $request, InfoMeeting $infoMeeting, string $candidatureId): RedirectResponse
     {
-        self::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $infoMeeting);
+        self::authorizeOn($request, Permissions::INFO_MEETINGS_MANAGE, $infoMeeting);
         abort_if($infoMeeting->trashed() || ! Str::isUuid($candidatureId), 404);
         Candidature::query()->where('info_meeting_id', $infoMeeting->id)->findOrFail($candidatureId)
             ->update(['info_meeting_id' => null, 'info_meeting_attendance' => null]);
@@ -121,7 +122,7 @@ class InfoMeetingController extends Controller
     /** « Envoyer le test à tous » : the present candidates still « Identifié ». */
     public function sendTests(Request $request, InfoMeeting $infoMeeting, InfoMeetingFollowUp $followUp): RedirectResponse
     {
-        self::authorizeFollowUp($request, $infoMeeting);
+        self::authorizeFollowUp($request, $infoMeeting, Permissions::POSITIONING_MANAGE);
         $result = $followUp->sendTests($infoMeeting, $request->user());
         $skipped = collect($result['skipped'])->map(fn (string $why, string $name) => $name.' ('.$why.')')->implode(', ');
 
@@ -178,9 +179,9 @@ class InfoMeetingController extends Controller
             .($result['without_email'] > 0 ? ' '.$result['without_email'].' absent sans adresse e-mail.' : ''));
     }
 
-    private static function authorizeFollowUp(Request $request, InfoMeeting $meeting): void
+    private static function authorizeFollowUp(Request $request, InfoMeeting $meeting, string $permission = Permissions::INFO_MEETINGS_MANAGE): void
     {
-        self::authorizeOn($request, Permissions::CANDIDATURES_UPDATE, $meeting);
+        self::authorizeOn($request, $permission, $meeting);
         if (! InfoMeetingFollowUp::open($meeting)) {
             throw new UserFacingHttpException(409, 'La suite d\'une info collective se fait à partir de son jour.');
         }

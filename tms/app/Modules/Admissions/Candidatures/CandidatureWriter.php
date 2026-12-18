@@ -108,8 +108,10 @@ final class CandidatureWriter
      */
     private function validated(array $data, ?Candidature $current, User $by): array
     {
-        if (! AdmissionsVisibility::sensitive($by)) {
-            $data = array_diff_key($data, array_flip(Candidature::SENSITIVE));
+        foreach (array_keys(Candidature::SENSITIVE_RIGHTS) as $field) {
+            if (! AdmissionsVisibility::field($by, $field)) {
+                unset($data[$field]);
+            }
         }
         $data = self::normalise($data);
         $present = array_intersect_key($data, array_flip([...self::FIELDS, ...self::PROFILE]));
@@ -198,7 +200,7 @@ final class CandidatureWriter
             if (! is_array($data['custom_values'])) {
                 throw ValidationException::withMessages(['custom_values' => 'Valeur invalide.']);
             }
-            $custom = CustomFieldValues::merge($current->custom_values ?? [], CustomFieldValues::validate(CustomFieldValues::ENTITY, $data['custom_values'], AdmissionsVisibility::sensitive($by)));
+            $custom = CustomFieldValues::merge($current->custom_values ?? [], CustomFieldValues::validate(CustomFieldValues::ENTITY, $data['custom_values'], AdmissionsVisibility::nir($by)));
         }
 
         $profile = array_intersect_key($validated, array_flip(self::PROFILE));

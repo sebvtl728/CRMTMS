@@ -69,10 +69,13 @@ final class RegionEntryForms
      *
      * @throws ValidationException
      */
-    public static function save(RegionEntryForm $form, array $data, User $by, bool $sensitive): RegionEntryForm
+    public static function save(RegionEntryForm $form, array $data, User $by, bool $nir, bool $boe): RegionEntryForm
     {
-        if (! $sensitive) {
-            unset($data['boe_id'], $data['nir']);
+        if (! $nir) {
+            unset($data['nir']);
+        }
+        if (! $boe) {
+            unset($data['boe_id']);
         }
         $values = self::validated($form, $data);
         $identity = array_intersect_key($data, array_flip(self::IDENTITY));

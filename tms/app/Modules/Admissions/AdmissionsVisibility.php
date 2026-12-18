@@ -66,7 +66,7 @@ final class AdmissionsVisibility
      * @param  Builder<InfoMeeting>  $query
      * @return Builder<InfoMeeting>
      */
-    public static function infoMeetings(Builder $query, User $user, string $permission = Permissions::CANDIDATURES_VIEW): Builder
+    public static function infoMeetings(Builder $query, User $user, string $permission = Permissions::INFO_MEETINGS_VIEW): Builder
     {
         return match (Scopes::of($user, $permission)) {
             null, AccessScope::Trainer => $query->whereRaw('false'),
@@ -88,8 +88,21 @@ final class AdmissionsVisibility
         };
     }
 
-    public static function sensitive(User $user): bool
+    /** The NIR (custom field of type NIR, « Votre situation »). */
+    public static function nir(User $user): bool
     {
         return $user->can(Permissions::SENSITIVE_VIEW);
+    }
+
+    /** The interview report PDF: it also prints the RQTH and the adaptation needs, so it needs the three rights. */
+    public static function interviewPdf(User $user): bool
+    {
+        return self::field($user, 'interview_report') && self::field($user, 'rqth') && self::field($user, 'adaptation_needs');
+    }
+
+    /** A sensitive field of the candidature (a key of Candidature::SENSITIVE_RIGHTS). */
+    public static function field(User $user, string $field): bool
+    {
+        return $user->can(Candidature::SENSITIVE_RIGHTS[$field]);
     }
 }

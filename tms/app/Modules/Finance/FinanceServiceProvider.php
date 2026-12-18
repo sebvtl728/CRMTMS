@@ -4,6 +4,8 @@ namespace App\Modules\Finance;
 
 use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Access\Permissions as CorePermissions;
+use App\Modules\Core\Access\Role;
+use App\Modules\Core\Access\ScreenModule;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Companies\PrefixUsage;
 use App\Modules\Core\Guide\GuideSection;
@@ -54,7 +56,18 @@ class FinanceServiceProvider extends ServiceProvider
     {
         // In register(): the catalogue must be complete before
         // AccessServiceProvider::boot() defines one gate per permission.
-        CorePermissions::registerModule('finance', Permissions::all(), Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP, Permissions::scoped());
+        foreach (Permissions::GROUPS as $group => $permissions) {
+            CorePermissions::registerModule(
+                'finance.'.explode('.', $permissions[0])[1],
+                $permissions,
+                fn (Role $role): array => array_values(array_intersect(Permissions::defaultsFor($role), $permissions)),
+                Permissions::labels(),
+                $group,
+                array_values(array_intersect(Permissions::scoped(), $permissions)),
+                screen: ScreenModule::Finances,
+                requires: Permissions::requires(),
+            );
+        }
 
         MorphAliases::register([
             BillingPlan::MORPH_ALIAS => BillingPlan::class,
@@ -152,7 +165,7 @@ class FinanceServiceProvider extends ServiceProvider
             new GuideSection('finance.send', $billing, 'Envoyer une facture par e-mail', 6, 'facturation/envoyer.md', [Permissions::MANAGE, Permissions::VIEW]),
             new GuideSection('finance.credit_notes', $billing, 'Corriger une facture par un avoir', 7, 'facturation/avoirs.md', [Permissions::MANAGE, Permissions::VIEW]),
             new GuideSection('finance.free', $billing, 'Facture libre et co-traitance', 8, 'facturation/facture-libre.md', [Permissions::MANAGE, Permissions::VIEW], $all),
-            new GuideSection('finance.settings', $billing, 'Les réglages de facturation', 9, 'facturation/reglages.md', [CorePermissions::SETTINGS_MANAGE]),
+            new GuideSection('finance.settings', $billing, 'Les réglages de facturation', 9, 'facturation/reglages.md', [Permissions::SETTINGS]),
             new GuideSection('finance.payments', $payments, 'Enregistrer les règlements', 1, 'reglements-et-relances/reglements.md', [Permissions::PAYMENTS]),
             new GuideSection('finance.reminders', $payments, 'Relancer les factures impayées', 2, 'reglements-et-relances/relances.md', [Permissions::MANAGE, Permissions::VIEW]),
             new GuideSection('finance.payouts', $payments, 'Reverser leur part aux co-traitants', 3, 'reglements-et-relances/reverser.md', [Permissions::VIEW, Permissions::PAYMENTS], $all),

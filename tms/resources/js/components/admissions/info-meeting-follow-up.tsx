@@ -38,11 +38,14 @@ export function InfoMeetingFollowUp({
     rows,
     meetings,
     canUpdate,
+    canSendTests,
 }: {
     meetingId: string;
     rows: RegistrationRow[];
     meetings: FollowUpMeeting[];
+    /** Organise and register: personal records, moves and reminders. */
     canUpdate: boolean;
+    canSendTests: boolean;
 }) {
     const base = `/admissions/infos-collectives/${meetingId}`;
     const current = rows.filter((r) => r.moved_to === null);
@@ -82,7 +85,7 @@ export function InfoMeetingFollowUp({
             <div className="grid gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold">Présents ({present.length})</h3>
-                    {present.some((r) => r.stage === 'identified') && (
+                    {canSendTests && present.some((r) => r.stage === 'identified') && (
                         <Button type="button" size="sm" onClick={sendTests}>
                             Envoyer le test à tous
                         </Button>
@@ -138,7 +141,7 @@ export function InfoMeetingFollowUp({
             <div className="grid gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold">Absents ({absent.length})</h3>
-                    {absent.length > 0 && (
+                    {canUpdate && absent.length > 0 && (
                         <div className="flex flex-wrap gap-2">
                             <Button
                                 type="button"
@@ -172,28 +175,30 @@ export function InfoMeetingFollowUp({
                                             : ''}
                                     </span>
                                 </span>
-                                <div className="flex flex-wrap gap-2">
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={meetings.length === 0}
-                                        title={meetings.length === 0 ? 'Aucune info collective à venir pour cette formation.' : undefined}
-                                        onClick={() => setMove({ row: r, to: '' })}
-                                    >
-                                        Réinscrire
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={!r.has_email}
-                                        title={r.has_email ? undefined : "Pas d'adresse e-mail : relancez-le par téléphone."}
-                                        onClick={() => remind(r)}
-                                    >
-                                        {r.reminded_at ? 'Relancer à nouveau' : 'Relancer'}
-                                    </Button>
-                                </div>
+                                {canUpdate && (
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={meetings.length === 0}
+                                            title={meetings.length === 0 ? 'Aucune info collective à venir pour cette formation.' : undefined}
+                                            onClick={() => setMove({ row: r, to: '' })}
+                                        >
+                                            Réinscrire
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={!r.has_email}
+                                            title={r.has_email ? undefined : "Pas d'adresse e-mail : relancez-le par téléphone."}
+                                            onClick={() => remind(r)}
+                                        >
+                                            {r.reminded_at ? 'Relancer à nouveau' : 'Relancer'}
+                                        </Button>
+                                    </div>
+                                )}
                             </li>
                         ))}
                     </ul>

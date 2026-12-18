@@ -33,6 +33,9 @@ final class Permissions
      */
     public const PAYMENTS = 'finance.payments.manage';
 
+    /** Finance › Réglages de facturation. */
+    public const SETTINGS = 'finance.settings';
+
     /**
      * Finance › Financeurs (spec 2026-11-30): the directory of the funders
      * and what each owes, unscoped (the outstanding sums every dossier of the
@@ -47,6 +50,17 @@ final class Permissions
     public const GROUP = 'Factures';
 
     /**
+     * Groups of the « Rôles et droits » screen (Finances module).
+     *
+     * @var array<string, list<string>>
+     */
+    public const GROUPS = [
+        'Factures' => [self::VIEW, self::MANAGE, self::VALIDATE],
+        'Règlements et financeurs' => [self::PAYMENTS, self::FUNDERS_VIEW, self::FUNDERS_MANAGE],
+        'Réglages de facturation et des marchés' => [self::SETTINGS],
+    ];
+
+    /**
      * @return array<string, array{0: string, 1: string}> permission => [French label, explanation]
      */
     public static function labels(): array
@@ -57,6 +71,7 @@ final class Permissions
             self::VALIDATE => ['Valider les factures', 'Valider une facture ou un avoir : numéro définitif, contenu figé et archivé. Une facture validée ne se modifie plus.'],
             self::PAYMENTS => ['Enregistrer les règlements', 'Saisir, modifier et supprimer les règlements reçus et leur répartition sur les factures, sur tout l\'organisme.'],
             self::FUNDERS_VIEW => ['Consulter les financeurs', 'Voir l\'annuaire des financeurs (OPCO, financeurs publics), leurs règles de facturation et ce que chacun doit, sur tout l\'organisme.'],
+            self::SETTINGS => ['Régler la facturation', "Valeurs par défaut de la facturation de l'organisme."],
             self::FUNDERS_MANAGE => ['Gérer les financeurs', 'Ajouter des financeurs à l\'annuaire et modifier leurs règles de facturation (paiement direct, Chorus Pro, délai, pièces, contact).'],
         ];
     }
@@ -66,7 +81,7 @@ final class Permissions
      */
     public static function all(): array
     {
-        return [self::VIEW, self::MANAGE, self::VALIDATE, self::PAYMENTS, self::FUNDERS_VIEW, self::FUNDERS_MANAGE];
+        return [self::VIEW, self::MANAGE, self::VALIDATE, self::PAYMENTS, self::FUNDERS_VIEW, self::FUNDERS_MANAGE, self::SETTINGS];
     }
 
     /**
@@ -85,11 +100,27 @@ final class Permissions
     public static function defaultsFor(Role $role): array
     {
         return match ($role) {
-            Role::AdminOrganisme, Role::Direction => self::all(),
+            Role::AdminOrganisme => self::all(),
+            Role::Direction => array_values(array_diff(self::all(), [self::SETTINGS])),
             Role::ChargeRelations, Role::Assistant => [self::VIEW, self::MANAGE],
             // « Admin (bureau) »: the direction's defaults (Permissions::defaultsFor).
             Role::Commercial => [],
             Role::ResponsableDas, Role::Formateur => [],
         };
+    }
+
+    /**
+     * Prerequisite of each dependent right (the « Rôles et droits » screen
+     * grants it along and revokes the dependents with it).
+     *
+     * @return array<string, string>
+     */
+    public static function requires(): array
+    {
+        return [
+            'finance.invoices.manage' => 'finance.invoices.view',
+            'finance.invoices.validate' => 'finance.invoices.view',
+            'finance.funders.manage' => 'finance.funders.view',
+        ];
     }
 }

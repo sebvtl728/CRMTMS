@@ -41,11 +41,11 @@ it('sends the sensitive data only to who may see them', function () {
     $this->actingAs(chargeRelations())->get("/admissions/candidatures/{$c->id}")->assertInertia(fn (Assert $p) => $p
         ->component('admissions/candidatures/show')
         ->missing('candidature.rqth')->missing('candidature.adaptation_needs')->missing('candidature.interview_report')
-        ->where('can.sensitive', false));
+        ->where('can.rqth', false)->where('can.adaptation', false)->where('can.interview_report', false)->where('can.nir', false));
 
     $this->actingAs(direction(twoFactor: true))->get("/admissions/candidatures/{$c->id}")->assertInertia(fn (Assert $p) => $p
         ->where('candidature.rqth', true)->where('candidature.adaptation_needs', 'Fauteuil')->where('candidature.interview_report', 'Motivé')
-        ->where('can.sensitive', true));
+        ->where('can.rqth', true)->where('can.nir', true));
 });
 
 it('shows the identity of the person, the CRM link only when the CRM lets the viewer open it', function () {

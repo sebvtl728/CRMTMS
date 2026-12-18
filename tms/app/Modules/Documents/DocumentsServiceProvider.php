@@ -3,6 +3,7 @@
 namespace App\Modules\Documents;
 
 use App\Modules\Core\Access\Permissions as CorePermissions;
+use App\Modules\Core\Access\ScreenModule;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Automation\DailyAutomations;
 use App\Modules\Core\Documents\Previews;
@@ -42,7 +43,7 @@ class DocumentsServiceProvider extends ServiceProvider
     public function register(): void
     {
         CorePermissions::registerModule('documents', Permissions::all(), Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP,
-            Permissions::scoped(), Permissions::defaultScopesFor(...));
+            Permissions::scoped(), Permissions::defaultScopesFor(...), screen: ScreenModule::Formations, requires: Permissions::requires());
 
         MorphAliases::register([DocumentText::MORPH_ALIAS => DocumentText::class, Document::MORPH_ALIAS => Document::class]);
     }

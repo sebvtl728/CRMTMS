@@ -18,7 +18,7 @@ use Inertia\Response;
 /**
  * « RGPD » screen (crm.gdpr): people listed « À anonymiser » with the
  * planned date, « Conserver » with a reason, people kept, and the retention
- * period (changed by settings.manage).
+ * period (changed by settings.gdpr).
  */
 class GdprController extends Controller
 {
@@ -60,7 +60,7 @@ class GdprController extends Controller
                 'min' => RetentionPolicy::MIN_YEARS,
                 'max' => RetentionPolicy::MAX_YEARS,
                 'delay_days' => AnonymiseExpired::DELAY_DAYS,
-                'can_update' => $user->can('settings.manage'),
+                'can_update' => $user->can('settings.gdpr'),
             ],
             'status' => $request->session()->get('status'),
         ]);

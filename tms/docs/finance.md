@@ -139,7 +139,7 @@ Où le voir : la liste **Finance › Factures** (colonne Reste dû, état de pai
 
 ## 14. Les relances
 
-**Niveaux** : réglés dans **Finance › Réglages de facturation** (droit `settings.manage`) : 1 à 3 délais croissants, en jours après l'échéance (par défaut **7, 30 et 60 jours**). Le niveau suivant ne part qu'une fois le précédent **envoyé** ; une relance qui n'est pas partie (erreur d'envoi) est proposée de nouveau au même niveau. Après le dernier niveau, la facture reste « En retard » sans nouvelle relance.
+**Niveaux** : réglés dans **Finance › Réglages de facturation** (droit `finance.settings`) : 1 à 3 délais croissants, en jours après l'échéance (par défaut **7, 30 et 60 jours**). Le niveau suivant ne part qu'une fois le précédent **envoyé** ; une relance qui n'est pas partie (erreur d'envoi) est proposée de nouveau au même niveau. Après le dernier niveau, la facture reste « En retard » sans nouvelle relance.
 
 - **Finance › À relancer** (droit « Préparer les factures », sur son périmètre) : les factures dont un niveau est atteint, avec retard, reste dû, niveau et dernière relance. Cochez puis **Envoyer les relances** : chaque e-mail part avec le modèle de son niveau et le **PDF archivé** joint, à l'adresse du destinataire figée à la validation (une ligne sans adresse n'est pas cochable). Une facture soldée ou suspendue entre-temps est ignorée (le message l'indique).
 - **Depuis la page de la facture** : **Relancer (niveau n)** ouvre la fenêtre d'envoi préremplie (adresse, objet et message modifiables).

@@ -35,7 +35,7 @@ function imPayload(array $overrides = []): array
 /** A user whose candidature rights are limited to the DAS « Hôtellerie-restauration ». */
 function imDasUser(): User
 {
-    $user = adUser([Permissions::CANDIDATURES_VIEW => AccessScope::Das, Permissions::CANDIDATURES_UPDATE => AccessScope::Das]);
+    $user = adUser([Permissions::INFO_MEETINGS_VIEW => AccessScope::Das, Permissions::INFO_MEETINGS_MANAGE => AccessScope::Das]);
     followDas($user, crmItem(ReferenceList::Das, 'Hôtellerie-restauration'));
 
     return $user;
@@ -105,7 +105,7 @@ it('freezes the DAS once a record is validated and keeps the trainings ticked', 
 
 it('needs the delete right to put a meeting in the trash', function () {
     $meeting = imMeeting();
-    $this->actingAs(adUser([Permissions::CANDIDATURES_VIEW => null, Permissions::CANDIDATURES_UPDATE => null]));
+    $this->actingAs(adUser([Permissions::INFO_MEETINGS_VIEW => null, Permissions::INFO_MEETINGS_MANAGE => null]));
     $this->delete("/admissions/infos-collectives/{$meeting->id}")->assertForbidden();
 
     $this->actingAs(admin(twoFactor: true));
