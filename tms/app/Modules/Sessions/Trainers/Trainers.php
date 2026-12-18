@@ -48,6 +48,27 @@ final class Trainers
     private array $usages = [];
 
     /**
+     * DAS of every account linked to a trainer record (out of the trash),
+     * keyed by user id, in one query: they are the « Ses DAS » of the account.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function accountDas(): array
+    {
+        $das = [];
+        foreach (Trainer::query()->whereNotNull('user_id')->pluck('user_id') as $userId) {
+            $das[(string) $userId] = [];
+        }
+        foreach (TrainerDas::query()->join('trainers', 'trainers.id', '=', 'trainer_das.trainer_id')
+            ->whereNotNull('trainers.user_id')->whereNull('trainers.deleted_at')
+            ->toBase()->get(['trainers.user_id', 'trainer_das.das_id']) as $row) {
+            $das[(string) $row->user_id][] = (string) $row->das_id;
+        }
+
+        return $das;
+    }
+
+    /**
      * The trainer linked to the account (out of the trash, active or not).
      */
     public static function forUser(User $user): ?Trainer

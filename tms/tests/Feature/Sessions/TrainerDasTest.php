@@ -10,6 +10,8 @@ use App\Modules\Core\References\ReferenceUsage;
 use App\Modules\Core\Tenancy\Tenant;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\UserDas;
+use App\Modules\Crm\Visibility\FollowedDas;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Planning\SeanceRows;
 use App\Modules\Sessions\Trainers\Trainer;
@@ -263,4 +265,44 @@ it('lets a DAS-scoped manager attach and detach only the DAS he follows, the oth
     // The whole-organisme scope is unrestricted.
     $this->actingAs(tdUser(null))->put("/trainers/{$other->id}/das", ['das_ids' => [$transverse]])->assertRedirect();
     expect(TrainerDas::query()->where('trainer_id', $other->id)->pluck('das_id')->all())->toBe([$transverse]);
+});
+
+it('counts the DAS of the trainer linked to an account as DAS followed by that account', function () {
+    $das = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
+    $trainer = plTrainer('Severine');
+    $user = userWithPermissions([]);
+    $trainer->forceFill(['user_id' => $user->id])->save();
+    TrainerDas::query()->create(['trainer_id' => $trainer->id, 'das_id' => $das->id]);
+
+    expect(UserDas::ids($user))->toBe([$das->id])
+        // The users page still shows (and edits) the DAS ticked on the account only.
+        ->and(FollowedDas::ids($user))->toBe([]);
+});
+
+it('takes the DAS of an account linked to a trainer from the trainer record only', function () {
+    $hotel = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
+    $mobility = crmItem(ReferenceList::Das, 'Mobilités professionnelles');
+    $trainer = plTrainer('Severine');
+    $user = userWithRole(Role::ResponsableDas);
+    $trainer->forceFill(['user_id' => $user->id])->save();
+    TrainerDas::query()->create(['trainer_id' => $trainer->id, 'das_id' => $hotel->id]);
+    DB::table('user_das')->insert(['tenant_id' => tenant()->id, 'user_id' => $user->id, 'das_id' => $mobility->id]);
+
+    expect(UserDas::ids($user))->toBe([$hotel->id]);
+});
+
+it('shows the DAS of a trainer account read-only on the users page and refuses to change them there', function () {
+    $hotel = crmItem(ReferenceList::Das, 'Hôtellerie-restauration');
+    $trainer = plTrainer('Severine');
+    $user = userWithRole(Role::ResponsableDas);
+    $trainer->forceFill(['user_id' => $user->id])->save();
+    TrainerDas::query()->create(['trainer_id' => $trainer->id, 'das_id' => $hotel->id]);
+    $admin = admin(twoFactor: true);
+
+    $this->actingAs($admin)->get('/admin/users')->assertInertia(fn (Assert $page) => $page
+        ->where('users', fn ($users) => collect($users)->contains(fn ($u) => $u['id'] === $user->id
+            && $u['das_ids'] === [$hotel->id] && $u['das_managed_by'] === 'la fiche formateur')));
+
+    $this->actingAs($admin)->putJson("/admin/users/{$user->id}/das", ['das_ids' => []])->assertStatus(422);
+    expect(UserDas::ids($user))->toBe([$hotel->id]);
 });

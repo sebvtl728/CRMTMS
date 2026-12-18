@@ -20,6 +20,8 @@ interface UserRow {
     last_login_at: string | null;
     role: string | null;
     das_ids?: string[];
+    // Set when another module owns the DAS (« la fiche formateur »): shown, not editable.
+    das_managed_by?: string | null;
     // Provided by the CRM module: the role uses the « Ses DAS » scope.
     follows_das?: boolean;
     is_self: boolean;
@@ -246,7 +248,15 @@ export default function UsersIndex({ users, dasOptions, roleOptions, invitations
                                     <td className="px-4 py-2.5">{formatDate(user.last_login_at)}</td>
                                     {dasOptions && (
                                         <td className="px-4 py-2.5">
-                                            {user.follows_das ? (
+                                            {user.das_managed_by ? (
+                                                <span>
+                                                    {dasOptions
+                                                        .filter((o) => (user.das_ids ?? []).includes(o.value))
+                                                        .map((o) => o.label)
+                                                        .join(', ') || 'Aucun'}
+                                                    <span className="text-muted-foreground block text-xs">Géré par {user.das_managed_by}</span>
+                                                </span>
+                                            ) : user.follows_das ? (
                                                 <Button type="button" variant="outline" size="sm" onClick={() => setDasUser(user)}>
                                                     {(user.das_ids ?? []).length === 0
                                                         ? 'Aucun (à définir)'

@@ -12,6 +12,7 @@ use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Core\Users\UserPageExtensions;
+use App\Modules\Crm\Public\UserDas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -49,7 +50,18 @@ final class FollowedDas
         UserPageExtensions::props(fn (Request $request): array => [
             'dasOptions' => ReferenceItem::options(ReferenceList::Das)->map(fn (ReferenceItem $i) => ['value' => $i->id, 'label' => $i->label])->values(),
         ]);
-        UserPageExtensions::rows(fn (User $user): array => ['das_ids' => self::ids($user), 'follows_das' => self::applies($user)]);
+        // DAS owned by another module (« la fiche formateur »): shown, never edited here.
+        $owned = null;
+        UserPageExtensions::rows(function (User $user) use (&$owned): array {
+            $owned ??= UserDas::owned();
+            $managed = $owned[(string) $user->getKey()] ?? null;
+
+            return [
+                'das_ids' => $managed['das_ids'] ?? self::ids($user),
+                'das_managed_by' => $managed['label'] ?? null,
+                'follows_das' => $managed !== null || self::applies($user),
+            ];
+        });
     }
 
     /**

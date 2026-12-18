@@ -7,6 +7,7 @@ use App\Modules\Core\Audit\AuditRecorder;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\UserDas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,10 @@ class UserDasController extends Controller
             'das_ids.*.exists' => 'Ce DAS n\'existe pas ou n\'est plus disponible.',
         ]);
 
+        $managedBy = UserDas::managedBy($user);
+        if ($managedBy !== null) {
+            throw ValidationException::withMessages(['das_ids' => 'Les DAS de '.$user->name.' se gèrent sur '.$managedBy.'.']);
+        }
         if (! FollowedDas::applies($user)) {
             throw ValidationException::withMessages(['das_ids' => 'Seul un utilisateur dont le rôle porte sur « Ses DAS » suit des DAS.']);
         }
