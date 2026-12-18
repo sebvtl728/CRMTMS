@@ -73,7 +73,7 @@ final class InfoMeetingDas
             return false;
         }
         $ids = self::ids();
-        if ($ids === null || $user->can(Permissions::INFO_MEETINGS_ACTIVATE)) {
+        if ($ids === null || self::switches($user) !== null) {
             return true;
         }
 
@@ -86,7 +86,8 @@ final class InfoMeetingDas
 
     /**
      * The switches $user may see and turn: active DAS within the scope of
-     * the « Activer les infos collectives » right, null without the right.
+     * the « Activer les infos collectives » right, null without the right or
+     * without any DAS in its scope.
      *
      * @return list<array{id: string, label: string, enabled: bool}>|null
      */
@@ -96,11 +97,13 @@ final class InfoMeetingDas
             return null;
         }
         $ids = self::ids();
-
-        return ReferenceItem::options(ReferenceList::Das)
+        $switches = ReferenceItem::options(ReferenceList::Das)
             ->filter(fn (ReferenceItem $d) => AdmissionsVisibility::allowsDas($user, Permissions::INFO_MEETINGS_ACTIVATE, $d->id))
             ->map(fn (ReferenceItem $d) => ['id' => $d->id, 'label' => $d->label, 'enabled' => $ids === null || in_array($d->id, $ids, true)])
             ->values()->all();
+
+        // No DAS to switch (none followed): no card at all.
+        return $switches === [] ? null : $switches;
     }
 
     /** @return list<string> */

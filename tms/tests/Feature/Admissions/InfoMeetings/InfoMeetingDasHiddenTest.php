@@ -118,6 +118,12 @@ it('offers only « Ses DAS » and « Tout l\'organisme » for the activate right
         ->and(App\Modules\Core\Access\Permissions::scopesFor(Permissions::INFO_MEETINGS_VIEW))->toContain(AccessScope::Own);
 });
 
+it('shows no switches to whoever follows no DAS', function () {
+    $user = adUser([Permissions::INFO_MEETINGS_VIEW => AccessScope::Das, Permissions::INFO_MEETINGS_ACTIVATE => AccessScope::Das]);
+
+    expect(InfoMeetingDas::switches($user))->toBeNull();
+});
+
 it('reads a « Ses fiches » saved on the activate right as « Ses DAS »', function () {
     $user = adUser([Permissions::INFO_MEETINGS_VIEW => AccessScope::Das, Permissions::INFO_MEETINGS_ACTIVATE => AccessScope::Own]);
     followDas($user, hdHotel());
