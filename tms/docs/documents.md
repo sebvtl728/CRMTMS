@@ -68,7 +68,7 @@ aucun numéro n'est consommé.
 
 ## 4. Modèles de documents
 
-**Administration › Modèles de documents** (droit `settings.manage`) : pour chaque document, les articles (préambule,
+**Administration › Modèles de documents** (droit `settings.document_texts`) : pour chaque document, les articles (préambule,
 objet, durée, prix, dédit, rétractation…) avec leur texte d'origine, conforme aux articles L6353-1 à L6353-7 du Code du
 travail. Les deux conventions d'alternance ont leurs propres articles (parties, objet, organisation de l'alternance,
 engagements du centre et de l'employeur, suivi, financement par l'OPCO, rupture, litiges) et les champs `{apprenti}`,

@@ -900,7 +900,7 @@ Permissions : `qualite.view`, `qualite.manage` (sans périmètre ; défauts : ad
 ### `survey_responses` - réponses
 `invitation_id` (unique) · `answers` (jsonb : id de question → note, choix ou texte ; textes effacés par l'anonymisation) · `score` (moyenne des notes × 100, 100–500, null sans note) · `submitted_at`. Non journalisée.
 
-Permissions : `questionnaires.view`, `questionnaires.manage` (sans périmètre). Lancer et lire le bloc d'une session suivent les droits de la session.
+Permissions : `questionnaires.view` (à périmètre : `own`, `das`, `all`, `trainer` = sessions où il est formateur), `questionnaires.manage` (sans périmètre). Lancer et lire le bloc d'une session suivent les droits de la session.
 
 ## Module Marchés publics (M1, RLS)
 
@@ -974,7 +974,7 @@ CRM : `crm.fiches.view|update|delete`, `crm.opportunities.view|update|delete`, `
 
 Finance (0.9) : `finance.invoices.view`, `finance.invoices.manage`, `finance.invoices.validate` (tous à périmètre, celui du dossier ; défauts dans `admin.md` § 10).
 
-Admissions : `admissions.candidatures.view|update|delete` (à périmètre), `admissions.sensitive.view` (défauts dans `admin.md` § 19).
+Admissions : `admissions.candidatures.view|update|delete`, `admissions.info_meetings.view|manage|validate`, `admissions.positioning.manage` (à périmètre), `admissions.id_scan`, `admissions.rqth.view`, `admissions.adaptation.view`, `admissions.interview_report.view`, `admissions.sensitive.view` (NIR), `admissions.settings` (défauts dans `admin.md` § 19). Paramètres : un droit par écran (`settings.security|mail_templates|document_texts|automation|custom_fields|gdpr|sandbox`, `crm.settings`, `sessions.settings`, `finance.settings`, `marches.settings`) ; `settings.manage` est retiré (migration `2027_02_23_000005_split_roles_rights`).
 
 ### `follow_up_reminders` - suivis traités (lot 1e)
 
