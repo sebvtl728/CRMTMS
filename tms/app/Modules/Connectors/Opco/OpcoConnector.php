@@ -53,6 +53,12 @@ abstract class OpcoConnector implements Connector, HasFormFields, HasFormLabels
     /** Key of the OPCO in the CRM's official list (Crm\Public\Funders::officialOpcos()). */
     abstract public static function officialKey(): string;
 
+    /** Whether the OPCO answers GET /v2/cfakeyinfo (CFADock « Accrochage », CFA key Info). */
+    public static function readsCfaKeyInfo(): bool
+    {
+        return true;
+    }
+
     public static function kind(): ConnectorKind
     {
         return ConnectorKind::Sync;
@@ -107,6 +113,11 @@ abstract class OpcoConnector implements Connector, HasFormFields, HasFormLabels
         try {
             $this->client->token($c, fresh: true);
             $this->client->status($c);
+            if (! static::readsCfaKeyInfo()) {
+                $this->client->checkCfaKey($c);
+
+                return new ConnectionTestResult(true, 'Connexion à '.static::label().' réussie. Clé CFA acceptée ('.static::shortLabel().' ne donne pas sa date de fin).');
+            }
             $siren = self::siren($c);
             if ($siren === null) {
                 return new ConnectionTestResult(false, 'Indiquez le SIRET de la société pour vérifier la clé CFA.');
@@ -120,6 +131,24 @@ abstract class OpcoConnector implements Connector, HasFormFields, HasFormLabels
         } catch (Throwable) {
             return new ConnectionTestResult(false, 'Test de connexion à l\'OPCO impossible.');
         }
+    }
+
+    /** readsCfaKeyInfo() of the connector of this key. */
+    public static function readsCfaKeyInfoFor(string $key): bool
+    {
+        foreach (self::ALL as $class) {
+            if ($class::key() === $key) {
+                return $class::readsCfaKeyInfo();
+            }
+        }
+
+        return true;
+    }
+
+    /** The OPCO's name without « (API Convergence) ». */
+    public static function shortLabel(): string
+    {
+        return trim(str_replace('(API Convergence)', '', static::label()));
     }
 
     /** The SIREN of the configuration's company, else of the default company. */

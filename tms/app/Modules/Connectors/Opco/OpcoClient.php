@@ -159,6 +159,12 @@ class OpcoClient
         }
     }
 
+    /** Reads one page of today's dossier states: the OPCO refuses a wrong or expired CFA key (403). */
+    public function checkCfaKey(ConnectorConfig $c): void
+    {
+        $this->dossierStates($c, now('Europe/Paris')->toDateString())->current();
+    }
+
     /**
      * @param  array<string, string>  $query
      * @return Generator<int, array<string, mixed>>

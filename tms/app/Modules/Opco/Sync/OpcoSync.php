@@ -66,7 +66,7 @@ final class OpcoSync
         }
         $invoicesSince = $connection->invoices_synced_on === null ? null : CarbonImmutable::parse($connection->invoices_synced_on)->subDay()->toDateString();
         $settled = $this->settlements->apply($c, iterator_to_array($this->client->invoiceStates($c, $invoicesSince), false));
-        $siren = OpcoConnector::siren($c);
+        $siren = OpcoConnector::readsCfaKeyInfoFor($c->connector_key) ? OpcoConnector::siren($c) : null;
         $connection->fill([
             'cfa_key_expires_on' => $siren === null ? $connection->cfa_key_expires_on : $this->client->cfaKeyExpiresOn($c, $siren),
             'dossiers_synced_on' => CarbonImmutable::now('Europe/Paris')->toDateString(),

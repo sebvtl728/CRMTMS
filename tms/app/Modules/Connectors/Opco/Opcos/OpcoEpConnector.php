@@ -20,4 +20,10 @@ final class OpcoEpConnector extends OpcoConnector
     {
         return 'opco_ep';
     }
+
+    /** « CFA key Info » still in development at OPCO EP (CFADock, Accrochage, 28/07/2026). */
+    public static function readsCfaKeyInfo(): bool
+    {
+        return false;
+    }
 }

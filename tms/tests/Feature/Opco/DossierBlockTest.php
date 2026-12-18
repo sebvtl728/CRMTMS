@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Connectors\Core\HostPolicy;
+use App\Modules\Core\Users\User;
 use App\Modules\Finance\Permissions as FinancePermissions;
 use App\Modules\Opco\Blocks\OpcoDossierBlock;
 use App\Modules\Opco\Models\OpcoDossier;
@@ -8,6 +9,7 @@ use App\Modules\Opco\Models\OpcoInstalment;
 use App\Modules\Opco\Sync\SyncOpcoDossier;
 use App\Modules\Sessions\Permissions as SessionsPermissions;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -21,13 +23,13 @@ beforeEach(function () {
 });
 afterEach(fn () => HostPolicy::resolveUsing(null));
 
-function dbUser(bool $bill = true): \App\Modules\Core\Users\User
+function dbUser(bool $bill = true): User
 {
     return l2User([SessionsPermissions::DOSSIERS_VIEW => null, SessionsPermissions::DOSSIERS_UPDATE => null, FinancePermissions::VIEW => null]
         + ($bill ? [FinancePermissions::MANAGE => null] : []));
 }
 
-function dbBlock(string $dossierId, ?\App\Modules\Core\Users\User $user = null): ?array
+function dbBlock(string $dossierId, ?User $user = null): ?array
 {
     $page = test()->actingAs($user ?? dbUser())->get('/dossiers/'.$dossierId)->assertOk();
 
@@ -104,7 +106,7 @@ it('queues a refresh, never calls the API during the request', function () {
     ibLinked();
     $d = OpcoDossier::query()->sole();
     Queue::fake();
-    Http::swap((new \Illuminate\Http\Client\Factory)->preventStrayRequests());
+    Http::swap((new Factory)->preventStrayRequests());
 
     $this->actingAs(dbUser())->post("/opco/dossiers/{$d->id}/refresh")->assertRedirect()->assertSessionHas('status', 'Actualisation demandée.');
 

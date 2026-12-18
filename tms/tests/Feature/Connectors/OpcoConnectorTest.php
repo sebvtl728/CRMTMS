@@ -56,6 +56,34 @@ it('tests the connection: token, status, then the expiry of the CFA key', functi
     Http::assertSent(fn ($req) => str_contains($req->url(), 'siren=987654324'));
 });
 
+it('tests OPCO EP through the dossier states, which check the CFA key, since it has no cfakeyinfo', function () {
+    Company::factory()->create(['is_default' => true, 'siret' => '98765432400019']);
+    Http::fake([
+        OPCO_TOKEN_URL => Http::response(opcoTokenResponse()),
+        OPCO_API.'/v1/status' => Http::response(['status' => 'healthy']),
+        OPCO_API.'/v2/dossiers/etats?*' => Http::response(['total' => 0, 'count' => 0, 'page' => 1, 'EtatDossierResult' => []]),
+    ]);
+
+    $r = app(OpcoEpConnector::class)->test(opcoConfig(key: 'opco_ep'));
+
+    expect($r->ok)->toBeTrue()->and($r->message)->toBe('Connexion à OPCO EP (API Convergence) réussie. Clé CFA acceptée (OPCO EP ne donne pas sa date de fin).');
+    Http::assertSent(fn ($req) => str_contains($req->url(), '/v2/dossiers/etats') && str_contains($req->url(), 'numeroPage=1'));
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), 'cfakeyinfo'));
+});
+
+it('reports a CFA key refused by OPCO EP on the dossier states', function () {
+    Company::factory()->create(['is_default' => true, 'siret' => '98765432400019']);
+    Http::fake([
+        OPCO_TOKEN_URL => Http::response(opcoTokenResponse()),
+        OPCO_API.'/v1/status' => Http::response(['status' => 'healthy']),
+        OPCO_API.'/v2/dossiers/etats?*' => Http::response(['errors' => [['code' => 403]]], 403),
+    ]);
+
+    $r = app(OpcoEpConnector::class)->test(opcoConfig(key: 'opco_ep'));
+
+    expect($r->ok)->toBeFalse()->and($r->message)->toBe('Clé CFA refusée ou expirée : renouvelez-la sur le portail de l\'OPCO.');
+});
+
 it('reports a refused CFA key without throwing nor showing a secret', function () {
     Company::factory()->create(['is_default' => true, 'siret' => '98765432400019']);
     Http::fake([

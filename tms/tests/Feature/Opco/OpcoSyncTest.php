@@ -3,6 +3,8 @@
 use App\Modules\Connectors\Core\ConnectorRun;
 use App\Modules\Connectors\Core\HostPolicy;
 use App\Modules\Core\Companies\Company;
+use App\Modules\Core\References\ReferenceItem;
+use App\Modules\Core\References\ReferenceList;
 use App\Modules\Opco\Models\OpcoConnection;
 use App\Modules\Opco\Models\OpcoDossier;
 use App\Modules\Opco\Models\OpcoInstalment;
@@ -142,7 +144,7 @@ it('runs for every tenant with an enabled OPCO configuration', function () {
 });
 
 it('records the expiry date of the CFA key', function () {
-    $c = opConfig();
+    $c = opcoConfig(['switch_on' => '2027-01-01'], 'opco_akto');
     osFake([]);
 
     app(OpcoSync::class)->run($c);
@@ -150,10 +152,20 @@ it('records the expiry date of the CFA key', function () {
     expect(OpcoConfigs::connection($c)->fresh()->cfa_key_expires_on->toDateString())->toBe('2028-01-02');
 });
 
+it('never asks OPCO EP for the expiry of the CFA key, which it does not offer', function () {
+    $c = opConfig();
+    osFake([]);
+
+    app(OpcoSync::class)->run($c);
+
+    Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'cfakeyinfo'));
+    expect(OpcoConfigs::connection($c)->fresh()->last_error)->toBeNull();
+});
+
 it('keeps syncing the other dossiers when the link of one is refused', function () {
     $refused = opContract();
     $refused['dossier']->forceFill(['status' => 'cancelled', 'cancelled_on' => '2027-01-08',
-        'cancelled_reason_id' => \App\Modules\Core\References\ReferenceItem::query()->where('list', \App\Modules\Core\References\ReferenceList::CancelReason)->firstOrFail()->id])->save();
+        'cancelled_reason_id' => ReferenceItem::query()->where('list', ReferenceList::CancelReason)->firstOrFail()->id])->save();
     $ok = opContract('Paul', 'Durand', '2004-01-01');
     $c = opConfig();
     osFake([opApiDossier(), opApiDossier(['cerfa.numeroInterne' => '778', 'cerfa.numeroExterne' => '2027-APP-2', 'cerfa.apprenti.nom' => 'DURAND',
