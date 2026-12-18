@@ -22,7 +22,7 @@ use RuntimeException;
 class ConnectorController extends Controller
 {
     /** Settings that designate the remote server, directory or application, or how it is reached (a downgrade of the encryption would send the password in clear): changing one requires the secrets again. */
-    private const SERVER_SETTINGS = ['host', 'port', 'encryption', 'tenant', 'client_id', 'provider', 'base_url'];
+    private const SERVER_SETTINGS = ['host', 'port', 'encryption', 'tenant', 'client_id', 'provider', 'base_url', 'api_url', 'token_url'];
 
     public function __construct(private readonly ConnectorRegistry $registry) {}
 

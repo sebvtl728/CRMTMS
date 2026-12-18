@@ -16,6 +16,7 @@ use App\Modules\Connectors\Core\ConnectorRegistry;
 use App\Modules\Connectors\Mail365\GraphMailClient;
 use App\Modules\Connectors\Mail365\Microsoft365MailConnector;
 use App\Modules\Connectors\Opco\OpcoClient;
+use App\Modules\Connectors\Opco\OpcoConnector;
 use App\Modules\Connectors\Sirene\SireneClient;
 use App\Modules\Connectors\Sirene\SireneConnector;
 use App\Modules\Connectors\Smtp\SmtpConnector;
@@ -80,6 +81,9 @@ class ConnectorsServiceProvider extends ServiceProvider
         $this->app->singleton(ConnectorRegistry::class, function ($app) {
             $registry = new ConnectorRegistry($app);
             foreach (self::CONNECTORS as $class) {
+                $registry->register($class);
+            }
+            foreach (OpcoConnector::ALL as $class) {
                 $registry->register($class);
             }
 
