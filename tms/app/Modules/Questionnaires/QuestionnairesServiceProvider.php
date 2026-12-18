@@ -2,6 +2,7 @@
 
 namespace App\Modules\Questionnaires;
 
+use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Access\ScreenModule;
 use App\Modules\Core\Audit\MorphAliases;
@@ -44,7 +45,7 @@ class QuestionnairesServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        CorePermissions::registerModule('questionnaires', Permissions::all(), Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP, screen: ScreenModule::Qualite, requires: Permissions::requires());
+        CorePermissions::registerModule('questionnaires', Permissions::all(), Permissions::defaultsFor(...), Permissions::labels(), Permissions::GROUP, scoped: [Permissions::VIEW], extraScopes: [Permissions::VIEW => [AccessScope::Trainer]], screen: ScreenModule::Qualite, requires: Permissions::requires());
 
         MorphAliases::register([
             SurveyTemplate::MORPH_ALIAS => SurveyTemplate::class,

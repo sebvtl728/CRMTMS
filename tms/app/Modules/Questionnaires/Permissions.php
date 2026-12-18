@@ -5,8 +5,8 @@ namespace App\Modules\Questionnaires;
 use App\Modules\Core\Access\Role;
 
 /**
- * Rights of the Questionnaires module: read the results of every session
- * (page « Questionnaires », export) and keep the templates and the delay of
+ * Rights of the Questionnaires module: read the results of the sessions in
+ * the scope of questionnaires.view (page « Questionnaires », export) and keep the templates and the delay of
  * the cold questionnaire. Launching or reading the questionnaires of one
  * session follows the rights on that session (Sessions\Public\Surveys).
  */
@@ -22,7 +22,7 @@ final class Permissions
     public static function labels(): array
     {
         return [
-            self::VIEW => ['Consulter les résultats des questionnaires', 'Voir les résultats de satisfaction de toutes les sessions et les exporter.'],
+            self::VIEW => ['Consulter les résultats des questionnaires', 'Voir les résultats de satisfaction des sessions et les exporter. « Ses fiches » : les sessions dont il est responsable ou qu\'il a créées ; « Ses DAS » : celles de ses DAS ; « Ses séances » : celles où il est formateur.'],
             self::MANAGE => ['Paramétrer les questionnaires', 'Créer et modifier les modèles de questionnaires, choisir ceux par défaut et le délai du questionnaire à froid.'],
         ];
     }

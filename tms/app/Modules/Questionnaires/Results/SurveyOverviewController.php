@@ -7,7 +7,9 @@ use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Audit\AuditRecorder;
 use App\Modules\Core\Exports\XlsxExporter;
 use App\Modules\Core\Users\User;
+use App\Modules\Questionnaires\Permissions;
 use App\Modules\Questionnaires\Surveys\SurveyScoring;
+use App\Modules\Sessions\Public\Surveys;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,16 +17,17 @@ use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Qualité › Questionnaires (questionnaires.view): the results of every
- * session over a period, and their CSV export (« ; », UTF-8 with BOM).
+ * Qualité › Questionnaires (questionnaires.view): the results of the
+ * sessions in the scope of the right over a period, and their CSV export (« ; », UTF-8 with BOM).
  */
 class SurveyOverviewController extends Controller
 {
     public function index(Request $request): Response
     {
         $filters = $this->filters($request);
-        $rows = SurveyOverview::rows($filters);
-        $trainings = app(Trainings::class)->findMany(array_values(array_unique(array_column(SurveyOverview::rows(['from' => $filters['from'], 'to' => $filters['to']]), 'training_id'))));
+        $scope = self::scope($request);
+        $rows = SurveyOverview::rows($filters, $scope);
+        $trainings = app(Trainings::class)->findMany(array_values(array_unique(array_column(SurveyOverview::rows(['from' => $filters['from'], 'to' => $filters['to']], $scope), 'training_id'))));
 
         return Inertia::render('qualite/questionnaires', [
             'filters' => $filters,
@@ -39,7 +42,7 @@ class SurveyOverviewController extends Controller
         $filters = $this->filters($request);
         /** @var User $user */
         $user = $request->user();
-        $rows = SurveyOverview::rows($filters);
+        $rows = SurveyOverview::rows($filters, self::scope($request));
         $audit->record('questionnaires.results.exported', null, [], ['format' => 'csv', ...$filters], $user);
         $percent = fn (?int $v) => $v === null ? '' : "{$v} %";
 
@@ -70,6 +73,19 @@ class SurveyOverviewController extends Controller
             'audience' => $pick('audience', ['trainee', 'client']),
             'training_id' => is_string($training) && preg_match('/^[0-9a-f-]{36}$/', $training) === 1 ? $training : null,
         ];
+    }
+
+    /**
+     * The sessions in the scope of questionnaires.view, null for « Tout ».
+     *
+     * @return list<string>|null
+     */
+    private static function scope(Request $request): ?array
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return Surveys::sessionIdsInScope($user, Permissions::VIEW);
     }
 
     private static function cell(string $value): string

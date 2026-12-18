@@ -3,6 +3,8 @@
 namespace App\Modules\Sessions\Public;
 
 use App\Modules\Catalogue\Trainings;
+use App\Modules\Core\Access\AccessScope;
+use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Users\User;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Enrolments\Enrolment;
@@ -136,5 +138,22 @@ final class Surveys
         $session = Str::isUuid($sessionId) ? TrainingSession::query()->find($sessionId) : null;
 
         return $session !== null && SessionsVisibility::allows($user, $update ? Permissions::SESSIONS_UPDATE : Permissions::SESSIONS_VIEW, $session);
+    }
+
+    /**
+     * Ids of the sessions $permission reaches for $user (own: responsible or
+     * creator; das: followed DAS; trainer: sessions holding one of his
+     * séances; none: []); null for « Tout ».
+     *
+     * @return list<string>|null
+     */
+    public static function sessionIdsInScope(User $user, string $permission): ?array
+    {
+        $scope = Scopes::of($user, $permission);
+        if ($scope === AccessScope::All) {
+            return null;
+        }
+
+        return SessionsVisibility::scoped(TrainingSession::query(), $user, $scope)->pluck('id')->map(fn ($id) => (string) $id)->all();
     }
 }
