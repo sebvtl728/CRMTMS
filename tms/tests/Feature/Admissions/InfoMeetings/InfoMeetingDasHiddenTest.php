@@ -6,6 +6,7 @@ use App\Modules\Admissions\InfoMeetings\InfoMeetingLink;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingRegistrations;
 use App\Modules\Admissions\Permissions;
 use App\Modules\Core\Access\AccessScope;
+use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
@@ -110,4 +111,17 @@ it('offers no meeting of a DAS switched off on a new candidature', function () {
     $this->actingAs(admin(twoFactor: true));
 
     expect(InfoMeetingRegistrations::offered(admin(twoFactor: true)))->toBe([]);
+});
+
+it('offers only « Ses DAS » and « Tout l\'organisme » for the activate right', function () {
+    expect(App\Modules\Core\Access\Permissions::scopesFor(Permissions::INFO_MEETINGS_ACTIVATE))->toBe([AccessScope::Das, AccessScope::All])
+        ->and(App\Modules\Core\Access\Permissions::scopesFor(Permissions::INFO_MEETINGS_VIEW))->toContain(AccessScope::Own);
+});
+
+it('reads a « Ses fiches » saved on the activate right as « Ses DAS »', function () {
+    $user = adUser([Permissions::INFO_MEETINGS_VIEW => AccessScope::Das, Permissions::INFO_MEETINGS_ACTIVATE => AccessScope::Own]);
+    followDas($user, hdHotel());
+
+    expect(Scopes::of($user, Permissions::INFO_MEETINGS_ACTIVATE))->toBe(AccessScope::Das)
+        ->and(collect(InfoMeetingDas::switches($user))->pluck('id')->all())->toBe([hdHotel()->id]);
 });
