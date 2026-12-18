@@ -122,7 +122,7 @@ final class Permissions
      * Permissions of the modules (crm.*, ...), registered by their service
      * provider so that Core never depends on a module.
      *
-     * @var array<string, array{permissions: list<string>, defaults: callable(Role): list<string>, labels: array<string, array{0: string, 1: string}>, group: string, scoped: list<string>, defaultScopes: (callable(Role): array<string, AccessScope>)|null, extraScopes: array<string, list<AccessScope>>, screen: ?ScreenModule, requires: array<string, string>}>
+     * @var array<string, array{permissions: list<string>, defaults: callable(Role): list<string>, labels: array<string, array{0: string, 1: string}>, group: string, scoped: list<string>, defaultScopes: (callable(Role): array<string, AccessScope>)|null, extraScopes: array<string, list<AccessScope>>, withoutScopes: array<string, list<AccessScope>>, screen: ?ScreenModule, requires: array<string, string>}>
      */
     private static array $modules = [];
 
