@@ -2,6 +2,7 @@
 
 use App\Modules\Opco\Http\OpcoInstalmentController;
 use App\Modules\Opco\Http\OpcoLinkController;
+use App\Modules\Opco\Http\OpcoTransmissionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,4 +17,5 @@ Route::middleware('auth')->prefix('opco')->name('opco.')->group(function () {
     Route::post('instalments/{instalment}/draft', [OpcoInstalmentController::class, 'draft'])->name('instalments.draft');
     Route::post('instalments/{instalment}/portal', [OpcoInstalmentController::class, 'portal'])->name('instalments.portal');
     Route::delete('instalments/{instalment}/portal', [OpcoInstalmentController::class, 'portal'])->name('instalments.unportal');
+    Route::post('transmissions/{transmission}/retry', [OpcoTransmissionController::class, 'retry'])->name('transmissions.retry');
 });

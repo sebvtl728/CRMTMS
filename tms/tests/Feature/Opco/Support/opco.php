@@ -2,8 +2,14 @@
 
 use App\Modules\Connectors\Core\ConnectorConfig;
 use App\Modules\Connectors\Core\HostPolicy;
+use App\Modules\Connectors\Opco\Data\OpcoDossier as ApiDossier;
+use App\Modules\Core\Companies\Company;
+use App\Modules\Core\Companies\CompanyEstablishment;
+use App\Modules\Core\Companies\VatRegime;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\Public\Funders;
+use App\Modules\Opco\Linking\OpcoLinker;
+use App\Modules\Opco\Models\OpcoInstalment;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Fundings\Funding;
 use App\Modules\Sessions\Public\Paperwork;
@@ -109,4 +115,35 @@ function opFakeApi(array $dossiers, array $more = []): void
         },
         ...$more,
     ]);
+}
+
+/** The default company (VAT exempt, IBAN set) and its establishment of Mayenne (SIRET 98765432400019). */
+function opIssuer(): Company
+{
+    $company = Company::factory()->create(['is_default' => true, 'siret' => '12345678900011', 'vat_regime' => VatRegime::Exempt, 'iban' => 'FR7630006000011234567890189']);
+    CompanyEstablishment::query()->create(['company_id' => $company->id, 'label' => 'Mayenne', 'siret' => '98765432400019']);
+
+    return $company;
+}
+
+/**
+ * A linked OPCO dossier with two instalments: n° 1 opened on 2027-01-05
+ * (2 500 €, of which $rqth € RQTH), n° 2 opening on 2027-07-01.
+ */
+function ibLinked(float $total = 2500, float $rqth = 0, float $pedagogy = 0, string $siret = '98765432400019', string $codification = ''): OpcoInstalment
+{
+    opContract();
+    $api = opApiDossier();
+    $base = $api['echeances'][0];
+    $api['echeances'] = [
+        [...$base, 'numero' => 1, 'dateOuverture' => '2027-01-05T00:00:00+01:00', 'dateDebut' => '2027-01-04', 'dateFin' => '2027-06-30',
+            'montantTotal' => $total, 'dontMajorationRqth' => $rqth, 'dontMontantPedagogie' => $pedagogy, 'montantRegle' => 0, 'montantEnCoursInstruction' => 0,
+            'siretCfa' => $siret, 'codification' => $codification],
+        [...$base, 'numero' => 2, 'dateOuverture' => '2027-07-01T00:00:00+02:00', 'dateDebut' => '2027-07-01', 'dateFin' => '2027-12-31',
+            'montantTotal' => 4000, 'dontMajorationRqth' => 0, 'dontMontantPedagogie' => 4000, 'montantRegle' => 0, 'montantEnCoursInstruction' => 0,
+            'siretCfa' => $siret, 'codification' => 'E2'],
+    ];
+    app(OpcoLinker::class)->autoLink(opConfig(), ApiDossier::fromApi($api));
+
+    return OpcoInstalment::query()->where('numero', 1)->sole();
 }

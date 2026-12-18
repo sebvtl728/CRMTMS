@@ -2,16 +2,13 @@
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Connectors\Core\HostPolicy;
-use App\Modules\Connectors\Opco\Data\OpcoDossier as ApiDossier;
 use App\Modules\Core\Companies\Company;
-use App\Modules\Core\Companies\CompanyEstablishment;
 use App\Modules\Core\Companies\VatRegime;
 use App\Modules\Finance\Invoices\Invoice;
 use App\Modules\Finance\Invoices\InvoiceValidator;
 use App\Modules\Finance\Permissions as FinancePermissions;
 use App\Modules\Opco\Billing\InstalmentStatus;
 use App\Modules\Opco\Billing\OpcoInstalmentBilling;
-use App\Modules\Opco\Linking\OpcoLinker;
 use App\Modules\Opco\Models\OpcoDossier;
 use App\Modules\Opco\Models\OpcoInstalment;
 use App\Modules\Sessions\Permissions as SessionsPermissions;
@@ -24,32 +21,9 @@ require_once __DIR__.'/../Finance/Support/invoices.php';
 beforeEach(function () {
     opSetUp();
     $this->travelTo(CarbonImmutable::parse('2027-01-10 10:00', 'Europe/Paris'));
-    $company = Company::factory()->create(['is_default' => true, 'siret' => '12345678900011', 'vat_regime' => VatRegime::Exempt]);
-    CompanyEstablishment::query()->create(['company_id' => $company->id, 'label' => 'Mayenne', 'siret' => '98765432400019']);
+    opIssuer();
 });
 afterEach(fn () => HostPolicy::resolveUsing(null));
-
-/**
- * A linked OPCO dossier with two instalments: n° 1 opened on 2027-01-05
- * (2 500 €, of which $rqth € RQTH), n° 2 opening on 2027-07-01.
- */
-function ibLinked(float $total = 2500, float $rqth = 0, float $pedagogy = 0, string $siret = '98765432400019', string $codification = ''): OpcoInstalment
-{
-    opContract();
-    $api = opApiDossier();
-    $base = $api['echeances'][0];
-    $api['echeances'] = [
-        [...$base, 'numero' => 1, 'dateOuverture' => '2027-01-05T00:00:00+01:00', 'dateDebut' => '2027-01-04', 'dateFin' => '2027-06-30',
-            'montantTotal' => $total, 'dontMajorationRqth' => $rqth, 'dontMontantPedagogie' => $pedagogy, 'montantRegle' => 0, 'montantEnCoursInstruction' => 0,
-            'siretCfa' => $siret, 'codification' => $codification],
-        [...$base, 'numero' => 2, 'dateOuverture' => '2027-07-01T00:00:00+02:00', 'dateDebut' => '2027-07-01', 'dateFin' => '2027-12-31',
-            'montantTotal' => 4000, 'dontMajorationRqth' => 0, 'dontMontantPedagogie' => 4000, 'montantRegle' => 0, 'montantEnCoursInstruction' => 0,
-            'siretCfa' => $siret, 'codification' => 'E2'],
-    ];
-    app(OpcoLinker::class)->autoLink(opConfig(), ApiDossier::fromApi($api));
-
-    return OpcoInstalment::query()->where('numero', 1)->sole();
-}
 
 it('drafts the opened instalment with the OPCO amounts and the issuing establishment', function () {
     $i = ibLinked(2500, 300, 2200);
