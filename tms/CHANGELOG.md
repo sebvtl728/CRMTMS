@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- Infos collectives : un DAS éteint cache ses infos collectives pour tout le monde et ferme leurs liens (QR code, fiches à remplir) ; la rubrique « Infos collectives » (menu et page Candidats) disparaît pour qui n'a plus aucun DAS allumé dans son périmètre. Rien n'est effacé : tout revient quand on rallume le DAS.
+
 ## [0.16.0] - 2026-12-18
 
 ### Ajouté

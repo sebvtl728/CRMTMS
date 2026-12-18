@@ -4,12 +4,15 @@ namespace App\Modules\Admissions\InfoMeetings;
 
 use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Permissions;
+use App\Modules\Core\Access\AccessScope;
+use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Audit\AuditRecorder;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Tenancy\Tenant;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Public\UserDas;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -57,6 +60,28 @@ final class InfoMeetingDas
                 $tenant, [], ['das_id' => $das->id], $by,
             );
         });
+    }
+
+    /**
+     * Whether $user sees the « Infos collectives » entry: the consult right
+     * and a DAS switched on within its scope; always for whoever may switch
+     * a DAS back on.
+     */
+    public static function menu(User $user): bool
+    {
+        if (! $user->can(Permissions::INFO_MEETINGS_VIEW)) {
+            return false;
+        }
+        $ids = self::ids();
+        if ($ids === null || $user->can(Permissions::INFO_MEETINGS_ACTIVATE)) {
+            return true;
+        }
+
+        return match (Scopes::of($user, Permissions::INFO_MEETINGS_VIEW)) {
+            null, AccessScope::Trainer => false,
+            AccessScope::Das => array_intersect(UserDas::ids($user), $ids) !== [],
+            AccessScope::All, AccessScope::Own => ReferenceItem::query()->where('list', ReferenceList::Das)->whereIn('id', $ids)->exists(),
+        };
     }
 
     /**
