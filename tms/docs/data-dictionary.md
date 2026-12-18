@@ -1005,3 +1005,16 @@ qu'une fois, même si la tâche est relancée. Aucune donnée personnelle.
 ### `insee_communes` - communes INSEE de la Région (commun, sans tenant, Marchés M6b)
 
 `postal_code` (char 5) · `insee_code` (char 5, `2A`/`2B` pour la Corse) · `name` (majuscules) ; clé primaire (`postal_code`, `insee_code`, `name`), index `insee_code`. Référentiel public fourni par la Région (`database/data/insee_communes.csv`), rechargé en entier par `tms:region:load-communes` (`Marches\Region\InseeCommunes::load`, codes complétés à 5 caractères, doublons ignorés) depuis `ops/migrate.sh`, avec le rôle propriétaire : **lecture seule** pour `tms_app`. Dans `tms.tenancy.unscoped_tables`.
+
+### `api_keys` - clés d'accès à l'API externe (module Api)
+
+`name` (nom de l'outil) · `prefix` (8 caractères, unique, affiché) · `secret_hash` (sha256 hex du secret entier, jamais le secret) · `functions` (jsonb, clés de fonctions cochées : `catalogue.read`, `sessions.read`, `candidatures.receive`, `trainee_lists.receive`, `figures.read`) · `prescriber_organisation_id` (organisation du CRM, prescripteur des candidatures reçues ; null si supprimée) · `last_used_at` · `created_by` · `revoked_at`, `revoked_by` (révocation définitive, la ligne reste pour le journal). Audit `api.key.*` sans secret.
+
+### `api_calls` - journal des appels de l'API (module Api)
+
+`api_key_id` (null si clé inconnue) · `function` · `method` · `path_pattern` (motif de route, jamais l'URL réelle ni la requête) · `status` · `duration_ms` · `items` (éléments renvoyés ou reçus) · `ip_hash` (sha256 de l'IP et de la clé de l'application) · `created_at`. Aucune donnée personnelle ; effacé après 12 mois (`tms:api:purge-calls`).
+
+### `api_receptions` - candidatures et stagiaires reçus par l'API (Admissions)
+
+Une ligne par personne reçue. `kind` (`candidature` | `trainee_list`) · `batch_id`, `batch_ref` (lot et référence d'une liste) · `api_key_id` · `external_ref` (référence de l'outil ; unique par clé pour une candidature) · `training_id`, `training_session_id` (vérifiés à la réception, sans clé étrangère) · `das_id` (DAS de la formation à la réception, référentiel, périmètre de la file) · `data` (**chiffré** : identité, coordonnées, message ; effacé à la validation, à l'écartement et à la purge) · `status` (`pending` | `validated` | `discarded`) · `consent_at` (preuve, gardée) · `received_at` · `reviewed_by`, `reviewed_at` · `discard_reason` (300) · `person_id`, `candidature_id`. Non journalisée ligne à ligne ; en attente depuis 6 mois : écartée et effacée.
+

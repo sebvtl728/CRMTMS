@@ -29,6 +29,9 @@ final class Permissions
 
     public const INTERVIEW_REPORT_VIEW = 'admissions.interview_report.view';
 
+    /** Validate or discard what the external API received (scoped by the training's DAS). */
+    public const API_RECEPTIONS_REVIEW = 'admissions.api_receptions.review';
+
     /** See the information meetings, their dashboard, registrations and received records. */
     public const INFO_MEETINGS_VIEW = 'admissions.info_meetings.view';
 
@@ -56,7 +59,7 @@ final class Permissions
      * @var array<string, list<string>>
      */
     public const GROUPS = [
-        'Candidats' => [self::CANDIDATURES_VIEW, self::CANDIDATURES_UPDATE, self::CANDIDATURES_DELETE, self::POSITIONING_MANAGE],
+        'Candidats' => [self::CANDIDATURES_VIEW, self::CANDIDATURES_UPDATE, self::CANDIDATURES_DELETE, self::POSITIONING_MANAGE, self::API_RECEPTIONS_REVIEW],
         'Infos collectives' => [self::INFO_MEETINGS_VIEW, self::INFO_MEETINGS_ACTIVATE, self::INFO_MEETINGS_MANAGE, self::INFO_MEETINGS_VALIDATE, self::ID_SCAN],
         'Données sensibles des candidats' => [self::RQTH_VIEW, self::ADAPTATION_VIEW, self::INTERVIEW_REPORT_VIEW, self::SENSITIVE_VIEW],
         'Réglages des formations' => [self::SETTINGS],
@@ -71,6 +74,7 @@ final class Permissions
             self::CANDIDATURES_VIEW => ['Consulter les candidatures', 'Voir les candidats, apprenants et alternants, leur parcours d\'admission et leur contrat.'],
             self::CANDIDATURES_UPDATE => ['Créer et modifier les candidatures', "Ouvrir une candidature, la modifier, changer l'étape, ses fichiers, le contrat d'alternance, les dispenses et créer le dossier."],
             self::POSITIONING_MANAGE => ['Envoyer et corriger les tests de positionnement', "Envoyer le lien du test à un candidat ou à tous les présents d'une info collective, et noter les tests en ligne."],
+            self::API_RECEPTIONS_REVIEW => ["Valider les candidatures reçues par l'API", 'Vérifier les candidatures et listes de stagiaires envoyées par le site web ou un commanditaire : la validation crée ou complète la personne et sa candidature.'],
             self::INFO_MEETINGS_VIEW => ['Consulter les infos collectives', 'Voir les infos collectives, leur tableau de bord, leurs inscrits et les fiches reçues.'],
             self::INFO_MEETINGS_ACTIVATE => ['Activer les infos collectives', 'Allumer ou éteindre les infos collectives d\'un DAS : un DAS éteint n\'accepte plus de nouvelle info collective.'],
             self::INFO_MEETINGS_MANAGE => ['Organiser les infos collectives et inscrire', 'Créer et modifier une info collective, inscrire ou ajouter une personne, déplacer, envoyer convocations, invitations et relances, ouvrir le lien public.'],
@@ -106,7 +110,7 @@ final class Permissions
      */
     public static function defaultsFor(Role $role): array
     {
-        $work = [self::CANDIDATURES_VIEW, self::CANDIDATURES_UPDATE, self::INFO_MEETINGS_VIEW, self::INFO_MEETINGS_MANAGE, self::INFO_MEETINGS_VALIDATE, self::ID_SCAN, self::POSITIONING_MANAGE];
+        $work = [self::CANDIDATURES_VIEW, self::CANDIDATURES_UPDATE, self::API_RECEPTIONS_REVIEW, self::INFO_MEETINGS_VIEW, self::INFO_MEETINGS_MANAGE, self::INFO_MEETINGS_VALIDATE, self::ID_SCAN, self::POSITIONING_MANAGE];
 
         return match ($role) {
             Role::AdminOrganisme => self::all(),
@@ -157,6 +161,7 @@ final class Permissions
             'admissions.adaptation.view' => 'admissions.candidatures.view',
             'admissions.interview_report.view' => 'admissions.candidatures.view',
             'admissions.positioning.manage' => 'admissions.candidatures.view',
+            'admissions.api_receptions.review' => 'admissions.candidatures.update',
             'admissions.info_meetings.activate' => 'admissions.info_meetings.view',
             'admissions.info_meetings.manage' => 'admissions.info_meetings.view',
             'admissions.info_meetings.validate' => 'admissions.info_meetings.view',

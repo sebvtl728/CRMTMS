@@ -2,10 +2,12 @@
 
 namespace App\Modules\Catalogue;
 
+use App\Modules\Api\Public\ApiFunctions;
 use App\Modules\Catalogue\Brochures\Brochure;
 use App\Modules\Catalogue\Brochures\BrochurePolicy;
 use App\Modules\Catalogue\Brochures\BrochureVersion;
 use App\Modules\Catalogue\Demo\CatalogueDemo;
+use App\Modules\Catalogue\Public\ApiCatalogue;
 use App\Modules\Catalogue\Trash\CatalogueTrash;
 use App\Modules\Core\Access\Permissions as CorePermissions;
 use App\Modules\Core\Access\ScreenModule;
@@ -53,6 +55,8 @@ class CatalogueServiceProvider extends ServiceProvider
         }
         Quality\CatalogueMeasures::register();
         CatalogueTrash::register();
+        // External API: GET /api/v1/formations (function catalogue.read).
+        ApiFunctions::register('catalogue.read', ApiCatalogue::handle(...));
         // Demo data of the sandbox (tms:demo:seed): trainings and a brochure.
         DemoData::register('catalogue', CatalogueDemo::seed(...), ['core']);
         // « À traiter »: the RNCP certifications to watch (inactive, ending, unknown).

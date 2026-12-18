@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Admissions\AdmissionsServiceProvider;
+use App\Modules\Api\ApiServiceProvider;
 use App\Modules\Catalogue\CatalogueServiceProvider;
 use App\Modules\Connectors\ConnectorsServiceProvider;
 use App\Modules\Core\Access\AccessServiceProvider;
@@ -31,6 +32,7 @@ return [
     AuditServiceProvider::class,
     MailServiceProvider::class,
     ConnectorsServiceProvider::class,
+    ApiServiceProvider::class,
     CrmServiceProvider::class,
     CatalogueServiceProvider::class,
     SessionsServiceProvider::class,
