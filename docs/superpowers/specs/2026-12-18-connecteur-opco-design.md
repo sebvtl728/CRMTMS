@@ -1,6 +1,6 @@
 # Connecteur OPCO (API Convergence) : suivi des contrats d'apprentissage et factures d'échéance
 
-Date : 2026-12-18. Statut : à valider. Modules : nouveau `tms/app/Modules/Connectors/Opco/` (adaptateur), nouveau module métier `tms/app/Modules/Opco/` (orchestration), ajouts dans `Sessions\Public` et `Finance\Public`.
+Date : 2026-12-18. Statut : validée par l'utilisateur le 2026-12-18. Modules : nouveau `tms/app/Modules/Connectors/Opco/` (adaptateur), nouveau module métier `tms/app/Modules/Opco/` (orchestration), ajouts dans `Sessions\Public` et `Finance\Public`.
 
 Calendrier : chantier **après le test réel de début décembre** (mémoire projet), lot 1 d'abord.
 
