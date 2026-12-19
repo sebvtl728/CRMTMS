@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.16.4] - 2026-12-19
+
 ### Ajouté
 
 - Barre latérale : compteur rouge sur « Reçues par l'API », le nombre d'éléments reçus encore à vérifier (dans vos DAS) ; il baisse dès qu'un élément est validé ou écarté.
