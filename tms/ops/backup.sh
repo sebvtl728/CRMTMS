@@ -171,8 +171,8 @@ snapshot_id="$(printf '%s\n' "$summary" | sed -n 's/.*"message_type":"summary".*
 SNAPSHOT_ID="$snapshot_id"
 SIZE_BYTES="$(printf '%s\n' "$summary" | sed -n 's/.*"message_type":"summary".*"total_bytes_processed":\([0-9]*\).*/\1/p' | tail -n 1)"
 
-log_info "Application de la rétention (14 jours, 8 semaines, 12 mois)."
-restic_run -- forget --prune --host tms --keep-daily 14 --keep-weekly 8 --keep-monthly 12 >/dev/null \
+log_info "Application de la rétention (toutes pendant 7 jours, puis une par jour sur 14 jours, 8 semaines, 12 mois)."
+restic_run -- forget --prune --host tms "${TMS_RETENTION[@]}" >/dev/null \
     || die "Échec de la rétention restic."
 
 if [[ -n "${RESTIC_REMOTE_REPOSITORY:-}" ]]; then

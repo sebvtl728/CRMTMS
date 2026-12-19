@@ -292,7 +292,8 @@ doubles authentifications sont perdus.
 
 L'installateur crée `tms-backup.service` et `tms-backup.timer` (systemd) : `ops/backup.sh` chaque nuit à 02:30
 (`Persistent=true` : rattrapée au démarrage si la machine était éteinte), dépôt chiffré `/var/backups/tms`
-(rétention : 14 jours, 8 semaines, 12 mois). Vérifier :
+(rétention : toutes les sauvegardes des 7 derniers jours, puis la dernière de chaque jour sur 14 jours, 8 semaines et
+12 mois ; la même sur le NAS). Vérifier :
 
 ```bash
 systemctl list-timers tms-backup.timer
@@ -500,6 +501,8 @@ perdus) et, quand vous en créez un, le **mot de passe d'un export**. Ils se lis
 (`sudo grep -E '^(RESTIC_PASSWORD|APP_KEY)=' /opt/tms/.env`). Ne les envoyez jamais par e-mail non chiffré.
 
 #### Reconstruire le serveur depuis le NAS
+
+Version pas à pas, à suivre le jour venu : [`docs/procedure-reinstallation.md`](../../docs/procedure-reinstallation.md).
 
 **À lire en premier : sans le mot de passe des sauvegardes de l'ancien serveur (`RESTIC_PASSWORD`, voir « À conserver
 HORS du serveur »), rien n'est récupérable.** Les sauvegardes sont chiffrées : personne ne peut les ouvrir sans lui.
@@ -839,7 +842,8 @@ mettre `*`. `/health` est aussi servi en HTTP interne (conteneur `caddy`, port 8
 
 `ops/backup.sh [--tag <libellé>]` exporte la base (`pg_dump -Fc`) et `storage/app`, puis les enregistre dans un
 dépôt **restic** chiffré (`RESTIC_REPOSITORY`, par défaut `/var/backups/tms`, copie distante optionnelle
-`RESTIC_REMOTE_REPOSITORY`). Rétention : 14 jours, 8 semaines, 12 mois. La dernière ligne affichée est l'identifiant du
+`RESTIC_REMOTE_REPOSITORY`). Rétention (`TMS_RETENTION` dans `ops/lib.sh`, la même pour les deux
+dépôts) : toutes les sauvegardes des 7 derniers jours, puis la dernière de chaque jour sur 14 jours, 8 semaines, 12 mois. La dernière ligne affichée est l'identifiant du
 snapshot ; en cas d'échec un e-mail est envoyé à `TMS_ALERT_EMAIL` (`php artisan tms:alert`). Seul Docker est requis
 sur l'hôte (restic s'exécute via l'image officielle `restic/restic`).
 
