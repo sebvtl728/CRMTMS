@@ -273,16 +273,44 @@ it('refuses, after 12 months, what left the trash, also through the fiche button
     expect(ctRefusal('crm.organisation', $org->id))->toBe('Cet élément a quitté la corbeille (plus de 12 mois) : il ne se restaure plus.');
 });
 
-it('restoring an entreprise never revives a link to a person still in the trash', function () {
+it('brings a link back with the second of its two fiches, whatever the order and the time between the deletions', function (string $deletedFirst, string $restoredFirst) {
     $org = ctOrg();
     $person = makePerson('Durand');
     $link = affiliate($person, $org);
+    $fiches = ['organisation' => $org, 'person' => $person];
+    $deletedLast = $deletedFirst === 'person' ? 'organisation' : 'person';
+    $restoredLast = $restoredFirst === 'person' ? 'organisation' : 'person';
+    $fiches[$deletedFirst]->delete();
+    $this->travel(5)->minutes();
+    $fiches[$deletedLast]->delete();
+
+    ctRestore('crm.'.$restoredFirst, $fiches[$restoredFirst]->id);
+    expect(Affiliation::query()->find($link->id))->toBeNull();
+
+    $rows = app(TrashList::class)->page('crm.'.$restoredLast, null, null, null, 10)['rows'];
+    expect(array_column($rows, 'detail'))->toBe(['avec 1 rattachement']);
+
+    ctRestore('crm.'.$restoredLast, $fiches[$restoredLast]->id);
+    expect(Affiliation::query()->find($link->id))->not->toBeNull();
+})->with([
+    ['organisation', 'organisation'],
+    ['organisation', 'person'],
+    ['person', 'organisation'],
+    ['person', 'person'],
+]);
+
+it('keeps in the trash a link removed on its own before its two fiches', function () {
+    $org = ctOrg();
+    $person = makePerson('Durand');
+    $link = affiliate($person, $org);
+    $link->delete();
+    $this->travel(5)->minutes();
     $org->delete();
+    $this->travel(5)->minutes();
     $person->delete();
 
     ctRestore('crm.organisation', $org->id);
+    ctRestore('crm.person', $person->id);
 
     expect(Affiliation::query()->find($link->id))->toBeNull();
-    ctRestore('crm.person', $person->id);
-    expect(Affiliation::query()->find($link->id))->not->toBeNull();
 });

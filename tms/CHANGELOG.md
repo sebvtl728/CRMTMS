@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Corrigé
+
+- Corbeille : quand une entreprise et une personne rattachée ont été supprimées à des moments différents, leur rattachement revient avec la seconde fiche restaurée, quel que soit l'ordre. Un rattachement supprimé seul, avant les fiches, reste à la corbeille.
+
 ## [0.16.5] - 2026-12-19
 
 ### Corrigé

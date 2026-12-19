@@ -11,7 +11,9 @@ use App\Modules\Crm\People\PhoneNumber;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
@@ -111,10 +113,23 @@ class Affiliation extends Model
             return;
         }
 
+        $other = $column === 'person_id' ? 'organisation' : 'person';
         // Timestamps are stored to the second.
-        // A link whose other fiche is still in the trash stays there (it comes back with that fiche).
-        static::onlyTrashed()->where($column, $owner->getKey())->where('deleted_at', '>=', $deletedAt->copy()->startOfSecond())
-            ->whereHas($column === 'person_id' ? 'organisation' : 'person')->get()->each->restore();
+        $links = static::onlyTrashed()->where($column, $owner->getKey())->where('deleted_at', '>=', $deletedAt->copy()->startOfSecond())
+            ->with([$other => fn (Relation $query) => $query->withoutGlobalScope(SoftDeletingScope::class)])->get();
+
+        foreach ($links as $link) {
+            $otherDeletedAt = $link->getRelation($other)?->getAttribute('deleted_at');
+
+            if ($otherDeletedAt === null) {
+                $link->restore();
+            } elseif ($link->deleted_at?->lessThan($otherDeletedAt)) {
+                // The other fiche is still in the trash: the link now counts as
+                // deleted with it, so that it comes back with that fiche.
+                $link->deleted_at = $otherDeletedAt;
+                $link->saveQuietly();
+            }
+        }
     }
 
     /**
