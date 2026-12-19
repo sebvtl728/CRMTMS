@@ -213,7 +213,7 @@ sauvegarde est perdu**, et l'application est arrêtée pendant l'opération.
 > **Version 0.16.4 ou plus ancienne : ne lancez pas de nouvelle sauvegarde avant de restaurer.** Ces versions gardent une
 > seule sauvegarde par jour, la dernière : une sauvegarde faite maintenant effacerait celle de cette nuit, sur le serveur
 > et sur le NAS. Les versions suivantes gardent toutes les sauvegardes des 7 derniers jours. La version installée est
-> affichée par `cat /opt/tms/VERSION`.
+> affichée par `grep "^TMS_VERSION=" /opt/tms/.env`.
 
 1. Pour pouvoir revenir en arrière, faites d'abord un **instantané du conteneur ou de la machine** dans Proxmox
    (Instantanés › Prendre un instantané), ou une sauvegarde Proxmox si le stockage ne permet pas les instantanés.
