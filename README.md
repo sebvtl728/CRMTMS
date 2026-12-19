@@ -142,6 +142,7 @@ heures d'utilisation. Relancer la commande sur une version déjà à jour ne fai
 ## 4. Sauvegardes et restauration
 
 Une sauvegarde chiffrée (restic) tourne **chaque nuit à 02:30**, conservée 14 jours, 8 semaines et 12 mois.
+Toutes les sauvegardes des **7 derniers jours** sont gardées, même plusieurs le même jour (nuit, manuelle, avant mise à jour) ; au-delà, seule la dernière de chaque jour reste.
 
 ```bash
 /opt/tms/ops/backup.sh                      # sauvegarde immédiate
