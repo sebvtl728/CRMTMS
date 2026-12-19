@@ -502,6 +502,8 @@ perdus) et, quand vous en créez un, le **mot de passe d'un export**. Ils se lis
 
 #### Reconstruire le serveur depuis le NAS
 
+Version pas à pas, à suivre le jour venu : [`docs/procedure-reinstallation.md`](../../docs/procedure-reinstallation.md).
+
 **À lire en premier : sans le mot de passe des sauvegardes de l'ancien serveur (`RESTIC_PASSWORD`, voir « À conserver
 HORS du serveur »), rien n'est récupérable.** Les sauvegardes sont chiffrées : personne ne peut les ouvrir sans lui.
 

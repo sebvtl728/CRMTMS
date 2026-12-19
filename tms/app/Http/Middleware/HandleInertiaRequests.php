@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Modules\Admissions\ApiReceptions\ReceptionBadge;
 use App\Modules\Admissions\Candidatures\DossierToCreateBadge;
 use App\Modules\Admissions\Candidatures\IdentifiedBadge;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingDas;
@@ -95,6 +96,8 @@ class HandleInertiaRequests extends Middleware
             // « Infos collectives » in the menu and on « Candidats »: a DAS switched on in the user's scope.
             'info_meetings_menu' => fn () => $user !== null && InfoMeetingDas::menu($user),
             'dossiers_to_create_badge' => fn () => $user !== null ? DossierToCreateBadge::count($user) : 0,
+            // Menu counter of « Reçues par l'API »: pending receptions the user may review (lazy).
+            'api_receptions_badge' => fn () => $user !== null ? ReceptionBadge::count($user) : 0,
             'backups_enabled' => config('tms.mode') !== 'multi',
             // « Bac à sable » in the menu: a local sandbox only (never a server).
             'sandbox' => Sandbox::enabled(),

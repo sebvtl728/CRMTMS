@@ -3,8 +3,7 @@
 namespace App\Modules\Admissions\Todo;
 
 use App\Modules\Admissions\AdmissionsVisibility;
-use App\Modules\Admissions\ApiReceptions\ApiReception;
-use App\Modules\Admissions\ApiReceptions\ReceptionReview;
+use App\Modules\Admissions\ApiReceptions\ReceptionBadge;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Admissions\Candidatures\CandidatureListQuery;
 use App\Modules\Admissions\Candidatures\CandidatureStatus;
@@ -52,7 +51,7 @@ final class AdmissionsTodo
                 ->count(),
             fn (User $u): string => '/admissions/infos-collectives?when=past');
         TodoSources::register('admissions.api_receptions', 'Admissions', "Candidatures reçues par l'API à vérifier", Permissions::API_RECEPTIONS_REVIEW,
-            fn (User $u): int => ReceptionReview::visible(ApiReception::query(), $u)->where('status', ApiReception::PENDING)->count(),
+            fn (User $u): int => ReceptionBadge::count($u),
             fn (User $u): string => '/admissions/recues-api');
         // After a meeting: present candidates still to test, absent ones neither moved nor reminded.
         TodoSources::register('admissions.info_meeting_follow_up', 'Admissions', 'Suite des infos collectives (tests à envoyer, absents à relancer)', Permissions::INFO_MEETINGS_MANAGE,

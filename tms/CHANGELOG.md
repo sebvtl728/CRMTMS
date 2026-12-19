@@ -9,6 +9,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 - Sauvegardes : une deuxième sauvegarde le même jour (manuelle, avant mise à jour, avant import) n'efface plus la première, sur le serveur comme sur le NAS. Toutes les sauvegardes des 7 derniers jours sont gardées ; au-delà, la dernière de chaque jour sur 14 jours, puis 8 semaines et 12 mois.
 
+### Documentation
+
+- Procédure de réinstallation sur une machine neuve avec la dernière sauvegarde du NAS : `docs/procedure-reinstallation.md`.
+
+## [0.16.4] - 2026-12-19
+
+### Ajouté
+
+- Barre latérale : compteur rouge sur « Reçues par l'API », le nombre d'éléments reçus encore à vérifier (dans vos DAS) ; il baisse dès qu'un élément est validé ou écarté.
+
 ## [0.16.3] - 2026-12-18
 
 ### Ajouté
