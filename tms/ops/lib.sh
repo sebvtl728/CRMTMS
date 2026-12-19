@@ -9,6 +9,10 @@ TMS_DIR="${TMS_DIR:-$(dirname "$TMS_OPS_DIR")}"
 TMS_ENV_FILE="${TMS_ENV_FILE:-$TMS_DIR/.env}"
 TMS_COMPOSE_FILE="${TMS_COMPOSE_FILE:-$TMS_DIR/compose.prod.yaml}"
 RESTIC_IMAGE="${RESTIC_IMAGE:-restic/restic:0.18.0}"
+# Retention of the backups (restic forget), the same for the local repository and the remote one.
+# --keep-daily keeps only the last snapshot of each day: --keep-within keeps every snapshot of the
+# last 7 days, so that a manual or safety backup never removes the nightly one, nor the reverse.
+TMS_RETENTION=(--keep-within 7d --keep-daily 14 --keep-weekly 8 --keep-monthly 12)
 # Lock shared by update.sh, backup.sh and restore.sh (one maintenance operation at a time).
 TMS_LOCK_FILE="${TMS_LOCK_FILE:-$TMS_DIR/.ops.lock}"
 # systemd units of the backups (installer, updater).
@@ -631,7 +635,7 @@ restic_remote_copy() {
         restic_remote_run init --from-repo "$RESTIC_REPOSITORY" --copy-chunker-params >/dev/null || return 1
     fi
     restic_remote_run copy "$snapshot" >/dev/null || return 1
-    restic_remote_run forget --prune --host tms --keep-daily 14 --keep-weekly 8 --keep-monthly 12 >/dev/null
+    restic_remote_run forget --prune --host tms "${TMS_RETENTION[@]}" >/dev/null
 }
 
 # Options of restic for an sftp: repository: dedicated key and host keys mounted at these paths,

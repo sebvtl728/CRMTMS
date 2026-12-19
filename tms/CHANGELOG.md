@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Corrigé
+
+- Sauvegardes : une deuxième sauvegarde le même jour (manuelle, avant mise à jour, avant import) n'efface plus la première, sur le serveur comme sur le NAS. Toutes les sauvegardes des 7 derniers jours sont gardées ; au-delà, la dernière de chaque jour sur 14 jours, puis 8 semaines et 12 mois.
+
 ## [0.16.3] - 2026-12-18
 
 ### Ajouté

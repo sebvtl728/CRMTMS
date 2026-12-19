@@ -467,3 +467,50 @@ SH
 
     compose up -d --wait >&2
 }
+
+# snapshot_ids [repository]: full ids of the snapshots, one per line (default: local repository).
+snapshot_ids() {
+    RESTIC_REPOSITORY="${1:-$RESTIC_REPOSITORY}" restic_run -- snapshots --json | jq -r '.[].id'
+}
+
+@test "a second backup on the same day keeps the first one, locally and remotely; older days keep one" {
+    local remote="$STACK_DIR/remote-retention" day old_first old_last nightly manual
+    cp "$TMS_ENV_FILE" "$STACK_DIR/env.retention"
+    printf 'RESTIC_REMOTE_REPOSITORY=%s\n' "$remote" >>"$STACK_DIR/env.retention"
+    load_env
+    restic_run -- cat config >/dev/null 2>&1 || restic_run -- init >/dev/null
+
+    # Two snapshots of the same day, ten days ago: past the « keep everything » period. One more
+    # the day before: restic always keeps the oldest snapshot while its quotas are not filled.
+    day=$(date -u -d '10 days ago' +%F 2>/dev/null || date -u -v-10d +%F)
+    mkdir -p "$STACK_DIR/old"
+    echo old >"$STACK_DIR/old/db.dump"
+    restic_run -v "$STACK_DIR/old:/backup-data:ro" -- backup --host tms --time "$(date -u -d '11 days ago' +%F 2>/dev/null || date -u -v-11d +%F) 10:00:00" /backup-data >/dev/null
+    old_first=$(restic_run -v "$STACK_DIR/old:/backup-data:ro" -- backup --host tms --time "$day 10:00:00" --json /backup-data \
+        | jq -r 'select(.message_type == "summary").snapshot_id')
+    old_last=$(restic_run -v "$STACK_DIR/old:/backup-data:ro" -- backup --host tms --time "$day 11:00:00" --json /backup-data \
+        | jq -r 'select(.message_type == "summary").snapshot_id')
+    [ -n "$old_first" ]
+    [ -n "$old_last" ]
+
+    TMS_ENV_FILE="$STACK_DIR/env.retention" run "$TMS_ROOT/ops/backup.sh"
+    [ "$status" -eq 0 ]
+    nightly="${lines[${#lines[@]}-1]}"
+    TMS_ENV_FILE="$STACK_DIR/env.retention" run "$TMS_ROOT/ops/backup.sh" --tag manuel
+    [ "$status" -eq 0 ]
+    manual="${lines[${#lines[@]}-1]}"
+
+    run snapshot_ids
+    [ "$status" -eq 0 ]
+    echo "local : $output"
+    [[ "$output" == *"$nightly"* ]] || false
+    [[ "$output" == *"$manual"* ]] || false
+    [[ "$output" == *"$old_last"* ]] || false
+    [[ "$output" != *"$old_first"* ]] || false
+
+    # restic copy gives new ids: the remote repository received these two backups only.
+    run snapshot_ids "$remote"
+    [ "$status" -eq 0 ]
+    echo "distant : $output"
+    [ "${#lines[@]}" -eq 2 ]
+}
