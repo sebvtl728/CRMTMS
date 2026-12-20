@@ -201,7 +201,7 @@ final class MonthJournal
     {
         if (! $month['legacy']) {
             // What the visa had copied is signed now: nothing is left to the visa alone.
-            self::copy($page, self::complete($month['rows']), $page->visa_at === null ? null : []);
+            self::put($page, self::complete($month['rows']), $page->visa_at === null ? null : []);
         }
     }
 
@@ -213,14 +213,21 @@ final class MonthJournal
     public static function freezeVisa(FollowUpPage $page, array $month): void
     {
         if (! $month['legacy']) {
-            self::copy($page, $page->journal['signed'] ?? null, self::complete($month['signed'] ? $month['added'] : $month['rows']));
+            self::put($page, $page->journal['signed'] ?? null, self::complete($month['signed'] ? $month['added'] : $month['rows']));
         }
+    }
+
+    /** RGPD: what is said of the person goes (observation, attendance); the work of the group stays. */
+    public static function anonymise(FollowUpPage $page): void
+    {
+        $clean = fn (?array $rows): ?array => $rows === null ? null : array_map(fn (array $r) => [...$r, 'status' => null, 'observation' => null], $rows);
+        self::put($page, $clean($page->journal['signed'] ?? null), $clean($page->journal['visa'] ?? null));
     }
 
     /** The visa withdrawn: what the trainee has not signed is read live again. */
     public static function thaw(FollowUpPage $page): void
     {
-        self::copy($page, $page->journal['signed'] ?? null, null);
+        self::put($page, $page->journal['signed'] ?? null, null);
     }
 
     /** The trainee signed this séance (or his month before the séances were in the booklet). */
@@ -235,11 +242,14 @@ final class MonthJournal
     }
 
     /**
+     * Writes the two copies; a séance signed is never repeated in the visa's.
+     *
      * @param  list<Row>|null  $signed
      * @param  list<Row>|null  $visa
      */
-    private static function copy(FollowUpPage $page, ?array $signed, ?array $visa): void
+    public static function put(FollowUpPage $page, ?array $signed, ?array $visa): void
     {
+        $visa = $visa === null ? null : array_values(array_filter($visa, fn (array $r) => ! in_array($r['seance_id'], array_column($signed ?? [], 'seance_id'), true)));
         $journal = $signed === null && $visa === null ? null : ['signed' => $signed, 'visa' => $visa];
         $page->forceFill(['journal' => $journal, 'journal_hash' => $journal === null ? null : OpeningParties::hash([$journal])]);
     }

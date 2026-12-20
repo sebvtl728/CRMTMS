@@ -7,6 +7,7 @@ use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Booklets\Journal\GroupVisa;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Planning\PlanningController;
 use App\Modules\Sessions\Planning\PlanningPeriod;
@@ -28,7 +29,7 @@ use Inertia\Response;
  */
 class MyPlanningController extends Controller
 {
-    public function show(Request $request, Fiches $fiches): Response
+    public function show(Request $request, Fiches $fiches, GroupVisa $visa): Response
     {
         $user = $this->user($request);
         $scoped = Scopes::of($user, Permissions::SEANCES_VIEW) === AccessScope::Trainer;
@@ -43,6 +44,8 @@ class MyPlanningController extends Controller
             'period' => $period->toArray(),
             ...$period->shading(),
             'seances' => PlanningRows::rows($seances, $user, false),
+            // Last month of his sessions, still to visa.
+            'to_visa' => $trainer === null ? [] : $visa->toVisa($user, $trainer),
             'calendar_feed' => $user->can('calendar.subscribe'),
             'trainer' => $trainer === null ? null : [
                 'id' => $trainer->id,

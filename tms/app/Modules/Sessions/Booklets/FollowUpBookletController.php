@@ -9,6 +9,7 @@ use App\Modules\Core\Signatures\SignatureDrawing;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Attendance\Attendances;
+use App\Modules\Sessions\Booklets\Journal\GroupVisa;
 use App\Modules\Sessions\Booklets\Opening\OpeningAlerts;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Public\Paperwork;
@@ -125,7 +126,16 @@ final class FollowUpBookletController extends Controller
             'session' => $sessionId,
             'parts_options' => collect(self::PARTS)->map(fn (string $label, string $key) => ['value' => $key, 'label' => $label])->values()->all(),
             'session_options' => $sessionOptions,
+            // « Viser le mois » of the session filtered on, when its training has the centre part.
+            'visa_href' => self::visaHref(in_array($sessionId, array_column($sessionOptions, 'value'), true) ? $sessionId : '', $trainings),
         ]);
+    }
+
+    private static function visaHref(string $sessionId, Trainings $trainings): ?string
+    {
+        $session = $sessionId === '' ? null : TrainingSession::query()->whereIn('training_id', $trainings->withFollowUpBooklet())->find($sessionId);
+
+        return $session === null ? null : GroupVisa::href($session->id, GroupVisa::defaultMonth($session));
     }
 
     /**

@@ -17,6 +17,8 @@ interface Props {
     closures: ClosureRow[];
     seances: PlanningSeance[];
     unavailabilities: UnavailabilityRow[];
+    /** His sessions whose last finished month has booklets to visa. */
+    to_visa: { label: string; month_label: string; href: string }[];
     /** « Mon agenda » (iCal link) is open to him. */
     calendar_feed: boolean;
     status?: string;
@@ -24,7 +26,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Mon planning', href: '/mon-planning' }];
 
-export default function MyPlanning({ trainer, period, holidays, closures, seances, unavailabilities, calendar_feed }: Props) {
+export default function MyPlanning({ trainer, period, holidays, closures, seances, unavailabilities, to_visa, calendar_feed }: Props) {
     const [open, setOpen] = useState<PlanningSeance | null>(null);
 
     return (
@@ -55,6 +57,23 @@ export default function MyPlanning({ trainer, period, holidays, closures, seance
                     </p>
                 ) : (
                     <>
+                        {to_visa.length > 0 && (
+                            <section className="flex flex-col gap-2 rounded-md border p-4" aria-labelledby="to_visa_title">
+                                <h2 id="to_visa_title" className="text-lg font-semibold">
+                                    Livrets de {to_visa[0].month_label.toLowerCase()} à viser
+                                </h2>
+                                <ul className="grid gap-1">
+                                    {to_visa.map((s) => (
+                                        <li key={s.href} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                                            {s.label}
+                                            <Button asChild variant="outline" className="h-11">
+                                                <Link href={s.href}>Faire signer et viser</Link>
+                                            </Button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
                         <section className="flex flex-col gap-3" aria-labelledby="seances_title">
                             <h2 id="seances_title" className="text-lg font-semibold">
                                 Mes séances

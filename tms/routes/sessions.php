@@ -11,6 +11,7 @@ use App\Modules\Sessions\Attendance\Signing\SignedSheetController;
 use App\Modules\Sessions\Attendance\Signing\SigningController;
 use App\Modules\Sessions\Booklets\FollowUpBookletController;
 use App\Modules\Sessions\Booklets\FollowUpLinks;
+use App\Modules\Sessions\Booklets\Journal\GroupVisaController;
 use App\Modules\Sessions\Booklets\Journal\SeanceBookletController;
 use App\Modules\Sessions\Booklets\Opening\BookletOpeningController;
 use App\Modules\Sessions\Booklets\Opening\OpeningMail;
@@ -312,6 +313,14 @@ Route::middleware(['auth', 'can:admissions.settings'])->prefix('livrets/modeles'
 Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->name('sessions.booklets.')
     ->whereUuid(['dossierId', 'personId'])->group(function () {
         Route::get('/', [FollowUpBookletController::class, 'index'])->name('index');
+        // « Viser le mois » of a session, « Faire signer à la suite » (GroupVisa).
+        Route::prefix('sessions/{sessionId}/mois/{month}')->whereUuid('sessionId')->where(['month' => '\d{4}-(0[1-9]|1[0-2])'])->group(function () {
+            Route::get('/', [GroupVisaController::class, 'show'])->name('group');
+            Route::post('visa', [GroupVisaController::class, 'visa'])->name('group.visa');
+            Route::get('signer', [GroupVisaController::class, 'signing'])->name('group.signing');
+            Route::get('signer/{dossierId}/{personId}', [GroupVisaController::class, 'month'])->name('group.month');
+            Route::post('signer/{dossierId}/{personId}', [GroupVisaController::class, 'sign'])->name('group.sign');
+        });
         Route::get('{dossierId}/{personId}', [FollowUpBookletController::class, 'show'])->name('show');
         Route::get('{dossierId}/{personId}/centre.pdf', [FollowUpBookletController::class, 'pdf'])->name('pdf');
         Route::put('{dossierId}/{personId}/grille', [FollowUpBookletController::class, 'grid'])->name('grid');
