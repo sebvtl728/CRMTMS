@@ -25,6 +25,7 @@
     .logos img { max-height: 45pt; max-width: 110pt; margin: 0 8pt; }
     .part { page-break-before: always; page-break-inside: auto; }
     .part h2, .prose h2 { font-size: 13pt; margin: 0 0 8pt; color: #102a43; }
+    .first h2 { margin-top: 16pt; }
     .prose p { margin: 0 0 7pt; }
     .prose ul { margin: 0 0 7pt; padding-left: 16pt; }
     .prose img { max-width: 130pt; max-height: 45pt; display: block; }
@@ -77,7 +78,7 @@
 @foreach ($parts as $section)
 @switch($section['type'])
 @case('team')
-    <section class="{{ $first && $loop->first ? '' : 'part' }}">
+    <section class="{{ $first && $loop->first ? 'first ' : 'part' }}">
         <h2>{{ $section['title'] }}</h2>
         <table class="grid">
             <thead><tr><th>Rôle</th><th>Nom</th><th>Téléphone</th><th>E-mail</th></tr></thead>
@@ -93,7 +94,7 @@
     </section>
 @break
 @case('months')
-<section class="{{ $first && $loop->first ? '' : 'part' }}">
+<section class="{{ $first && $loop->first ? 'first ' : 'part' }}">
     <h2>{{ $section['title'] }}</h2>
     <div class="text">Chaque mois de formation au centre : les travaux réalisés par le stagiaire semaine par semaine, les observations du formateur, la signature du stagiaire et le visa du formateur. La grille de compétences (colonne centre) figure aussi dans ce livret.</div>
 </section>
@@ -168,7 +169,7 @@
 @break
 @default
     {{-- A text of the template, or a commitment --}}
-    <section class="{{ $first && $loop->first ? '' : 'part ' }}prose">
+    <section class="{{ $first && $loop->first ? 'first ' : 'part ' }}prose">
         <h2>{{ $section['title'] }}</h2>
         {{ $section['html'] }}
         @if (($section['signatures'] ?? []) !== [])
