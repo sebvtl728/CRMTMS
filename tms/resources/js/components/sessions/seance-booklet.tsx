@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { sendJson } from '@/lib/sessions';
+import { router } from '@inertiajs/react';
 import { ChevronDown, History, ListChecks, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -43,6 +44,43 @@ export interface SeanceBookletData {
     closed: 'cancelled' | 'future' | 'scope' | null;
     trainees: Trainee[];
     kept?: string[];
+}
+
+/** A text of the page: not saved yet (or refused), being saved, and how to save it. */
+interface Draft {
+    dirty: () => boolean;
+    running: () => boolean;
+    save: () => Promise<void>;
+}
+
+const drafts = new Set<Draft>();
+
+/** Every text saved; false when one is still refused. */
+async function settle(): Promise<boolean> {
+    for (const draft of drafts) {
+        for (let i = 0; i < 100 && draft.running(); i++) await new Promise((resolve) => window.setTimeout(resolve, 100));
+        if (draft.dirty()) await draft.save();
+    }
+
+    return [...drafts].every((draft) => !draft.dirty() && !draft.running());
+}
+
+/** Leaving for another page waits for the saves: a refused text is never lost without a word. */
+function useDraft(draft: Draft) {
+    const current = useRef(draft);
+    current.current = draft;
+    useEffect(() => {
+        const registered: Draft = {
+            dirty: () => current.current.dirty(),
+            running: () => current.current.running(),
+            save: () => current.current.save(),
+        };
+        drafts.add(registered);
+
+        return () => {
+            drafts.delete(registered);
+        };
+    }, []);
 }
 
 const LEVELS = ['A', 'ECA', 'NA'] as const;
@@ -128,6 +166,23 @@ export function SeanceBooklet({ seanceId, booklet, onAttendance }: { seanceId: s
             window.removeEventListener('beforeunload', leaving);
             void saveRef.current();
         };
+    }, []);
+
+    useDraft({ dirty: () => dirty.current, running: () => running.current, save });
+    useEffect(() => {
+        let leaving = false;
+
+        return router.on('before', (event) => {
+            const visit = event.detail.visit;
+            if (leaving || visit.prefetch || visit.method !== 'get' || visit.url.pathname === window.location.pathname) return;
+            if (![...drafts].some((draft) => draft.dirty() || draft.running())) return;
+            event.preventDefault();
+            void settle().then((clean) => {
+                if (!clean && !window.confirm("Un texte n'est pas enregistré. Quitter la page et le perdre ?")) return;
+                leaving = true;
+                router.visit(visit.url);
+            });
+        });
     }, []);
 
     const change = (patch: Partial<{ work: string; competences: string[] }>) => {
@@ -479,6 +534,7 @@ function Observation({
     };
     const saveRef = useRef(save);
     saveRef.current = save;
+    useDraft({ dirty: () => writable && typed.current.trim() !== (read.current ?? ''), running: () => busy.current, save });
     useEffect(() => {
         const leaving = (e: BeforeUnloadEvent) => {
             if (typed.current.trim() !== (read.current ?? '')) e.preventDefault();

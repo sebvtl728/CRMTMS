@@ -19,6 +19,7 @@ use App\Modules\Sessions\Planning\SeanceRows;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use App\Modules\Sessions\Trainers\Trainer;
 use Carbon\CarbonImmutable;
+use Illuminate\Validation\ValidationException;
 
 /**
  * « Viser le mois » (spec 2026-12-20 « depuis la séance » § 8): the centre
@@ -56,7 +57,6 @@ final class GroupVisa
         }
         $trainerOf = Seance::query()->whereIn('id', array_unique(array_column(array_merge([], ...array_values($missing)), 'seance_id')))->pluck('trainer_id', 'id');
         $trainers = SeanceRows::trainerLabels($trainerOf->filter()->unique()->values()->all());
-        $today = CentrePages::today()->toDateString();
 
         $rows = [];
         foreach ($pairs as $pair) {
@@ -85,7 +85,7 @@ final class GroupVisa
                 'last' => $journal['last'],
                 'state' => match (true) {
                     $page?->visa_at !== null => 'visaed',
-                    ($journal['last'] ?? '') > $today => 'future',
+                    $journal['ahead'] => 'future',
                     $missing[$key] !== [] => 'incomplete',
                     ! $journal['signed'] => 'to_sign',
                     default => 'ready',
@@ -111,9 +111,9 @@ final class GroupVisa
                 continue;
             }
             try {
-                CentrePages::visa($row['dossier_id'], $row['person_id'], $month, $user);
+                CentrePages::visa($row['dossier_id'], $row['person_id'], $month, $user, ready: true);
                 $out['done']++;
-            } catch (UserFacingHttpException $e) {
+            } catch (UserFacingHttpException|ValidationException $e) {
                 $out['failed'][] = $row['name'].' ('.rtrim($e->getMessage(), '.').')';
             }
         }
@@ -142,7 +142,7 @@ final class GroupVisa
 
     /**
      * The sessions where the trainer had a séance last month and where a
-     * centre page of that month is not visaed (« Mon planning »).
+     * centre page of that month he follows is not visaed (« Mon planning »).
      *
      * @return list<array{label: string, month_label: string, href: string}>
      */
@@ -152,19 +152,39 @@ final class GroupVisa
             return [];
         }
         $first = CentrePages::today()->startOfMonth()->subMonth();
+        $last = $first->endOfMonth()->toDateString();
+        $month = $first->format('Y-m');
         $sessions = TrainingSession::query()->whereIn('training_id', $this->trainings->withFollowUpBooklet())
             ->whereIn('id', Seance::query()->where('trainer_id', $trainer->id)->where('status', '<>', Seance::CANCELLED)
-                ->whereBetween('date', [$first->toDateString(), $first->endOfMonth()->toDateString()])->select('training_session_id'))
-            ->whereIn('id', Enrolment::query()->whereIn('status', Attendances::ATTENDING)
-                ->whereNotExists(FollowUpPage::query()->select('id')->where('part', FollowUpPage::CENTRE)->where('month', $first->toDateString())->whereNotNull('visa_at')
-                    ->whereColumn('follow_up_pages.dossier_id', 'enrolments.dossier_id')->whereColumn('follow_up_pages.person_id', 'enrolments.person_id'))
-                ->select('training_session_id'))
+                ->whereBetween('date', [$first->toDateString(), $last])->select('training_session_id'))
             ->orderBy('starts_on')->orderBy('id')->get();
+        $pairs = $this->followed($user, $sessions->modelKeys());
+        $all = array_values(array_unique(array_merge([], ...array_values($pairs)), SORT_REGULAR));
+        if ($all === []) {
+            return [];
+        }
+        $journals = MonthJournal::forMany($all, $first->toDateString(), $last);
+        $visaed = FollowUpPage::query()->where('part', FollowUpPage::CENTRE)->where('month', $first->toDateString())->whereNotNull('visa_at')
+            ->whereIn('person_id', array_column($all, 'person_id'))->get(['dossier_id', 'person_id'])
+            ->mapWithKeys(fn (FollowUpPage $p) => [BookletProfile::key($p->dossier_id, $p->person_id) => true]);
+        // Who has nothing that month (left before, not there yet) is not waited for.
+        $waits = function (array $pair) use ($journals, $visaed, $month): bool {
+            $key = BookletProfile::key($pair['dossier_id'], $pair['person_id']);
+
+            return isset($journals[$key][$month]) && ! isset($visaed[$key]);
+        };
+        $sessions = $sessions->filter(fn (TrainingSession $s) => array_filter($pairs[$s->id] ?? [], $waits) !== []);
         $labels = $sessions->isEmpty() ? [] : PlanningRows::sessionLabels($sessions);
 
         return $sessions->map(fn (TrainingSession $s): array => [
-            'label' => $labels[$s->id], 'month_label' => CentrePages::label($first), 'href' => self::href($s->id, $first->format('Y-m')),
+            'label' => $labels[$s->id], 'month_label' => CentrePages::label($first), 'href' => self::href($s->id, $month),
         ])->values()->all();
+    }
+
+    /** The user follows at least one centre booklet of the session. */
+    public function opens(User $user, TrainingSession $session): bool
+    {
+        return $this->pairs($user, $session) !== [];
     }
 
     /**
@@ -172,10 +192,38 @@ final class GroupVisa
      */
     private function pairs(User $user, TrainingSession $session): array
     {
-        $pairs = BookletAccess::parcours($user)->where('enrolments.training_session_id', $session->id)->get()
-            ->map(fn (Enrolment $e) => ['dossier_id' => $e->dossier_id, 'person_id' => $e->person_id])->values()->all();
-        $centre = BookletProfile::centreEnrolmentsMany($pairs);
+        return $this->followed($user, [$session->id])[$session->id] ?? [];
+    }
 
-        return array_values(array_filter($pairs, fn (array $p) => ($centre[BookletProfile::key($p['dossier_id'], $p['person_id'])] ?? []) !== []));
+    /**
+     * The trainees of these sessions whose booklet has a centre part and is
+     * followed by the user, whatever opens it to him (the session, another
+     * one of the dossier, the contract).
+     *
+     * @param  array<int, string>  $sessionIds
+     * @return array<string, list<array{dossier_id: string, person_id: string}>> by session
+     */
+    private function followed(User $user, array $sessionIds): array
+    {
+        $enrolments = Enrolment::query()->whereIn('training_session_id', $sessionIds)->whereIn('status', Attendances::ATTENDING)->get();
+        if ($enrolments->isEmpty()) {
+            return [];
+        }
+        $reached = BookletAccess::parcours($user)->whereIn('enrolments.dossier_id', $enrolments->pluck('dossier_id')->unique()->all())
+            ->whereIn('enrolments.person_id', $enrolments->pluck('person_id')->unique()->all())->get()
+            ->mapWithKeys(fn (Enrolment $e) => [BookletProfile::key($e->dossier_id, $e->person_id) => true]);
+        $pair = fn (Enrolment $e): array => ['dossier_id' => $e->dossier_id, 'person_id' => $e->person_id];
+        $enrolments = $enrolments->filter(fn (Enrolment $e) => isset($reached[BookletProfile::key($e->dossier_id, $e->person_id)]));
+        $centre = BookletProfile::centreEnrolmentsMany($enrolments->map($pair)->values()->all());
+
+        $out = [];
+        foreach ($enrolments as $e) {
+            $key = BookletProfile::key($e->dossier_id, $e->person_id);
+            if (($centre[$key] ?? []) !== []) {
+                $out[$e->training_session_id][$key] = $pair($e);
+            }
+        }
+
+        return array_map('array_values', $out);
     }
 }

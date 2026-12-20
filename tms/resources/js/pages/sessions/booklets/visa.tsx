@@ -36,7 +36,7 @@ const SIGNED = { on_site: 'Signé sur place', online: 'Signé en ligne', paper: 
 export default function GroupVisa({ session, month, month_label, months, rows }: Props) {
     const [busy, setBusy] = useState(false);
     const ready = rows.filter((r) => r.state === 'ready').length;
-    const unsigned = rows.filter((r) => r.signed === null && r.state !== 'visaed').length;
+    const unsigned = rows.filter((r) => r.signed === null && r.state !== 'future').length;
     const post = (url: string) => router.post(url, {}, { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) });
 
     const visaOne = (r: Row) => {

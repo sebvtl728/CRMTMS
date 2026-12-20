@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Modules\Core\Signatures\SignatureDrawing;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
-use App\Modules\Sessions\Booklets\BookletAccess;
 use App\Modules\Sessions\Booklets\CentrePages;
 use App\Modules\Sessions\Planning\PlanningRows;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -30,7 +29,7 @@ class GroupVisaController extends Controller
     public function show(Request $request, string $sessionId, string $month): Response
     {
         $user = self::user($request);
-        $session = self::session($user, $sessionId);
+        $session = $this->session($user, $sessionId);
 
         return Inertia::render('sessions/booklets/visa', [
             ...$this->heading($session, $month),
@@ -43,7 +42,7 @@ class GroupVisaController extends Controller
     public function visa(Request $request, string $sessionId, string $month): RedirectResponse
     {
         $user = self::user($request);
-        ['done' => $done, 'failed' => $failed] = $this->visa->visa($user, self::session($user, $sessionId), $month);
+        ['done' => $done, 'failed' => $failed] = $this->visa->visa($user, $this->session($user, $sessionId), $month);
         $said = $done === 1 ? '1 livret visé.' : "{$done} livrets visés.";
         $back = back();
         if ($done > 0) {
@@ -58,17 +57,17 @@ class GroupVisaController extends Controller
         return $back;
     }
 
-    /** « Faire signer à la suite »: who has still to sign, by name. */
+    /** « Faire signer à la suite »: who has still to sign, by name; nobody while séances are to come. */
     public function signing(Request $request, string $sessionId, string $month): Response
     {
         $user = self::user($request);
-        $session = self::session($user, $sessionId);
+        $session = $this->session($user, $sessionId);
 
         return Inertia::render('sessions/booklets/sign', [
             ...$this->heading($session, $month),
             'month' => $month,
             'back' => GroupVisa::href($session->id, $month),
-            'waiting' => collect($this->visa->rows($user, $session, $month))->filter(fn (array $r) => $r['signed'] === null)
+            'waiting' => collect($this->visa->rows($user, $session, $month))->filter(fn (array $r) => $r['signed'] === null && $r['state'] !== 'future')
                 ->map(fn (array $r) => ['dossier_id' => $r['dossier_id'], 'person_id' => $r['person_id'], 'name' => $r['name']])->values()->all(),
         ]);
     }
@@ -104,7 +103,7 @@ class GroupVisaController extends Controller
     private function reached(Request $request, string $sessionId, string $dossierId, string $personId): void
     {
         $user = self::user($request);
-        abort_unless($this->visa->reaches($user, self::session($user, $sessionId), $dossierId, $personId), 404);
+        abort_unless($this->visa->reaches($user, $this->session($user, $sessionId), $dossierId, $personId), 404);
     }
 
     /**
@@ -138,11 +137,12 @@ class GroupVisaController extends Controller
         ], $months);
     }
 
-    private static function session(User $user, string $sessionId): TrainingSession
+    private function session(User $user, string $sessionId): TrainingSession
     {
-        abort_unless(BookletAccess::parcours($user)->where('enrolments.training_session_id', $sessionId)->exists(), 404);
+        $session = TrainingSession::withTrashed()->findOrFail($sessionId);
+        abort_unless($this->visa->opens($user, $session), 404);
 
-        return TrainingSession::withTrashed()->findOrFail($sessionId);
+        return $session;
     }
 
     private static function user(Request $request): User

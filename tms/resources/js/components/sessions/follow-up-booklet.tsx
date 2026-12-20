@@ -223,7 +223,8 @@ function LearnerPart({ ids, m, trainee, editable }: { ids: [string, string]; m: 
 function MonthCard({ ids, m, editable, trainee }: { ids: [string, string]; m: CentreMonth; editable: boolean; trainee: string }) {
     const [values, setValues] = useState<Weeks>(m.page.observations);
     const [saving, setSaving] = useState(false);
-    const frozen = m.page.visa !== null || !editable;
+    // He read them before signing: they change no more.
+    const frozen = m.page.visa !== null || m.learner.signed !== null || !editable;
     const visa = () =>
         m.page.visa
             ? router.delete(route('sessions.booklets.unvisa', [...ids, m.month]), { preserveScroll: true })

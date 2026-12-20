@@ -2,10 +2,12 @@
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Access\AccessScope;
+use App\Modules\Crm\People\Person;
 use App\Modules\Sessions\Booklets\CentrePages;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Booklets\Journal\MonthJournal;
 use App\Modules\Sessions\Booklets\Journal\SeanceJournals;
+use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Planning\Seance;
 use Carbon\CarbonImmutable;
@@ -163,4 +165,77 @@ it('reads the group in a fixed number of queries', function () {
     $count(1);
 
     expect($count(8))->toBe($count(2));
+});
+
+it('asks no more for a month whose booklets are all visaed, whoever left before it', function () {
+    ['session' => $session, 'seances' => $seances, 'enrolments' => [$here, $gone]] = sjGroup(['Alix', 'Bruno']);
+    $gone->forceFill(['left_on' => '2026-10-02'])->save();
+    $trainer = plTrainer();
+    $user = l2User([Permissions::SEANCES_VIEW => AccessScope::Trainer, Permissions::BOOKLETS_MANAGE => AccessScope::Trainer]);
+    $trainer->forceFill(['user_id' => $user->id])->save();
+    Seance::query()->whereKey($seances[0]->id)->update(['trainer_id' => $trainer->id]);
+    $this->actingAs($user)->get('/mon-planning')->assertInertia(fn (Assert $p) => $p->has('to_visa', 1));
+
+    CentrePages::visa($here->dossier_id, $here->person_id, '2026-10', $user);
+
+    $this->get('/mon-planning')->assertInertia(fn (Assert $p) => $p->has('to_visa', 0));
+});
+
+it('offers no visa of booklets the linked trainer does not follow', function () {
+    ['seances' => [$seance]] = sjGroup();
+    $trainer = plTrainer();
+    $user = l2User([Permissions::SEANCES_VIEW => AccessScope::All, Permissions::BOOKLETS_MANAGE => AccessScope::Own]);
+    $trainer->forceFill(['user_id' => $user->id])->save();
+    Seance::query()->whereKey($seance->id)->update(['trainer_id' => $trainer->id]);
+
+    $this->actingAs($user)->get('/mon-planning')->assertInertia(fn (Assert $p) => $p->has('to_visa', 0));
+});
+
+it('reaches here every booklet the user reaches elsewhere, and no other one of the group', function () {
+    ['session' => $session, 'seances' => $seances, 'enrolments' => [$mine]] = sjGroup(['Alix', 'Bruno']);
+    $trainer = plTrainer();
+    $user = l2User([Permissions::BOOKLETS_MANAGE => AccessScope::Trainer]);
+    $trainer->forceFill(['user_id' => $user->id])->save();
+    // His own séance is in another session of the same dossier.
+    ['session' => $other, 'seances' => [$his]] = sjGroup([]);
+    Seance::query()->whereKey($his->id)->update(['trainer_id' => $trainer->id]);
+    l2Enrol(Dossier::query()->findOrFail($mine->dossier_id), $other, Person::query()->findOrFail($mine->person_id));
+
+    $this->actingAs($user)->get("/livrets/sessions/{$session->id}/mois/2026-10")->assertOk()
+        ->assertInertia(fn (Assert $p) => $p->has('rows', 1)->where('rows.0.person_id', $mine->person_id));
+});
+
+it('waits for the last séance of the day, and has nobody sign a month still running', function () {
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-10-05 08:00', 'Europe/Paris'));
+    ['session' => $session, 'enrolments' => [$lea]] = sjGroup();
+    $url = "/livrets/sessions/{$session->id}/mois/2026-10";
+    $this->actingAs(sjUser())->get($url)->assertInertia(fn (Assert $p) => $p->where('rows.0.state', 'future'));
+    $this->get("{$url}/signer")->assertInertia(fn (Assert $p) => $p->has('waiting', 0));
+    expect(fn () => CentrePages::visa($lea->dossier_id, $lea->person_id, '2026-10', sjUser()))->toThrow(UserFacingHttpException::class);
+
+    // Once it has begun, they may sign before leaving.
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-10-05 11:45', 'Europe/Paris'));
+    $this->flushSession()->actingAs(sjUser());
+    $this->get($url)->assertInertia(fn (Assert $p) => $p->where('rows.0.state', 'incomplete'));
+    $this->get("{$url}/signer")->assertInertia(fn (Assert $p) => $p->has('waiting', 1));
+});
+
+it('checks under the lock that a booklet is still ready', function () {
+    ['seances' => [$seance], 'enrolments' => [$lea]] = sjGroup();
+    gvComplete([$seance], [$lea]);
+
+    expect(fn () => CentrePages::visa($lea->dossier_id, $lea->person_id, '2026-10', sjUser(), ready: true))->toThrow(UserFacingHttpException::class);
+    CentrePages::markTraineePaper($lea->dossier_id, $lea->person_id, '2026-10', sjUser());
+    CentrePages::visa($lea->dossier_id, $lea->person_id, '2026-10', sjUser(), ready: true);
+    expect(FollowUpPage::query()->sole()->visa_at)->not->toBeNull();
+});
+
+it('keeps the weekly observations the trainee read once he has signed', function () {
+    ['seances' => [$seance], 'enrolments' => [$lea]] = sjGroup();
+    gvComplete([$seance], [$lea]);
+    CentrePages::saveObservations($lea->dossier_id, $lea->person_id, '2026-10', ['w1' => 'Bien'], sjUser());
+    CentrePages::markTraineePaper($lea->dossier_id, $lea->person_id, '2026-10', sjUser());
+
+    expect(fn () => CentrePages::saveObservations($lea->dossier_id, $lea->person_id, '2026-10', ['w1' => 'Mal'], sjUser()))->toThrow(UserFacingHttpException::class)
+        ->and(CentrePages::observations($lea->dossier_id, $lea->person_id, '2026-10')['w1'])->toBe('Bien');
 });

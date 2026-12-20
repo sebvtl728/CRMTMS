@@ -25,7 +25,8 @@ use Carbon\CarbonImmutable;
  * visaed before the séances were in the booklet (no copy) stays without rows.
  *
  * @phpstan-type Row array{seance_id: string, date: string, start: string, end: string, module: string, status: ?string, work: ?string, observation: ?string, state: string}
- * @phpstan-type Month array{rows: list<Row>, added: list<Row>, outside: list<Row>, pending: int, legacy: bool, signed: bool, last: ?string, fingerprint: string}
+ * « last »: the last séance planned; « ahead »: one has not begun yet.
+ * @phpstan-type Month array{rows: list<Row>, added: list<Row>, outside: list<Row>, pending: int, legacy: bool, signed: bool, last: ?string, ahead: bool, fingerprint: string}
  */
 final class MonthJournal
 {
@@ -70,16 +71,18 @@ final class MonthJournal
         }
 
         $today = CentrePages::today()->toDateString();
+        $now = CarbonImmutable::now('Europe/Paris')->format('Y-m-d H:i');
         $out = [];
         foreach ($pairs as $pair) {
             $key = BookletProfile::key($pair['dossier_id'], $pair['person_id']);
-            $rows = $future = $last = [];
+            $rows = $future = $last = $ahead = [];
             foreach ($enrolments[$key] ?? [] as $enrolment) {
                 foreach ($planned[$enrolment->id] ?? [] as $p) {
                     $date = $p->seance->date->toDateString();
                     $month = substr($date, 0, 7);
                     $rows[$month] ??= [];
                     $last[$month] = max($last[$month] ?? $date, $date);
+                    $ahead[$month] = ($ahead[$month] ?? false) || $date.' '.$p->start > $now;
                     if ($date > $today) {
                         $future[$month] = ($future[$month] ?? 0) + 1;
 
@@ -103,7 +106,7 @@ final class MonthJournal
             foreach (array_unique([...array_keys($rows), ...array_keys($pages[$key] ?? [])]) as $month) {
                 $live = $rows[$month] ?? [];
                 usort($live, fn (array $a, array $b) => [$a['date'], $a['start'], $a['seance_id']] <=> [$b['date'], $b['start'], $b['seance_id']]);
-                $out[$key][$month] = self::month($pages[$key][$month] ?? null, $live, $future[$month] ?? 0, $last[$month] ?? null);
+                $out[$key][$month] = self::month($pages[$key][$month] ?? null, $live, $future[$month] ?? 0, $last[$month] ?? null, $ahead[$month] ?? false);
             }
         }
 
@@ -118,14 +121,14 @@ final class MonthJournal
         $first = CarbonImmutable::createFromFormat('!Y-m', $month) ?: throw new \InvalidArgumentException('Mois invalide.');
 
         return self::forMany([['dossier_id' => $dossierId, 'person_id' => $personId]], $first->toDateString(), $first->endOfMonth()->toDateString())[BookletProfile::key($dossierId, $personId)][$month]
-            ?? self::month(null, [], 0, null);
+            ?? self::month(null, [], 0, null, false);
     }
 
     /**
      * @param  list<Row>  $live
      * @return Month
      */
-    private static function month(?FollowUpPage $page, array $live, int $future, ?string $last): array
+    private static function month(?FollowUpPage $page, array $live, int $future, ?string $last, bool $ahead): array
     {
         $isSigned = $page !== null && ($page->trainee_signed_at !== null || $page->trainee_paper);
         $isVisaed = $page?->visa_at !== null;
@@ -153,7 +156,7 @@ final class MonthJournal
         return [
             'rows' => $rows, 'added' => $added, 'outside' => $outside,
             'pending' => $legacy ? 0 : count(array_filter([...$rows, ...$added, ...$outside], fn (array $r) => $r['state'] !== self::OK)) + $future,
-            'legacy' => $legacy, 'signed' => $isSigned, 'last' => $last,
+            'legacy' => $legacy, 'signed' => $isSigned, 'last' => $last, 'ahead' => $ahead,
             'fingerprint' => OpeningParties::hash([['rows' => $shown, 'observations' => array_filter($page->observations ?? [])]]),
         ];
     }
@@ -217,10 +220,10 @@ final class MonthJournal
         }
     }
 
-    /** RGPD: what is said of the person goes (observation, attendance); the work of the group stays. */
+    /** RGPD: the person's copy keeps its dates only; the work of the group stays on the séance. */
     public static function anonymise(FollowUpPage $page): void
     {
-        $clean = fn (?array $rows): ?array => $rows === null ? null : array_map(fn (array $r) => [...$r, 'status' => null, 'observation' => null], $rows);
+        $clean = fn (?array $rows): ?array => $rows === null ? null : array_map(fn (array $r) => [...$r, 'status' => null, 'work' => null, 'observation' => null], $rows);
         self::put($page, $clean($page->journal['signed'] ?? null), $clean($page->journal['visa'] ?? null));
     }
 

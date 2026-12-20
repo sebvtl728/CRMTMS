@@ -93,7 +93,14 @@ final class LinkSigning
 
             $path = TenantStorage::path('booklet_signatures', $locked->id.'.png');
             Storage::disk(TenantStorage::DISK)->put($path, $png);
-            $write($locked, $page, $path);
+            try {
+                $write($locked, $page, $path);
+            } catch (\Throwable $e) {
+                // Refused (the month changed): no row would name this drawing.
+                Storage::disk(TenantStorage::DISK)->delete($path);
+
+                throw $e;
+            }
             $locked->forceFill(['closed_at' => CarbonImmutable::now(), 'code_hash' => null])->save();
 
             return $page;

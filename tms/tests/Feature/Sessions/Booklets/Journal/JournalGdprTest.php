@@ -33,7 +33,7 @@ beforeEach(function () {
 
 afterEach(fn () => CarbonImmutable::setTestNow());
 
-it('wipes the observations of an anonymised person, the frozen ones too, and keeps the work of the group', function () {
+it('wipes the observations of an anonymised person, the frozen ones too, and keeps the work of the group on the séance', function () {
     foreach ([$this->lea, $this->noe] as $e) {
         CentrePages::markTraineePaper($e->dossier_id, $e->person_id, '2026-10', sjUser());
         CentrePages::visa($e->dossier_id, $e->person_id, '2026-10', sjUser());
@@ -45,7 +45,9 @@ it('wipes the observations of an anonymised person, the frozen ones too, and kee
         ->and(SeanceJournal::query()->sole()->work)->toBe('Entrées froides');
     $page = fn ($e) => FollowUpPage::query()->where('person_id', $e->person_id)->sole();
     expect(json_encode($page($this->lea)->journal))->not->toContain('Suivi de')->not->toContain('absent')
-        ->and($page($this->lea)->journal['signed'][0]['work'])->toBe('Entrées froides')
+
+        ->and($page($this->lea)->journal['signed'][0]['work'])->toBeNull()
+        ->and($page($this->lea)->journal['signed'][0]['seance_id'])->toBe($this->seance->id)
         ->and(json_encode($page($this->noe)->journal))->toContain('Suivi de');
 });
 

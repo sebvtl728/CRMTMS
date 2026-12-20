@@ -145,7 +145,8 @@ final class CentrePages
     }
 
     /**
-     * The trainer's observations of a month (not once visaed).
+     * The trainer's observations of a month (not once visaed, nor once the
+     * trainee signed: he read them).
      *
      * @param  array<string, mixed>  $weeks  w1, w2, w3, w45
      *
@@ -160,20 +161,30 @@ final class CentrePages
             if ($page->visa_at !== null) {
                 throw new UserFacingHttpException(409, self::VISA_FIRST);
             }
+            if ($page->trainee_signed_at !== null || $page->trainee_paper) {
+                throw new UserFacingHttpException(409, self::TRAINEE_SIGNED);
+            }
             $page->forceFill(['observations' => $clean, 'updated_by' => $by->id])->save();
         });
     }
 
-    /** The trainer's visa, once the last séance of the month is over (409 before): the séances not signed yet are copied. */
-    public static function visa(string $dossierId, string $personId, string $month, User $by): void
+    /**
+     * The trainer's visa, once the last séance of the month has begun (409
+     * before): the séances not signed yet are copied. $ready (the group
+     * visa): refused unless signed and complete, read under the lock.
+     */
+    public static function visa(string $dossierId, string $personId, string $month, User $by, bool $ready = false): void
     {
         $first = self::listed($dossierId, $personId, $month);
-        DB::transaction(function () use ($dossierId, $personId, $month, $first, $by): void {
+        DB::transaction(function () use ($dossierId, $personId, $month, $first, $by, $ready): void {
             $page = self::lockedPage($dossierId, $personId, $first);
             if ($page->visa_at === null) {
                 $journal = MonthJournal::one($dossierId, $personId, $month);
-                if ($journal['last'] !== null && $journal['last'] > self::today()->toDateString()) {
-                    throw new UserFacingHttpException(409, 'Des séances sont encore prévues jusqu\'au '.CarbonImmutable::parse($journal['last'])->format('d/m/Y').' : visez le mois après la dernière.');
+                if ($journal['ahead']) {
+                    throw new UserFacingHttpException(409, 'Des séances sont encore prévues jusqu\'au '.CarbonImmutable::parse((string) $journal['last'])->format('d/m/Y').' : visez le mois après la dernière.');
+                }
+                if ($ready && (! $journal['signed'] || $journal['pending'] > 0)) {
+                    throw new UserFacingHttpException(409, 'Une séance ou la signature vient de changer.');
                 }
                 MonthJournal::freezeVisa($page, $journal);
                 $page->forceFill(['visa_by' => $by->id, 'visa_at' => now(), 'updated_by' => $by->id])->save();

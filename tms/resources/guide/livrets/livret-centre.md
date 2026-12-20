@@ -18,7 +18,7 @@ Le plus simple est de remplir le livret **depuis la séance** (voir « Mon plann
 
 Dans le sous-onglet **Centre**, chaque mois où le stagiaire a des séances a sa page, avec ses séances déjà remplies :
 
-1. Si vous le souhaitez, ajoutez vos observations, semaine par semaine, puis cliquez sur **Enregistrer les observations**.
+1. Si vous le souhaitez, ajoutez vos observations, semaine par semaine, puis cliquez sur **Enregistrer les observations**, avant de faire signer : ce que le stagiaire a lu et signé ne change plus.
 2. Pour faire remplir le stagiaire avec vous, cliquez sur **Saisir avec l'apprenant** : il décrit ses travaux semaine par semaine. **Enregistrer** garde la saisie ; **Signer** l'enregistre et lui fait signer la page à l'écran, au doigt, à la souris ou au stylet.
 3. Une fois le mois terminé et relu, cliquez sur **Viser** : la page est figée. **Retirer le visa** la rouvre.
 
