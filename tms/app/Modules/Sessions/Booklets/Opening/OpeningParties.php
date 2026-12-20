@@ -4,9 +4,10 @@ namespace App\Modules\Sessions\Booklets\Opening;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Booklets\BookletSubject;
 use App\Modules\Sessions\Booklets\CentrePages;
 use App\Modules\Sessions\Booklets\CompanyPages;
-use App\Modules\Sessions\Booklets\CompanyPdf;
+use App\Modules\Sessions\Booklets\Templates\BookletKind;
 use App\Modules\Sessions\Booklets\Templates\BookletTemplates;
 use App\Modules\Sessions\Booklets\Templates\BookletText;
 use App\Modules\Sessions\Booklets\Templates\TemplateParts;
@@ -60,7 +61,7 @@ final class OpeningParties
     {
         $contract = Paperwork::alternance($dossierId) ?? [];
         $header = FollowUpBooklets::companyPdfHeader($dossierId, $personId)['data'] ?? [];
-        $fields = CompanyPdf::fields($header);
+        $fields = BookletSubject::fields($header, BookletKind::Alternance);
         $rows = $booklet === null ? collect() : Commitment::query()->where('booklet_id', $booklet->id)->orderBy('created_at')->orderBy('id')->get();
         $legal = CompanyPages::legal($dossierId, $personId);
 
@@ -205,7 +206,7 @@ final class OpeningParties
     {
         $asked = array_merge([], ...array_map(fn (array $p) => $p['enabled'] ? ($p['signers'] ?? []) : [], $content['parts']));
 
-        return array_values(array_intersect(TemplateParts::SIGNERS, $asked));
+        return array_values(array_intersect(array_keys(self::LABELS), $asked));
     }
 
     /** @param array<string, mixed> $legal CompanyPages::legal */

@@ -32,6 +32,7 @@ type Part = {
 
 interface Template {
     id: string | null;
+    kind: string;
     name: string;
     cover_title: string | null;
     director_note: string | null;
@@ -41,12 +42,24 @@ interface Template {
     is_default: boolean;
     archived: boolean;
     training_ids: string[];
+    das_ids: string[];
+}
+
+interface Option {
+    id: string;
+    title: string;
+    /** The other template of this kind it uses today. */
+    used_by: string | null;
 }
 
 interface Props {
     template: Template;
-    training_options: { id: string; title: string }[];
+    kind_label: string;
+    cover_default: string;
+    training_options: Option[];
+    das_options: Option[];
     filled_parts: Record<string, string>;
+    signers: { value: string; label: string }[];
     fields: Record<string, string>;
 }
 
@@ -54,28 +67,90 @@ const textareaClass = 'border-input bg-background focus:ring-ring w-full rounded
 
 const KINDS: Record<string, string> = { text: 'Texte', pdf: 'PDF inséré', commitment: 'Engagement à signer' };
 
-const SIGNERS = [
-    { value: 'trainee', label: "L'apprenti" },
-    { value: 'legal', label: 'Le représentant légal (mineur)' },
-    { value: 'tutor', label: "Le maître d'apprentissage" },
-    { value: 'employer', label: "L'entreprise" },
-];
-
 // A part typed here gets its real id from the server at the next save.
 let drafts = 0;
 const draftId = () => `nouveau-${++drafts}`;
 
-export default function BookletTemplateEdit({ template, training_options, filled_parts, fields }: Props) {
+/** The DAS or the trainings a template serves; ticking one takes it from the template it uses today, named here before the save. */
+function Served({
+    title,
+    options,
+    saved,
+    chosen,
+    onChange,
+    error,
+    search = false,
+}: {
+    title: string;
+    options: Option[];
+    saved: string[];
+    chosen: string[];
+    onChange: (ids: string[]) => void;
+    error?: string;
+    search?: boolean;
+}) {
+    const [query, setQuery] = useState('');
+    const shown = options.filter((o) => o.title.toLowerCase().includes(query.trim().toLowerCase()));
+    return (
+        <fieldset className="grid content-start gap-2">
+            <legend className="mb-2 text-sm font-semibold">{title}</legend>
+            {search && (
+                <Input
+                    aria-label="Rechercher une formation"
+                    placeholder="Rechercher une formation…"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                />
+            )}
+            <div className="grid max-h-64 gap-2 overflow-y-auto">
+                {shown.map((o) => {
+                    const on = chosen.includes(o.id);
+                    return (
+                        <label key={o.id} className="flex items-start gap-2 text-sm">
+                            <Checkbox
+                                className="mt-0.5"
+                                checked={on}
+                                onCheckedChange={(v) => onChange(v === true ? [...chosen, o.id] : chosen.filter((id) => id !== o.id))}
+                            />
+                            <span>
+                                {o.title}
+                                {o.used_by && !saved.includes(o.id) && (
+                                    <span className="text-muted-foreground block text-xs">
+                                        {on ? `Sera retiré du modèle « ${o.used_by} » à l'enregistrement` : `Utilise « ${o.used_by} »`}
+                                    </span>
+                                )}
+                            </span>
+                        </label>
+                    );
+                })}
+                {shown.length === 0 && <p className="text-muted-foreground text-sm">Aucun résultat.</p>}
+            </div>
+            <InputError message={error} />
+        </fieldset>
+    );
+}
+
+export default function BookletTemplateEdit({
+    template,
+    kind_label,
+    cover_default,
+    training_options,
+    das_options,
+    filled_parts,
+    signers,
+    fields,
+}: Props) {
     const { data, setData, post, put, processing, errors, isDirty, setDefaults } = useForm({
+        kind: template.kind,
         name: template.name,
         cover_title: template.cover_title ?? '',
         director_note: template.director_note ?? '',
         team: template.team.map((m) => ({ ...m, phone: m.phone ?? '', email: m.email ?? '' })),
         parts: template.parts,
         training_ids: template.training_ids,
+        das_ids: template.das_ids,
     });
     const err = errors as Record<string, string | undefined>;
-    const [trainingQuery, setTrainingQuery] = useState('');
     const [pdf, setPdf] = useState<{ title: string; file: File | null; errors: Record<string, string> }>({ title: '', file: null, errors: {} });
     const [logoError, setLogoError] = useState<string>();
 
@@ -122,8 +197,8 @@ export default function BookletTemplateEdit({ template, training_options, filled
             },
         ]);
     const toggleSigner = (i: number, signer: string, on: boolean) => {
-        const signers = data.parts[i].signers ?? [];
-        setPart(i, { signers: on ? [...signers, signer] : signers.filter((s) => s !== signer) });
+        const chosen = data.parts[i].signers ?? [];
+        setPart(i, { signers: on ? [...chosen, signer] : chosen.filter((s) => s !== signer) });
     };
 
     const setMember = (i: number, key: keyof Member, value: string) =>
@@ -175,7 +250,6 @@ export default function BookletTemplateEdit({ template, training_options, filled
     };
 
     const missing = Object.entries(filled_parts).filter(([type]) => !data.parts.some((p) => p.type === type));
-    const trainings = training_options.filter((t) => t.title.toLowerCase().includes(trainingQuery.trim().toLowerCase()));
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -184,7 +258,7 @@ export default function BookletTemplateEdit({ template, training_options, filled
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <Heading
                         title={template.name || 'Nouveau modèle de livret'}
-                        description="Les informations de l'apprenti, de l'entreprise et du contrat s'ajoutent seules dans chaque livret."
+                        description={`${kind_label}. Les informations du stagiaire et de sa formation s'ajoutent seules dans chaque livret.`}
                     />
                     {template.id !== null && (
                         <Button asChild variant="outline">
@@ -196,6 +270,49 @@ export default function BookletTemplateEdit({ template, training_options, filled
                 </div>
 
                 <form onSubmit={submit} className="grid gap-6">
+                    <section className="grid gap-3 rounded-lg border p-4">
+                        <h2 className="text-xl font-semibold">À qui sert ce modèle</h2>
+                        {template.is_default ? (
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <p className="text-muted-foreground text-sm">
+                                    Ce modèle par défaut sert aux formations qui n'ont ni leur modèle ni celui de leur DAS.
+                                </p>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => router.post(route('sessions.booklet-templates.duplicate', template.id!), { kind: template.kind })}
+                                >
+                                    Copier pour une formation ou un DAS
+                                </Button>
+                            </div>
+                        ) : (
+                            <>
+                                <p className="text-muted-foreground text-sm">
+                                    Une formation utilise le modèle coché pour elle, sinon celui de son DAS, sinon le modèle par défaut.
+                                </p>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Served
+                                        title="DAS"
+                                        options={das_options}
+                                        saved={template.das_ids}
+                                        chosen={data.das_ids}
+                                        onChange={(ids) => setData('das_ids', ids)}
+                                        error={err.das_ids}
+                                    />
+                                    <Served
+                                        title="Formations"
+                                        options={training_options}
+                                        saved={template.training_ids}
+                                        chosen={data.training_ids}
+                                        onChange={(ids) => setData('training_ids', ids)}
+                                        error={err.training_ids}
+                                        search
+                                    />
+                                </div>
+                            </>
+                        )}
+                    </section>
+
                     <section className="grid gap-4 rounded-lg border p-4">
                         <h2 className="text-xl font-semibold">Présentation</h2>
                         <div className="grid gap-4 sm:grid-cols-2">
@@ -215,7 +332,7 @@ export default function BookletTemplateEdit({ template, training_options, filled
                                     id="cover_title"
                                     value={data.cover_title}
                                     onChange={(e) => setData('cover_title', e.target.value)}
-                                    placeholder="Livret d'apprentissage"
+                                    placeholder={cover_default}
                                 />
                                 <InputError message={err.cover_title} />
                             </div>
@@ -273,41 +390,6 @@ export default function BookletTemplateEdit({ template, training_options, filled
                             </div>
                         )}
                     </section>
-
-                    {template.is_default ? (
-                        <p className="text-muted-foreground text-sm">Ce modèle par défaut sert à toutes les formations qui n'ont pas le leur.</p>
-                    ) : (
-                        <section className="grid gap-3 rounded-lg border p-4">
-                            <h2 className="text-xl font-semibold">Formations</h2>
-                            <p className="text-muted-foreground text-sm">
-                                Une formation n'a qu'un modèle : la cocher ici la retire de son modèle précédent.
-                            </p>
-                            <Input
-                                aria-label="Rechercher une formation"
-                                placeholder="Rechercher une formation…"
-                                value={trainingQuery}
-                                onChange={(e) => setTrainingQuery(e.target.value)}
-                            />
-                            <div className="grid max-h-64 gap-2 overflow-y-auto">
-                                {trainings.map((t) => (
-                                    <label key={t.id} className="flex items-center gap-2 text-sm">
-                                        <Checkbox
-                                            checked={data.training_ids.includes(t.id)}
-                                            onCheckedChange={(on) =>
-                                                setData(
-                                                    'training_ids',
-                                                    on === true ? [...data.training_ids, t.id] : data.training_ids.filter((id) => id !== t.id),
-                                                )
-                                            }
-                                        />
-                                        {t.title}
-                                    </label>
-                                ))}
-                                {trainings.length === 0 && <p className="text-muted-foreground text-sm">Aucune formation trouvée.</p>}
-                            </div>
-                            <InputError message={err.training_ids} />
-                        </section>
-                    )}
 
                     <section className="grid gap-3 rounded-lg border p-4">
                         <h2 className="text-xl font-semibold">Contenu du livret</h2>
@@ -395,7 +477,7 @@ export default function BookletTemplateEdit({ template, training_options, filled
                                     {KINDS[p.type] && (
                                         <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                                             <legend className="text-muted-foreground mb-1 text-xs">À approuver à l'ouverture du livret par</legend>
-                                            {SIGNERS.map((s) => (
+                                            {signers.map((s) => (
                                                 <label key={s.value} className="flex items-center gap-2">
                                                     <Checkbox
                                                         checked={(p.signers ?? []).includes(s.value)}

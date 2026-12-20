@@ -173,7 +173,7 @@ it('gives the template what the apprenticeship booklet held, for a booklet taken
 /** The template of the training of $c: its own parts. */
 function pdfTemplate(Candidature $c, array $parts, array $over = []): void
 {
-    app(BookletTemplates::class)->save(null, ['name' => 'Commis', 'cover_title' => null, 'director_note' => null, 'team' => [],
+    app(BookletTemplates::class)->save(null, ['kind' => 'alternance', 'name' => 'Commis', 'cover_title' => null, 'director_note' => null, 'team' => [],
         'training_ids' => [$c->training_id], 'parts' => $parts, ...$over], admin(twoFactor: true));
 }
 

@@ -192,6 +192,29 @@ final class Paperwork
     }
 
     /**
+     * The module of the candidatures (Admissions) tells the legal
+     * representative typed for the candidates of these dossiers, contract or
+     * not, in a fixed number of queries.
+     *
+     * @param  \Closure(list<string>): array<string, array<string, array{legal_first_name: ?string, legal_last_name: ?string, legal_email: ?string, url: string, url_permission: string}>>  $provider  dossier ids => [dossier id => [person id => representative, and where he is typed]]
+     */
+    public static function registerLegalRepresentatives(\Closure $provider): void
+    {
+        app()->instance(self::class.'.legal_representatives', $provider);
+    }
+
+    /**
+     * @param  list<string>  $dossierIds
+     * @return array<string, array<string, array{legal_first_name: ?string, legal_last_name: ?string, legal_email: ?string, url: string, url_permission: string}>>
+     */
+    public static function legalRepresentatives(array $dossierIds): array
+    {
+        $provider = app()->bound(self::class.'.legal_representatives') ? app(self::class.'.legal_representatives') : null;
+
+        return $provider instanceof \Closure && $dossierIds !== [] ? $provider(array_values(array_unique($dossierIds))) : [];
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public static function dossier(string $dossierId): ?array
