@@ -9,6 +9,7 @@ use App\Modules\Core\Signatures\SignatureDrawing;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Attendance\Attendances;
+use App\Modules\Sessions\Booklets\Opening\OpeningAlerts;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Illuminate\Http\RedirectResponse;
@@ -40,6 +41,9 @@ final class FollowUpBookletController extends Controller
     /** ?partie= of the list also takes the names of the sub-tabs. */
     private const PART_ALIASES = ['entreprise' => 'company', 'stage' => 'placement'];
 
+    /** ?ouverture= of the list (links of « À traiter »). */
+    private const OPENINGS = ['retard' => 'late', 'erreur' => 'notes'];
+
     public function index(Request $request, Fiches $fiches, Trainings $trainings): InertiaResponse
     {
         $user = $this->user($request);
@@ -48,6 +52,9 @@ final class FollowUpBookletController extends Controller
         $asked = is_string($asked) ? (self::PART_ALIASES[$asked] ?? $asked) : '';
         $part = isset(self::PARTS[$asked]) ? $asked : '';
         $sessionId = is_string($request->query('session')) && Str::isUuid($request->query('session')) ? (string) $request->query('session') : '';
+
+        $opening = $request->query('ouverture');
+        $opening = is_string($opening) && isset(self::OPENINGS[$opening]) ? $opening : '';
 
         $query = BookletAccess::parcours($user);
         $sessionIds = clone $query;
@@ -63,6 +70,10 @@ final class FollowUpBookletController extends Controller
         if ($q !== '') {
             $needle = mb_strtolower($q);
             $parcours = $parcours->filter(fn (Enrolment $e) => str_contains(mb_strtolower($label($e->person_id)), $needle));
+        }
+        $alerts = OpeningAlerts::of($user);
+        if ($opening !== '') {
+            $parcours = $parcours->filter(fn (Enrolment $e) => isset($alerts[self::OPENINGS[$opening]][BookletProfile::key($e->dossier_id, $e->person_id)]));
         }
         $pairs = fn ($rows) => $rows->map(fn (Enrolment $e) => ['dossier_id' => $e->dossier_id, 'person_id' => $e->person_id])->values()->all();
         $profiles = [];
@@ -80,9 +91,10 @@ final class FollowUpBookletController extends Controller
         $titles = $this->trainingTitles($page, $trainings);
         $pending = CentrePages::pendingMany($pairs($page));
         $placements = PlacementPages::summaryMany($pairs($page));
+        $openings = OpeningAlerts::statuses($page->pluck('dossier_id')->unique()->values()->all());
 
         return Inertia::render('sessions/booklets/index', [
-            'rows' => $page->map(function (Enrolment $e) use ($label, $titles, $profiles, $pending, $placements): array {
+            'rows' => $page->map(function (Enrolment $e) use ($label, $titles, $profiles, $pending, $placements, $openings, $alerts): array {
                 $key = BookletProfile::key($e->dossier_id, $e->person_id);
 
                 return [
@@ -95,6 +107,8 @@ final class FollowUpBookletController extends Controller
                     'pending' => $profiles[$key]['centre'] ? $pending[$key] : 0,
                     // Placements: how many, signed by both, ended and still to sign.
                     'placement' => $placements[$key] ?? null,
+                    // The signed opening, once begun.
+                    'opening' => isset($openings[$key]) ? ['status' => $openings[$key], 'late' => isset($alerts['late'][$key]), 'note' => isset($alerts['notes'][$key])] : null,
                 ];
             })->all(),
             'total' => $total,
@@ -102,6 +116,7 @@ final class FollowUpBookletController extends Controller
             'last_page' => $lastPage,
             'q' => $q,
             'part' => $part,
+            'opening' => $opening,
             'session' => $sessionId,
             'parts_options' => collect(self::PARTS)->map(fn (string $label, string $key) => ['value' => $key, 'label' => $label])->values()->all(),
             'session_options' => $sessionOptions,

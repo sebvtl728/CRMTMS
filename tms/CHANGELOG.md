@@ -11,7 +11,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - **Grille de compétences collée depuis Word** (fiche formation) : les lignes « ACTIVITE TYPE 1 : … » et « COMPETENCE 1 : … » sont reconnues, et une vérification montre ce qui a été compris et les doublons avant d'enregistrer. Les modules peuvent être rangés par **famille** (liste paramétrable), reprise dans le livret.
 - **Ouverture du livret signée en ligne** (livret d'un alternant, sous-onglet Ouverture) : liste des informations manquantes avec un lien pour les compléter, envoi groupé à l'apprenti, au représentant légal d'un mineur, au maître d'apprentissage et à l'entreprise. Chacun vérifie ses informations déjà remplies, signale une erreur, lit et approuve chaque document, puis signe une seule fois (code par e-mail et dessin). Signature sur place possible, « Signé sur papier » en secours. Le visa du centre vient en dernier : le PDF signé est archivé et chaque signataire en reçoit une copie.
 - Contrat d'alternance : **Signataire pour l'entreprise** (dirigeant ou délégataire ; ce peut être le maître d'apprentissage, qui reçoit alors un seul lien).
-- « À traiter » : ouvertures de livret non terminées 30 jours après le début du contrat, erreurs signalées par un signataire.
+- « À traiter » : ouvertures de livret non terminées 30 jours après le début du contrat, erreurs signalées par un signataire. La liste Livrets a une colonne et un filtre **Ouverture**.
+
+### Corrigé
+
+- Les messages de confirmation du livret (lien envoyé, visite enregistrée…) et de la fiche Région s'affichent : ils étaient enregistrés mais jamais montrés.
 
 ## [0.16.5] - 2026-12-19
 

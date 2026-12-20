@@ -45,14 +45,15 @@ final class BookletOpeningController extends Controller
     {
         $this->opening->paper($dossierId, $personId, $signer, $this->allowed($request, $dossierId, $personId));
 
-        return back();
+        return back()->with('success', 'Signature sur papier enregistrée.');
     }
 
-    public function noteDone(Request $request, string $dossierId, string $personId, string $signer): RedirectResponse
+    public function noteDone(Request $request, string $dossierId, string $personId, string $openingNote): RedirectResponse
     {
-        $this->opening->noteDone($dossierId, $personId, $signer, $this->allowed($request, $dossierId, $personId));
+        $this->allowed($request, $dossierId, $personId);
+        $this->opening->noteDone($dossierId, $personId, $openingNote);
 
-        return back();
+        return back()->with('success', 'Erreur signalée : traitée.');
     }
 
     public function visa(Request $request, string $dossierId, string $personId): RedirectResponse

@@ -96,10 +96,13 @@ final class BookletOpening
                     'sent_on' => $s['row']->sent_at?->setTimezone('Europe/Paris')->format('d/m/Y'),
                     'expires_on' => $s['row']->expires_at?->setTimezone('Europe/Paris')->format('d/m/Y'),
                 ] : null,
-                'note' => $s['row']?->note === null ? null : ['text' => $s['row']->note, 'at' => self::moment($s['row']->note_at)],
                 'documents' => self::shownDocuments($s['documents'], fn (string $id) => route('sessions.booklets.opening.document', [...$ids, $id], false)),
                 'hash' => OpeningParties::hash($s['documents']),
             ], $signers),
+            // Those of a signer replaced since too: the centre closes each one.
+            'notes' => $booklet === null ? [] : Commitment::query()->where('booklet_id', $booklet->id)->whereNotNull('note')->orderBy('note_at')->get()
+                ->map(fn (Commitment $c): array => ['id' => $c->id, 'label' => OpeningParties::label($c->covers), 'name' => $c->signer_name,
+                    'text' => (string) $c->note, 'at' => self::moment($c->note_at)])->all(),
             'former' => array_map(fn (Commitment $c): array => ['label' => OpeningParties::label($c->covers), 'name' => $c->signer_name, ...$signed($c)], $parties['former']),
             'visa' => $booklet?->visa_at === null ? null : [
                 'by' => $booklet->visa_by === null ? null : User::query()->whereKey($booklet->visa_by)->value('name'),
@@ -206,15 +209,15 @@ final class BookletOpening
         });
     }
 
-    /** The error a signer reported is dealt with. */
-    public function noteDone(string $dossierId, string $personId, string $signer, User $by): void
+    /** The error a signer reported is dealt with (he may have been replaced since). */
+    public function noteDone(string $dossierId, string $personId, string $commitmentId): void
     {
-        $booklet = self::bookletOf($dossierId, $personId) ?? throw new UserFacingHttpException(404, 'Ouverture introuvable.');
-        foreach ($this->parties->of($dossierId, $personId, $booklet->content, $booklet)['signers'] as $s) {
-            if ($s['key'] === $signer) {
-                $s['row']?->forceFill(['note' => null, 'note_at' => null])->save();
-            }
+        $booklet = self::bookletOf($dossierId, $personId);
+        $row = $booklet === null ? null : Commitment::query()->where('booklet_id', $booklet->id)->find($commitmentId);
+        if ($row === null) {
+            throw new UserFacingHttpException(404, 'Erreur signalée introuvable.');
         }
+        $row->forceFill(['note' => null, 'note_at' => null])->save();
     }
 
     /**

@@ -76,7 +76,9 @@ final class OpeningParties
                 default => null,
             };
             $id = is_string($id) ? $id : null;
-            $same = fn (Commitment $c): bool => $role === 'legal' ? in_array('legal', $c->covers, true) : $id !== null && $c->person_id === $id;
+            $same = fn (Commitment $c): bool => $role === 'legal'
+                // No fiche to compare: a link still open is his only while the candidature names him; a signature given stays.
+                ? in_array('legal', $c->covers, true) && ($c->signed_at !== null || $c->signer_name === $legal['name']) : $id !== null && $c->person_id === $id;
             $signed = $rows->first(fn (Commitment $c) => $c->signed_at !== null && $same($c) && in_array($role, $c->covers, true));
             $group = $signed !== null ? 'signed:'.$signed->id : 'open:'.($id ?? $role);
             $groups[$group] ??= ['covers' => [], 'person_id' => $id, 'row' => $signed ?? $rows->first(fn (Commitment $c) => $c->signed_at === null && $same($c))];

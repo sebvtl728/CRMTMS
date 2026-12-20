@@ -28,7 +28,6 @@ interface OpeningSigner {
     status: 'signed' | 'pending' | 'to_send';
     signature: Signature | null;
     link: { email_status: 'pending' | 'sent' | 'failed'; sent_on: string | null; expires_on: string | null } | null;
-    note: { text: string; at: string } | null;
     documents: OpeningDocument[];
     hash: string;
 }
@@ -40,6 +39,8 @@ export interface OpeningData {
     can_refresh: boolean;
     checklist: { label: string; ok: boolean; url: string | null }[];
     signers: OpeningSigner[];
+    /** Errors reported, those of a signer replaced since too. */
+    notes: { id: string; label: string; name: string | null; text: string; at: string }[];
     former: ({ label: string; name: string | null } & Signature)[];
     visa: { by: string | null; at: string } | null;
     can_visa: boolean;
@@ -127,21 +128,6 @@ function SignerCard({ ids, signer, editable }: { ids: [string, string]; signer: 
             )}
             {signer.missing && <p className="text-sm">{signer.missing}</p>}
             {linkLabel(signer.link) && <p className="text-muted-foreground text-xs">{linkLabel(signer.link)}</p>}
-            {signer.note && (
-                <div className="bg-muted flex flex-wrap items-center justify-between gap-2 rounded-md p-3 text-sm" role="status">
-                    <p className="whitespace-pre-line">
-                        Erreur signalée le {signer.note.at} : {signer.note.text}
-                    </p>
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() => router.delete(route('sessions.booklets.opening.note', [...ids, signer.key]), options)}
-                    >
-                        Traité
-                    </Button>
-                </div>
-            )}
             {editable && signer.status !== 'signed' && !signing && (
                 <div className="flex flex-wrap gap-2">
                     <Button
@@ -214,6 +200,26 @@ export function BookletOpening({ ids, opening, editable }: { ids: [string, strin
                     </div>
                 )}
             </div>
+
+            {opening.notes.length > 0 && (
+                <section className="flex flex-col gap-2" aria-label="Erreurs signalées">
+                    {opening.notes.map((n) => (
+                        <div key={n.id} className="bg-muted flex flex-wrap items-center justify-between gap-2 rounded-md p-3 text-sm">
+                            <p className="whitespace-pre-line">
+                                Erreur signalée le {n.at} par {n.name ?? 'un signataire'} ({n.label.toLowerCase()}) : {n.text}
+                            </p>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={busy}
+                                onClick={() => router.delete(route('sessions.booklets.opening.note', [...ids, n.id]), options)}
+                            >
+                                Traité
+                            </Button>
+                        </div>
+                    ))}
+                </section>
+            )}
 
             {waiting.length > 0 && (
                 <section className="flex flex-col gap-2 rounded-md border p-3" aria-label="Informations à vérifier">

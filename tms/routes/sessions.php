@@ -325,12 +325,12 @@ Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->
         Route::post('{dossierId}/{personId}/visites/{visitId}/signature/{signer}', [FollowUpBookletController::class, 'signVisit'])
             ->whereUuid('visitId')->where('signer', 'tutor|trainee')->name('company.visits.sign');
         // Opening of the apprenticeship booklet: the links, a signature on this screen, « Signé sur papier », the visa, the archives.
-        Route::prefix('{dossierId}/{personId}/ouverture')->name('opening.')->where(['signer' => 'trainee|legal|tutor|employer', 'openingPart' => '[A-Za-z0-9-]{1,64}'])->whereUuid('archive')->group(function () {
+        Route::prefix('{dossierId}/{personId}/ouverture')->name('opening.')->where(['signer' => 'trainee|legal|tutor|employer', 'openingPart' => '[A-Za-z0-9-]{1,64}'])->whereUuid(['archive', 'openingNote'])->group(function () {
             Route::post('envoyer', [BookletOpeningController::class, 'send'])->middleware('throttle:positioning-send')->name('send');
             Route::post('modele', [BookletOpeningController::class, 'refresh'])->name('refresh');
             Route::post('signature/{signer}', [BookletOpeningController::class, 'sign'])->name('sign');
             Route::post('papier/{signer}', [BookletOpeningController::class, 'paper'])->name('paper');
-            Route::delete('erreur/{signer}', [BookletOpeningController::class, 'noteDone'])->name('note');
+            Route::delete('erreur/{openingNote}', [BookletOpeningController::class, 'noteDone'])->name('note');
             Route::post('visa', [BookletOpeningController::class, 'visa'])->middleware('throttle:admissions-booklet')->name('visa');
             Route::get('document/{openingPart}', [BookletOpeningController::class, 'document'])->name('document');
             Route::get('archive/{archive}', [BookletOpeningController::class, 'archive'])->name('archive');

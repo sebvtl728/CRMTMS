@@ -8,6 +8,7 @@ use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\UserDas;
 use App\Modules\Sessions\Attendance\Attendances;
+use App\Modules\Sessions\Booklets\Opening\FollowUpBooklet;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
@@ -62,6 +63,10 @@ final class BookletAccess
                 ->orWhereExists(FollowUpEvaluation::query()->select('id')
                     ->whereColumn('follow_up_evaluations.dossier_id', 'enrolments.dossier_id')
                     ->whereColumn('follow_up_evaluations.person_id', 'enrolments.person_id'))
+                // The signed opening (its archives are proofs).
+                ->orWhereExists(FollowUpBooklet::query()->select('id')
+                    ->whereColumn('follow_up_booklets.dossier_id', 'enrolments.dossier_id')
+                    ->whereColumn('follow_up_booklets.person_id', 'enrolments.person_id'))
                 // A company visit too (out of the trash).
                 ->orWhereExists(FollowUpVisit::query()->select('id')
                     ->whereColumn('follow_up_visits.dossier_id', 'enrolments.dossier_id')

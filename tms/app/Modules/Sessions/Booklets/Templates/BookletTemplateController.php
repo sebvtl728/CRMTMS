@@ -129,9 +129,12 @@ final class BookletTemplateController extends Controller
     private function form(?BookletTemplate $template): Response
     {
         $linked = $template === null ? [] : $this->templates->trainingIds($template);
+        // A training deleted since is no longer sent: it could not be unticked, and the save would refuse it.
+        $known = $this->trainings->findMany($linked);
+        $linked = array_values(array_filter($linked, fn (string $id) => isset($known[$id])));
         $options = array_map(fn (TrainingData $t) => ['id' => $t->id, 'title' => $t->title], $this->trainings->options());
         // A training linked then archived stays ticked and shown.
-        foreach ($this->trainings->findMany(array_values(array_diff($linked, array_column($options, 'id')))) as $id => $training) {
+        foreach (array_diff_key($known, array_flip(array_column($options, 'id'))) as $id => $training) {
             $options[] = ['id' => $id, 'title' => $training->title.' (archivée)'];
         }
         $source = $template ?? new BookletTemplate(['name' => '', 'team' => [], 'logos' => [], 'parts' => TemplateParts::defaults(), 'is_default' => false]);

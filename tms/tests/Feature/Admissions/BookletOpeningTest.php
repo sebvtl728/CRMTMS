@@ -2,30 +2,34 @@
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Admissions\Alternance\AlternanceContract;
+use App\Modules\Catalogue\Training;
 use App\Modules\Core\Audit\AuditLog;
 use App\Modules\Core\Automation\AutomationSettings;
 use App\Modules\Core\Companies\Company;
+use App\Modules\Core\Users\User;
 use App\Modules\Crm\People\Person;
 use App\Modules\Sessions\Booklets\FollowUpMail;
 use App\Modules\Sessions\Booklets\Opening\Commitment;
 use App\Modules\Sessions\Booklets\Opening\FollowUpBooklet;
+use App\Modules\Sessions\Booklets\Opening\OpeningAlerts;
 use App\Modules\Sessions\Booklets\Opening\OpeningParties;
 use App\Modules\Sessions\Booklets\Opening\OpeningReminders;
 use App\Modules\Sessions\Booklets\Opening\SendOpeningCopy;
 use App\Modules\Sessions\Booklets\Opening\SendOpeningLink;
 use App\Modules\Sessions\Booklets\SigningCode;
 use App\Modules\Sessions\Booklets\Templates\BookletTemplates;
+use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Gdpr\BookletAnonymisation;
 use App\Modules\Sessions\Gdpr\FicheReferences;
 use App\Modules\Sessions\Gdpr\OpeningAnonymisation;
 use App\Modules\Sessions\Permissions;
-use App\Modules\Sessions\Todo\SessionsTodo;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 require_once __DIR__.'/Support/admissions.php';
@@ -192,9 +196,10 @@ it('sends the centre the error a signer reports', function () {
 
     $this->postJson('/livret-ouverture/'.opToken('lea.durand@example.test').'/erreur', ['note' => 'Mon adresse a changé.'])->assertOk();
 
-    expect(opSigners($this->c)['trainee']['note'])->toMatchArray(['text' => 'Mon adresse a changé.']);
-    opening()->noteDone(...[...$this->ids, 'trainee', admin()]);
-    expect(opSigners($this->c)['trainee']['note'])->toBeNull();
+    $note = opState($this->c)['notes'][0];
+    expect($note)->toMatchArray(['text' => 'Mon adresse a changé.']);
+    opening()->noteDone(...[...$this->ids, $note['id']]);
+    expect(opState($this->c)['notes'])->toBe([]);
 });
 
 it('asks the new tutor to sign and keeps the signature of the former one', function () {
@@ -295,14 +300,14 @@ it('reminds a signer after 7 and 14 days with a new link, once, while his link i
 it('lists the unfinished openings 30 days after the start of the contract, and the errors reported', function () {
     opening()->send(...[...$this->ids, 'trainee', admin()]);
     $user = admin();
-    expect(SessionsTodo::openings($user))->toBe(['late' => 0, 'notes' => 0]);
+    expect(opAlerts($user))->toBe([0, 0]);
 
     Commitment::query()->sole()->forceFill(['note' => 'Adresse fausse', 'note_at' => now()])->save();
     CarbonImmutable::setTestNow('2027-02-04 10:00');
 
-    expect(SessionsTodo::openings($user))->toBe(['late' => 1, 'notes' => 1]);
+    expect(opAlerts($user))->toBe([1, 1]);
     $outsider = userWithPermissions([Permissions::SESSIONS_VIEW]);
-    expect(SessionsTodo::openings($outsider))->toBe(['late' => 0, 'notes' => 0]);
+    expect(opAlerts($outsider))->toBe([0, 0]);
 });
 
 it('anonymises the signers, keeps the proof, and exports what it holds of a person', function () {
@@ -342,4 +347,87 @@ it('keeps an annex a booklet still reads when the template drops it', function (
     $this->get($annex['url'])->assertOk();
     // The same annex on the centre's screen.
     $this->actingAs(admin(twoFactor: true))->get(collect(opSigners($this->c)['trainee']['documents'])->firstWhere('type', 'pdf')['url'])->assertOk();
+});
+
+/** @return array{0: int, 1: int} late openings, openings with an error reported */
+function opAlerts(User $user): array
+{
+    $alerts = OpeningAlerts::of($user);
+
+    return [count($alerts['late']), count($alerts['notes'])];
+}
+
+it('kills the link of a legal representative replaced before signing, and keeps a signature already given', function () {
+    opMinor($this->c);
+    opening()->send(...[...$this->ids, 'legal', admin()]);
+    $father = opToken('marc.durand@example.test');
+    $mother = ['last_name' => 'Petit', 'first_name' => 'Anne', 'relationship' => 'Mère', 'phone' => '06 11 11 11 11', 'email' => 'anne.petit@example.test'];
+    $this->c->forceFill(['legal_representative' => $mother])->save();
+
+    $this->get("/livret-ouverture/{$father}")->assertNotFound();
+    expect(opSigners($this->c)['legal'])->toMatchArray(['name' => 'Anne PETIT', 'status' => 'to_send']);
+
+    opening()->send(...[...$this->ids, 'legal', admin()]);
+    opSign(opToken('anne.petit@example.test'))->assertCreated();
+    expect(Commitment::query()->whereNotNull('signed_at')->sole()->only(['signer_name', 'email']))->toBe(['signer_name' => 'Anne PETIT', 'email' => 'anne.petit@example.test']);
+
+    // Changed after signing: one representative has signed, the other is not asked.
+    $this->c->forceFill(['legal_representative' => [...$mother, 'first_name' => 'Marc']])->save();
+    expect(opSigners($this->c)['legal'])->toMatchArray(['name' => 'Anne PETIT', 'status' => 'signed']);
+});
+
+it('shows on the page what the centre must know after a sending and a visa', function () {
+    $this->actingAs(admin(twoFactor: true));
+    $page = route('sessions.booklets.show', [...$this->ids, 'partie' => 'ouverture'], false);
+    $flash = fn () => $this->get($page)->assertOk()->viewData('page')['props']['flash']['status'];
+
+    $this->from($page)->post(route('sessions.booklets.opening.send', $this->ids))->assertRedirect($page);
+    expect($flash())->toContain('lea.durand@example.test')->toContain('Pas encore envoyé, faute d\'adresse : entreprise');
+    $this->from($page)->post(route('sessions.booklets.opening.paper', [...$this->ids, 'trainee']))->assertRedirect($page);
+    expect($flash())->toBe('Signature sur papier enregistrée.');
+});
+
+it('keeps the error of a signer replaced on the page until it is dealt with', function () {
+    $user = admin(twoFactor: true);
+    opening()->send(...[...$this->ids, 'tutor', $user]);
+    $this->postJson('/livret-ouverture/'.opToken('paul.martin@example.test').'/erreur', ['note' => 'Je ne suis plus son tuteur'])->assertSuccessful();
+    AlternanceContract::query()->sole()->update(['tutor_person_id' => adPerson('Petit', ['birth_date' => null])->id]);
+
+    $note = opState($this->c)['notes'][0];
+    expect($note)->toMatchArray(['name' => 'Paul MARTIN', 'text' => 'Je ne suis plus son tuteur'])->and(opAlerts($user))->toBe([0, 1]);
+
+    $other = Commitment::query()->create(['booklet_id' => FollowUpBooklet::query()->sole()->id, 'covers' => ['trainee'], 'note' => 'Autre', 'note_at' => now()]);
+    $this->actingAs($user)->delete(route('sessions.booklets.opening.note', [...$this->ids, $note['id']]))->assertRedirect();
+    expect(array_column(opState($this->c)['notes'], 'id'))->toBe([$other->id]);
+    $this->delete(route('sessions.booklets.opening.note', [...$this->ids, (string) Str::uuid7()]))->assertNotFound();
+});
+
+it('lists the openings to deal with from « À traiter »', function () {
+    $user = admin(twoFactor: true);
+    opening()->send(...[...$this->ids, 'trainee', $user]);
+    $rows = fn (string $query) => $this->actingAs($user)->get('/livrets'.$query)->assertOk()->viewData('page')['props']['rows'];
+    expect($rows('')[0]['opening'])->toBe(['status' => 'pending', 'late' => false, 'note' => false])->and($rows('?ouverture=erreur'))->toBe([]);
+
+    Commitment::query()->sole()->forceFill(['note' => 'Adresse fausse', 'note_at' => now()])->save();
+    CarbonImmutable::setTestNow('2027-02-04 10:00');
+    $this->flushSession();
+    expect($rows('?ouverture=erreur')[0]['opening'])->toBe(['status' => 'pending', 'late' => true, 'note' => true])->and($rows('?ouverture=retard'))->toHaveCount(1);
+});
+
+it('keeps the opening within reach once the enrolment is cancelled', function () {
+    $user = admin(twoFactor: true);
+    opening()->send(...[...$this->ids, 'trainee', $user]);
+    Enrolment::query()->where('dossier_id', $this->c->dossier_id)->update(['status' => 'cancelled']);
+
+    $props = $this->actingAs($user)->get(route('sessions.booklets.show', [...$this->ids, 'partie' => 'ouverture']))->assertOk()->viewData('page')['props'];
+    expect($props['tab'])->toBe('ouverture')->and($props['opening']['signers'])->not->toBeEmpty();
+});
+
+it('still saves a template one of whose trainings was deleted', function () {
+    $this->actingAs(admin(twoFactor: true));
+    Training::query()->whereKey($this->c->training_id)->sole()->delete();
+    $form = $this->get("/livrets/modeles/{$this->template->id}")->assertOk()->viewData('page')['props']['template'];
+    expect($form['training_ids'])->toBe([]);
+
+    $this->put("/livrets/modeles/{$this->template->id}", $form)->assertSessionHasNoErrors()->assertRedirect();
 });

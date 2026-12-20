@@ -16,6 +16,8 @@ interface Row {
     pending: number;
     /** Placements: how many, signed by both, ended and still to sign; null without placement. */
     placement: { total: number; signed: number; waiting: number } | null;
+    /** The signed opening of the apprenticeship booklet, once begun. */
+    opening: { status: 'pending' | 'visaed'; late: boolean; note: boolean } | null;
 }
 
 interface Props {
@@ -25,6 +27,7 @@ interface Props {
     last_page: number;
     q: string;
     part: string;
+    opening: '' | 'retard' | 'erreur';
     session: string;
     parts_options: { value: string; label: string }[];
     session_options: { value: string; label: string }[];
@@ -38,11 +41,13 @@ const PARTS: { key: keyof Row['parts']; label: string }[] = [
     { key: 'placement', label: 'Stage' },
 ];
 
-export default function BookletsIndex({ rows, total, page, last_page, q, part, session, parts_options, session_options }: Props) {
+export default function BookletsIndex({ rows, total, page, last_page, q, part, opening, session, parts_options, session_options }: Props) {
     const [search, setSearch] = useState(q);
-    const go = (filters: { q?: string; partie?: string; session?: string; page?: number }) => {
+    const go = (filters: { q?: string; partie?: string; ouverture?: string; session?: string; page?: number }) => {
         // A new filter starts back on the first page.
-        const query = Object.fromEntries(Object.entries({ q, partie: part, session, page: undefined, ...filters }).filter(([, v]) => v));
+        const query = Object.fromEntries(
+            Object.entries({ q, partie: part, ouverture: opening, session, page: undefined, ...filters }).filter(([, v]) => v),
+        );
         router.get(route('sessions.booklets.index'), query, { preserveState: true, replace: true });
     };
     const selectClass = 'border-input bg-background h-9 rounded-md border px-3 text-sm';
@@ -91,6 +96,16 @@ export default function BookletsIndex({ rows, total, page, last_page, q, part, s
                             </option>
                         ))}
                     </select>
+                    <select
+                        aria-label="Filtrer par ouverture"
+                        className={selectClass}
+                        value={opening}
+                        onChange={(e) => go({ ouverture: e.target.value })}
+                    >
+                        <option value="">Toutes les ouvertures</option>
+                        <option value="retard">Ouverture en retard</option>
+                        <option value="erreur">Erreur signalée</option>
+                    </select>
                 </div>
 
                 {rows.length === 0 ? (
@@ -103,6 +118,7 @@ export default function BookletsIndex({ rows, total, page, last_page, q, part, s
                                     <th className="px-3 py-2 font-medium">Stagiaire</th>
                                     <th className="px-3 py-2 font-medium">Formation</th>
                                     <th className="px-3 py-2 font-medium">Parties</th>
+                                    <th className="px-3 py-2 font-medium">Ouverture</th>
                                     <th className="px-3 py-2 font-medium">Pages du centre à viser</th>
                                     <th className="px-3 py-2 font-medium">Livrets de stage</th>
                                 </tr>
@@ -124,6 +140,20 @@ export default function BookletsIndex({ rows, total, page, last_page, q, part, s
                                                     </Badge>
                                                 ))}
                                             </div>
+                                        </td>
+                                        <td className="px-3 py-2">
+                                            {r.opening ? (
+                                                <Link
+                                                    href={`${route('sessions.booklets.show', [r.dossier_id, r.person_id])}?partie=ouverture`}
+                                                    className="flex flex-wrap items-center gap-2 hover:underline"
+                                                >
+                                                    {r.opening.status === 'visaed' ? 'Visée' : 'En cours'}
+                                                    {r.opening.late && <Badge variant="destructive">En retard</Badge>}
+                                                    {r.opening.note && <Badge variant="destructive">Erreur signalée</Badge>}
+                                                </Link>
+                                            ) : (
+                                                <span className="text-muted-foreground">-</span>
+                                            )}
                                         </td>
                                         <td className="px-3 py-2">
                                             {r.pending > 0 ? (
