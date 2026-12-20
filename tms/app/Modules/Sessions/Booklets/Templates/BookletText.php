@@ -27,8 +27,14 @@ final class BookletText
     /** @param array<string, ?string> $fields */
     public static function html(string $body, array $fields): HtmlString
     {
+        return self::blocksHtml(self::blocks($body, $fields));
+    }
+
+    /** @param list<array{kind: string, lines: list<string>}> $blocks */
+    public static function blocksHtml(array $blocks): HtmlString
+    {
         $html = '';
-        foreach (self::blocks($body, $fields) as $block) {
+        foreach ($blocks as $block) {
             $html .= match ($block['kind']) {
                 'title' => '<h3>'.e($block['lines'][0]).'</h3>',
                 'list' => '<ul>'.implode('', array_map(fn (string $l) => '<li>'.e($l).'</li>', $block['lines'])).'</ul>',

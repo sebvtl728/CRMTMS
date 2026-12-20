@@ -1,4 +1,5 @@
 import InputError from '@/components/input-error';
+import { BookletOpening, type OpeningData } from '@/components/sessions/booklet-opening';
 import { textareaClass, WEEKS, type Grid, type GridSkill, type Weeks } from '@/components/sessions/booklet-types';
 import { BookletVisits, type BookletVisit } from '@/components/sessions/booklet-visits';
 import { CompanyMonths, type CompanyPart } from '@/components/sessions/company-months';
@@ -10,7 +11,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { FileDown } from 'lucide-react';
 import { useState } from 'react';
 
-export type BookletTab = 'centre' | 'entreprise' | 'visites' | 'stage' | 'grille';
+export type BookletTab = 'ouverture' | 'centre' | 'entreprise' | 'visites' | 'stage' | 'grille';
 
 interface CentreMonth {
     month: string;
@@ -66,6 +67,8 @@ export interface FollowUpBookletData {
     centre: { shown: boolean; editable: boolean };
     tabs: BookletTab[];
     tab: BookletTab;
+    /** The signed opening (« Ouverture » sub-tab only). */
+    opening: OpeningData | null;
     months: CentreMonth[];
     /** The next month with séances, not open yet. */
     upcoming?: { month: string; label: string; opens_on: string; first_seance: string } | null;
@@ -78,6 +81,7 @@ export interface FollowUpBookletData {
 }
 
 const TAB_LABEL: Record<BookletTab, string> = {
+    ouverture: 'Ouverture',
     centre: 'Centre',
     entreprise: 'Entreprise',
     visites: 'Visites',
@@ -498,6 +502,7 @@ export function FollowUpBooklet({
                 ))}
             </nav>
 
+            {tab === 'ouverture' && booklet.opening && <BookletOpening ids={ids} opening={booklet.opening} editable={booklet.parts.company} />}
             {tab === 'centre' && !centre.editable && (
                 <p className="text-muted-foreground text-sm">
                     Ce livret n'a plus de partie centre : les pages déjà saisies restent consultables, en lecture seule.

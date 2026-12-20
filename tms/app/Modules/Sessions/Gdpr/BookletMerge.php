@@ -70,6 +70,8 @@ final class BookletMerge
 
         FollowUpLink::query()->where('person_id', $dropId)->toBase()->update(['person_id' => $keepId, 'updated_at' => now()]);
 
+        OpeningAnonymisation::merge($keepId, $dropId);
+
         FollowUpBooklets::deleteUnusedDrawings($paths);
     }
 

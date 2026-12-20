@@ -14,10 +14,13 @@ use App\Modules\Sessions\Booklets\BookletProfile;
 use App\Modules\Sessions\Booklets\CentrePages;
 use App\Modules\Sessions\Booklets\CompanyPages;
 use App\Modules\Sessions\Booklets\FollowUpPage;
+use App\Modules\Sessions\Booklets\Opening\Commitment;
+use App\Modules\Sessions\Booklets\Opening\FollowUpBooklet;
 use App\Modules\Sessions\Booklets\PlacementPages;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Planning\PlacementPeriod;
+use App\Modules\Sessions\Public\Paperwork;
 use App\Modules\Sessions\Sessions\SessionStatus;
 use App\Modules\Sessions\Sessions\StartingSoon;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -78,6 +81,14 @@ final class SessionsTodo
 
         TodoSources::register('sessions.booklet_legal', 'Sessions', 'Livrets d\'apprentissage : représentant légal sans e-mail pour signer', Permissions::BOOKLETS_MANAGE,
             fn (User $u): int => self::legalWithoutEmail($u),
+            fn (User $u): string => '/livrets?partie=entreprise');
+
+        TodoSources::register('sessions.booklet_opening', 'Sessions', 'Livrets d\'apprentissage : ouverture non terminée 30 jours après le début du contrat', Permissions::BOOKLETS_MANAGE,
+            fn (User $u): int => self::openings($u)['late'],
+            fn (User $u): string => '/livrets?partie=entreprise');
+
+        TodoSources::register('sessions.booklet_opening_notes', 'Sessions', 'Livrets d\'apprentissage : erreurs signalées par un signataire', Permissions::BOOKLETS_MANAGE,
+            fn (User $u): int => self::openings($u)['notes'],
             fn (User $u): string => '/livrets?partie=entreprise');
 
         TodoSources::register('sessions.placement_no_tutor', 'Sessions', 'Livrets de stage sans tuteur ou sans e-mail du tuteur', Permissions::BOOKLETS_MANAGE,
@@ -164,6 +175,45 @@ final class SessionsTodo
         }
 
         return count($pairs);
+    }
+
+    /**
+     * The booklets the user follows whose opening was sent and is not
+     * visaed 30 days after the start of the contract, and those with an
+     * error reported by a signer; never an apprentice in the trash or
+     * anonymised. In a fixed number of queries.
+     *
+     * @return array{late: int, notes: int}
+     */
+    public static function openings(User $user): array
+    {
+        $noted = Commitment::query()->whereNotNull('note')->distinct()->pluck('booklet_id')->flip();
+        $booklets = FollowUpBooklet::query()->where(fn ($q) => $q->whereNull('visa_at')->orWhereIn('id', $noted->keys()->all()))
+            ->get(['id', 'dossier_id', 'person_id', 'visa_at']);
+        if ($booklets->isEmpty()) {
+            return ['late' => 0, 'notes' => 0];
+        }
+        $dossierIds = $booklets->pluck('dossier_id')->unique()->values()->all();
+        $allowed = BookletAccess::parcours($user)->whereIn('enrolments.dossier_id', $dossierIds)->get(['enrolments.dossier_id', 'enrolments.person_id'])
+            ->mapWithKeys(fn (Enrolment $e) => [BookletProfile::key($e->dossier_id, $e->person_id) => true])->all();
+        $personIds = $booklets->pluck('person_id')->unique()->values()->all();
+        $fiches = app(Fiches::class);
+        $people = $fiches->personLabels($personIds);
+        $anonymised = array_flip($fiches->anonymisedIds($personIds));
+        $contracts = Paperwork::alternanceMany($dossierIds);
+        $before = CentrePages::today()->subDays(self::VISA_AFTER_DAYS)->toDateString();
+        $out = ['late' => 0, 'notes' => 0];
+        foreach ($booklets as $b) {
+            $contract = $contracts[$b->dossier_id] ?? null;
+            if (! isset($allowed[BookletProfile::key($b->dossier_id, $b->person_id)]) || ($people[$b->person_id]['trashed'] ?? true)
+                || isset($anonymised[$b->person_id]) || $contract === null) {
+                continue;
+            }
+            $out['late'] += $b->visa_at === null && ($contract['starts_on'] ?? null) !== null && $contract['starts_on'] <= $before ? 1 : 0;
+            $out['notes'] += $noted->has($b->id) ? 1 : 0;
+        }
+
+        return $out;
     }
 
     /**

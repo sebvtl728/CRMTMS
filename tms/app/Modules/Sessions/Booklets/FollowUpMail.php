@@ -30,11 +30,14 @@ class FollowUpMail extends Mailable
 
     public const COMPANY_LEGAL = 'booklet_legal';
 
-    public function __construct(public readonly string $mailSubject, public readonly string $text) {}
+    /** @param array{name: string, content: string}|null $pdf */
+    public function __construct(public readonly string $mailSubject, public readonly string $text, public readonly ?array $pdf = null) {}
 
     public function build(): self
     {
-        return $this->subject($this->mailSubject)->text('mail.plain-text', ['text' => $this->text]);
+        $mail = $this->subject($this->mailSubject)->text('mail.plain-text', ['text' => $this->text]);
+
+        return $this->pdf === null ? $mail : $mail->attachData($this->pdf['content'], $this->pdf['name'], ['mime' => 'application/pdf']);
     }
 
     public static function registerTemplates(): void

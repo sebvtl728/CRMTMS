@@ -76,6 +76,7 @@ final class PersonSessionsExport
             'livrets' => BookletAnonymisation::export($personId),
             'liens_livrets' => BookletAnonymisation::exportLinks($personId),
             'visites_livrets' => BookletAnonymisation::exportVisits($personId),
+            'ouvertures_livrets' => OpeningAnonymisation::export($personId),
             'emargements' => $signatures->map(fn ($sig): array => [
                 'session' => $sessionOf[$sig->enrolment_id]?->number,
                 'date' => $slots[$sig->slot_id]?->date->toDateString(),

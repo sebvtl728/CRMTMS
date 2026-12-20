@@ -396,6 +396,16 @@
     <section class="page prose">
         <h2>{{ $section['title'] }}</h2>
         {{ $section['html'] }}
+        @if (($section['signatures'] ?? []) !== [])
+            <table>
+                @foreach ($section['signatures'] as $s)
+                    <tr>
+                        <td>{{ $s['label'] }} : {{ $s['name'] }}@if ($s['title']), {{ $s['title'] }}@endif<br>Lu et approuvé. {{ $s['how'] }} le {{ $s['at'] }}</td>
+                        <td>@if ($s['drawing'])<img src="{{ $s['drawing'] }}" alt="Signature" style="max-width: 130pt; max-height: 45pt;">@endif</td>
+                    </tr>
+                @endforeach
+            </table>
+        @endif
     </section>
     @endswitch
 @endforeach

@@ -69,6 +69,7 @@ final class BookletAnonymisation
         $signed = FollowUpVisit::withTrashed()->whereIn('tutor_person_id', $personIds);
         $paths = [...$paths, ...(clone $signed)->pluck('tutor_signature_path')->all()];
         $signed->toBase()->update(['tutor_signature_path' => null, 'tutor_signer_name' => null, 'updated_at' => now()]);
+        $paths = [...$paths, ...OpeningAnonymisation::scrub($personIds)];
         // A drawing the apprenticeship booklet still shows stays until it is wiped there too.
         FollowUpBooklets::deleteUnusedDrawings(array_values(array_filter($paths)));
     }
@@ -101,6 +102,7 @@ final class BookletAnonymisation
             'points' => null, 'tutor_signature_path' => null, 'tutor_signer_name' => null,
             'trainee_signature_path' => null, 'trainee_signer_name' => null, 'updated_at' => now(),
         ]);
+        $paths = [...$paths, ...OpeningAnonymisation::scrubParcours($dossierId, $personId)];
         // A drawing the centre page of the month shares stays with it.
         FollowUpBooklets::deleteUnusedDrawings(array_values(array_filter($paths)));
     }

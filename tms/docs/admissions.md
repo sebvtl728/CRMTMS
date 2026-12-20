@@ -88,16 +88,16 @@ Seul ce stagiaire apparaît : jamais les autres inscrits de la session.
 
 ## 4 bis. Livret d'apprentissage
 
-> Le livret d'apprentissage d'un alternant (pages entreprise et centre, liens, signatures, visas, grille, visites) se suit dans le **livret de suivi** de Sessions : menu Formation › **Livrets**, sous-onglets **Entreprise** et **Visites** (`sessions.md` § 13). Admissions garde le contrat, le tuteur du contrat, les dispenses de modules et les réglages du livret (Administration › Livret d'apprentissage : équipe, mot de la direction, annexes).
+> Le livret d'apprentissage d'un alternant (pages entreprise et centre, liens, signatures, visas, grille, visites) se suit dans le **livret de suivi** de Sessions : menu Formation › **Livrets**, sous-onglets **Entreprise** et **Visites** (`sessions.md` § 13). Admissions garde le contrat, le tuteur du contrat, le signataire pour l'entreprise et les dispenses de modules. La présentation du livret (titre, logos, équipe, textes, annexes, engagements) vient du **modèle de livret** de la formation (`sessions.md` § 13).
 
 Dès qu'un contrat d'alternance est saisi, la carte **Alternance** propose **Suivi du livret** (le livret de l'apprenti dans Formation › Livrets, avec le droit « Suivre les livrets » sur ce livret) et, une fois le dossier créé, **Livret d'apprentissage (PDF)** (droit « Consulter les candidatures »). Sans dossier, la carte indique « Le livret s'ouvre à la création du dossier. ». Le PDF sort **déjà rempli** avec ce qu'Octopus-ERP sait :
 
 1. **Couverture** : entreprise, apprenti, période du contrat, titre visé, mot de la direction.
 2. **Partenaires** : apprenti, représentant légal (s'il est renseigné), employeur (activité = secteur de la fiche), maître d'apprentissage (= tuteur du contrat), OPCO, centre de formation (société par défaut) ; seules les lignes renseignées sont imprimées.
-3. **Équipe** : les rôles d'Administration › Livret d'apprentissage et les formateurs des séances avec les modules qu'ils animent.
+3. **Équipe** : les rôles du modèle de livret et les formateurs des séances avec les modules qu'ils animent.
 4. **Parcours individualisé** : modules de la formation avec leur durée et la case **Dispensé**, plus la durée en centre (séances prévues de la session du dossier).
 5. **Planning** mois par mois du contrat (heures en centre), puis les périodes en entreprise.
-6. **Annexes** de l'organisme (PDF déposés une fois : statut de l'apprenti, règlements…), insérées telles quelles.
+6. **Textes et annexes** du modèle (règlements, engagements, PDF insérés tels quels), avec les signatures de l'ouverture sous les parties signées.
 7. **Pages de suivi mensuel** : une page « entreprise » chaque mois du contrat, plus une page « centre de formation » les mois où il y a des séances, avec ce qui a été saisi et l'état de chaque signature (« Signé en ligne le … par … », « Signé sur place le … par … », « Signé sur papier » ou « Non signée ») ; aucune ligne vierge à remplir à la main.
 8. **Grilles d'évaluation** : la grille de compétences de la formation (Catalogue › la formation › Modifier, section « Compétences »), colonnes A / ECA / NA centre et entreprise.
 9. **Suivis en entreprise** : les visites saisies, avec leurs signatures sur place.

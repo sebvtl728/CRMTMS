@@ -42,7 +42,7 @@ final class FicheReferences
     ];
 
     /** Linked data whose merge needs its own rule (unique keys): BookletMerge. */
-    private const BOOKLET_TABLES = ['follow_up_pages', 'follow_up_evaluations'];
+    private const BOOKLET_TABLES = ['follow_up_pages', 'follow_up_evaluations', 'follow_up_booklets', 'follow_up_commitments'];
 
     /**
      * Whether a session, a dossier, an enrolment or a funding names the

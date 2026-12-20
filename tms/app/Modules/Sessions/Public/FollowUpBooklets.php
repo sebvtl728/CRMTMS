@@ -13,6 +13,7 @@ use App\Modules\Sessions\Booklets\FollowUpLink;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Booklets\FollowUpVisit;
 use App\Modules\Sessions\Booklets\LinkImport;
+use App\Modules\Sessions\Booklets\Opening\Commitment;
 use App\Modules\Sessions\Booklets\PageImport;
 use App\Modules\Sessions\Booklets\SendFollowUpLink;
 use App\Modules\Sessions\Booklets\VisitImport;
@@ -274,6 +275,7 @@ final class FollowUpBooklets
             ...$used->pluck('trainee_signature_path')->all(), ...$used->pluck('tutor_signature_path')->all(), ...$used->pluck('legal_signature_path')->all(),
             ...$visits->pluck('tutor_signature_path')->all(), ...$visits->pluck('trainee_signature_path')->all(),
         ];
+        $kept = [...$kept, ...Commitment::query()->whereIn('signature_path', $paths)->pluck('signature_path')->all()];
         foreach (self::registry()->drawingChecks as $check) {
             $kept = [...$kept, ...$check($paths)];
         }

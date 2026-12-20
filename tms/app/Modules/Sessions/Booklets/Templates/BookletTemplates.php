@@ -7,6 +7,8 @@ use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;
+use App\Modules\Sessions\Booklets\Opening\Commitment;
+use App\Modules\Sessions\Booklets\Opening\FollowUpBooklet;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -60,15 +62,15 @@ final class BookletTemplates
      * The annex of a PDF part, null when its file is missing, is no PDF or
      * is not the one recorded.
      *
-     * @param  Part  $part
+     * @param  array<string, mixed>  $part  a part, or the document signed from it (file, sha256)
      */
     public static function pdfBytes(array $part): ?string
     {
-        $id = $part['file'] ?? '';
-        $bytes = Str::isUuid($id) ? Storage::disk(TenantStorage::DISK)->get(self::filePath($id)) : null;
+        $id = $part['file'] ?? null;
+        $bytes = is_string($id) && Str::isUuid($id) ? Storage::disk(TenantStorage::DISK)->get(self::filePath($id)) : null;
         $hash = $part['sha256'] ?? null;
 
-        return is_string($bytes) && str_starts_with($bytes, '%PDF-') && ($hash === null || hash_equals($hash, hash('sha256', $bytes))) ? $bytes : null;
+        return is_string($bytes) && str_starts_with($bytes, '%PDF-') && ($hash === null || $hash === hash('sha256', $bytes)) ? $bytes : null;
     }
 
     /**
@@ -270,7 +272,10 @@ final class BookletTemplates
 
     private static function referred(string $id): bool
     {
-        return BookletTemplate::query()->where(fn ($q) => $q->whereRaw('parts::text like ?', ["%$id%"])->orWhereRaw('logos::text like ?', ["%$id%"]))->exists();
+        // The copies frozen by the booklets and the documents signed still read their files.
+        return BookletTemplate::query()->where(fn ($q) => $q->whereRaw('parts::text like ?', ["%$id%"])->orWhereRaw('logos::text like ?', ["%$id%"]))->exists()
+            || FollowUpBooklet::query()->whereRaw('content::text like ?', ["%$id%"])->exists()
+            || Commitment::query()->whereRaw('documents::text like ?', ["%$id%"])->exists();
     }
 
     /** @param list<string> $trainingIds */

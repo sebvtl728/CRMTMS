@@ -5,6 +5,8 @@ namespace App\Modules\Sessions\Booklets;
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Documents\PdfRenderer;
 use App\Modules\Core\Tenancy\TenantStorage;
+use App\Modules\Sessions\Booklets\Opening\BookletOpening;
+use App\Modules\Sessions\Booklets\Opening\OpeningArchive;
 use App\Modules\Sessions\Booklets\Templates\BookletTemplates;
 use App\Modules\Sessions\Booklets\Templates\BookletText;
 use App\Modules\Sessions\Booklets\Templates\TemplateParts;
@@ -46,7 +48,10 @@ final class CompanyPdf
     {
         $header = FollowUpBooklets::companyPdfHeader($dossierId, $personId) ?? throw new UserFacingHttpException(409, self::NO_CONTRACT);
         $trainingId = Paperwork::alternance($dossierId)['training_id'] ?? null;
-        $content = BookletTemplates::content($this->templates->forTraining(is_string($trainingId) ? $trainingId : null));
+        // Once opened, the booklet keeps its own texts: as signed for the parts signed.
+        $booklet = BookletOpening::bookletOf($dossierId, $personId);
+        $content = $booklet === null ? BookletTemplates::content($this->templates->forTraining(is_string($trainingId) ? $trainingId : null))
+            : [...$booklet->content, 'signed' => OpeningArchive::byPart($booklet)];
 
         return ['pdf' => $this->assemble($this->data($dossierId, $personId, $header['data']), $content), 'file_name' => $header['file_name']];
     }
@@ -95,7 +100,8 @@ final class CompanyPdf
         $fields = self::fields($data);
 
         return array_values(array_map(
-            fn (array $p) => isset($p['body']) ? [...$p, 'html' => BookletText::html($p['body'], $fields)] : $p,
+            fn (array $p) => isset($p['body']) ? [...$p, 'signatures' => $content['signed'][$p['id']]['signatures'] ?? [],
+                'html' => isset($content['signed'][$p['id']]['blocks']) ? BookletText::blocksHtml($content['signed'][$p['id']]['blocks']) : BookletText::html($p['body'], $fields)] : $p,
             array_filter($content['parts'], fn (array $p) => $p['enabled'] && ! ($p['type'] === 'grid' && $data['grid'] === [])),
         ));
     }

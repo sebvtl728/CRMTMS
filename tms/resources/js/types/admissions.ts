@@ -66,6 +66,8 @@ export interface Alternance {
     contract_type_label: string;
     employer: { id: string; label: string } | null;
     tutor: { id: string; label: string } | null;
+    /** Who signs the booklet for the company. */
+    employer_signer: { id: string; label: string } | null;
     starts_on: string;
     ends_on: string;
     opco: { id: string; label: string } | null;
