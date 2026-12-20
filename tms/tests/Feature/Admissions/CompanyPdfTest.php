@@ -3,7 +3,9 @@
 use App\Modules\Admissions\Booklet\ApprenticeshipHeader;
 use App\Modules\Admissions\Booklet\BookletController;
 use App\Modules\Admissions\Candidatures\Candidature;
+use App\Modules\Catalogue\TrainingModule;
 use App\Modules\Core\Companies\Company;
+use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Sessions\Booklets\CentrePages;
 use App\Modules\Sessions\Booklets\CompanyPages;
@@ -212,4 +214,20 @@ it('inserts an annex at its place and prints the booklet without one whose file 
     $this->html = [];
     $this->get("/admissions/candidatures/{$c->id}/livret.pdf")->assertOk();
     expect($this->merged)->toBe(1)->and($this->html)->toHaveCount(1);
+});
+
+it('groups the modules by family in the pathway', function () {
+    $c = bookletApprentice();
+    $family = crmItem(ReferenceList::ModuleFamily, 'Bloc transversal');
+    TrainingModule::query()->where('training_id', $c->training_id)->delete();
+    TrainingModule::query()->create(['training_id' => $c->training_id, 'position' => 0, 'title' => 'Anglais', 'family_id' => $family->id]);
+    TrainingModule::query()->create(['training_id' => $c->training_id, 'position' => 1, 'title' => 'Cuisine froide']);
+
+    $this->actingAs(admin(twoFactor: true))->get("/admissions/candidatures/{$c->id}/livret.pdf")->assertOk();
+
+    // The first documents printed are those of the dossier: the booklet is the one with its pathway.
+    $booklet = collect($this->html)->first(fn (string $html) => str_contains($html, '<h3>Modules</h3>')) ?? '';
+    $at = fn (string $text) => strpos($booklet, $text);
+    expect($at('Bloc transversal'))->not->toBeFalse()->toBeLessThan($at('Anglais'))
+        ->and($at('Autres modules'))->toBeGreaterThan($at('Anglais'))->toBeLessThan($at('Cuisine froide'));
 });

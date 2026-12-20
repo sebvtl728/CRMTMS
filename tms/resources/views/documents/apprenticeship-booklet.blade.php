@@ -203,12 +203,21 @@
             <h3>Modules</h3>
             <table>
                 <tr><th>Module / compétence professionnelle</th><th style="width: 70pt;">Durée</th><th style="width: 80pt;">Dispensé</th></tr>
-                @foreach ($modules as $module)
+                @php
+                    // By family, in the order of the first module of each; no family anywhere: no heading.
+                    $families = collect($modules)->groupBy(fn ($m) => $m['family'] ?? '');
+                @endphp
+                @foreach ($families as $family => $familyModules)
+                @if ($families->count() > 1 || $family !== '')
+                    <tr><td colspan="3" class="cp">{{ $family !== '' ? $family : 'Autres modules' }}</td></tr>
+                @endif
+                @foreach ($familyModules as $module)
                     <tr>
                         <td>{{ $module['title'] }}</td>
                         <td>{{ $module['hours'] !== null ? $module['hours'].' h' : '' }}</td>
                         <td>{{ $module['dispensed'] ? 'Oui' : 'Non' }}</td>
                     </tr>
+                @endforeach
                 @endforeach
             </table>
         @endif

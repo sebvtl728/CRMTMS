@@ -28,6 +28,7 @@ enum ReferenceList: string
     case BpfCategory = 'bpf_category';
     case EducationLevel = 'education_level';
     case TrainingModality = 'training_modality';
+    case ModuleFamily = 'module_family';
     case CandidatureRefusalReason = 'candidature_refusal_reason';
     case PaymentMethod = 'payment_method';
     case OrganisationType = 'organisation_type';
@@ -68,7 +69,7 @@ enum ReferenceList: string
             self::EstablishmentType, self::Sector, self::CompanySize, self::LegalFormOrg, self::DecisionRole,
             self::OrganisationType, self::ProfessionalSituation, self::EducationLevel => 'Fiches CRM',
             self::FundingMode, self::FundingType, self::AbandonReason, self::CancelReason => 'Dossiers et financement',
-            self::BpfCategory, self::TrainingModality, self::ExitSituation => 'Sessions et stagiaires',
+            self::BpfCategory, self::TrainingModality, self::ModuleFamily, self::ExitSituation => 'Sessions et stagiaires',
             self::CandidatureRefusalReason => 'Candidatures et admissions',
             self::PaymentMethod => 'Facturation',
             self::CommitmentType, self::CommitmentBillingMode, self::PricingUnit, self::TenderStage,
@@ -107,6 +108,7 @@ enum ReferenceList: string
             self::CancelReason => "Motif d'annulation d'un dossier ou d'une session (force majeure, indemnité facturée…).",
             self::BpfCategory => 'Catégorie des stagiaires dans le bilan pédagogique et financier.',
             self::TrainingModality => "Modalité d'une formation ou d'une session (présentiel, distanciel…).",
+            self::ModuleFamily => "Familles qui regroupent les modules d'une formation dans le livret d'apprentissage.",
             self::ExitSituation => "Situation d'un stagiaire à la sortie de la formation.",
             self::CandidatureRefusalReason => "Motif noté quand une candidature n'est pas retenue.",
             self::PaymentMethod => "Mode de règlement d'une facture.",
@@ -146,6 +148,7 @@ enum ReferenceList: string
             self::BpfCategory => 'Catégories de stagiaires (BPF)',
             self::EducationLevel => 'Niveaux de diplôme',
             self::TrainingModality => 'Modalités de formation',
+            self::ModuleFamily => 'Familles de modules',
             self::CandidatureRefusalReason => 'Motifs de non-admission (candidatures)',
             self::PaymentMethod => 'Modes de règlement (factures)',
             self::OrganisationType => 'Types d\'organisation (entreprises, financeurs…)',

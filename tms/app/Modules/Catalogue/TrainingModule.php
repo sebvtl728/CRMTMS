@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string $title
  * @property string|null $duration_hours numeric(6,2) as a string
  * @property string|null $modality_id item of the référentiel training_modality
+ * @property string|null $family_id item of the référentiel module_family
  * @property string|null $content
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -38,7 +39,7 @@ class TrainingModule extends Model
     protected array $auditExclude = ['content'];
 
     /** @var list<string> */
-    protected $fillable = ['training_id', 'position', 'title', 'duration_hours', 'modality_id', 'content'];
+    protected $fillable = ['training_id', 'position', 'title', 'duration_hours', 'modality_id', 'family_id', 'content'];
 
     protected function casts(): array
     {
@@ -59,5 +60,13 @@ class TrainingModule extends Model
     public function modality(): BelongsTo
     {
         return $this->belongsTo(ReferenceItem::class, 'modality_id')->withTrashed();
+    }
+
+    /**
+     * @return BelongsTo<ReferenceItem, $this>
+     */
+    public function family(): BelongsTo
+    {
+        return $this->belongsTo(ReferenceItem::class, 'family_id')->withTrashed();
     }
 }

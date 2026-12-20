@@ -107,6 +107,7 @@ final class ApprenticeshipHeader
             ],
             'modules' => array_map(fn (array $m) => [
                 'title' => $m['title'],
+                'family' => $m['family'],
                 'hours' => self::hours($m['duration_hours']),
                 'dispensed' => in_array($m['id'], $dispensed, true),
             ], $modules),

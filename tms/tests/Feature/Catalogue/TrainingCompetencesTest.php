@@ -51,6 +51,27 @@ it('refuses a competence before any activity type, a skill before any competence
     'no prefix' => ["AT Préparer\nPeser les produits\n", 'Ligne 2 : commencez la ligne par AT, CP ou un tiret.'],
 ]);
 
+it('reads the grid as it is pasted from Word', function () {
+    $grid = Competences::parse("ACTIVITE TYPE 1 : Préparer les entrées\nCOMPETENCE 1 : Mettre en place\nPeser les produits\n- Lire une fiche\nCompétence professionnelle n° 2 – Dresser\nActivité-type 2 - Réaliser la plonge\nCompétence 1. Laver");
+
+    expect($grid)->toBe([
+        ['title' => 'Préparer les entrées', 'competences' => [
+            ['title' => 'Mettre en place', 'skills' => ['Peser les produits', 'Lire une fiche']],
+            ['title' => 'Dresser', 'skills' => []],
+        ]],
+        ['title' => 'Réaliser la plonge', 'competences' => [['title' => 'Laver', 'skills' => []]]],
+    ])
+        // A skill that only starts with the word stays a skill; the short prefixes are read as before.
+        ->and(Competences::parse("AT 1 : A\nCP 1 : B\nCompétences relationnelles")[0])->toBe(['title' => '1 : A', 'competences' => [['title' => '1 : B', 'skills' => ['Compétences relationnelles']]]]);
+});
+
+it('previews a pasted grid: what was read and the skills typed twice', function () {
+    $this->actingAs(admin(twoFactor: true));
+    $this->postJson('/catalogue/competences/apercu', ['competences_text' => "AT A\nCP B\nPeser\n- Laver\n- peser \nCP C\nPeser"])
+        ->assertOk()->assertExactJson(['activities' => 1, 'competences' => 2, 'skills' => 4, 'duplicates' => [['line' => 5, 'first' => 3, 'text' => 'peser']]]);
+    $this->postJson('/catalogue/competences/apercu', ['competences_text' => 'CP B'])->assertStatus(422)->assertJsonValidationErrors('competences_text');
+});
+
 it('stores the grid from the training form, shows it back as text and through the public service', function () {
     $this->actingAs(admin(twoFactor: true));
     $this->post('/catalogue/create', [

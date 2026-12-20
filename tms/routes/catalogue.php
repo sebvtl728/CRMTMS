@@ -24,6 +24,7 @@ Route::middleware(['auth'])->prefix('catalogue')->name('catalogue.')->group(func
     // AI assistant of the training form: a proposal (JSON), nothing saved; 20 requests an hour per user.
     Route::post('assistant/pdf', [TrainingAssistantController::class, 'pdf'])->middleware(['can:catalogue.manage', 'throttle:ai'])->name('assistant.pdf');
     Route::post('assistant/prompt', [TrainingAssistantController::class, 'prompt'])->middleware(['can:catalogue.manage', 'throttle:ai'])->name('assistant.prompt');
+    Route::post('competences/apercu', [TrainingController::class, 'competencesPreview'])->middleware('can:catalogue.manage')->name('competences.preview');
     Route::get('create', [TrainingController::class, 'create'])->middleware('can:catalogue.manage')->name('create');
     Route::post('create', [TrainingController::class, 'store'])->middleware('can:catalogue.manage')->name('store');
     Route::get('{training}/edit', [TrainingController::class, 'edit'])->middleware('can:catalogue.manage')->name('edit');

@@ -12,6 +12,7 @@ use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -217,6 +218,14 @@ class TrainingController extends Controller
      * An independent, inactive copy (TrainingDuplicator), opened for
      * checking before it is activated.
      */
+    /** What a pasted competence grid holds, before saving. */
+    public function competencesPreview(Request $request): JsonResponse
+    {
+        $request->validate(['competences_text' => ['nullable', 'string', 'max:300000']]);
+
+        return response()->json(Competences::preview((string) $request->input('competences_text')));
+    }
+
     public function duplicate(Training $training, TrainingDuplicator $duplicator): RedirectResponse
     {
         Gate::authorize('create', Training::class);
@@ -330,6 +339,7 @@ class TrainingController extends Controller
             'bpf_objective' => BpfObjective::options(),
             'nsf' => Nsf::options(),
             'modality' => TrainingListQuery::reference(ReferenceList::TrainingModality, $current?->modules()->whereNotNull('modality_id')->pluck('modality_id')->all() ?? []),
+            'module_family' => TrainingListQuery::reference(ReferenceList::ModuleFamily, $current?->modules()->whereNotNull('family_id')->pluck('family_id')->all() ?? []),
         ];
     }
 

@@ -52,7 +52,7 @@ final class TemplatePreview
             'tutor' => ['label' => 'Alex MODÈLE', 'phone' => null, 'email' => null],
             'opco' => null,
             'training' => ['title' => $training->title ?? 'Formation exemple', 'rncp_code' => $training?->rncp_code],
-            'modules' => array_map(fn (array $m) => ['title' => $m['title'], 'hours' => null, 'dispensed' => false], $modules),
+            'modules' => array_map(fn (array $m) => ['title' => $m['title'], 'family' => $m['family'], 'hours' => null, 'dispensed' => false], $modules),
             'schedule' => null,
             'grid' => [['title' => 'Activité exemple', 'competences' => [['title' => 'Compétence exemple', 'skills' => [
                 ['title' => 'Savoir-faire exemple', 'centre' => 'A', 'company' => 'ECA'],
