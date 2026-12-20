@@ -25,7 +25,16 @@ Hors périmètre : le PDF du livret de stage, l'espace « Mon livret », la cré
 
 ## 4. Quel modèle pour quel stagiaire
 
-Celui de la formation de sa session à livret ; sinon, le modèle par défaut. S'il suit plusieurs sessions à livret dans le même dossier, c'est la première commencée qui compte. Le contenu est figé au premier envoi ou à la première signature, comme pour un alternant.
+L'affectation d'un modèle se règle dans une section **« À qui sert ce modèle »**, en haut de sa page :
+
+- **Formations** : celles qu'on coche (existe déjà, mais seulement hors du modèle par défaut) ;
+- **DAS** : ceux qu'on coche ; le modèle sert alors à toutes les formations de ces DAS, y compris celles créées plus tard (demande de l'utilisateur du 20/12/2026).
+
+Le plus précis l'emporte : **formation, puis DAS, puis modèle par défaut**. Un modèle archivé est ignoré. Une formation et un DAS n'ont chacun qu'un modèle : les cocher ici les retire du précédent, et l'écran nomme ce modèle avant l'enregistrement.
+
+Le modèle par défaut ne s'affecte pas : sa page l'explique et propose « Copier pour une formation ou un DAS ». La liste des modèles montre DAS et formations de chacun ; la fiche formation montre le modèle utilisé, pourquoi (choisi, par son DAS, par défaut) et un lien vers lui. Cela vaut aussi pour les alternants.
+
+Pour un stagiaire, la formation est celle de sa session à livret. S'il suit plusieurs sessions à livret dans le même dossier, c'est la première commencée qui compte. Le contenu est figé au premier envoi ou à la première signature, comme pour un alternant.
 
 ## 5. Ouverture signée
 
@@ -56,7 +65,7 @@ L'alerte « ouverture non terminée » ne vise, hors alternance, que les ouvertu
 
 - `follow_up_templates.cover_title_trainee` (texte, nul) ; `parts[].for` (`all|alternance|trainee`), absent = `alternance` pour une partie libre, y compris dans les copies déjà figées.
 - `follow_up_booklets.kind` (`alternance|trainee`), `alternance` pour l'existant. Figé à l'ouverture.
-- Pas de nouvelle table ; droits, périmètres, anonymisation, fusion et export RGPD inchangés.
+- Nouvelle table `follow_up_template_das` (modèle, `das_id` vers `reference_items`, unique par organisme et DAS ; RLS, `ReferenceUsage` : un DAS utilisé ne se supprime pas). Droits, périmètres, anonymisation, fusion et export RGPD inchangés.
 
 ## 10. Cas limites
 
@@ -66,10 +75,10 @@ L'alerte « ouverture non terminée » ne vise, hors alternance, que les ouvertu
 
 ## 11. Tests
 
-Contenu par public, figeage et valeur absente ; signataires hors alternance (majeur, mineur) ; refus hors périmètre ; envoi de groupe avec une adresse manquante ; signature à la suite sans fuite d'un stagiaire à l'autre ; PDF centre avec et sans modèle ; alternants inchangés (tests actuels) ; nombre de requêtes borné sur la page de groupe.
+Priorité formation, DAS, défaut (modèle archivé, DAS changé) ; contenu par public, figeage et valeur absente ; signataires hors alternance (majeur, mineur) ; refus hors périmètre ; envoi de groupe avec une adresse manquante ; signature à la suite sans fuite d'un stagiaire à l'autre ; PDF centre avec et sans modèle ; alternants inchangés (tests actuels) ; nombre de requêtes borné sur la page de groupe.
 
 ## 12. Livraisons
 
-1. Modèle (« Pour », titre, aperçu) et PDF du centre.
+1. Modèle (affectation par DAS et formation, « Pour », titre, aperçu) et PDF du centre.
 2. Ouverture signée individuelle.
 3. Ouverture du groupe et documentation.
