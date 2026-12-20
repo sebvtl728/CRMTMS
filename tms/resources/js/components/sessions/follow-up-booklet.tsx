@@ -55,7 +55,10 @@ interface PlacementCard {
 
 /** The grid with one read-only column per placement (`placement` by period id). */
 type BookletGrid = Omit<Grid, 'types'> & {
-    types: { title: string; competences: { title: string; skills: (GridSkill & { placement?: Record<string, string | null> })[] }[] }[];
+    types: {
+        title: string;
+        competences: { key: string; title: string; centre?: string | null; skills: (GridSkill & { placement?: Record<string, string | null> })[] }[];
+    }[];
     placements?: { id: string; label: string }[];
 };
 
@@ -355,6 +358,37 @@ function PlacementCardView({ ids, p }: { ids: [string, string]; p: PlacementCard
     );
 }
 
+/** A / ECA / NA of the centre for a competence or a skill: buttons, or the level alone when read only. */
+export function LevelButtons({
+    title,
+    level,
+    onSet,
+    disabled = false,
+}: {
+    title: string;
+    level: string | null;
+    onSet: (level: string | null) => void;
+    disabled?: boolean;
+}) {
+    return (
+        <div className="flex gap-1" role="group" aria-label={`Centre : ${title}`}>
+            {LEVELS.map((l) => (
+                <Button
+                    key={l}
+                    type="button"
+                    size="sm"
+                    variant={level === l ? 'default' : 'outline'}
+                    aria-pressed={level === l}
+                    disabled={disabled}
+                    onClick={() => onSet(level === l ? null : l)}
+                >
+                    {l}
+                </Button>
+            ))}
+        </div>
+    );
+}
+
 function GridTable({
     ids,
     grid,
@@ -372,6 +406,12 @@ function GridTable({
     const set = (key: string, level: string | null) =>
         router.put(route('sessions.booklets.grid', ids), { key, level: level ?? '' }, { preserveScroll: true, only });
 
+    // The skills fold under their competence; open when one of them is marked already.
+    const [toggled, setToggled] = useState<Record<string, boolean>>({});
+    const isOpen = (cp: BookletGrid['types'][number]['competences'][number]) =>
+        toggled[cp.key] ??
+        (!centre.shown || cp.skills.some((s) => s.centre || s.company || Object.values(s.placement ?? {}).some((level) => level !== null)));
+
     if (grid.types.length === 0) {
         return (
             <p className="text-muted-foreground text-sm">
@@ -385,7 +425,9 @@ function GridTable({
     return (
         <div className="flex flex-col gap-4">
             <p className="text-muted-foreground text-sm">
-                A : acquis - ECA : en cours d'acquisition - NA : non acquis.{company && ' La colonne entreprise est remplie par le tuteur.'}
+                A : acquis - ECA : en cours d'acquisition - NA : non acquis.
+                {centre.editable && ' Cotez la compétence ; le détail par savoir-faire est facultatif.'}
+                {company && ' La colonne entreprise est remplie par le tuteur.'}
                 {placements.length > 0 && ' Les colonnes de stage sont remplies par le tuteur de chaque stage.'}
             </p>
             {grid.orphans > 0 && (
@@ -395,7 +437,7 @@ function GridTable({
                 <table className="w-full text-sm">
                     <thead className="bg-muted/50 text-left">
                         <tr>
-                            <th className="px-3 py-2 font-medium">Savoir-faire</th>
+                            <th className="px-3 py-2 font-medium">Compétence</th>
                             {centre.shown && <th className="px-3 py-2 font-medium">Centre</th>}
                             {company && <th className="px-3 py-2 font-medium">Entreprise</th>}
                             {placements.map((p) => (
@@ -414,11 +456,35 @@ function GridTable({
                             </tr>,
                             ...at.competences.flatMap((cp, j) => [
                                 <tr key={`cp-${i}-${j}`} className="border-t">
-                                    <td colSpan={cols} className="px-3 py-2 font-medium italic">
-                                        {cp.title}
+                                    <td className="px-3 py-2">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="font-semibold">{cp.title}</span>
+                                            {cp.skills.length > 0 && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="link"
+                                                    className="h-auto p-0"
+                                                    aria-expanded={isOpen(cp)}
+                                                    onClick={() => setToggled({ ...toggled, [cp.key]: !isOpen(cp) })}
+                                                >
+                                                    {isOpen(cp) ? 'Replier' : 'Détailler'}
+                                                </Button>
+                                            )}
+                                        </div>
                                     </td>
+                                    {centre.shown && (
+                                        <td className="px-3 py-2">
+                                            {centre.editable ? (
+                                                <LevelButtons title={cp.title} level={cp.centre ?? null} onSet={(level) => set(cp.key, level)} />
+                                            ) : (
+                                                (cp.centre ?? <span className="text-muted-foreground">-</span>)
+                                            )}
+                                        </td>
+                                    )}
+                                    {cols - 1 - (centre.shown ? 1 : 0) > 0 && <td colSpan={cols - 1 - (centre.shown ? 1 : 0)} />}
                                 </tr>,
-                                ...cp.skills.map((skill) => (
+                                ...(isOpen(cp) ? cp.skills : []).map((skill) => (
                                     <tr key={skill.key} className="border-t">
                                         <td className="px-3 py-2 pl-6">{skill.title}</td>
                                         {centre.shown && !centre.editable && (
@@ -426,20 +492,7 @@ function GridTable({
                                         )}
                                         {centre.editable && (
                                             <td className="px-3 py-2">
-                                                <div className="flex gap-1" role="group" aria-label={`Centre : ${skill.title}`}>
-                                                    {LEVELS.map((level) => (
-                                                        <Button
-                                                            key={level}
-                                                            type="button"
-                                                            size="sm"
-                                                            variant={skill.centre === level ? 'default' : 'outline'}
-                                                            aria-pressed={skill.centre === level}
-                                                            onClick={() => set(skill.key, skill.centre === level ? null : level)}
-                                                        >
-                                                            {level}
-                                                        </Button>
-                                                    ))}
-                                                </div>
+                                                <LevelButtons title={skill.title} level={skill.centre} onSet={(level) => set(skill.key, level)} />
                                             </td>
                                         )}
                                         {company && (

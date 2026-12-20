@@ -335,7 +335,13 @@
                 @foreach ($grid as $i => $activity)
                     <tr><td colspan="7" class="at">Activité type {{ $i + 1 }} - {{ $activity['title'] }}</td></tr>
                     @foreach ($activity['competences'] as $competence)
-                        <tr><td colspan="7" class="cp">{{ $competence['title'] }}</td></tr>
+                        <tr>
+                            <td class="cp">{{ $competence['title'] }}</td>
+                            @foreach (['A', 'ECA', 'NA'] as $level)
+                                <td class="mark">{{ ($competence['centre'] ?? null) === $level ? 'X' : '' }}</td>
+                            @endforeach
+                            <td colspan="3"></td>
+                        </tr>
                         @foreach ($competence['skills'] as $skill)
                             <tr>
                                 <td>{{ $skill['title'] }}</td>

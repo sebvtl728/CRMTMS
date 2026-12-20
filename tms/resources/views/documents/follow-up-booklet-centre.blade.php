@@ -86,12 +86,12 @@
         <h2>Grille de compétences - centre</h2>
         <p class="muted small">A : acquis · ECA : en cours d'acquisition · NA : non acquis.</p>
         <table class="grid">
-            <thead><tr><th>Savoir-faire</th><th class="num">Centre</th></tr></thead>
+            <thead><tr><th>Compétences et savoir-faire</th><th class="num">Centre</th></tr></thead>
             <tbody>
             @foreach ($grid['types'] as $i => $type)
                 <tr class="activity"><td colspan="2">Activité type {{ $i + 1 }} - {{ $type['title'] }}</td></tr>
                 @foreach ($type['competences'] as $cp)
-                    <tr class="competence"><td colspan="2">{{ $cp['title'] }}</td></tr>
+                    <tr class="competence"><td>{{ $cp['title'] }}</td><td class="mark">{{ $cp['centre'] ?? '' }}</td></tr>
                     @foreach ($cp['skills'] as $skill)
                         <tr><td>{{ $skill['title'] }}</td><td class="mark">{{ $skill['centre'] ?? '' }}</td></tr>
                     @endforeach

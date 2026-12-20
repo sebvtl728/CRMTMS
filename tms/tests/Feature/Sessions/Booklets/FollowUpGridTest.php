@@ -7,6 +7,7 @@ use App\Modules\Sessions\Booklets\FollowUpGrid;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Enrolments\Enrolments;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 require_once __DIR__.'/../Support/lot2a.php';
@@ -102,4 +103,46 @@ it('keeps the saved marks visible once no enrolment is live, and has no grid wit
 
     $stranger = Person::query()->create(['first_name' => 'Paul', 'last_name' => 'Petit']);
     expect($grid->tree($dossier->id, $stranger->id, ['centre']))->toBe(['types' => [], 'orphans' => 0]);
+});
+
+it('marks a whole competence on the centre side, apart from its skills', function () {
+    [$dossier, $person] = fgTrainee();
+    $grid = app(FollowUpGrid::class);
+    $key = FollowUpGrid::competenceKey('Accueil', 'Recevoir  le client');
+    $skill = FollowUpGrid::skillKey('Accueil', 'Recevoir le client', 'Saluer');
+
+    $grid->set($dossier->id, $person->id, $skill, 'centre', 'NA', null);
+    $grid->set($dossier->id, $person->id, $key, 'centre', 'A', plManager());
+
+    $tree = $grid->tree($dossier->id, $person->id, ['centre', 'company']);
+    $competence = $tree['types'][0]['competences'][0];
+    expect($competence['key'])->toBe($key)
+        ->and($competence['centre'])->toBe('A')
+        ->and($competence)->not->toHaveKey('company')
+        // Typed, never computed: the marks of the skills stay as they are.
+        ->and($competence['skills'][0]['centre'])->toBe('NA')
+        ->and($tree['orphans'])->toBe(0)
+        ->and($key)->not->toBe(FollowUpGrid::skillKey('competence', 'Accueil', 'Recevoir le client'));
+});
+
+it('leaves the mark of a competence to the centre: refused for the company and a placement', function () {
+    [$dossier, $person] = fgTrainee();
+    $key = FollowUpGrid::competenceKey('Accueil', 'Recevoir le client');
+
+    expect(fn () => app(FollowUpGrid::class)->set($dossier->id, $person->id, $key, 'company', 'A', null))->toThrow(ValidationException::class)
+        ->and(fn () => app(FollowUpGrid::class)->setPlacement($dossier->id, $person->id, (string) Str::uuid7(), $key, 'A', null))->toThrow(ValidationException::class);
+});
+
+it('reads the keys and the centre marks of a whole group as the booklet of each does', function () {
+    [$dossier, $person, $training] = fgTrainee();
+    $grid = app(FollowUpGrid::class);
+    $key = FollowUpGrid::competenceKey('Accueil', 'Recevoir le client');
+    $grid->set($dossier->id, $person->id, $key, 'centre', 'ECA', null);
+    $pair = ['dossier_id' => $dossier->id, 'person_id' => $person->id];
+    $id = $dossier->id.'|'.$person->id;
+
+    expect($grid->marksMany([$pair])[$id])->toBe([$key => 'ECA'])
+        ->and(array_keys($grid->keysMany([$pair])[$id]))->toBe([$key,
+            FollowUpGrid::skillKey('Accueil', 'Recevoir le client', 'Saluer'), FollowUpGrid::skillKey('Accueil', 'Recevoir le client', 'Orienter')])
+        ->and(array_column($grid->ofTraining($training->id)[0]['competences'], 'key'))->toBe([$key]);
 });
