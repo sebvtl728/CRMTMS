@@ -431,9 +431,9 @@ Guide utilisateur : `admissions.md`.
 - **Fichiers** : zone `admissions` du disque privé de l'organisme (`TenantStorage`), comprise dans la sauvegarde.
 - **Conservation** : `tms:admissions:purge` (chaque nuit, 3 h 50, heure de Paris) anonymise les candidatures non retenues ou désistées sans modification depuis 2 ans, et efface les fiches d'info collective non validées (à vérifier ou écartées) 3 mois après leur réunion.
 
-### 19 bis. Modèles de livret
+### 19 bis. Livrets des formations
 
-**Formation › Modèles de livret** (droit `admissions.settings`) règle ce qui est imprimé dans le livret de chaque stagiaire et ce qui se signe à son ouverture (voir `sessions.md` § 13).
+**Formation › Livrets des formations** (droit `admissions.settings`) règle ce qui est imprimé dans le livret de chaque stagiaire et ce qui se signe à son ouverture (voir `sessions.md` § 13). La liste **Par formation**, rangée par DAS (un DAS ouvert à la fois, recherche par nom), dit pour chaque formation active le livret des alternants et celui des autres stagiaires, pourquoi (choisi pour la formation, pour son DAS, par défaut) et combien de stagiaires sont suivis (lien vers la liste Livrets filtrée). Le même réglage se fait depuis la fiche formation, bloc **Livret** : **Changer** (le livret choisi passe avant celui du DAS ; « Livret du DAS, sinon par défaut » retire ce choix), **Personnaliser** (copie du livret qui s'applique, réservée à cette formation) et l'interrupteur **Autres stagiaires** (même réglage que la case « Livret de suivi (centre) »).
 
 **Nouveau modèle** demande d'abord son type, qui ne change plus ensuite : **Alternance (centre et entreprise)** ou **Formation continue (centre)**. Chaque type a un modèle **par défaut** ; celui de la formation continue, créé à la mise à jour, ne demande aucune signature. **À qui sert ce modèle** : cochez des formations, des DAS ou les deux. Le modèle de la formation passe avant celui de son DAS, puis vient le modèle par défaut. Une formation ou un DAS n'a qu'un modèle par type : le cocher ici le retire de l'autre modèle, nommé à l'écran avant d'enregistrer. Le modèle par défaut ne s'affecte pas : copiez-le.
 
