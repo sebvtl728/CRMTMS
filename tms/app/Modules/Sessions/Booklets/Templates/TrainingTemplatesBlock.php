@@ -40,11 +40,7 @@ final class TrainingTemplatesBlock
                 'kind' => $kind->value,
                 'label' => $kind === BookletKind::Alternance ? 'Alternants (contrat d\'alternance)' : 'Autres stagiaires',
                 'name' => $template->name,
-                'why' => match ($why) {
-                    'training' => 'Choisi pour cette formation',
-                    'das' => 'Choisi pour le DAS '.($training->das_label ?? ''),
-                    default => 'Livret par défaut',
-                },
+                'why' => TrainingBookletsOverview::why($why, $training),
                 'chosen' => $own[$kind->value] ?? null,
                 // The trainees out of alternance have one only when the training says so.
                 'enabled' => $kind === BookletKind::Centre ? $training->followUpBooklet : null,

@@ -1,5 +1,6 @@
 import Heading from '@/components/heading';
 import { CopyTemplate } from '@/components/sessions/booklet-template-copy';
+import TrainingBookletsByDas, { type OverviewGroup } from '@/components/sessions/training-booklets-by-das';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -18,7 +19,7 @@ interface Row {
     formations: string[];
 }
 
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Modèles de livret', href: '/livrets/modeles' }];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Livrets des formations', href: '/livrets/modeles' }];
 
 /** Whom a template serves, in words. */
 function servedBy(t: Row): string {
@@ -27,23 +28,24 @@ function servedBy(t: Row): string {
     return served.length === 0 ? 'Aucune formation ni DAS' : served.join(', ');
 }
 
-/** Formation › Modèles de livret, by kind: the template of a training, of its DAS, or the default one. */
-export default function BookletTemplatesIndex({ kinds, templates }: { kinds: Kind[]; templates: Row[] }) {
+/** Formation › Livrets des formations, by kind: the template of a training, of its DAS, or the default one. */
+export default function BookletTemplatesIndex({ kinds, templates, by_das }: { kinds: Kind[]; templates: Row[]; by_das: OverviewGroup[] }) {
     const act = (name: string, id: string) => router.post(route(`sessions.booklet-templates.${name}`, id), {}, { preserveScroll: true });
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Modèles de livret" />
+            <Head title="Livrets des formations" />
             <div className="flex flex-col gap-6 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <Heading
-                        title="Modèles de livret"
-                        description="Le contenu du livret de chaque stagiaire. Une formation utilise son modèle, sinon celui de son DAS, sinon le modèle par défaut."
+                        title="Livrets des formations"
+                        description="Une formation utilise le livret choisi pour elle, sinon celui de son DAS, sinon le livret par défaut."
                     />
                     <Button asChild>
-                        <Link href={route('sessions.booklet-templates.create')}>Nouveau modèle</Link>
+                        <Link href={route('sessions.booklet-templates.create')}>Nouveau livret</Link>
                     </Button>
                 </div>
+                <TrainingBookletsByDas groups={by_das} />
                 {kinds.map((k) => (
                     <section key={k.value} className="grid gap-3">
                         <div>

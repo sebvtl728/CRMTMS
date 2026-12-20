@@ -10,7 +10,7 @@ export interface Kind {
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Modèles de livret', href: '/livrets/modeles' },
+    { title: 'Livrets des formations', href: '/livrets/modeles' },
     { title: 'Nouveau modèle', href: '#' },
 ];
 

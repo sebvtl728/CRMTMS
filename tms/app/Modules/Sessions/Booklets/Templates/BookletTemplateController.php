@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Formation › Modèles de livret (admissions.settings). */
+/** Formation › Livrets des formations (admissions.settings). */
 final class BookletTemplateController extends Controller
 {
     public function __construct(private readonly BookletTemplates $templates, private readonly Trainings $trainings) {}
@@ -46,6 +46,7 @@ final class BookletTemplateController extends Controller
                 'formations' => $links->where('template_id', $t->id)->map(fn (BookletTemplateTraining $l) => ($titles[$l->training_id] ?? null)?->title)
                     ->filter()->sort()->values()->all(),
             ])->all(),
+            'by_das' => TrainingBookletsOverview::byDas(),
         ]);
     }
 

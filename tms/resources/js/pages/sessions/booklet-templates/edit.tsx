@@ -155,7 +155,7 @@ export default function BookletTemplateEdit({
     const [logoError, setLogoError] = useState<string>();
 
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Modèles de livret', href: '/livrets/modeles' },
+        { title: 'Livrets des formations', href: '/livrets/modeles' },
         { title: template.name || 'Nouveau modèle', href: '#' },
     ];
 
