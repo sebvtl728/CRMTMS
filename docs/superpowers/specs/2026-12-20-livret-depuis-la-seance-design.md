@@ -1,6 +1,6 @@
 # Livrets : saisie depuis la séance et visa groupé - conception
 
-Date : 2026-12-20. Statut : **à valider par l'utilisateur**. Suite de `2026-12-20-livrets-modeles-design.md` (modèles et ouverture signée, étape 1 codée) et de `2026-11-30-livrets-centre-entreprise-stage-design.md`, qui reste l'autorité pour le socle (pages, liens, signatures, visas).
+Date : 2026-12-20. Statut : **validée par l’utilisateur le 2026-12-20** (choix du § 12 compris). Suite de `2026-12-20-livrets-modeles-design.md` (modèles et ouverture signée, étape 1 codée) et de `2026-11-30-livrets-centre-entreprise-stage-design.md`, qui reste l'autorité pour le socle (pages, liens, signatures, visas).
 
 ## 1. Intention
 
