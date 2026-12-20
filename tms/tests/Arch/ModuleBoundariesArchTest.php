@@ -372,14 +372,14 @@ it('keeps the former apprenticeship booklet to its take-over, RGPD and export co
 });
 
 it('keeps the follow-up booklet tables to Sessions', function () {
-    $tables = '/[\'"`](?:public\.)?follow_up_(?:pages|evaluations|links|visits)(?:[\'"`.]|\s+as\b)|\b(?:from|join|into|update)\s+(?:public\.)?["`]?follow_up_(?:pages|evaluations|links|visits)\b/';
+    $tables = '/[\'"`](?:public\.)?follow_up_(?:pages|evaluations|links|visits|templates|template_trainings|booklets|commitments)(?:[\'"`.]|\s+as\b)|\b(?:from|join|into|update)\s+(?:public\.)?["`]?follow_up_(?:pages|evaluations|links|visits|templates|template_trainings|booklets|commitments)\b/';
     foreach (['Admissions', 'Crm', 'Catalogue', 'Core', 'Connectors', 'Finance', 'Documents', 'Qualite', 'Questionnaires'] as $module) {
         expect(is_dir(app_path('Modules/'.$module)) ? moduleFilesMatching($module, $tables) : [], $module)->toBe([]);
     }
     expect(preg_match($tables, "DB::table('follow_up_pages')"))->toBe(1)
         ->and(preg_match(LEGACY_BOOKLET, 'BookletMonth::query()'))->toBe(1)
         ->and(preg_match(LEGACY_BOOKLET, "DB::table('booklet_links')"))->toBe(1)
-        ->and(preg_match(LEGACY_BOOKLET, 'BookletSettings::get()'))->toBe(0)
+        ->and(preg_match(LEGACY_BOOKLET, 'BookletTemplate::query()'))->toBe(0)
         ->and(preg_match(LEGACY_BOOKLET, "'booklet_signatures'"))->toBe(0);
 });
 

@@ -87,7 +87,7 @@ class HandleInertiaRequests extends Middleware
             // « À traiter » in the menu (a cheap check), and its counter loaded after the page (deferred, cached 60 s):
             // never computed in the path of the request.
             // The success and error messages of the last action, shown in a banner by every page.
-            'flash' => fn () => ['status' => $request->session()->get('status'), 'error' => $request->session()->get('error')],
+            'flash' => fn () => ['status' => $request->session()->get('status') ?? $request->session()->get('success'), 'error' => $request->session()->get('error')],
             'todo_menu' => fn () => $user !== null && TodoSources::any($user),
             // With the page, never deferred: the reload of a deferred prop answers without the validation errors
             // and wiped them from the screens that read them (duplicate warning, quote, candidature…). Cached 60 s.

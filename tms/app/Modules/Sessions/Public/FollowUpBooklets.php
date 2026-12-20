@@ -13,6 +13,7 @@ use App\Modules\Sessions\Booklets\FollowUpLink;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Booklets\FollowUpVisit;
 use App\Modules\Sessions\Booklets\LinkImport;
+use App\Modules\Sessions\Booklets\Opening\Commitment;
 use App\Modules\Sessions\Booklets\PageImport;
 use App\Modules\Sessions\Booklets\SendFollowUpLink;
 use App\Modules\Sessions\Booklets\VisitImport;
@@ -34,7 +35,7 @@ use Illuminate\Support\Str;
  */
 final class FollowUpBooklets
 {
-    /** @var (Closure(string, string): ?array{file_name: string, data: array<string, mixed>, annexes: list<string>})|null */
+    /** @var (Closure(string, string): ?array{file_name: string, data: array<string, mixed>})|null */
     private ?Closure $companyPdfHeader = null;
 
     /** @var list<Closure(list<string>): list<string>> */
@@ -60,11 +61,11 @@ final class FollowUpBooklets
     /**
      * The module of the alternance contracts (Admissions) tells what the
      * apprenticeship booklet PDF takes from the candidature (cover,
-     * partners, contract, modules and exemptions, planning, team,
-     * director's note, annexes as PDF bytes) and its file name; null when
+     * partners, contract, modules and exemptions, planning) and its file
+     * name; null when
      * the person is not the apprentice of a contract of the dossier.
      *
-     * @param  Closure(string, string): ?array{file_name: string, data: array<string, mixed>, annexes: list<string>}  $header  dossier id, person id
+     * @param  Closure(string, string): ?array{file_name: string, data: array<string, mixed>}  $header  dossier id, person id
      */
     public static function registerCompanyPdfHeader(Closure $header): void
     {
@@ -72,7 +73,7 @@ final class FollowUpBooklets
     }
 
     /**
-     * @return array{file_name: string, data: array<string, mixed>, annexes: list<string>}|null
+     * @return array{file_name: string, data: array<string, mixed>}|null
      */
     public static function companyPdfHeader(string $dossierId, string $personId): ?array
     {
@@ -274,6 +275,7 @@ final class FollowUpBooklets
             ...$used->pluck('trainee_signature_path')->all(), ...$used->pluck('tutor_signature_path')->all(), ...$used->pluck('legal_signature_path')->all(),
             ...$visits->pluck('tutor_signature_path')->all(), ...$visits->pluck('trainee_signature_path')->all(),
         ];
+        $kept = [...$kept, ...Commitment::query()->whereIn('signature_path', $paths)->pluck('signature_path')->all()];
         foreach (self::registry()->drawingChecks as $check) {
             $kept = [...$kept, ...$check($paths)];
         }

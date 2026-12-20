@@ -4,7 +4,8 @@
 
 1. Dans le menu de gauche, cliquez sur **Mon planning**. Si vous n'avez que des droits sur vos séances, c'est aussi l'écran qui s'ouvre quand vous cliquez sur le logo.
 2. La section **Mes séances** montre vos séances en vue **Mois** ou **Semaine**. **Aujourd'hui** revient au jour présent.
-3. Cliquez sur une séance : la feuille de **Présences** s'ouvre directement. Notez les présences (voir « Noter les présences de vos séances ») et, le jour même, ouvrez l'émargement en ligne.
+3. Cliquez sur une séance : sa page s'ouvre. **Saisir les présences** ouvre la feuille de présences (voir « Noter les présences de vos séances »), où vous pouvez aussi, le jour même, ouvrir l'émargement en ligne.
+4. Sous les présences, remplissez le **livret** du groupe : le travail réalisé, les compétences vues et, si besoin, un mot ou une cote par stagiaire. Tout s'enregistre seul. **Livret à compléter** signale les séances passées qui attendent encore.
 
 ![Mon planning](capture:planning-et-presences-mon-planning)
 

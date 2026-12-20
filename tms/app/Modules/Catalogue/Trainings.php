@@ -217,7 +217,7 @@ final class Trainings
      * The modules of a training, in order. Durations as stored decimals
      * (« 7.00 »); an unknown training has none.
      *
-     * @return list<array{id: string, title: string, duration_hours: ?string, modality_id: ?string, content: ?string, position: int}>
+     * @return list<array{id: string, title: string, duration_hours: ?string, modality_id: ?string, content: ?string, position: int, family_id: ?string, family: ?string}>
      */
     public function modules(string $trainingId): array
     {
@@ -225,7 +225,7 @@ final class Trainings
             return [];
         }
 
-        return TrainingModule::query()->where('training_id', $trainingId)->orderBy('position')->orderBy('id')->get()
+        return TrainingModule::query()->with('family')->where('training_id', $trainingId)->orderBy('position')->orderBy('id')->get()
             ->map(fn (TrainingModule $m) => [
                 'id' => $m->id,
                 'title' => $m->title,
@@ -233,6 +233,8 @@ final class Trainings
                 'modality_id' => $m->modality_id,
                 'content' => $m->content,
                 'position' => $m->position,
+                'family_id' => $m->family_id,
+                'family' => $m->family?->label,
             ])->values()->all();
     }
 

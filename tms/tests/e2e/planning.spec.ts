@@ -148,6 +148,8 @@ test('planning: a manager generates séances with the assistant, a trainer marks
         .getByRole('button', { name: /^09:00/ })
         .first()
         .click();
+    // The page of the séance: its attendance opens from there.
+    await trainer.getByRole('button', { name: 'Saisir les présences' }).click();
     const attendance = trainer.getByRole('dialog', { name: 'Présences' });
     await expect(attendance.getByText(`${TRAINEE.first_name} ${TRAINEE.last_name}`)).toBeVisible();
     await attendance.getByRole('button', { name: 'Tous présents' }).click();

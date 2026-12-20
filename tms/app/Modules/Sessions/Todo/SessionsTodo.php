@@ -14,6 +14,7 @@ use App\Modules\Sessions\Booklets\BookletProfile;
 use App\Modules\Sessions\Booklets\CentrePages;
 use App\Modules\Sessions\Booklets\CompanyPages;
 use App\Modules\Sessions\Booklets\FollowUpPage;
+use App\Modules\Sessions\Booklets\Opening\OpeningAlerts;
 use App\Modules\Sessions\Booklets\PlacementPages;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
@@ -79,6 +80,14 @@ final class SessionsTodo
         TodoSources::register('sessions.booklet_legal', 'Sessions', 'Livrets d\'apprentissage : représentant légal sans e-mail pour signer', Permissions::BOOKLETS_MANAGE,
             fn (User $u): int => self::legalWithoutEmail($u),
             fn (User $u): string => '/livrets?partie=entreprise');
+
+        TodoSources::register('sessions.booklet_opening', 'Sessions', 'Livrets d\'apprentissage : ouverture non terminée 30 jours après le début du contrat', Permissions::BOOKLETS_MANAGE,
+            fn (User $u): int => count(OpeningAlerts::of($u)['late']),
+            fn (User $u): string => '/livrets?ouverture=retard');
+
+        TodoSources::register('sessions.booklet_opening_notes', 'Sessions', 'Livrets d\'apprentissage : erreurs signalées par un signataire', Permissions::BOOKLETS_MANAGE,
+            fn (User $u): int => count(OpeningAlerts::of($u)['notes']),
+            fn (User $u): string => '/livrets?ouverture=erreur');
 
         TodoSources::register('sessions.placement_no_tutor', 'Sessions', 'Livrets de stage sans tuteur ou sans e-mail du tuteur', Permissions::BOOKLETS_MANAGE,
             fn (User $u): int => count(array_filter(self::placements($u), fn (array $rows) => array_filter($rows, fn (array $r) => ! self::signed($r, PlacementPages::TUTOR)

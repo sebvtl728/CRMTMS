@@ -7,15 +7,7 @@ import { Link } from '@inertiajs/react';
 import { AlertTriangle } from 'lucide-react';
 
 /** A séance opened from the planning: its details, its session, its attendance. */
-export function SeanceDetails({
-    seance,
-    onClose,
-    onAttendance,
-}: {
-    seance: PlanningSeance | null;
-    onClose: () => void;
-    onAttendance: (s: PlanningSeance) => void;
-}) {
+export function SeanceDetails({ seance, onClose }: { seance: PlanningSeance | null; onClose: () => void }) {
     const cancelled = seance?.status === 'cancelled';
 
     return (
@@ -67,7 +59,11 @@ export function SeanceDetails({
                                     <Link href={seance.session.href}>Ouvrir la session</Link>
                                 </Button>
                             )}
-                            {seance.can_attendance && <Button onClick={() => onAttendance(seance)}>Saisir les présences</Button>}
+                            {seance.can_attendance && (
+                                <Button asChild>
+                                    <Link href={route('seances.show', seance.id)}>Saisir les présences et le livret</Link>
+                                </Button>
+                            )}
                         </DialogFooter>
                     </>
                 )}

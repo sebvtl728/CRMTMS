@@ -18,7 +18,7 @@ export interface GridSkill {
 }
 
 export interface Grid {
-    types: { title: string; competences: { title: string; skills: GridSkill[] }[] }[];
+    types: { title: string; competences: { key?: string; title: string; centre?: string | null; skills: GridSkill[] }[] }[];
     orphans: number;
 }
 

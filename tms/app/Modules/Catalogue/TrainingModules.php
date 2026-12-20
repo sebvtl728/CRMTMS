@@ -23,6 +23,7 @@ final class TrainingModules
                 'title' => $row['title'],
                 'duration_hours' => $row['duration_hours'] ?? null,
                 'modality_id' => $row['modality_id'] ?? null,
+                'family_id' => $row['family_id'] ?? null,
                 'content' => $row['content'] ?? null,
             ];
             $module = isset($row['id']) ? $existing->get($row['id']) : null;

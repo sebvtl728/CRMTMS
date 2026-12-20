@@ -9,6 +9,25 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 - Corbeille : quand une entreprise et une personne rattachée ont été supprimées à des moments différents, leur rattachement revient avec la seconde fiche restaurée, quel que soit l'ordre. Un rattachement supprimé seul, avant les fiches, reste à la corbeille.
 
+## [0.16.6] - 2026-12-20
+
+### Ajouté
+
+- **Modèles de livret d'apprentissage, un par formation** : nom, titre de couverture, logos, mot de la direction, équipe, et les parties du livret dans l'ordre voulu (textes avec champs remplis tout seuls, PDF à insérer, engagements à signer). Aperçu PDF, copie, archivage. Le modèle par défaut reprend les réglages actuels : les livrets en cours ne changent pas.
+- **Grille de compétences collée depuis Word** (fiche formation) : les lignes « ACTIVITE TYPE 1 : … » et « COMPETENCE 1 : … » sont reconnues, et une vérification montre ce qui a été compris et les doublons avant d'enregistrer. Les modules peuvent être rangés par **famille** (liste paramétrable), reprise dans le livret.
+- **Ouverture du livret signée en ligne** (livret d'un alternant, sous-onglet Ouverture) : liste des informations manquantes avec un lien pour les compléter, envoi groupé à l'apprenti, au représentant légal d'un mineur, au maître d'apprentissage et à l'entreprise. Chacun vérifie ses informations déjà remplies, signale une erreur, lit et approuve chaque document, puis signe une seule fois (code par e-mail et dessin). Signature sur place possible, « Signé sur papier » en secours. Le visa du centre vient en dernier : le PDF signé est archivé et chaque signataire en reçoit une copie.
+- Contrat d'alternance : **Signataire pour l'entreprise** (dirigeant ou délégataire ; ce peut être le maître d'apprentissage, qui reçoit alors un seul lien).
+- **Page d'une séance** (depuis « Mon planning », le planning ou la session) : les présences, puis le livret du groupe. Le travail réalisé et les compétences vues s'écrivent une seule fois pour tous ; chacun peut recevoir une observation et une cote (A, ECA, NA), par personne ou pour tout le groupe. L'enregistrement est automatique. Le planning signale les séances « Livret à compléter ».
+- **Pages du centre remplies par les séances** : le livret, la page en ligne de l'apprenti et les PDF montrent chaque séance du mois (présence lue dans l'émargement, travail, observation). Ce que le stagiaire a signé ou ce que le formateur a visé ne change plus ensuite.
+- **Viser le mois** d'une session (Livrets, filtre par session, ou Mon planning) : qui est prêt, qui doit signer, quelles séances restent à compléter et par quel formateur ; tous les livrets prêts se visent d'un coup. **Faire signer à la suite** passe la tablette d'un stagiaire au suivant, chacun ne voyant que son mois.
+- Grille de compétences : le centre peut coter une compétence entière ; ses savoir-faire restent disponibles en dessous.
+- Le livret d'un alternant s'ouvre dès son contrat, avant toute inscription à une session.
+- « À traiter » : ouvertures de livret non terminées 30 jours après le début du contrat, erreurs signalées par un signataire. La liste Livrets a une colonne et un filtre **Ouverture**.
+
+### Corrigé
+
+- Les messages de confirmation du livret (lien envoyé, visite enregistrée…) et de la fiche Région s'affichent : ils étaient enregistrés mais jamais montrés.
+
 ## [0.16.5] - 2026-12-19
 
 ### Corrigé

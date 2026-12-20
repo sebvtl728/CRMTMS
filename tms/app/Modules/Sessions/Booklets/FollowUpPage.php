@@ -47,6 +47,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $legal_link_id
  * @property string|null $visa_by
  * @property CarbonImmutable|null $visa_at
+ * @property array{signed: list<array<string, mixed>>|null, visa: list<array<string, mixed>>|null}|null $journal séances copied at the signature and at the visa (MonthJournal)
+ * @property string|null $journal_hash
  */
 class FollowUpPage extends Model
 {
@@ -66,7 +68,7 @@ class FollowUpPage extends Model
     protected $guarded = ['id', 'tenant_id'];
 
     /** @var list<string> */
-    protected array $auditPersonal = ['entries', 'observations', 'trainee_signer_name', 'tutor_signer_name', 'trainee_ip', 'trainee_agent', 'tutor_ip', 'tutor_agent', 'legal_signer_name', 'legal_ip', 'legal_agent'];
+    protected array $auditPersonal = ['entries', 'observations', 'journal', 'trainee_signer_name', 'tutor_signer_name', 'trainee_ip', 'trainee_agent', 'tutor_ip', 'tutor_agent', 'legal_signer_name', 'legal_ip', 'legal_agent'];
 
     /** @var list<string> */
     protected array $auditIgnore = ['trainee_signature_path', 'tutor_signature_path', 'legal_signature_path', 'trainee_link_id', 'tutor_link_id', 'legal_link_id'];
@@ -95,6 +97,7 @@ class FollowUpPage extends Model
             'month' => 'immutable_date',
             'entries' => 'array',
             'observations' => 'array',
+            'journal' => 'array',
             'trainee_signed_at' => 'immutable_datetime',
             'tutor_signed_at' => 'immutable_datetime',
             'trainee_paper' => 'boolean',

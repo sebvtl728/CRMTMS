@@ -88,7 +88,7 @@ it('creates, reorders, edits and removes modules with a modality', function () {
         ->and($mods[0])->toMatchArray(['title' => 'Bases', 'duration_hours' => '7.00', 'modality_id' => $pres, 'content' => 'Dangers', 'position' => 0])
         ->and($mods[1]['title'])->toBe('Pratique')
         ->and($mods[1]['position'])->toBe(1)
-        ->and(array_keys($mods[0]))->toBe(['id', 'title', 'duration_hours', 'modality_id', 'content', 'position']);
+        ->and(array_keys($mods[0]))->toBe(['id', 'title', 'duration_hours', 'modality_id', 'content', 'position', 'family_id', 'family']);
 
     // Reorder + edit one + drop none, by id.
     $this->put("/catalogue/{$t->id}/edit", sheetPayload(['modules' => [
@@ -158,6 +158,16 @@ it('warns, without blocking, when the modules do not add up to the duration', fu
 
     $this->put("/catalogue/{$t->id}/edit", sheetPayload(['duration_hours' => '7', 'modules' => [['title' => 'A', 'duration_hours' => '7']]]));
     $this->get("/catalogue/{$t->id}/edit")->assertInertia(fn (Assert $p) => $p->where('training.modules_gap', false));
+});
+
+it('puts the modules in families, protected while used', function () {
+    $this->actingAs(admin(twoFactor: true));
+    $family = crmItem(ReferenceList::ModuleFamily, 'Bloc disciplinaire');
+    $this->post('/catalogue/create', sheetPayload(['modules' => [['title' => 'Cuisine', 'family_id' => $family->id], ['title' => 'Anglais']]]))->assertRedirect('/catalogue');
+    $t = Training::query()->sole();
+    expect(array_column(app(Trainings::class)->modules($t->id), 'family'))->toBe(['Bloc disciplinaire', null])
+        ->and(ReferenceUsage::isInUse($family))->toBeTrue();
+    $this->put("/catalogue/{$t->id}/edit", sheetPayload(['modules' => [['title' => 'X', 'family_id' => $t->das_id]]]))->assertSessionHasErrors('modules.0.family_id');
 });
 
 it('refuses to delete a modality used by a module', function () {

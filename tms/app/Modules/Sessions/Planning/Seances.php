@@ -38,7 +38,7 @@ final class Seances
 {
     public const INTERVAL = 'Ce module est daté par un intervalle : il n\'a pas de séances. Passez-le en séances d\'abord.';
 
-    public const HAS_ATTENDANCE = 'Des présences sont saisies sur cette séance : elle ne se supprime pas. Annulez-la avec un motif.';
+    public const HAS_ATTENDANCE = 'Des présences ou le livret sont saisis sur cette séance : elle ne se supprime pas. Annulez-la avec un motif.';
 
     public const ALREADY_CANCELLED = 'Cette séance est déjà annulée.';
 
