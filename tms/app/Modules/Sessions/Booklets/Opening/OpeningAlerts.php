@@ -46,12 +46,17 @@ final class OpeningAlerts
         $live = BookletProfile::centreEnrolmentsMany($centre->map(fn (FollowUpBooklet $b) => ['dossier_id' => $b->dossier_id, 'person_id' => $b->person_id])->values()->all());
         $sent = $centre->isEmpty() ? collect() : Commitment::query()->whereIn('booklet_id', $centre->modelKeys())->whereNotNull('first_sent_at')
             ->groupBy('booklet_id')->selectRaw('booklet_id, min(first_sent_at) as sent')->toBase()->pluck('sent', 'booklet_id');
+        $signed = $centre->isEmpty() ? collect() : Commitment::query()->whereIn('booklet_id', $centre->modelKeys())->whereNotNull('signed_at')->distinct()->pluck('booklet_id')->flip();
         $before = CentrePages::today()->subDays(SessionsTodo::VISA_AFTER_DAYS)->toDateString();
         foreach ($booklets as $b) {
             $key = BookletProfile::key($b->dossier_id, $b->person_id);
             $contract = $contracts[$b->dossier_id] ?? null;
             if (! isset($allowed[$key]) || ($people[$b->person_id]['trashed'] ?? true) || isset($anonymised[$b->person_id])
                 || ($b->kind === BookletKind::Centre ? ! isset($live[$key]) : $contract === null)) {
+                continue;
+            }
+            // Sent, not signed, then a contract of alternance: no longer his opening (OpeningParties::kind).
+            if ($b->kind === BookletKind::Centre && ! $signed->has($b->id) && ($contract['apprentice_person_id'] ?? null) === $b->person_id) {
                 continue;
             }
             $since = match (true) {

@@ -60,10 +60,13 @@ final class BookletOpening
             ? FollowUpBooklet::query()->where('dossier_id', $dossierId)->where('person_id', $personId)->first() : null;
     }
 
-    /** Whether the booklet has an opening to show: something to sign in its texts, or one begun. */
+    /** Whether the booklet has an opening to show: something to sign in its texts, or one begun (of the same kind: see state). */
     public function shown(string $dossierId, string $personId): bool
     {
-        return self::bookletOf($dossierId, $personId) !== null || OpeningParties::needed($this->current($dossierId, $personId, BookletSubject::kind($dossierId, $personId)));
+        $booklet = self::bookletOf($dossierId, $personId);
+        $kind = OpeningParties::kind($dossierId, $personId, $booklet);
+
+        return $booklet?->kind === $kind || OpeningParties::needed($this->current($dossierId, $personId, $kind));
     }
 
     /**
@@ -375,7 +378,9 @@ final class BookletOpening
             if (! OpeningParties::needed($content)) {
                 throw new UserFacingHttpException(409, self::NOTHING);
             }
-            Commitment::query()->where('booklet_id', $booklet->id)->toBase()->update(['token_hash' => null, 'code_hash' => null, 'updated_at' => now()]);
+            // Nobody signed: the rows go, and the reminders with them (counted by row); a remark stays to be read.
+            Commitment::query()->where('booklet_id', $booklet->id)->whereNull('note')->get()->each(fn (Commitment $c) => $c->delete());
+            Commitment::query()->where('booklet_id', $booklet->id)->toBase()->update(['token_hash' => null, 'code_hash' => null, 'first_sent_at' => null, 'updated_at' => now()]);
             $booklet->forceFill(['template_id' => $template->id, 'kind' => $now, 'content' => $content, 'opened_on' => CentrePages::today()->toDateString()])->save();
         }
 

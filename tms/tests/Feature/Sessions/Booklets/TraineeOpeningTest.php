@@ -4,6 +4,7 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Access\AccessScope;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Crm\People\Person;
+use App\Modules\Sessions\Booklets\CentrePdf;
 use App\Modules\Sessions\Booklets\FollowUpMail;
 use App\Modules\Sessions\Booklets\Opening\BookletOpening;
 use App\Modules\Sessions\Booklets\Opening\Commitment;
@@ -188,4 +189,43 @@ it('answers 404 out of the reach of the user', function () {
     trTemplate($this->training->id);
     $this->actingAs(l2User([Permissions::BOOKLETS_MANAGE => AccessScope::Own]))
         ->post(route('sessions.booklets.opening.send', $this->ids))->assertNotFound();
+});
+
+it('leaves nothing pending when a contract arrives and the alternance template asks no signature', function () {
+    trTemplate($this->training->id);
+    opening()->send(...[...$this->ids, null, $this->by]);
+    Commitment::query()->update(['note' => 'Erreur de date', 'note_at' => now()]);
+    trContract(...$this->ids);
+    CarbonImmutable::setTestNow('2026-12-15 10:00');
+
+    expect(OpeningAlerts::of($this->by))->toBe(['late' => [], 'notes' => []]);
+    $this->actingAs($this->by)->get(route('sessions.booklets.show', $this->ids))->assertOk()
+        ->assertInertia(fn ($p) => $p->where('tabs', fn ($tabs) => ! collect($tabs)->contains('ouverture')));
+});
+
+it('counts the reminders from the new sending once the opening became that of an apprentice', function () {
+    trTemplate($this->training->id);
+    opening()->send(...[...$this->ids, null, $this->by]);
+    $former = Commitment::query()->sole()->id;
+    trContract(...$this->ids);
+    $alternance = app(BookletTemplates::class)->default();
+    app(BookletTemplates::class)->save($alternance, ['name' => $alternance->name, 'team' => [], 'training_ids' => [], 'das_ids' => [], 'parts' => [
+        ...$alternance->parts, ['type' => 'commitment', 'title' => 'Engagement', 'enabled' => true, 'body' => 'Je m\'engage.', 'signers' => ['trainee']]]], $this->by);
+    CarbonImmutable::setTestNow('2026-11-10 10:00');
+    opening()->send(...[...$this->ids, null, $this->by]);
+    $row = Commitment::query()->sole();
+    expect($row->id)->not->toBe($former)->and($row->first_sent_at->toDateString())->toBe('2026-11-10')
+        ->and(app(OpeningReminders::class)->run(CarbonImmutable::now('Europe/Paris')->startOfDay()))->toBe(0);
+});
+
+it('prints the trainers of the séances in the team of a template nobody typed a team in, but not in the default one', function () {
+    trTemplate($this->training->id);
+    $pdf = app(CentrePdf::class);
+    $data = [...$pdf->data(...$this->ids), 'teachers' => [['name' => 'Paul MARTIN', 'modules' => ['Grammaire']]]];
+    $templates = app(BookletTemplates::class);
+    $pdf->assemble($data, BookletTemplates::content($templates->forTraining($this->training->id, BookletKind::Centre)));
+    expect(implode('', $this->html))->toContain('Paul MARTIN');
+    $this->html = [];
+    $pdf->assemble($data, BookletTemplates::content($templates->default(BookletKind::Centre)));
+    expect(implode('', $this->html))->not->toContain('Paul MARTIN');
 });

@@ -19,7 +19,8 @@ interface Row {
     dossier_id: string;
     person_id: string;
     name: string;
-    state: 'nothing' | 'to_send' | 'pending' | 'ready' | 'visaed';
+    state: 'nothing' | 'to_send' | 'pending' | 'ready' | 'check' | 'visaed';
+    warning: string | null;
     signers: Signer[];
 }
 
@@ -28,7 +29,14 @@ interface Props {
     rows: Row[];
 }
 
-const STATE = { nothing: 'Rien à signer', to_send: 'À envoyer', pending: 'En attente', ready: 'Signé, prêt à viser', visaed: 'Visé' };
+const STATE = {
+    nothing: 'Rien à signer',
+    to_send: 'À envoyer',
+    pending: 'En attente',
+    ready: 'Signé, prêt à viser',
+    check: 'Signé, à vérifier',
+    visaed: 'Visé',
+};
 const SIGNER = { signed: 'signé', pending: 'lien envoyé', to_send: 'à envoyer' };
 
 /** « Ouverture du groupe »: who has signed the opening of his booklet, sent, signed and visaed for the whole session. */
@@ -102,6 +110,7 @@ export default function GroupOpening({ session, rows }: Props) {
                                     </Badge>
                                 </span>
                                 <ul className="grid gap-1">
+                                    {r.warning && <li>{r.warning}</li>}
                                     {r.signers.map((s) => (
                                         <li key={s.key} className={s.status === 'signed' ? 'text-muted-foreground' : ''}>
                                             {s.label} : {SIGNER[s.status]}

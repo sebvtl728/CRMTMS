@@ -11,6 +11,7 @@ use App\Modules\Sessions\Booklets\Journal\GroupVisa;
 use App\Modules\Sessions\Booklets\Templates\BookletKind;
 use App\Modules\Sessions\Booklets\Templates\BookletTemplates;
 use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Enrolments\EnrolmentStatus;
 use App\Modules\Sessions\Public\Paperwork;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Illuminate\Validation\ValidationException;
@@ -22,10 +23,12 @@ use Illuminate\Validation\ValidationException;
  * with by BookletOpening in his own transaction: a refusal never stops nor
  * undoes the others, and is told with its reason.
  *
- * @phpstan-type OpeningRow array{dossier_id: string, person_id: string, name: string, state: 'nothing'|'to_send'|'pending'|'ready'|'visaed', signers: list<array{key: string, label: string, name: ?string, status: 'signed'|'pending'|'to_send', missing: ?string}>}
+ * @phpstan-type OpeningRow array{dossier_id: string, person_id: string, name: string, state: 'nothing'|'to_send'|'pending'|'ready'|'check'|'visaed', warning: ?string, signers: list<array{key: string, label: string, name: ?string, status: 'signed'|'pending'|'to_send', missing: ?string}>}
  */
 final class GroupOpening
 {
+    public const NO_BIRTH_DATE = 'Complétez sa date de naissance : un mineur signe avec son représentant légal.';
+
     public function __construct(
         private readonly GroupVisa $group,
         private readonly BookletOpening $opening,
@@ -47,6 +50,7 @@ final class GroupOpening
             return [];
         }
         $names = $this->fiches->personLabels(array_column($pairs, 'person_id'));
+        $pairs = array_values(array_filter($pairs, fn (array $p) => ! ($names[$p['person_id']]['trashed'] ?? true)));
         $subjects = $this->subject->trainees($pairs);
         $booklets = FollowUpBooklet::query()->where('kind', BookletKind::Centre)
             ->whereIn('dossier_id', array_column($pairs, 'dossier_id'))->whereIn('person_id', array_column($pairs, 'person_id'))->get()
@@ -66,7 +70,11 @@ final class GroupOpening
 
         $rows = [];
         foreach ($openings as $o) {
-            $own = $signers[BookletProfile::key($o['dossier_id'], $o['person_id'])];
+            $key = BookletProfile::key($o['dossier_id'], $o['person_id']);
+            $own = $signers[$key];
+            // His age unknown, nobody can tell whether the legal representative had to sign: the group visa leaves him to the centre.
+            $unsure = OpeningParties::asksLegal($o['content']) && ($subjects[$key]['header']['apprentice']['birth_date'] ?? null) === null
+                && ! in_array('legal', array_merge([], ...array_column($own, 'covers')), true);
             $status = fn (array $s): string => BookletOpening::status($s['row']);
             $rows[] = [
                 'dossier_id' => $o['dossier_id'],
@@ -74,11 +82,12 @@ final class GroupOpening
                 'name' => $names[$o['person_id']]['label'] ?? 'Stagiaire',
                 'state' => match (true) {
                     $own === [] => 'nothing',
-                    $o['booklet'] !== null && BookletOpening::readyForVisa($o['booklet'], $own) => 'ready',
-                    $o['booklet']?->visa_at !== null => 'visaed',
+                    $o['booklet'] !== null && BookletOpening::readyForVisa($o['booklet'], $own) => $unsure ? 'check' : 'ready',
+                    $o['booklet']?->visa_at !== null && array_unique(array_map($status, $own)) === ['signed'] => 'visaed',
                     in_array('to_send', array_map($status, $own), true) => 'to_send',
                     default => 'pending',
                 },
+                'warning' => $unsure ? self::NO_BIRTH_DATE : null,
                 'signers' => array_map(fn (array $s): array => ['key' => $s['key'], 'label' => OpeningParties::label($s['covers'], BookletKind::Centre),
                     'name' => $s['name'], 'status' => $status($s), 'missing' => $s['missing']], $own),
             ];
@@ -160,7 +169,9 @@ final class GroupOpening
     /** @return list<array{dossier_id: string, person_id: string}> */
     private function pairs(User $user, TrainingSession $session): array
     {
-        $pairs = $this->group->pairs($user, $session);
+        $left = Enrolment::query()->where('training_session_id', $session->id)->where('status', EnrolmentStatus::Abandoned)->get()
+            ->mapWithKeys(fn (Enrolment $e) => [BookletProfile::key($e->dossier_id, $e->person_id) => true]);
+        $pairs = array_filter($this->group->pairs($user, $session), fn (array $p) => ! $left->has(BookletProfile::key($p['dossier_id'], $p['person_id'])));
         $apprentices = Paperwork::alternanceApprentices(array_values(array_unique(array_column($pairs, 'dossier_id'))));
 
         return array_values(array_filter($pairs, fn (array $p) => ($apprentices[$p['dossier_id']] ?? null) !== $p['person_id']));

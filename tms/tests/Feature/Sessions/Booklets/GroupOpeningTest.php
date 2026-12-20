@@ -14,6 +14,7 @@ use App\Modules\Sessions\Booklets\Templates\TemplateParts;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Public\Paperwork;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -124,4 +125,49 @@ it('reads the group in a number of queries independent of its size', function ()
     }
     app(GroupOpening::class)->send($this->by, $this->session);
     expect(Enrolment::query()->where('training_session_id', $this->session->id)->count())->toBe(7)->and($count())->toBe($small);
+});
+
+/** The trainee signs on the tablet. */
+function goSign(Enrolment $e): void
+{
+    $url = test()->url."/signer/{$e->dossier_id}/{$e->person_id}";
+    $read = test()->getJson($url)->assertOk()->json();
+    test()->postJson($url, ['approved' => array_column($read['documents'], 'id'), 'hash' => $read['hash'], 'drawing' => sigDrawing()])->assertCreated();
+}
+
+it('never visas for the group a trainee whose birth date is unknown, nor calls visaed an opening someone has yet to sign', function () {
+    $template = app(BookletTemplates::class)->forTraining($this->training->id, BookletKind::Centre);
+    app(BookletTemplates::class)->save($template, ['name' => 'FLE', 'team' => [], 'training_ids' => [$this->training->id], 'das_ids' => [], 'parts' => array_map(
+        fn (array $p) => $p['type'] === 'commitment' ? [...$p, 'signers' => ['trainee', 'legal']] : $p, $template->parts)], $this->by);
+    $first = $this->enrolments[0];
+    Person::query()->whereKey($first->person_id)->update(['birth_date' => null]);
+    goSign($first);
+    $row = fn () => app(GroupOpening::class)->rows($this->by, $this->session)[0];
+    expect($row()['state'])->toBe('check')->and($row()['warning'])->toContain('date de naissance');
+    $this->post($this->url.'/visa')->assertSessionHas('error', 'Aucune ouverture prête à viser.');
+
+    // Visaed from his own booklet all the same, then found to be a minor.
+    opening()->visa($first->dossier_id, $first->person_id, $this->by);
+    expect($row()['state'])->toBe('visaed');
+    Person::query()->whereKey($first->person_id)->update(['birth_date' => '2012-01-01']);
+    expect($row()['state'])->toBe('to_send')->and($row()['signers'])->toHaveCount(2);
+});
+
+it('visas the others when the PDF of one fails', function () {
+    goSign($this->enrolments[0]);
+    goSign($this->enrolments[1]);
+    $calls = 0;
+    Http::swap(new HttpFactory);
+    Http::fake(['gotenberg:3000/*' => function () use (&$calls) {
+        return $calls++ === 0 ? Http::response('', 500) : Http::response('%PDF-1.7 ouverture', 200, ['Content-Type' => 'application/pdf']);
+    }]);
+    $this->post($this->url.'/visa')->assertSessionHas('error', fn (string $m) => str_contains($m, '1 ouverture visée.') && str_contains($m, 'Non visée : '));
+    expect(array_count_values(goStates()))->toMatchArray(['ready' => 1, 'visaed' => 1]);
+});
+
+it('leaves out who abandoned and who is in the trash', function () {
+    Enrolment::query()->whereKey($this->enrolments[0]->id)->toBase()->update(['status' => 'abandoned', 'left_on' => '2026-10-20',
+        'abandon_reason_id' => DB::table('reference_items')->where('list', 'abandon_reason')->value('id')]);
+    Person::query()->findOrFail($this->enrolments[1]->person_id)->delete();
+    expect(goStates())->toHaveCount(1);
 });

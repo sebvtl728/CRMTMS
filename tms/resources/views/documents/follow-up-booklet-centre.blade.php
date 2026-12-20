@@ -24,7 +24,7 @@
     .logos { margin-top: 24pt; }
     .logos img { max-height: 45pt; max-width: 110pt; margin: 0 8pt; }
     .part { page-break-before: always; page-break-inside: auto; }
-    .part h2 { font-size: 13pt; margin: 0 0 8pt; color: #102a43; }
+    .part h2, .prose h2 { font-size: 13pt; margin: 0 0 8pt; color: #102a43; }
     .prose p { margin: 0 0 7pt; }
     .prose ul { margin: 0 0 7pt; padding-left: 16pt; }
     .prose img { max-width: 130pt; max-height: 45pt; display: block; }
@@ -77,7 +77,7 @@
 @foreach ($parts as $section)
 @switch($section['type'])
 @case('team')
-    <section class="part">
+    <section class="{{ $first && $loop->first ? '' : 'part' }}">
         <h2>{{ $section['title'] }}</h2>
         <table class="grid">
             <thead><tr><th>Rôle</th><th>Nom</th><th>Téléphone</th><th>E-mail</th></tr></thead>
@@ -99,7 +99,8 @@
 </section>
 
 @foreach ($months as $m)
-    <section class="month">
+    {{-- The first month follows the introduction, unless that one follows the header. --}}
+    <section class="{{ $loop->first && ! ($first && $loop->parent->first) ? '' : 'month' }}">
         <h2>{{ $m['label'] }} <span class="muted small">· {{ $m['hours'] }} au centre</span></h2>
         @include('documents.partials.journal-rows', ['journal' => $m['journal']])
         @php($typed = array_filter($weeks, fn ($label, $key) => trim(($m['entries'][$key] ?? '').($m['page']['observations'][$key] ?? '')) !== '', ARRAY_FILTER_USE_BOTH))
@@ -167,7 +168,7 @@
 @break
 @default
     {{-- A text of the template, or a commitment --}}
-    <section class="part prose">
+    <section class="{{ $first && $loop->first ? '' : 'part ' }}prose">
         <h2>{{ $section['title'] }}</h2>
         {{ $section['html'] }}
         @if (($section['signatures'] ?? []) !== [])

@@ -271,6 +271,16 @@ final class OpeningParties
         return array_values(array_intersect(self::ROLES, $asked));
     }
 
+    /**
+     * Whether the legal representative signs when the trainee is a minor.
+     *
+     * @param  array<string, mixed>  $content
+     */
+    public static function asksLegal(array $content): bool
+    {
+        return in_array('legal', self::roles($content), true);
+    }
+
     /** @param array<string, mixed> $legal CompanyPages::legal */
     private static function minor(array $legal, CarbonImmutable $on): bool
     {

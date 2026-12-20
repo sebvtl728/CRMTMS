@@ -19,6 +19,9 @@ interface Props {
 
 /** « Faire signer à la suite » the opening of the booklets of a group. */
 export default function SignOpeningInTurn({ session, waiting }: Props) {
+    /** Why the documents are to be read again: kept here, the form starts afresh with the new texts. */
+    const [changed, setChanged] = useState<string | null>(null);
+
     return (
         <SignInTurn<Reading>
             title="Signer l'ouverture du livret"
@@ -36,8 +39,15 @@ export default function SignOpeningInTurn({ session, waiting }: Props) {
                     person={person}
                     data={data}
                     url={route('sessions.booklets.group-opening.sign', [session.id, person.dossier_id, person.person_id])}
-                    onReread={reread}
-                    onNext={next}
+                    changed={changed}
+                    onChanged={async (message) => {
+                        setChanged(message);
+                        await reread();
+                    }}
+                    onNext={(signed) => {
+                        setChanged(null);
+                        next(signed);
+                    }}
                 />
             )}
         </SignInTurn>
@@ -48,13 +58,15 @@ function Documents({
     person,
     data,
     url,
-    onReread,
+    changed,
+    onChanged,
     onNext,
 }: {
     person: Waiting;
     data: Reading;
     url: string;
-    onReread: () => Promise<void>;
+    changed: string | null;
+    onChanged: (message: string | null) => Promise<void>;
     onNext: (signed: boolean) => void;
 }) {
     const [approved, setApproved] = useState<string[]>([]);
@@ -72,8 +84,8 @@ function Documents({
 
                 return;
             }
-            if (answer.status === 409) await onReread();
-            setErrors({ ...answer.errors, general: Object.keys(answer.errors).length > 0 ? undefined : (answer.message ?? undefined) });
+            if (answer.status === 409) await onChanged(answer.message);
+            else setErrors({ ...answer.errors, general: Object.keys(answer.errors).length > 0 ? undefined : (answer.message ?? undefined) });
         } catch {
             setErrors({ general: OFFLINE });
         }
@@ -84,6 +96,7 @@ function Documents({
         <>
             <h2 className="text-lg font-semibold">{person.name}</h2>
             <p className="text-muted-foreground text-sm">Lisez chaque document et cochez-le, puis signez une seule fois.</p>
+            <InputError message={changed ?? undefined} />
             <OpeningDocuments prefix="document" documents={data.documents} approved={approved} onApproved={setApproved} />
             <section className="flex flex-col gap-3 rounded-md border p-4">
                 <h3 className="font-semibold">Signer</h3>

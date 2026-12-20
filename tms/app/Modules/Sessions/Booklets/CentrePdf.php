@@ -80,7 +80,8 @@ final class CentrePdf
      */
     public function assemble(array $data, ?array $content): string
     {
-        $empty = [...($data['grid']['types'] === [] ? ['grid'] : []), ...(($content['team'] ?? []) === [] ? ['team'] : [])];
+        // Nobody typed: the trainers alone, but in the default template, which adds the cover only.
+        $empty = [...($data['grid']['types'] === [] ? ['grid'] : []), ...(($content['team'] ?? []) === [] && (($data['teachers'] ?? []) === [] || ($content['is_default'] ?? false)) ? ['team'] : [])];
         $parts = $content === null ? array_filter([
             ['type' => 'months', 'title' => 'Partie centre de formation'], ['type' => 'grid', 'title' => 'Grille de compétences - centre'],
         ], fn (array $p) => ! in_array($p['type'], $empty, true))

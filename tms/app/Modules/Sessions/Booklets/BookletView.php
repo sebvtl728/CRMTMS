@@ -45,8 +45,8 @@ final class BookletView
         // Only the apprentice of the contract has a company part; pages typed stay readable once the contract is gone.
         $companyShown = $parts['company'] || CompanyPages::hasSaved($dossierId, $personId);
         $visitsShown = $companyShown || FollowUpVisit::query()->where('dossier_id', $dossierId)->where('person_id', $personId)->exists();
-        // An opening begun stays readable whatever the contract became.
-        $opening = BookletOpening::bookletOf($dossierId, $personId) !== null || (($companyShown || $parts['centre']) && app(BookletOpening::class)->shown($dossierId, $personId));
+        // An opening begun stays readable whatever the contract became (but one whose texts a new contract replaced).
+        $opening = (BookletOpening::bookletOf($dossierId, $personId) !== null || $companyShown || $parts['centre']) && app(BookletOpening::class)->shown($dossierId, $personId);
         if ($requirePart && ! $opening && ! $centre['shown'] && ! $companyShown && ! $visitsShown && $placements === []) {
             return null;
         }
