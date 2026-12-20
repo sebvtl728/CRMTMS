@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.16.6] - 2026-12-20
+
 ### Ajouté
 
 - **Modèles de livret d'apprentissage, un par formation** : nom, titre de couverture, logos, mot de la direction, équipe, et les parties du livret dans l'ordre voulu (textes avec champs remplis tout seuls, PDF à insérer, engagements à signer). Aperçu PDF, copie, archivage. Le modèle par défaut reprend les réglages actuels : les livrets en cours ne changent pas.
