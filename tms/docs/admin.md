@@ -431,9 +431,9 @@ Guide utilisateur : `admissions.md`.
 - **Fichiers** : zone `admissions` du disque privé de l'organisme (`TenantStorage`), comprise dans la sauvegarde.
 - **Conservation** : `tms:admissions:purge` (chaque nuit, 3 h 50, heure de Paris) anonymise les candidatures non retenues ou désistées sans modification depuis 2 ans, et efface les fiches d'info collective non validées (à vérifier ou écartées) 3 mois après leur réunion.
 
-### 19 bis. Livret d'apprentissage
+### 19 bis. Réglages du livret d'apprentissage
 
-**Formation › Livret d'apprentissage** (droit `admissions.settings`) règle ce qui est imprimé dans le livret de chaque apprenti (voir `admissions.md` § 4 bis) :
+**Formation › Réglages du livret** (droit `admissions.settings`) règle ce qui est imprimé dans le livret de chaque apprenti (voir `admissions.md` § 4 bis) :
 
 - l'**équipe** : rôle, nom, téléphone, e-mail, 15 lignes au plus. Exemples : responsable de formation, référent handicap, référent mobilité, assistante correspondante OPCO. Les formateurs des séances s'ajoutent tout seuls.
 - le **mot de la direction**, imprimé sur la page de garde ;

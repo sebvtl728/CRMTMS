@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Modifié
+
+- Menu Formation : « Livret d'apprentissage » s'appelle maintenant « Réglages du livret », pour ne plus le confondre avec « Livrets », où se fait le suivi de chaque apprenti.
+
 ## [0.16.5] - 2026-12-19
 
 ### Corrigé

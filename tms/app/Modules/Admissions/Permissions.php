@@ -50,7 +50,7 @@ final class Permissions
     /** Send the positioning test and grade the online tests. */
     public const POSITIONING_MANAGE = 'admissions.positioning.manage';
 
-    /** Administration › Livret d'apprentissage. */
+    /** Formation › Réglages du livret. */
     public const SETTINGS = 'admissions.settings';
 
     /**

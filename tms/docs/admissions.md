@@ -88,13 +88,13 @@ Seul ce stagiaire apparaît : jamais les autres inscrits de la session.
 
 ## 4 bis. Livret d'apprentissage
 
-> Le livret d'apprentissage d'un alternant (pages entreprise et centre, liens, signatures, visas, grille, visites) se suit dans le **livret de suivi** de Sessions : menu Formation › **Livrets**, sous-onglets **Entreprise** et **Visites** (`sessions.md` § 13). Admissions garde le contrat, le tuteur du contrat, les dispenses de modules et les réglages du livret (Administration › Livret d'apprentissage : équipe, mot de la direction, annexes).
+> Le livret d'apprentissage d'un alternant (pages entreprise et centre, liens, signatures, visas, grille, visites) se suit dans le **livret de suivi** de Sessions : menu Formation › **Livrets**, sous-onglets **Entreprise** et **Visites** (`sessions.md` § 13). Admissions garde le contrat, le tuteur du contrat, les dispenses de modules et les réglages du livret (Formation › Réglages du livret : équipe, mot de la direction, annexes).
 
 Dès qu'un contrat d'alternance est saisi, la carte **Alternance** propose **Suivi du livret** (le livret de l'apprenti dans Formation › Livrets, avec le droit « Suivre les livrets » sur ce livret) et, une fois le dossier créé, **Livret d'apprentissage (PDF)** (droit « Consulter les candidatures »). Sans dossier, la carte indique « Le livret s'ouvre à la création du dossier. ». Le PDF sort **déjà rempli** avec ce qu'Octopus-ERP sait :
 
 1. **Couverture** : entreprise, apprenti, période du contrat, titre visé, mot de la direction.
 2. **Partenaires** : apprenti, représentant légal (s'il est renseigné), employeur (activité = secteur de la fiche), maître d'apprentissage (= tuteur du contrat), OPCO, centre de formation (société par défaut) ; seules les lignes renseignées sont imprimées.
-3. **Équipe** : les rôles d'Administration › Livret d'apprentissage et les formateurs des séances avec les modules qu'ils animent.
+3. **Équipe** : les rôles d'Formation › Réglages du livret et les formateurs des séances avec les modules qu'ils animent.
 4. **Parcours individualisé** : modules de la formation avec leur durée et la case **Dispensé**, plus la durée en centre (séances prévues de la session du dossier).
 5. **Planning** mois par mois du contrat (heures en centre), puis les périodes en entreprise.
 6. **Annexes** de l'organisme (PDF déposés une fois : statut de l'apprenti, règlements…), insérées telles quelles.

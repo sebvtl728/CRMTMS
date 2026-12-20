@@ -25,11 +25,11 @@ interface BookletProps {
     status?: string;
 }
 
-const breadcrumbs: BreadcrumbItem[] = [{ title: "Livret d'apprentissage", href: '/admin/livret-apprentissage' }];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Réglages du livret', href: '/admin/livret-apprentissage' }];
 
 const textareaClass = 'border-input bg-background focus:ring-ring w-full rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-hidden';
 
-/** Administration › Livret d'apprentissage: the team printed in it, the word of the director and the annexes merged at the end. */
+/** Formation › Réglages du livret: the team printed in it, the word of the director and the annexes merged at the end. */
 export default function Booklet({ settings }: BookletProps) {
     const { data, setData, put, processing, errors } = useForm({
         team: settings.team.map((m) => ({ ...m, phone: m.phone ?? '', email: m.email ?? '' })),
@@ -70,11 +70,11 @@ export default function Booklet({ settings }: BookletProps) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Livret d'apprentissage" />
+            <Head title="Réglages du livret" />
             <div className="flex max-w-4xl flex-col gap-6 p-4">
                 <Heading
-                    title="Livret d'apprentissage"
-                    description="Ce qui est imprimé dans le livret de chaque apprenti (bouton « Livret d'apprentissage (PDF) » de la candidature)."
+                    title="Réglages du livret"
+                    description="Ce qui est imprimé dans le livret de chaque apprenti (bouton « Livret d'apprentissage (PDF) » de la candidature). Le suivi de chaque apprenti se fait dans Formation › Livrets."
                 />
 
                 <form onSubmit={submit} className="grid gap-4">
