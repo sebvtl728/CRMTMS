@@ -3,7 +3,9 @@
 use App\Modules\Connectors\Core\HostPolicy;
 use App\Modules\Core\Access\Role;
 use App\Modules\Core\Tenancy\Tenant;
+use App\Modules\Core\Users\User;
 use App\Modules\Telephonie\Extensions\PhoneExtension;
+use App\Modules\Telephonie\Extensions\PhoneExtensions;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
@@ -23,10 +25,15 @@ beforeEach(function () {
 });
 afterEach(fn () => HostPolicy::resolveUsing(null));
 
-/** Saves the links user id => phone user id. */
-function saveLinks(array $links): TestResponse
+/**
+ * Saves the links user id => phone user id, from a page showing $seen
+ * (by default, what is saved now).
+ */
+function saveLinks(array $links, array $seen = []): TestResponse
 {
-    return test()->from(POSTES)->put(POSTES, ['links' => array_map(fn ($u, $p) => ['user_id' => $u, 'phone_user_id' => $p], array_keys($links), $links)]);
+    $seen += PhoneExtension::query()->pluck('phone_user_id', 'user_id')->all();
+
+    return test()->from(POSTES)->put(POSTES, ['links' => array_map(fn ($u, $p) => ['user_id' => $u, 'phone_user_id' => $p, 'previous_id' => $seen[$u] ?? null], array_keys($links), $links)]);
 }
 
 it('suggests the phone user with the same e-mail, without saving anything', function () {
@@ -41,7 +48,7 @@ it('suggests the phone user with the same e-mail, without saving anything', func
     expect(PhoneExtension::query()->count())->toBe(0);
 });
 
-it('suggests nothing when two phone users share the e-mail, or when it is already taken', function () {
+it('suggests nothing when two phone users share the e-mail', function () {
     wazoConfig();
     fakeWazo([wazoUser('uuid-a', 'Alice', null, 'alice@ex.fr'), wazoUser('uuid-b', 'Accueil', null, 'alice@ex.fr')]);
 
@@ -133,12 +140,59 @@ it('is for who manages the connectors', function () {
     saveLinks([$this->admin->id => null])->assertForbidden();
 });
 
+it('suggests nothing when the phone user is already taken', function () {
+    wazoConfig();
+    $other = userWithRole(Role::Commercial);
+    fakeWazo([wazoUser('uuid-a', 'Alice', null, 'alice@ex.fr')]);
+    saveLinks([$other->id => 'uuid-a'])->assertSessionHasNoErrors();
+
+    $this->get(POSTES)->assertInertia(fn (AssertableInertia $p) => $p->where('rows', fn ($rows) => collect($rows)->every(fn ($row) => $row['suggested_id'] === null)));
+});
+
+it('never undoes the link another administrator made since the page was opened', function () {
+    wazoConfig();
+    fakeWazo([wazoUser('uuid-a', 'Alice'), wazoUser('uuid-b', 'Bruno')]);
+    saveLinks([$this->admin->id => 'uuid-a'])->assertSessionHasNoErrors();
+
+    saveLinks([$this->admin->id => null], seen: [$this->admin->id => null])->assertSessionHasErrors('links');
+    saveLinks([$this->admin->id => 'uuid-b'], seen: [$this->admin->id => null])->assertSessionHasErrors('links');
+
+    expect(PhoneExtension::query()->sole()->phone_user_id)->toBe('uuid-a');
+});
+
+it('refuses the phone user of an active account left out of the saving', function () {
+    wazoConfig();
+    $other = userWithRole(Role::Commercial);
+    fakeWazo([wazoUser('uuid-a', 'Alice')]);
+    saveLinks([$other->id => 'uuid-a'])->assertSessionHasNoErrors();
+
+    saveLinks([$this->admin->id => 'uuid-a'])->assertSessionHasErrors('links');
+
+    expect(PhoneExtension::query()->sole()->user_id)->toBe($other->id);
+});
+
+it('does not call Wazo while the connector is off', function () {
+    wazoConfig(enabled: false);
+    fakeWazo([wazoUser('uuid-a', 'Alice')]);
+
+    $this->get(POSTES)->assertInertia(fn (AssertableInertia $p) => $p->where('error', 'Activez d\'abord le connecteur Wazo.'));
+    saveLinks([$this->admin->id => 'uuid-a'])->assertSessionHasErrors('links');
+    Http::assertNothingSent();
+});
+
 it('never shows nor takes the links of another organisme', function () {
     wazoConfig();
     fakeWazo([wazoUser('uuid-a', 'Alice')]);
     saveLinks([$this->admin->id => 'uuid-a'])->assertSessionHasNoErrors();
+    $here = tenant();
 
     inTenant(Tenant::factory()->create());
-
     expect(PhoneExtension::query()->count())->toBe(0);
+    $elsewhere = User::factory()->create();
+    wazoConfig();
+    app(PhoneExtensions::class)->save([$elsewhere->id => ['from' => null, 'to' => 'uuid-a']]);
+    expect(PhoneExtension::query()->sole()->user_id)->toBe($elsewhere->id);
+
+    inTenant($here);
+    expect(PhoneExtension::query()->sole()->user_id)->toBe($this->admin->id);
 });

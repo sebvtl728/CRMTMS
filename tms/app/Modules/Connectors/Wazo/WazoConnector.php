@@ -81,6 +81,10 @@ final class WazoConnector implements Connector, HasFormFields, HasFormLabels, Ha
             $this->client->token($c, fresh: true);
             $version = $this->client->version($c);
             $users = count($this->client->users($c));
+            if ($users === 0) {
+                // Wazo only shows an account the users of its own Wazo tenant.
+                return new ConnectionTestResult(false, "Connexion à Wazo {$version} réussie, mais ce compte ne voit aucun utilisateur. Créez-le sur le standard dans le même tenant Wazo que vos utilisateurs.");
+            }
             $this->client->checkCallLog($c);
             $found = "Connexion à Wazo {$version} réussie : {$users} utilisateur".($users > 1 ? 's' : '').', journal des appels lisible';
 

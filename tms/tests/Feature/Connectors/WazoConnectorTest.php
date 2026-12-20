@@ -49,7 +49,7 @@ it('succeeds without the right to call, and says so', function () {
 });
 
 it('reports a failure without a secret nor the text of the server', function () {
-    fakeWazo(over: [WAZO_URL.'/api/call-logd/1.0/cdr*' => Http::response(['reason' => 'jeton-wazo-1 '.WAZO_PASSWORD], 400)]);
+    fakeWazo([wazoUser('uuid-1', 'Alice')], [WAZO_URL.'/api/call-logd/1.0/cdr*' => Http::response(['reason' => 'jeton-wazo-1 '.WAZO_PASSWORD], 400)]);
 
     $r = app(WazoConnector::class)->test(wazoConfig());
 
@@ -95,4 +95,12 @@ it('asks the password again when the server changes', function () {
     wazoConfig();
 
     $this->put('/admin/connectors/wazo', wazoPayload(['api_url' => 'https://autre.wazo-test.fr'], password: ''))->assertSessionHasErrors('secrets.password');
+});
+
+it('fails when the account sees no user: it is in another Wazo tenant', function () {
+    fakeWazo([]);
+
+    $r = app(WazoConnector::class)->test(wazoConfig());
+
+    expect($r->ok)->toBeFalse()->and($r->message)->toBe('Connexion à Wazo 26.05 réussie, mais ce compte ne voit aucun utilisateur. Créez-le sur le standard dans le même tenant Wazo que vos utilisateurs.');
 });

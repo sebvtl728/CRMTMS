@@ -328,7 +328,7 @@ Un connecteur par OPCO (`Connectors\Opco`, `OpcoConnector::ALL` : AFDAS, AKTO, A
 
 **Préparer le standard** (à faire par son administrateur) :
 
-1. Créer un utilisateur `wazo-auth` réservé à Octopus-ERP, avec un mot de passe long et unique.
+1. Créer un utilisateur `wazo-auth` réservé à Octopus-ERP, avec un mot de passe long et unique, **dans le même tenant Wazo que les utilisateurs du standard** : un compte ne voit que son propre tenant.
 2. Lui donner une politique avec ces droits (ACL), et aucun autre :
 
 | Droit | Sert à |
@@ -349,8 +349,8 @@ Un connecteur par OPCO (`Connectors\Opco`, `OpcoConnector::ALL` : AFDAS, AKTO, A
 | Contexte et préfixe des appels sortants | Pour le clic pour appeler ; facultatifs à cette étape. |
 | Certificat de l'autorité locale | Seulement si le certificat du standard n'est pas reconnu : le certificat public (PEM) de l'autorité qui l'a signé, ou le certificat du serveur s'il est auto-signé. Jamais une clé privée. |
 
-Le certificat est **toujours vérifié**, nom compris : l'adresse saisie doit porter le nom inscrit dans le certificat.
+Quand une autorité est saisie, elle est la **seule** acceptée. Le certificat est **toujours vérifié**, nom compris : l'adresse saisie doit porter le nom inscrit dans le certificat.
 
-**Test de connexion** : jeton, version, utilisateurs, lecture d'un appel du journal, droit d'appeler. Aucun appel n'est lancé. Le message nomme le droit qui manque. « Wazo est injoignable » couvre aussi un certificat refusé.
+**Test de connexion** : jeton, version, utilisateurs, lecture d'un appel du journal, droit d'appeler. Aucun appel n'est lancé. Le test échoue si le compte ne voit aucun utilisateur. Le message nomme le droit qui manque. « Wazo est injoignable » couvre aussi un certificat refusé.
 
-**Relier les utilisateurs** : lien « Relier les utilisateurs à leur poste » de la configuration (`/admin/telephonie/postes`, droit `connectors.manage`). Un poste par compte. Un utilisateur Wazo au même e-mail est proposé, jamais enregistré sans un geste.
+**Relier les utilisateurs** : lien « Relier les utilisateurs à leur poste » de la configuration (`/admin/telephonie/postes`, droit `connectors.manage`). Le connecteur doit être activé. Un poste par compte. Un utilisateur Wazo au même e-mail est proposé, jamais enregistré sans un geste.

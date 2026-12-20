@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Http;
  *  - the token is cached encrypted, under a key holding the tenant and the
  *    credentials, and renewed once on a 401;
  *  - https only, the certificate always checked (against the organisme's own
- *    authority when one is saved), checked addresses pinned, no redirect;
+ *    authority alone when one is saved), checked addresses pinned, no redirect;
  *  - Wazo answers 401 for an expired token as for a missing right: refused
  *    again with a fresh token, the message names the right;
  *  - messages in French, never the text of the server nor a secret.
@@ -97,8 +97,10 @@ class WazoClient
             $items = $this->api($c, '/api/confd/1.1/users', 'confd.users.read', [
                 'limit' => self::PAGE_SIZE, 'offset' => $page * self::PAGE_SIZE, 'order' => 'firstname',
             ])->json('items');
-            $items = is_array($items) ? array_values(array_filter($items, is_array(...))) : [];
-            foreach ($items as $row) {
+            if (! is_array($items)) {
+                throw new WazoFailed('Réponse inattendue de Wazo : la liste des utilisateurs est illisible.');
+            }
+            foreach (array_filter($items, is_array(...)) as $row) {
                 $user = PhoneUser::fromApi($row);
                 if ($user !== null) {
                     $users[$user->id] = $user;
@@ -160,14 +162,17 @@ class WazoClient
             throw new WazoFailed(is_string($ips) ? $ips : WazoAddress::FORMAT, configuration: true);
         }
         $url = rtrim(trim($address), '/').$path;
-        $curl = HostPolicy::pinned($url, $ips)['curl'];
+        $transport = HostPolicy::pinned($url, $ips);
         $authority = $c->settings['ca_certificate'] ?? null;
         if (is_string($authority) && $authority !== '') {
-            $curl[CURLOPT_CAINFO_BLOB] = $authority;
+            $transport['curl'][CURLOPT_CAINFO_BLOB] = $authority;
+            // The blob alone adds to the authorities of the system: this directory,
+            // which holds none, takes their place. The check itself stays on.
+            $transport['verify'] = __DIR__;
         }
 
         try {
-            $response = $request->withOptions(['curl' => $curl])->send($method, $url, $options);
+            $response = $request->withOptions($transport)->send($method, $url, $options);
         } catch (ConnectionException) {
             throw new WazoRetryLater('Wazo est injoignable : vérifiez l\'adresse, le réseau et le certificat du serveur.');
         }

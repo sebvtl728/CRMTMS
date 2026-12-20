@@ -88,3 +88,34 @@ it('never calls an address that is now internal', function () {
     expect(fn () => app(WazoClient::class)->version($c))->toThrow(WazoFailed::class, 'une adresse locale ou réservée');
     Http::assertNothingSent();
 });
+
+it('refuses an answer that is not the list of users', function () {
+    fakeWazo(over: [WAZO_URL.'/api/confd/1.1/users*' => Http::response('<html>maintenance</html>')]);
+
+    expect(fn () => app(WazoClient::class)->users(wazoConfig()))->toThrow(WazoFailed::class, 'Réponse inattendue');
+});
+
+it('pins the checked address, follows no redirect and trusts the saved authority only', function () {
+    $options = [];
+    Http::fake(function ($request, array $sent) use (&$options) {
+        $options[] = $sent;
+
+        return Http::response(str_ends_with($request->url(), '/token') ? ['data' => ['token' => 'jeton-wazo-1']] : ['wazo_version' => '26.05']);
+    });
+
+    app(WazoClient::class)->version(wazoConfig());
+    expect($options)->toHaveCount(2)->each(fn ($o) => $o
+        ->allow_redirects->toBeFalse()
+        ->verify->toBeTrue()
+        ->curl->toBe([CURLOPT_RESOLVE => ['standard.wazo-test.fr:443:192.168.1.20']]));
+
+    $options = [];
+    app(WazoClient::class)->version(wazoConfig(['ca_certificate' => 'PEM']));
+    expect($options)->not->toBeEmpty();
+    foreach ($options as $sent) {
+        expect($sent['curl'][CURLOPT_CAINFO_BLOB])->toBe('PEM')
+            // A directory without any authority: the public ones are left out.
+            ->and($sent['verify'])->toBeDirectory()
+            ->and(preg_grep('/^[0-9a-f]{8}\.\d+$/', scandir($sent['verify'])))->toBe([]);
+    }
+});

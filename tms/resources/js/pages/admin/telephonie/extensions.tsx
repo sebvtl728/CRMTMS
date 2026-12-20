@@ -32,24 +32,31 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Utilisateurs et postes', href: '#' },
 ];
 
-const toLinks = (rows: Row[]) => rows.map((row) => ({ user_id: row.user_id, phone_user_id: row.phone_user_id }));
-
 /** Which user of the Wazo phone system each account is. */
 export default function PhoneExtensions({ error, phoneUsers, rows }: ExtensionsProps) {
-    const { data, setData, put, processing, errors } = useForm<{ links: { user_id: string; phone_user_id: string | null }[] }>({
-        links: toLinks(rows),
+    // Only the rows changed on this page: the others are never sent.
+    const { data, setData, transform, put, processing, errors, reset } = useForm<{ links: { user_id: string; phone_user_id: string | null }[] }>({
+        links: [],
     });
-    const chosen = (userId: string) => data.links.find((link) => link.user_id === userId)?.phone_user_id ?? null;
+    const chosen = (row: Row) => {
+        const change = data.links.find((link) => link.user_id === row.user_id);
+
+        return change ? change.phone_user_id : row.phone_user_id;
+    };
     const choose = (userId: string, phoneUserId: string | null) =>
-        setData(
-            'links',
-            data.links.map((link) => (link.user_id === userId ? { ...link, phone_user_id: phoneUserId } : link)),
-        );
+        setData('links', [...data.links.filter((link) => link.user_id !== userId), { user_id: userId, phone_user_id: phoneUserId }]);
     const label = (id: string) => phoneUsers.find((phoneUser) => phoneUser.id === id)?.label;
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
-        put(route('telephonie.extensions.update'), { preserveScroll: true });
+        transform(({ links }) => ({
+            links: links.flatMap((link) => {
+                const row = rows.find((candidate) => candidate.user_id === link.user_id);
+
+                return row ? [{ ...link, previous_id: row.phone_user_id }] : [];
+            }),
+        }));
+        put(route('telephonie.extensions.update'), { preserveScroll: true, onSuccess: () => reset() });
     };
 
     return (
@@ -78,7 +85,7 @@ export default function PhoneExtensions({ error, phoneUsers, rows }: ExtensionsP
                             </thead>
                             <tbody>
                                 {rows.map((row) => {
-                                    const value = chosen(row.user_id);
+                                    const value = chosen(row);
 
                                     return (
                                         <tr key={row.user_id} className="border-t">

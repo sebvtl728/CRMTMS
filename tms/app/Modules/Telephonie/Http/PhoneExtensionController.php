@@ -25,8 +25,13 @@ class PhoneExtensionController extends Controller
             'links' => ['present', 'array', 'max:2000'],
             'links.*.user_id' => ['required', 'uuid', 'distinct'],
             'links.*.phone_user_id' => ['nullable', 'string', 'max:255'],
+            'links.*.previous_id' => ['nullable', 'string', 'max:255'],
         ]);
-        $this->extensions->save(array_column($data['links'], 'phone_user_id', 'user_id'));
+        $changes = [];
+        foreach ($data['links'] as $link) {
+            $changes[$link['user_id']] = ['from' => $link['previous_id'] ?? null, 'to' => $link['phone_user_id'] ?? null];
+        }
+        $this->extensions->save($changes);
 
         return to_route('telephonie.extensions.edit')->with('status', 'Postes enregistrés.');
     }
