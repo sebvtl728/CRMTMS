@@ -12,6 +12,8 @@ interface Row {
     person_id: string;
     trainee: string;
     training: string | null;
+    /** False: the alternance contract opens the booklet before any session. */
+    enrolled: boolean;
     parts: { centre: boolean; company: boolean; placement: boolean };
     pending: number;
     /** Placements: how many, signed by both, ended and still to sign; null without placement. */
@@ -130,6 +132,11 @@ export default function BookletsIndex({ rows, total, page, last_page, q, part, o
                                             <Link href={route('sessions.booklets.show', [r.dossier_id, r.person_id])} className="hover:underline">
                                                 {r.trainee}
                                             </Link>
+                                            {!r.enrolled && (
+                                                <Badge variant="outline" className="ml-2">
+                                                    Pas encore inscrit
+                                                </Badge>
+                                            )}
                                         </td>
                                         <td className="px-3 py-2">{r.training ?? '-'}</td>
                                         <td className="px-3 py-2">

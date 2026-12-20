@@ -144,6 +144,7 @@ class AdmissionsServiceProvider extends ServiceProvider
         Paperwork::registerAlternanceApprentices(fn (array $dossierIds): array => AlternanceFacts::apprentices($dossierIds));
         FollowUpBooklets::registerDrawingsInUse(fn (array $paths): array => Booklet\BookletAnonymisation::drawingsInUse($paths));
         Paperwork::registerAlternanceDossiers(fn () => AlternanceFacts::dossierIds());
+        Paperwork::registerAlternanceParcours(fn () => AlternanceFacts::parcours());
         Paperwork::registerAlternanceCovering(fn (string $from, string $to): array => AlternanceFacts::covering($from, $to));
         // The apprenticeship booklet PDF (Sessions) takes its cover, partners, contract, modules and annexes from the candidature.
         FollowUpBooklets::registerCompanyPdfHeader(fn (string $dossierId, string $personId): ?array => app(Booklet\ApprenticeshipHeader::class)->for($dossierId, $personId));

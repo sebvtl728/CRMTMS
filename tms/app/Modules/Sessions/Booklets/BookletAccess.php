@@ -10,6 +10,7 @@ use App\Modules\Crm\Public\UserDas;
 use App\Modules\Sessions\Attendance\Attendances;
 use App\Modules\Sessions\Booklets\Opening\FollowUpBooklet;
 use App\Modules\Sessions\Dossiers\Dossier;
+use App\Modules\Sessions\Dossiers\DossierStatus;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Planning\PlacementPeriod;
@@ -18,13 +19,14 @@ use App\Modules\Sessions\Public\Paperwork;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use App\Modules\Sessions\Trainers\Trainers;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Str;
 
 /**
  * Who follows which booklet: a booklet is the parcours of a person in a
  * dossier (spec 2026-11-30, § 11 bis 1), reached by sessions.booklets.manage
  * on its scope - « Ses fiches » (responsible or creator of the dossier),
- * « Ses DAS » (DAS of the session), « Ses séances » (a session where the
+ * « Ses DAS » (DAS of the session; of an alternance contract, DAS of the dossier too), « Ses séances » (a session where the
  * trainer linked to the user has a séance not cancelled), « Tout ». Only live enrolments
  * (enrolled, confirmed, left) of a dossier out of the trash, whose profile
  * has a part: the training of the session has the booklet switch (centre),
@@ -32,6 +34,11 @@ use Illuminate\Support\Str;
  * period (placement); and, whatever the profile became (switch off,
  * enrolment cancelled), any enrolment of a parcours with a saved page,
  * mark or company visit, read only.
+ *
+ * An alternance contract is enough, before any enrolment and after it
+ * (spec 2026-12-20 « depuis la séance » § 9): its parcours is a row without
+ * session of the same source, reached by the dossier. A cancelled dossier
+ * opens nothing; what was begun stays readable.
  */
 final class BookletAccess
 {
@@ -44,7 +51,7 @@ final class BookletAccess
      */
     public static function parcours(User $user): Builder
     {
-        $query = Enrolment::query()
+        $query = Enrolment::query()->fromSub(self::source(), 'enrolments')
             ->whereIn('enrolments.dossier_id', Dossier::query()->select('id'))
             ->where(fn (Builder $q) => $q
                 ->where(fn (Builder $live) => $live
@@ -56,6 +63,7 @@ final class BookletAccess
                         // A session (out of the trash) with a placement period: the placement part.
                         ->orWhereIn('enrolments.training_session_id', PlacementPeriod::query()
                             ->whereIn('training_session_id', TrainingSession::query()->select('id'))->select('training_session_id'))))
+                ->orWhere('enrolments.contract_open', true)
                 // A page or a mark saved stays reachable whatever the profile became (§ 11 bis 2 and 3).
                 ->orWhereExists(FollowUpPage::query()->select('id')
                     ->whereColumn('follow_up_pages.dossier_id', 'enrolments.dossier_id')
@@ -77,8 +85,10 @@ final class BookletAccess
             AccessScope::All => $query,
             AccessScope::Own => $query->whereIn('enrolments.dossier_id', Dossier::query()->select('id')->where(fn (Builder $q) => $q
                 ->where('responsible_user_id', $user->getKey())->orWhere('created_by', $user->getKey()))),
-            AccessScope::Das => $query->whereIn('enrolments.training_session_id', TrainingSession::withTrashed()
-                ->whereIn('das_id', UserDas::ids($user))->select('id')),
+            AccessScope::Das => $query->where(fn (Builder $q) => $q
+                ->whereIn('enrolments.training_session_id', TrainingSession::withTrashed()->whereIn('das_id', UserDas::ids($user))->select('id'))
+                ->orWhere(fn (Builder $contract) => $contract->whereNull('enrolments.training_session_id')
+                    ->whereIn('enrolments.dossier_id', Dossier::query()->whereIn('das_id', UserDas::ids($user))->select('id')))),
             AccessScope::Trainer => ($trainer = Trainers::forUser($user)) === null
                 ? $query->whereRaw('false')
                 // As the apprenticeship booklet (Admission::trainerDossierIds): a cancelled séance does not count.
@@ -87,6 +97,17 @@ final class BookletAccess
         };
 
         return $query->select('enrolments.dossier_id', 'enrolments.person_id')->groupBy('enrolments.dossier_id', 'enrolments.person_id');
+    }
+
+    /** The enrolments, then the apprentice of each alternance contract (no session; open unless the dossier is cancelled). */
+    private static function source(): QueryBuilder
+    {
+        $contracts = Dossier::query()->joinSub(Paperwork::alternanceParcours(), 'contracts', 'contracts.dossier_id', '=', 'dossiers.id')
+            ->select('dossiers.tenant_id', 'contracts.dossier_id', 'contracts.person_id')
+            ->selectRaw('null::uuid as training_session_id, null::varchar as status, dossiers.status <> ? as contract_open', [DossierStatus::Cancelled->value]);
+
+        return Enrolment::query()->select('tenant_id', 'dossier_id', 'person_id', 'training_session_id', 'status')
+            ->selectRaw('false as contract_open')->unionAll($contracts)->toBase();
     }
 
     public static function allows(User $user, string $dossierId, string $personId): bool

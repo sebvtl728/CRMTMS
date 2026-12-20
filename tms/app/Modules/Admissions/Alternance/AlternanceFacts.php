@@ -107,6 +107,13 @@ final class AlternanceFacts
             ->whereIn('id', AlternanceContract::query()->select('candidature_id'))->select('dossier_id')->toBase();
     }
 
+    /** The (dossier_id, person_id) of the candidatures (out of the trash) with a dossier and a contract, as a subquery. */
+    public static function parcours(): QueryBuilder
+    {
+        return Candidature::query()->whereNotNull('dossier_id')
+            ->whereIn('id', AlternanceContract::query()->select('candidature_id'))->select('dossier_id', 'person_id')->toBase();
+    }
+
     /**
      * @return array{contract_type: string, starts_on: string, ends_on: string, apprentice_person_id: string, employer_organisation_id: string, tutor_person_id: ?string, employer_signer_person_id: ?string, opco_organisation_id: ?string, rncp_code: ?string, training_id: ?string, legal_first_name: ?string, legal_last_name: ?string, legal_email: ?string, url: string, url_permission: string}
      */

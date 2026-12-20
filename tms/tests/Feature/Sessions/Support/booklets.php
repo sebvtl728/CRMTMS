@@ -10,6 +10,7 @@ use App\Modules\Sessions\Public\Paperwork;
 function fbAlternance(Dossier $dossier, string $apprenticeId, ?string $trainingId = null): void
 {
     Paperwork::registerAlternanceDossiers(fn () => Dossier::query()->whereKey($dossier->id)->select('id')->toBase());
+    Paperwork::registerAlternanceParcours(fn () => Dossier::query()->whereKey($dossier->id)->select('id as dossier_id')->selectRaw('?::uuid as person_id', [$apprenticeId])->toBase());
     Paperwork::registerAlternanceApprentices(fn (array $ids): array => in_array($dossier->id, $ids, true) ? [$dossier->id => $apprenticeId] : []);
     Paperwork::registerAlternance(fn (string $id): ?array => $id === $dossier->id ? [
         'contract_type' => 'apprenticeship', 'starts_on' => '2026-09-01', 'ends_on' => '2027-08-31', 'apprentice_person_id' => $apprenticeId,

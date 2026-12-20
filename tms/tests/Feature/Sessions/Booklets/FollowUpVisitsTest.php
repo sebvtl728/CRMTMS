@@ -8,6 +8,7 @@ use App\Modules\Sessions\Booklets\FollowUpVisit;
 use App\Modules\Sessions\Booklets\FollowUpVisits;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -88,6 +89,8 @@ it('refuses a visit to come, too long, with an unknown trainer, or of another pa
 it('keeps a parcours reachable by a visit alone', function () {
     [$dossier, $person] = fvApprentice();
     Enrolment::query()->where('dossier_id', $dossier->id)->update(['status' => 'cancelled']);
+    // The contract alone opens the booklet: gone here.
+    Paperwork::registerAlternanceParcours(fn () => Dossier::query()->select('id as dossier_id')->selectRaw('null::uuid as person_id')->whereRaw('false')->toBase());
     expect(BookletAccess::allows(admin(), $dossier->id, $person->id))->toBeFalse();
 
     $visit = FollowUpVisits::create($dossier->id, $person->id, ['visited_on' => '2026-10-01', 'points' => 'Vu'], plManager());
