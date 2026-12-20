@@ -15,6 +15,7 @@ use App\Modules\Sessions\Booklets\FollowUpLinks;
 use App\Modules\Sessions\Booklets\FollowUpMail;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Booklets\SendFollowUpLink;
+use App\Modules\Sessions\Booklets\Templates\BookletTemplates;
 use App\Modules\Sessions\Gdpr\PersonSessionsExport;
 use App\Modules\Sessions\Public\FollowUpBooklets;
 use Carbon\CarbonImmutable;
@@ -173,7 +174,7 @@ it('prints a legal representative box only for a minor, and how each part was si
     Storage::disk(TenantStorage::DISK)->put($path, 'png');
     lrPage($c)->forceFill(['entries' => ['w1' => 'Plonge'], 'trainee_signed_at' => '2027-02-01 09:30:00+01', 'trainee_signature_path' => $path,
         'trainee_signer_name' => 'Léa DURAND', 'trainee_link_id' => (string) str()->uuid(), 'tutor_paper' => true])->save();
-    $html = fn () => view('documents.apprenticeship-booklet', [...app(CompanyPdf::class)->data($d, $p, FollowUpBooklets::companyPdfHeader($d, $p)['data']), 'part' => 'follow'])->render();
+    $html = fn () => app(CompanyPdf::class)->html(app(CompanyPdf::class)->data($d, $p, FollowUpBooklets::companyPdfHeader($d, $p)['data']), BookletTemplates::content(app(BookletTemplates::class)->default()));
 
     $adult = $html();
     expect($adult)->not->toContain('Représentant légal</th>')

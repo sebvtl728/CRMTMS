@@ -47,6 +47,8 @@ use App\Modules\Sessions\Booklets\FollowUpMail;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Booklets\FollowUpVisit;
 use App\Modules\Sessions\Booklets\PlacementAutomation;
+use App\Modules\Sessions\Booklets\Templates\BookletTemplate;
+use App\Modules\Sessions\Booklets\Templates\BookletTemplateTraining;
 use App\Modules\Sessions\Dashboard\Retention;
 use App\Modules\Sessions\Demo\SessionsDemo;
 use App\Modules\Sessions\Dossiers\Dossier;
@@ -147,6 +149,8 @@ class SessionsServiceProvider extends ServiceProvider
             FollowUpEvaluation::MORPH_ALIAS => FollowUpEvaluation::class,
             FollowUpLink::MORPH_ALIAS => FollowUpLink::class,
             FollowUpVisit::MORPH_ALIAS => FollowUpVisit::class,
+            BookletTemplate::MORPH_ALIAS => BookletTemplate::class,
+            BookletTemplateTraining::MORPH_ALIAS => BookletTemplateTraining::class,
             Attendance::MORPH_ALIAS => Attendance::class,
             MonthlyHour::MORPH_ALIAS => MonthlyHour::class,
             AttendanceClosure::MORPH_ALIAS => AttendanceClosure::class,

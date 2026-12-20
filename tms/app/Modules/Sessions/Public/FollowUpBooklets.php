@@ -34,7 +34,7 @@ use Illuminate\Support\Str;
  */
 final class FollowUpBooklets
 {
-    /** @var (Closure(string, string): ?array{file_name: string, data: array<string, mixed>, annexes: list<string>})|null */
+    /** @var (Closure(string, string): ?array{file_name: string, data: array<string, mixed>})|null */
     private ?Closure $companyPdfHeader = null;
 
     /** @var list<Closure(list<string>): list<string>> */
@@ -60,11 +60,11 @@ final class FollowUpBooklets
     /**
      * The module of the alternance contracts (Admissions) tells what the
      * apprenticeship booklet PDF takes from the candidature (cover,
-     * partners, contract, modules and exemptions, planning, team,
-     * director's note, annexes as PDF bytes) and its file name; null when
+     * partners, contract, modules and exemptions, planning) and its file
+     * name; null when
      * the person is not the apprentice of a contract of the dossier.
      *
-     * @param  Closure(string, string): ?array{file_name: string, data: array<string, mixed>, annexes: list<string>}  $header  dossier id, person id
+     * @param  Closure(string, string): ?array{file_name: string, data: array<string, mixed>}  $header  dossier id, person id
      */
     public static function registerCompanyPdfHeader(Closure $header): void
     {
@@ -72,7 +72,7 @@ final class FollowUpBooklets
     }
 
     /**
-     * @return array{file_name: string, data: array<string, mixed>, annexes: list<string>}|null
+     * @return array{file_name: string, data: array<string, mixed>}|null
      */
     public static function companyPdfHeader(string $dossierId, string $personId): ?array
     {

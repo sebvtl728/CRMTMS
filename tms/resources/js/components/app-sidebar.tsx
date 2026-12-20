@@ -95,7 +95,7 @@ const trainingNavItems: (NavItem & { permission: string })[] = [
     { title: 'Formateurs à valider', url: '/admin/trainer-approvals', icon: UserCheck, permission: 'sessions.trainers.approve' },
     { title: 'Salles et fermetures', url: '/admin/sessions-settings', icon: DoorOpen, permission: 'sessions.rooms.manage' },
     { title: "Règle d'abandon et suivi", url: '/admin/abandon-rule', icon: UserMinus, permission: 'sessions.settings' },
-    { title: "Livret d'apprentissage", url: '/admin/livret-apprentissage', icon: BookOpenCheck, permission: 'admissions.settings' },
+    { title: 'Modèles de livret', url: '/livrets/modeles', icon: BookOpenCheck, permission: 'admissions.settings' },
 ];
 
 // « Finance »: invoicing (0.9).

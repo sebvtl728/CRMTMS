@@ -12,6 +12,7 @@ use App\Modules\Sessions\Attendance\Signing\SigningController;
 use App\Modules\Sessions\Booklets\FollowUpBookletController;
 use App\Modules\Sessions\Booklets\FollowUpLinks;
 use App\Modules\Sessions\Booklets\PublicFollowUpBookletController;
+use App\Modules\Sessions\Booklets\Templates\BookletTemplateController;
 use App\Modules\Sessions\Dossiers\DossierController;
 use App\Modules\Sessions\Dossiers\DossierFromQuoteController;
 use App\Modules\Sessions\Dossiers\IndividualDossierController;
@@ -274,6 +275,25 @@ Route::middleware(['auth'])->prefix('mes-apprenants')->name('my-learners.')->gro
     Route::get('/', [MyLearnersController::class, 'index'])->name('index');
     Route::get('{learner}', [MyLearnersController::class, 'show'])->name('show');
 });
+
+// « Modèles de livret »: the templates of the apprenticeship booklet, one per training at most.
+Route::middleware(['auth', 'can:admissions.settings'])->prefix('livrets/modeles')->name('sessions.booklet-templates.')
+    ->whereUuid(['template', 'file'])->group(function () {
+        Route::get('/', [BookletTemplateController::class, 'index'])->name('index');
+        Route::get('nouveau', [BookletTemplateController::class, 'create'])->name('create');
+        Route::post('/', [BookletTemplateController::class, 'store'])->name('store');
+        Route::get('{template}', [BookletTemplateController::class, 'edit'])->name('edit');
+        Route::put('{template}', [BookletTemplateController::class, 'update'])->name('update');
+        Route::post('{template}/dupliquer', [BookletTemplateController::class, 'duplicate'])->name('duplicate');
+        Route::post('{template}/archiver', [BookletTemplateController::class, 'archive'])->name('archive');
+        Route::post('{template}/reprendre', [BookletTemplateController::class, 'restore'])->name('restore');
+        Route::get('{template}/apercu.pdf', [BookletTemplateController::class, 'preview'])->middleware('throttle:admissions-booklet')->name('preview');
+        Route::post('{template}/documents', [BookletTemplateController::class, 'storePdf'])->middleware('throttle:import-upload')->name('files.store');
+        Route::get('{template}/documents/{file}', [BookletTemplateController::class, 'showPdf'])->name('files.show');
+        Route::post('{template}/logos', [BookletTemplateController::class, 'storeLogo'])->middleware('throttle:import-upload')->name('logos.store');
+        Route::get('{template}/logos/{file}', [BookletTemplateController::class, 'showLogo'])->name('logos.show');
+        Route::delete('{template}/logos/{file}', [BookletTemplateController::class, 'destroyLogo'])->name('logos.destroy');
+    });
 
 // « Livrets »: follow-up booklets (centre pages, grid); BookletAccess answers 404 out of the user's scope.
 Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->name('sessions.booklets.')

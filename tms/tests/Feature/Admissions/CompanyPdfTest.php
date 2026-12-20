@@ -2,7 +2,7 @@
 
 use App\Modules\Admissions\Booklet\ApprenticeshipHeader;
 use App\Modules\Admissions\Booklet\BookletController;
-use App\Modules\Admissions\Booklet\BookletSettings;
+use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Sessions\Booklets\CentrePages;
@@ -11,6 +11,8 @@ use App\Modules\Sessions\Booklets\CompanyPdf;
 use App\Modules\Sessions\Booklets\FollowUpGrid;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Booklets\FollowUpVisits;
+use App\Modules\Sessions\Booklets\Templates\BookletTemplates;
+use App\Modules\Sessions\Booklets\Templates\TemplateParts;
 use App\Modules\Sessions\Public\FollowUpBooklets;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -48,7 +50,7 @@ beforeEach(function () {
 });
 
 it('prints the booklet already filled: partners, pathway, planning, monthly pages and grids', function () {
-    BookletSettings::save(['team' => [['role' => 'Responsable de formation', 'name' => 'Franck Gardie-Rondeau', 'phone' => null, 'email' => null]], 'director_note' => 'Fabrice Robert, directeur général']);
+    app(BookletTemplates::class)->default()->forceFill(['team' => [['role' => 'Responsable de formation', 'name' => 'Franck Gardie-Rondeau', 'phone' => null, 'email' => null]], 'director_note' => 'Fabrice Robert, directeur général'])->save();
     $c = bookletApprentice();
     $this->html = []; // the alternance convention issued with the dossier is not the booklet
 
@@ -76,7 +78,7 @@ it('prints the booklet already filled: partners, pathway, planning, monthly page
 
 it('merges the annexes of the organisme after the pathway and before the monthly pages', function () {
     $this->actingAs(admin(twoFactor: true));
-    BookletSettings::addAnnex('Règlement intérieur', UploadedFile::fake()->createWithContent('r.pdf', "%PDF-1.4\nannexe"));
+    app(BookletTemplates::class)->addPdf(app(BookletTemplates::class)->default(), 'Règlement intérieur', UploadedFile::fake()->createWithContent('r.pdf', "%PDF-1.4\nannexe"));
     $c = bookletApprentice();
     $this->html = []; // the alternance convention issued with the dossier is not the booklet
 
@@ -136,7 +138,7 @@ it('prints the drawing and the time of an online signature, or « Signé sur pap
 
 it('gives the template what the apprenticeship booklet held, for a booklet taken over', function () {
     CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-02-15 10:00', 'Europe/Paris'));
-    BookletSettings::save(['team' => [['role' => 'Responsable de formation', 'name' => 'Franck Gardie-Rondeau', 'phone' => null, 'email' => null]], 'director_note' => 'Fabrice Robert']);
+    app(BookletTemplates::class)->default()->forceFill(['team' => [['role' => 'Responsable de formation', 'name' => 'Franck Gardie-Rondeau', 'phone' => null, 'email' => null]], 'director_note' => 'Fabrice Robert'])->save();
     $c = bookletApprentice();
     $trainer = bookletTrainerUser('Cauret');
     [$d, $p] = [(string) $c->dossier_id, $c->person_id];
@@ -164,4 +166,50 @@ it('gives the template what the apprenticeship booklet held, for a booklet taken
         ->and($after['grid'][0]['competences'][0]['skills'][0]['company'])->toBe('ECA')
         ->and(array_column($after['visits'], 'points'))->toBe(['Bonne intégration']);
     CarbonImmutable::setTestNow();
+});
+
+/** The template of the training of $c: its own parts. */
+function pdfTemplate(Candidature $c, array $parts, array $over = []): void
+{
+    app(BookletTemplates::class)->save(null, ['name' => 'Commis', 'cover_title' => null, 'director_note' => null, 'team' => [],
+        'training_ids' => [$c->training_id], 'parts' => $parts, ...$over], admin(twoFactor: true));
+}
+
+it('prints the template of the training: its title, order, hidden parts, texts and fields escaped', function () {
+    $c = bookletApprentice();
+    $parts = collect(TemplateParts::defaults())->keyBy('type');
+    pdfTemplate($c, [
+        ['type' => 'text', 'title' => 'Préambule', 'body' => "# Bienvenue\n{apprenti} chez {entreprise}\n\n- <script>alert(1)</script>\n- second\n{inconnu}"],
+        [...$parts['pathway'], 'title' => 'Mon parcours'],
+        [...$parts['planning'], 'enabled' => false],
+        $parts['partners'],
+    ], ['cover_title' => 'Livret du commis', 'team' => [['role' => 'Référente', 'name' => 'Anne Petit']]]);
+    $this->html = [];
+
+    $this->actingAs(admin(twoFactor: true))->get("/admissions/candidatures/{$c->id}/livret.pdf")->assertOk();
+
+    $html = $this->html[0];
+    expect($this->html)->toHaveCount(1)
+        ->and($html)->toContain('Livret du commis')->toContain('Sommaire')->toContain('<h3>Bienvenue</h3>')
+        ->toContain('Léa DURAND chez Hôtel du Parc')
+        ->toContain('<li>&lt;script&gt;alert(1)&lt;/script&gt;</li><li>second</li>')->toContain('{inconnu}')
+        ->not->toContain('Planning prévisionnel')->not->toContain('Travaux effectués')->not->toContain('Anne Petit')
+        ->and(strpos($html, '<h2>Mon parcours</h2>'))->toBeLessThan(strpos($html, '<h2>Présentation des partenaires'));
+});
+
+it('inserts an annex at its place and prints the booklet without one whose file is gone', function () {
+    $c = bookletApprentice();
+    $templates = app(BookletTemplates::class);
+    pdfTemplate($c, TemplateParts::defaults());
+    $template = $templates->forTraining($c->training_id);
+    $templates->addPdf($template, 'Règlement', UploadedFile::fake()->createWithContent('r.pdf', "%PDF-1.4\nannexe"));
+    $this->html = [];
+    $this->actingAs(admin(twoFactor: true))->get("/admissions/candidatures/{$c->id}/livret.pdf")->assertOk();
+    expect($this->merged)->toBe(1)->and($this->html)->toHaveCount(2)
+        ->and($this->html[1])->not->toContain('Sommaire')->toContain('Travaux effectués');
+
+    Storage::disk('local')->delete(BookletTemplates::filePath(collect($template->fresh()->parts)->firstWhere('type', 'pdf')['file']));
+    $this->html = [];
+    $this->get("/admissions/candidatures/{$c->id}/livret.pdf")->assertOk();
+    expect($this->merged)->toBe(1)->and($this->html)->toHaveCount(1);
 });

@@ -4,7 +4,6 @@ use App\Modules\Admissions\Alternance\AlternanceController;
 use App\Modules\Admissions\Alternance\AlternanceConventionController;
 use App\Modules\Admissions\ApiReceptions\ReceptionController;
 use App\Modules\Admissions\Booklet\BookletController;
-use App\Modules\Admissions\Booklet\BookletSettingsController;
 use App\Modules\Admissions\Booklet\DispensesController;
 use App\Modules\Admissions\Candidatures\CandidatureController;
 use App\Modules\Admissions\Candidatures\CandidatureFileController;
@@ -69,12 +68,8 @@ Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('admissions/
     Route::get('{bookletCandidature}/livret.pdf', [BookletController::class, 'redirectPdf'])->name('pdf');
 });
 
-Route::middleware(['auth', 'can:admissions.settings'])->prefix('admin/livret-apprentissage')->name('admin.booklet.')->group(function () {
-    Route::get('/', [BookletSettingsController::class, 'edit'])->name('edit');
-    Route::put('/', [BookletSettingsController::class, 'update'])->name('update');
-    Route::post('annexes', [BookletSettingsController::class, 'storeAnnex'])->middleware('throttle:import-upload')->name('annexes.store');
-    Route::delete('annexes/{annex}', [BookletSettingsController::class, 'destroyAnnex'])->name('annexes.destroy');
-});
+// The former settings of the booklet: now its templates (Formation › Modèles de livret).
+Route::redirect('admin/livret-apprentissage', '/livrets/modeles')->middleware(['auth', 'can:admissions.settings'])->name('admin.booklet.edit');
 
 // The candidate's personal link to a positioning test (no account): the host
 // gives the organisme, the token the sending; any invalid link, the same page.

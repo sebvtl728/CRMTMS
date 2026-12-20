@@ -511,7 +511,7 @@ const CAPTURES: Capture[] = [
     },
     { name: 'candidats-corbeille', account: 'admin', url: () => `/admissions/candidatures/${candidature('Benali')}` },
     { name: 'candidats-champs-personnalises', account: 'admin', url: '/admin/custom-fields?entity=candidature' },
-    { name: 'candidats-reglages-livret', account: 'admin', url: '/admin/livret-apprentissage' },
+    { name: 'candidats-reglages-livret', account: 'admin', url: '/livrets/modeles' },
     {
         name: 'candidats-creer-dossier',
         account: 'admin',
