@@ -1,6 +1,7 @@
 import InputError from '@/components/input-error';
 import { CodeSignature } from '@/components/public/code-signature';
 import { PLACE_LABEL, WEEKS, textareaClass, type Place, type Weeks } from '@/components/sessions/booklet-types';
+import { JournalRows, PendingNotice, type MonthJournal } from '@/components/sessions/journal-rows';
 import { PublicBookletShell as Shell } from '@/components/sessions/public-booklet-shell';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -15,6 +16,9 @@ interface PublicPage {
     observations: Weeks | null;
     /** « Signé sur place le … » when the page was signed already: read only. */
     signed?: string | null;
+    /** The séances of the centre page, and what the trainer wrote by week. */
+    journal?: MonthJournal;
+    trainer?: Weeks;
 }
 
 interface GridType {
@@ -199,10 +203,18 @@ function OpenBooklet({
         setBusy(true);
         try {
             if (!(await save())) return;
-            const answer = await sendJson('POST', sign_url, { code, drawing });
+            const answer = await sendJson('POST', sign_url, {
+                code,
+                drawing,
+                fingerprint: pages.find((p) => p.journal)?.journal?.fingerprint,
+            });
             if (answer.ok) setDone(true);
             else if (answer.status === 404) router.reload();
-            else
+            else if (answer.status === 409) {
+                // The trainer changed the month meanwhile: the page shows it again, what was typed stays.
+                setErrors({ general: answer.message ?? undefined });
+                router.reload();
+            } else
                 setErrors({
                     code: answer.errors.code,
                     drawing: answer.errors.drawing,
@@ -246,6 +258,25 @@ function OpenBooklet({
                         Travaux effectués {PLACE_LABEL[page.place].toLowerCase()}
                         {page.signed && <span className="text-muted-foreground text-sm font-normal"> - {page.signed}</span>}
                     </h2>
+                    {page.journal && (
+                        <>
+                            <JournalRows rows={page.journal.rows} label="Séances du mois" />
+                            {page.journal.added.length > 0 && (
+                                <>
+                                    <h3 className="text-sm font-semibold">Ajouté après la signature</h3>
+                                    <JournalRows rows={page.journal.added} label="Séances ajoutées après la signature" />
+                                </>
+                            )}
+                            {WEEKS.filter((w) => page.trainer?.[w.key]).map((w) => (
+                                <p key={w.key} className="text-sm whitespace-pre-line">
+                                    <span className="text-muted-foreground">Formateur, {w.label.toLowerCase()} : </span>
+                                    {page.trainer?.[w.key]}
+                                </p>
+                            ))}
+                            <PendingNotice journal={page.journal} month={month_label ?? 'ce mois'} />
+                            {!page.signed && <p className="text-sm">Ce que je veux ajouter (facultatif) :</p>}
+                        </>
+                    )}
                     {WEEKS.map((w) => (
                         <div key={w.key} className="grid gap-2">
                             {!isTutor && (page.signed || !writes) ? (

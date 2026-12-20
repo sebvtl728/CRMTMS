@@ -282,6 +282,16 @@ final class CentrePages
     }
 
     /**
+     * The trainer's observations by week of a month.
+     *
+     * @return array<string, ?string>
+     */
+    public static function observations(string $dossierId, string $personId, string $month): array
+    {
+        return self::weeks(self::pages($dossierId, $personId)->first(fn (FollowUpPage $p) => $p->month->format('Y-m') === $month)?->observations);
+    }
+
+    /**
      * The trainee's weeks and how he signed, by month 'Y-m' (the trainer's screen).
      *
      * @return array<string, array{entries: array<string, ?string>, signed: ?string, at: ?string}>

@@ -271,9 +271,12 @@
                         || trim((string) ($page['observations'][$week] ?? '')) !== '', ARRAY_FILTER_USE_BOTH);
                     $boxes = array_filter(['Apprenti.e' => $page['apprentice'], 'Représentant légal' => $page['legal'] ?? null, 'Tuteur.trice' => $page['tutor']]);
                 @endphp
-                @if ($typed === [])
+                @isset($page['journal'])
+                    @include('documents.partials.journal-rows', ['journal' => $page['journal']])
+                @endisset
+                @if ($typed === [] && ($page['journal']['rows'] ?? []) === [] && ($page['journal']['added'] ?? []) === [])
                     <p class="muted">Rien n'a été saisi pour ce mois.</p>
-                @else
+                @elseif ($typed !== [])
                     <table>
                         <tr><th style="width: 70pt;"></th><th>Apprenti.e</th><th>Observations du {{ $where === 'entreprise' ? 'tuteur' : 'formateur' }}</th></tr>
                         @foreach ($typed as $week => $weekLabel)

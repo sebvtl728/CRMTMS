@@ -3,9 +3,11 @@ import { BookletOpening, type OpeningData } from '@/components/sessions/booklet-
 import { textareaClass, WEEKS, type Grid, type GridSkill, type Weeks } from '@/components/sessions/booklet-types';
 import { BookletVisits, type BookletVisit } from '@/components/sessions/booklet-visits';
 import { CompanyMonths, type CompanyPart } from '@/components/sessions/company-months';
+import { JournalRows, PendingNotice, type MonthJournal } from '@/components/sessions/journal-rows';
 import SignaturePad from '@/components/signature-pad';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { formatDay } from '@/lib/crm';
 import { cn } from '@/lib/utils';
 import { Link, router, usePage } from '@inertiajs/react';
 import { FileDown } from 'lucide-react';
@@ -19,6 +21,10 @@ interface CentreMonth {
     minutes: number;
     /** A finished month whose page is not visaed yet. */
     to_visa: boolean;
+    /** The séances of the month (none for a month signed before they were in the booklet). */
+    journal: MonthJournal | null;
+    /** Its last séance, still to come: no visa before. */
+    visa_from: string | null;
     page: { observations: Weeks; visa: { by: string | null; at: string } | null };
     learner: { entries: Weeks; signed: 'on_site' | 'online' | 'paper' | null; at: string | null };
 }
@@ -137,7 +143,7 @@ function LearnerPart({ ids, m, trainee, editable }: { ids: [string, string]; m: 
         <div className="flex flex-col gap-2 border-t pt-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-semibold">
-                    Travail de l'apprenant <span className="text-muted-foreground font-normal">- {signedLabel(l)}</span>
+                    Ce que l'apprenant ajoute <span className="text-muted-foreground font-normal">- {signedLabel(l)}</span>
                 </h4>
                 {writable && !open && (
                     <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
@@ -155,10 +161,14 @@ function LearnerPart({ ids, m, trainee, editable }: { ids: [string, string]; m: 
                 ))}
             {open && writable && (
                 <div className="flex flex-col gap-3">
+                    <p className="text-sm">
+                        Relisez les séances du mois ci-dessus. Les champs suivants sont facultatifs : ce que l'apprenant veut ajouter.
+                    </p>
+                    {m.journal && <PendingNotice journal={m.journal} month={m.label} />}
                     {WEEKS.map((w) => (
                         <div key={w.key} className="grid gap-1">
                             <label htmlFor={`learner-${m.month}-${w.key}`} className="text-muted-foreground text-xs">
-                                Travail de l'apprenant - {w.label}
+                                Ce que je veux ajouter - {w.label}
                             </label>
                             <textarea
                                 id={`learner-${m.month}-${w.key}`}
@@ -191,7 +201,11 @@ function LearnerPart({ ids, m, trainee, editable }: { ids: [string, string]; m: 
                             size="sm"
                             disabled={busy || drawing === ''}
                             onClick={() =>
-                                router.post(route('sessions.booklets.learner.sign', [...ids, m.month]), { entries: values, drawing }, options)
+                                router.post(
+                                    route('sessions.booklets.learner.sign', [...ids, m.month]),
+                                    { entries: values, drawing, fingerprint: m.journal?.fingerprint },
+                                    options,
+                                )
                             }
                         >
                             Signer
@@ -228,45 +242,72 @@ function MonthCard({ ids, m, editable, trainee }: { ids: [string, string]; m: Ce
                             Visé par {m.page.visa.by ?? 'un utilisateur'} le {m.page.visa.at}
                         </span>
                     )}
-                    {editable && (
+                    {editable && !m.page.visa && m.visa_from && (
+                        <span className="text-muted-foreground text-xs">Visa possible après la séance du {formatDay(m.visa_from)}</span>
+                    )}
+                    {editable && (m.page.visa || !m.visa_from) && (
                         <Button size="sm" variant={m.page.visa ? 'outline' : 'default'} onClick={visa}>
                             {m.page.visa ? 'Retirer le visa' : 'Viser'}
                         </Button>
                     )}
                 </div>
             </div>
-            {WEEKS.map((w) => (
-                <div key={w.key} className="grid gap-1">
-                    <label htmlFor={`obs-${m.month}-${w.key}`} className="text-muted-foreground text-xs">
-                        Observations du formateur - {w.label}
-                    </label>
-                    <textarea
-                        id={`obs-${m.month}-${w.key}`}
-                        rows={2}
-                        disabled={frozen}
-                        className={textareaClass}
-                        value={values[w.key] ?? ''}
-                        onChange={(e) => setValues({ ...values, [w.key]: e.target.value })}
-                    />
-                </div>
-            ))}
-            {!frozen && (
-                <div>
-                    <Button
-                        size="sm"
-                        disabled={saving}
-                        onClick={() =>
-                            router.put(
-                                route('sessions.booklets.observations', [...ids, m.month]),
-                                { observations: values },
-                                { preserveScroll: true, onStart: () => setSaving(true), onFinish: () => setSaving(false) },
-                            )
-                        }
-                    >
-                        Enregistrer les observations
-                    </Button>
-                </div>
+            {m.journal && (
+                <>
+                    <JournalRows rows={m.journal.rows} label={`Séances de ${m.label}`} />
+                    {m.journal.added.length > 0 && (
+                        <div className="grid gap-2">
+                            <h4 className="text-sm font-semibold">Ajouté après la signature</h4>
+                            <JournalRows rows={m.journal.added} label={`Séances de ${m.label} ajoutées après la signature`} />
+                        </div>
+                    )}
+                    {(m.journal.outside ?? []).length > 0 && (
+                        <div className="grid gap-2">
+                            <h4 className="text-sm font-semibold">
+                                Hors visa <span className="text-muted-foreground font-normal">- non imprimé ; retirez puis redonnez le visa</span>
+                            </h4>
+                            <JournalRows rows={m.journal.outside ?? []} label={`Séances de ${m.label} hors visa`} />
+                        </div>
+                    )}
+                </>
             )}
+            <details open={WEEKS.some((w) => m.page.observations[w.key])} className="flex flex-col gap-3">
+                <summary className="cursor-pointer text-sm">Observation libre</summary>
+                <div className="mt-3 flex flex-col gap-3">
+                    {WEEKS.map((w) => (
+                        <div key={w.key} className="grid gap-1">
+                            <label htmlFor={`obs-${m.month}-${w.key}`} className="text-muted-foreground text-xs">
+                                Observations du formateur - {w.label}
+                            </label>
+                            <textarea
+                                id={`obs-${m.month}-${w.key}`}
+                                rows={2}
+                                disabled={frozen}
+                                className={textareaClass}
+                                value={values[w.key] ?? ''}
+                                onChange={(e) => setValues({ ...values, [w.key]: e.target.value })}
+                            />
+                        </div>
+                    ))}
+                    {!frozen && (
+                        <div>
+                            <Button
+                                size="sm"
+                                disabled={saving}
+                                onClick={() =>
+                                    router.put(
+                                        route('sessions.booklets.observations', [...ids, m.month]),
+                                        { observations: values },
+                                        { preserveScroll: true, onStart: () => setSaving(true), onFinish: () => setSaving(false) },
+                                    )
+                                }
+                            >
+                                Enregistrer les observations
+                            </Button>
+                        </div>
+                    )}
+                </div>
+            </details>
             <LearnerPart key={m.learner.signed ?? ''} ids={ids} m={m} trainee={trainee} editable={editable} />
         </section>
     );

@@ -42,10 +42,14 @@
 @foreach ($months as $m)
     <section class="month">
         <h2>{{ $m['label'] }} <span class="muted small">· {{ $m['hours'] }} au centre</span></h2>
+        @include('documents.partials.journal-rows', ['journal' => $m['journal']])
+        @php($typed = array_filter($weeks, fn ($label, $key) => trim(($m['entries'][$key] ?? '').($m['page']['observations'][$key] ?? '')) !== '', ARRAY_FILTER_USE_BOTH))
+        {{-- The free texts by week, when there are some (or nothing else to show). --}}
+        @if ($typed !== [] || ($m['journal']['rows'] === [] && $m['journal']['added'] === []))
         <table class="grid weeks">
             <thead><tr><th>Semaine</th><th>Travaux du stagiaire</th><th>Observations du formateur</th></tr></thead>
             <tbody>
-            @foreach ($weeks as $key => $label)
+            @foreach ($typed ?: $weeks as $key => $label)
                 <tr>
                     <td class="week">{{ $label }}</td>
                     <td class="text">{{ $m['entries'][$key] ?? '' }}</td>
@@ -54,6 +58,7 @@
             @endforeach
             </tbody>
         </table>
+        @endif
 
         <div class="signatures">
             <div>

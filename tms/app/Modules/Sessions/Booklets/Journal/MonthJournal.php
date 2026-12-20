@@ -181,6 +181,17 @@ final class MonthJournal
     }
 
     /**
+     * What the PDFs print: never an incomplete séance nor one out of the visa.
+     *
+     * @param  Month|null  $month
+     * @return array{rows: list<Row>, added: list<Row>}
+     */
+    public static function printed(?array $month): array
+    {
+        return ['rows' => self::complete($month['rows'] ?? []), 'added' => self::complete($month['added'] ?? [])];
+    }
+
+    /**
      * Copies what the trainee signs on the locked page, in the same save as
      * his signature (call it before).
      *

@@ -6,6 +6,7 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Booklets\Journal\MonthJournal;
 use App\Modules\Sessions\Public\FollowUpBooklets;
 use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
@@ -63,8 +64,13 @@ final class CompanyAnswering
             'observations' => $isTutor || $isLegal ? self::weeks($page->observations) : null,
         ]];
         if ($link->signer === FollowUpLink::TRAINEE && CompanyPages::centreListed($page->dossier_id, $page->person_id, $month)) {
+            $journal = MonthJournal::one($page->dossier_id, $page->person_id, $month);
             $pages[] = [
                 'place' => FollowUpPage::CENTRE,
+                // What the trainer wrote on the séances (and by week): read before signing, its fingerprint sent back.
+                'journal' => ['rows' => MonthJournal::shown($journal['rows']), 'added' => MonthJournal::shown($journal['added']),
+                    'pending' => $journal['pending'], 'signed' => $journal['signed'], 'fingerprint' => $journal['fingerprint']],
+                'trainer' => CentrePages::observations($page->dossier_id, $page->person_id, $month),
                 'entries' => CentrePages::traineeParts($page->dossier_id, $page->person_id)[$month]['entries'] ?? self::weeks(null),
                 // A centre page signed already (on site, on paper) is shown read only.
                 'signed' => FollowUpBooklets::centreSignature($page->dossier_id, $page->person_id, $month),
@@ -144,16 +150,16 @@ final class CompanyAnswering
      *
      * @throws ValidationException
      */
-    public function sign(FollowUpLink $link, string $code, string $drawing, string $ip, string $agent): void
+    public function sign(FollowUpLink $link, string $code, string $drawing, string $ip, string $agent, ?string $fingerprint = null): void
     {
-        $signed = $this->signing->sign($link, $code, $drawing, $this->lockOpen(...), function (FollowUpLink $locked, FollowUpPage $page, string $path) use ($ip, $agent): void {
+        $signed = $this->signing->sign($link, $code, $drawing, $this->lockOpen(...), function (FollowUpLink $locked, FollowUpPage $page, string $path) use ($ip, $agent, $fingerprint): void {
             LinkSigning::stamp($page, $locked, $path, $ip, $agent);
             $month = (string) $page->month?->format('Y-m');
             if ($locked->signer === FollowUpLink::TRAINEE && CompanyPages::centreListed($page->dossier_id, $page->person_id, $month)) {
                 // The first signature wins: a centre page signed on site (or on paper) keeps its own.
                 CentrePages::signTrainee($page->dossier_id, $page->person_id, $month, [
                     'signed_at' => CarbonImmutable::now(), 'signature_path' => $path, 'signer_name' => $locked->signer_name,
-                    'ip' => $ip, 'agent' => $agent, 'link_id' => $locked->id,
+                    'ip' => $ip, 'agent' => $agent, 'link_id' => $locked->id, 'fingerprint' => $fingerprint,
                 ]);
             }
         });

@@ -4,6 +4,7 @@ namespace App\Modules\Sessions\Booklets;
 
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Booklets\Journal\MonthJournal;
 use App\Modules\Sessions\Booklets\Opening\BookletOpening;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Public\Paperwork;
@@ -138,7 +139,7 @@ final class BookletView
     }
 
     /**
-     * The centre pages with what the learner typed, how he signed, and
+     * The centre pages with their séances, what the learner typed, how he signed, and
      * whether the month is finished and still to visa.
      *
      * @return list<array<string, mixed>>
@@ -148,9 +149,14 @@ final class BookletView
         $learner = CentrePages::learner($dossierId, $personId);
         $empty = ['entries' => array_fill_keys(array_keys(CentrePages::WEEKS), null), 'signed' => null, 'at' => null];
         $current = CentrePages::today()->format('Y-m');
+        $today = CentrePages::today()->toDateString();
+        $journals = MonthJournal::forMany([['dossier_id' => $dossierId, 'person_id' => $personId]])[BookletProfile::key($dossierId, $personId)] ?? [];
 
         return array_map(fn (array $m) => [
             ...$m,
+            'journal' => $journals[$m['month']] ?? null,
+            // The day of the last séance when it is still to come: no visa before.
+            'visa_from' => ($journals[$m['month']]['last'] ?? '') > $today ? $journals[$m['month']]['last'] : null,
             'learner' => $learner[$m['month']] ?? $empty,
             'to_visa' => $m['month'] < $current && $m['page']['visa'] === null,
         ], CentrePages::months($dossierId, $personId));

@@ -356,6 +356,7 @@ final class FollowUpBookletController extends Controller
             $dossierId, $personId, $month, is_array($weeks) ? $weeks : [], $png,
             $fiches->personLabels([$personId])[$personId]['label'] ?? 'Stagiaire',
             (string) $request->ip(), (string) $request->userAgent(),
+            is_string($read = $request->input('fingerprint')) ? $read : null,
         );
 
         return back();

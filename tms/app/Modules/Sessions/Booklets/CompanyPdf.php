@@ -5,6 +5,7 @@ namespace App\Modules\Sessions\Booklets;
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Documents\PdfRenderer;
 use App\Modules\Core\Tenancy\TenantStorage;
+use App\Modules\Sessions\Booklets\Journal\MonthJournal;
 use App\Modules\Sessions\Booklets\Opening\BookletOpening;
 use App\Modules\Sessions\Booklets\Opening\OpeningArchive;
 use App\Modules\Sessions\Booklets\Templates\BookletTemplates;
@@ -134,7 +135,8 @@ final class CompanyPdf
      */
     public function data(string $dossierId, string $personId, array $header): array
     {
-        $months = array_map(function (array $m): array {
+        $journals = MonthJournal::forMany([['dossier_id' => $dossierId, 'person_id' => $personId]])[BookletProfile::key($dossierId, $personId)] ?? [];
+        $months = array_map(function (array $m) use ($journals): array {
             $pages = [FollowUpPage::COMPANY => [
                 'entries' => $m['page']['entries'],
                 'observations' => $m['page']['observations'],
@@ -146,6 +148,7 @@ final class CompanyPdf
             ]];
             if ($m['centre'] !== null) {
                 $pages[FollowUpPage::CENTRE] = [
+                    'journal' => MonthJournal::printed($journals[$m['month']] ?? null),
                     'entries' => $m['centre']['entries'],
                     'observations' => $m['centre']['observations'],
                     'apprentice' => self::signature($m['centre']['trainee']),
