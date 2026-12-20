@@ -14,7 +14,7 @@ use App\Modules\Sessions\Enrolments\Enrolment;
  */
 final class TrainingBookletsOverview
 {
-    /** @return list<array{das: string, trainings: list<array<string, mixed>>}> */
+    /** @return list<array{das: string, rows: list<array<string, mixed>>}> */
     public static function byDas(): array
     {
         $trainings = app(Trainings::class)->options();
@@ -44,7 +44,7 @@ final class TrainingBookletsOverview
         }
         ksort($groups, SORT_NATURAL | SORT_FLAG_CASE);
 
-        return array_map(fn (string $das, array $rows) => ['das' => $das === '' ? 'Sans DAS' : $das, 'trainings' => $rows], array_keys($groups), array_values($groups));
+        return array_map(fn (string $das, array $rows) => ['das' => $das === '' ? 'Sans DAS' : $das, 'rows' => $rows], array_keys($groups), array_values($groups));
     }
 
     /** The reason, in words, shared with the « Livret » block of the training. */

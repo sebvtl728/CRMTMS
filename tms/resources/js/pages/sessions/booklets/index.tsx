@@ -34,6 +34,12 @@ interface Props {
     session: string;
     parts_options: { value: string; label: string }[];
     session_options: { value: string; label: string }[];
+    formation: string;
+    das: string;
+    formation_options: { value: string; label: string }[];
+    das_options: { value: string; label: string }[];
+    /** Trainees of the session or training filtered on who have no booklet, and why. */
+    missing: { trainee: string; training: string | null; reason: string; settings_href: string | null }[];
     /** « Viser le mois » of the session filtered on. */
     visa_href: string | null;
     opening_href: string | null;
@@ -58,14 +64,19 @@ export default function BookletsIndex({
     session,
     parts_options,
     session_options,
+    formation,
+    das,
+    formation_options,
+    das_options,
+    missing,
     visa_href,
     opening_href,
 }: Props) {
     const [search, setSearch] = useState(q);
-    const go = (filters: { q?: string; partie?: string; ouverture?: string; session?: string; page?: number }) => {
+    const go = (filters: { q?: string; partie?: string; ouverture?: string; session?: string; formation?: string; das?: string; page?: number }) => {
         // A new filter starts back on the first page.
         const query = Object.fromEntries(
-            Object.entries({ q, partie: part, ouverture: opening, session, page: undefined, ...filters }).filter(([, v]) => v),
+            Object.entries({ q, partie: part, ouverture: opening, session, formation, das, page: undefined, ...filters }).filter(([, v]) => v),
         );
         router.get(route('sessions.booklets.index'), query, { preserveState: true, replace: true });
     };
@@ -107,6 +118,27 @@ export default function BookletsIndex({
                             </option>
                         ))}
                     </select>
+                    <select aria-label="Filtrer par DAS" className={selectClass} value={das} onChange={(e) => go({ das: e.target.value })}>
+                        <option value="">Tous les DAS</option>
+                        {das_options.map((o) => (
+                            <option key={o.value} value={o.value}>
+                                {o.label}
+                            </option>
+                        ))}
+                    </select>
+                    <select
+                        aria-label="Filtrer par formation"
+                        className={selectClass}
+                        value={formation}
+                        onChange={(e) => go({ formation: e.target.value })}
+                    >
+                        <option value="">Toutes les formations</option>
+                        {formation_options.map((o) => (
+                            <option key={o.value} value={o.value}>
+                                {o.label}
+                            </option>
+                        ))}
+                    </select>
                     <select aria-label="Filtrer par partie" className={selectClass} value={part} onChange={(e) => go({ partie: e.target.value })}>
                         <option value="">Toutes les parties</option>
                         {parts_options.map((o) => (
@@ -143,6 +175,25 @@ export default function BookletsIndex({
                     )}
                 </div>
 
+                {missing.length > 0 && (
+                    <section aria-label="Sans livret" className="grid gap-2 rounded-lg border p-4">
+                        <h2 className="font-semibold">Sans livret ({missing.length})</h2>
+                        <ul className="grid gap-1 text-sm">
+                            {missing.map((m, i) => (
+                                <li key={i} className="flex flex-wrap items-center gap-2">
+                                    <span>{m.trainee}</span>
+                                    {m.training && <span className="text-muted-foreground">· {m.training}</span>}
+                                    <span className="text-muted-foreground">· {m.reason}</span>
+                                    {m.settings_href && (
+                                        <Link href={m.settings_href} className="text-primary hover:underline">
+                                            Activer depuis la formation
+                                        </Link>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
                 {rows.length === 0 ? (
                     <p className="text-muted-foreground text-sm">Aucun livret à suivre.</p>
                 ) : (

@@ -15,7 +15,7 @@ export interface OverviewTraining {
 
 export interface OverviewGroup {
     das: string;
-    trainings: OverviewTraining[];
+    rows: OverviewTraining[];
 }
 
 /** « Par formation »: the trainings by DAS, folded, one open at a time; the search opens every match. */
@@ -24,8 +24,8 @@ export default function TrainingBookletsByDas({ groups }: { groups: OverviewGrou
     const [q, setQ] = useState('');
     const needle = q.trim().toLocaleLowerCase('fr');
     const shown = groups
-        .map((g) => ({ ...g, trainings: needle === '' ? g.trainings : g.trainings.filter((t) => t.title.toLocaleLowerCase('fr').includes(needle)) }))
-        .filter((g) => g.trainings.length > 0);
+        .map((g) => ({ ...g, rows: needle === '' ? g.rows : g.rows.filter((t) => t.title.toLocaleLowerCase('fr').includes(needle)) }))
+        .filter((g) => g.rows.length > 0);
 
     return (
         <section className="grid gap-3" aria-label="Par formation">
@@ -60,12 +60,12 @@ export default function TrainingBookletsByDas({ groups }: { groups: OverviewGrou
                                 {expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
                                 <span className="font-semibold">{g.das}</span>
                                 <span className="text-muted-foreground text-sm">
-                                    {g.trainings.length} formation{g.trainings.length > 1 ? 's' : ''}
+                                    {g.rows.length} formation{g.rows.length > 1 ? 's' : ''}
                                 </span>
                             </button>
                             {expanded ? (
                                 <ul className="divide-y border-t">
-                                    {g.trainings.map((t) => (
+                                    {g.rows.map((t) => (
                                         <li key={t.id} className="grid gap-2 px-4 py-3 md:grid-cols-[1fr_1fr_1fr_auto] md:items-center">
                                             <Link href={t.href} className="text-primary hover:underline">
                                                 {t.title}

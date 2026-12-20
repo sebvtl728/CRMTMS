@@ -5,6 +5,8 @@ namespace App\Modules\Sessions\Booklets;
 use App\Exceptions\UserFacingHttpException;
 use App\Http\Controllers\Controller;
 use App\Modules\Catalogue\Trainings;
+use App\Modules\Core\References\ReferenceItem;
+use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Signatures\SignatureDrawing;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
@@ -13,9 +15,11 @@ use App\Modules\Sessions\Booklets\Journal\GroupVisa;
 use App\Modules\Sessions\Booklets\Opening\GroupOpening;
 use App\Modules\Sessions\Booklets\Opening\GroupOpeningController;
 use App\Modules\Sessions\Booklets\Opening\OpeningAlerts;
+use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Public\Paperwork;
 use App\Modules\Sessions\Sessions\TrainingSession;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -55,7 +59,9 @@ final class FollowUpBookletController extends Controller
         $asked = $request->query('partie');
         $asked = is_string($asked) ? (self::PART_ALIASES[$asked] ?? $asked) : '';
         $part = isset(self::PARTS[$asked]) ? $asked : '';
-        $sessionId = is_string($request->query('session')) && Str::isUuid($request->query('session')) ? (string) $request->query('session') : '';
+        $sessionId = self::uuid($request, 'session');
+        $trainingId = self::uuid($request, 'formation');
+        $dasId = self::uuid($request, 'das');
 
         $opening = $request->query('ouverture');
         $opening = is_string($opening) && isset(self::OPENINGS[$opening]) ? $opening : '';
@@ -68,7 +74,20 @@ final class FollowUpBookletController extends Controller
         if ($sessionId !== '') {
             $query->where('enrolments.training_session_id', $sessionId);
         }
+        if ($trainingId !== '') {
+            $query->where(fn (Builder $q) => $q
+                ->whereIn('enrolments.training_session_id', TrainingSession::withTrashed()->where('training_id', $trainingId)->select('id'))
+                ->orWhere(fn (Builder $contract) => $contract->whereNull('enrolments.training_session_id')
+                    ->whereIn('enrolments.dossier_id', self::contractDossiersOf($trainingId))));
+        }
+        if ($dasId !== '') {
+            $query->where(fn (Builder $q) => $q
+                ->whereIn('enrolments.training_session_id', TrainingSession::withTrashed()->where('das_id', $dasId)->select('id'))
+                ->orWhere(fn (Builder $contract) => $contract->whereNull('enrolments.training_session_id')
+                    ->whereIn('enrolments.dossier_id', Dossier::query()->where('das_id', $dasId)->select('id'))));
+        }
         $parcours = $query->get();
+        $missing = $sessionId === '' && $trainingId === '' ? [] : $this->missing($user, $sessionId, $trainingId, $dasId, $parcours, $q, $fiches, $trainings);
         $people = $fiches->personLabels($parcours->pluck('person_id')->unique()->values()->all());
         $label = fn (string $personId): string => $people[$personId]['label'] ?? 'Stagiaire';
 
@@ -128,12 +147,78 @@ final class FollowUpBookletController extends Controller
             'part' => $part,
             'opening' => $opening,
             'session' => $sessionId,
+            'formation' => $trainingId,
+            'das' => $dasId,
+            'formation_options' => array_map(fn ($t) => ['value' => $t->id, 'label' => $t->title], $trainings->options()),
+            'das_options' => ReferenceItem::query()->where('list', ReferenceList::Das)->orderBy('position')->orderBy('label')->get(['id', 'label'])
+                ->map(fn (ReferenceItem $i) => ['value' => $i->id, 'label' => $i->label])->all(),
+            'missing' => $missing,
             'parts_options' => collect(self::PARTS)->map(fn (string $label, string $key) => ['value' => $key, 'label' => $label])->values()->all(),
             'session_options' => $sessionOptions,
             // « Viser le mois » and « Ouverture du groupe » of the session filtered on, when its training has the centre part.
             'visa_href' => $session === null ? null : GroupVisa::href($session->id, GroupVisa::defaultMonth($session)),
             'opening_href' => $session !== null && $group->offered($session) ? GroupOpeningController::href($session->id) : null,
         ]);
+    }
+
+    private static function uuid(Request $request, string $key): string
+    {
+        $value = $request->query($key);
+
+        return is_string($value) && Str::isUuid($value) ? $value : '';
+    }
+
+    /**
+     * Ids of the dossiers whose alternance contract is for this training.
+     *
+     * @return list<string>
+     */
+    private static function contractDossiersOf(string $trainingId): array
+    {
+        $ids = Dossier::query()->whereIn('id', Paperwork::alternanceDossierIds())->pluck('id')->all();
+
+        return array_keys(array_filter(Paperwork::alternanceMany($ids), fn (array $c) => ($c['training_id'] ?? null) === $trainingId));
+    }
+
+    /**
+     * The trainees of the session or training filtered on (scope of the
+     * user) whose training gives no booklet out of alternance, and why.
+     *
+     * @param  Collection<int, Enrolment>  $parcours
+     * @return list<array{trainee: string, training: ?string, reason: string, settings_href: ?string}>
+     */
+    private function missing(User $user, string $sessionId, string $trainingId, string $dasId, Collection $parcours, string $q, Fiches $fiches, Trainings $trainings): array
+    {
+        $sessions = TrainingSession::query()->whereNotIn('training_id', $trainings->withFollowUpBooklet())
+            ->when($sessionId !== '', fn (Builder $b) => $b->whereKey($sessionId))
+            ->when($trainingId !== '', fn (Builder $b) => $b->where('training_id', $trainingId))
+            ->when($dasId !== '', fn (Builder $b) => $b->where('das_id', $dasId));
+        $have = $parcours->map(fn (Enrolment $e) => $e->dossier_id.'|'.$e->person_id)->flip();
+        $rows = BookletAccess::scope(Enrolment::query()->whereIn('enrolments.status', Attendances::ATTENDING)
+            ->whereIn('enrolments.dossier_id', Dossier::query()->select('id'))
+            ->whereIn('enrolments.training_session_id', $sessions->select('id')), $user)
+            ->limit(200)->get(['enrolments.dossier_id', 'enrolments.person_id', 'enrolments.training_session_id'])
+            ->reject(fn (Enrolment $e) => $have->has($e->dossier_id.'|'.$e->person_id))->unique(fn (Enrolment $e) => $e->dossier_id.'|'.$e->person_id);
+        if ($rows->isEmpty()) {
+            return [];
+        }
+        $labels = $fiches->personLabels($rows->pluck('person_id')->unique()->values()->all());
+        $trainingOf = TrainingSession::withTrashed()->whereKey($rows->pluck('training_session_id')->unique()->all())->pluck('training_id', 'id');
+        $titles = $trainings->findMany($trainingOf->filter()->unique()->values()->all());
+        $settings = $user->can('admissions.settings');
+        $needle = mb_strtolower($q);
+
+        return $rows->map(function (Enrolment $e) use ($labels, $trainingOf, $titles, $settings): array {
+            $training = $trainingOf[$e->training_session_id] ?? null;
+
+            return [
+                'trainee' => $labels[$e->person_id]['label'] ?? 'Stagiaire',
+                'training' => $titles[$training]->title ?? null,
+                'reason' => 'Livret désactivé pour les stagiaires hors alternance de cette formation.',
+                'settings_href' => $settings && $training !== null ? '/catalogue/'.$training : null,
+            ];
+        })->filter(fn (array $r) => $needle === '' || str_contains(mb_strtolower($r['trainee']), $needle))
+            ->sortBy(fn (array $r) => mb_strtolower($r['trainee']))->values()->all();
     }
 
     private static function centreSession(string $sessionId, Trainings $trainings): ?TrainingSession

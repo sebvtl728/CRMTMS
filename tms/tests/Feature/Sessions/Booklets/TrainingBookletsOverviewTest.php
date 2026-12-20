@@ -40,11 +40,11 @@ it('lists every active training by DAS, the booklet of each kind and why, and ho
     $off = Training::query()->create(['title' => 'Inactive', 'das_id' => $this->training->das_id, 'duration_hours' => '7.00', 'is_active' => false]);
 
     $groups = ovByDas();
-    $group = collect($groups)->first(fn ($g) => collect($g['trainings'])->contains('id', $this->training->id));
-    $row = collect($group['trainings'])->firstWhere('id', $this->training->id);
+    $group = collect($groups)->first(fn ($g) => collect($g['rows'])->contains('id', $this->training->id));
+    $row = collect($group['rows'])->firstWhere('id', $this->training->id);
 
     expect($group['das'])->toBe($this->training->das->label)
-        ->and(collect($groups)->flatMap(fn ($g) => array_column($g['trainings'], 'id'))->all())->not->toContain($off->id)
+        ->and(collect($groups)->flatMap(fn ($g) => array_column($g['rows'], 'id'))->all())->not->toContain($off->id)
         ->and($row['alternance'])->toBe(['name' => "Livret d'apprentissage", 'why' => 'Livret par défaut'])
         ->and($row['centre'])->toBe(['name' => 'Du DAS', 'why' => 'Choisi pour le DAS '.$this->training->das->label, 'enabled' => true])
         ->and($row['trainees'])->toBe(2)
