@@ -2,7 +2,9 @@
 
 use App\Modules\Core\Access\AccessScope;
 use App\Modules\Crm\People\Person;
+use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Permissions;
+use App\Modules\Sessions\Public\Paperwork;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 
@@ -70,4 +72,15 @@ it('never tells a missing booklet out of the scope of the user', function () {
 it('gives the session page a link to the booklets of its group', function () {
     $this->get("/sessions/{$this->session->id}")->assertInertia(fn (AssertableInertia $p) => $p
         ->where('booklets_href', "/livrets?session={$this->session->id}"));
+});
+
+it('files an apprentice without session under the training of his contract, read in SQL', function () {
+    $dossier = l2Dossier(null, $this->training);
+    $apprentice = Person::query()->create(['first_name' => 'Ali', 'last_name' => 'Zola']);
+    Paperwork::registerAlternanceParcours(fn () => Dossier::query()->whereKey($dossier->id)
+        ->selectRaw('id as dossier_id, ?::uuid as person_id, ?::uuid as training_id', [$apprentice->id, $this->training->id])->toBase());
+    Paperwork::registerAlternanceMany(fn (array $ids) => array_fill_keys(array_intersect($ids, [$dossier->id]), ['training_id' => $this->training->id, 'apprentice_person_id' => $apprentice->id]));
+
+    expect(array_column(lfProps("?formation={$this->training->id}")['rows'], 'trainee'))->toContain('Ali Zola')
+        ->and(array_column(lfProps("?formation={$this->off->id}")['rows'], 'trainee'))->not->toContain('Ali Zola');
 });

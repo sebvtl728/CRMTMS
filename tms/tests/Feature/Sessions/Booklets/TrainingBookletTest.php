@@ -127,9 +127,14 @@ it('shows the cards without the actions to whom follows the booklets without set
     expect($this->training->fresh()->follow_up_booklet)->toBeFalse();
 });
 
-it('answers 404 for a training unknown or in the trash', function () {
+it('answers 404 for a training unknown, inactive or in the trash', function () {
     $this->actingAs($this->by);
     $this->post('/livrets/modeles/formations/01a2950e-2c0f-7c56-a3e5-5f5818fe9f2f/personnaliser', ['kind' => 'centre'])->assertNotFound();
+
+    Training::query()->whereKey($this->training->id)->update(['is_active' => false]);
+    $this->post("{$this->url}/autres-stagiaires", ['enabled' => true])->assertNotFound();
+    $this->post("{$this->url}/personnaliser", ['kind' => 'centre'])->assertNotFound();
+    expect($this->training->fresh()->follow_up_booklet)->toBeFalse();
 
     Training::query()->whereKey($this->training->id)->first()->delete();
     $this->post("{$this->url}/autres-stagiaires", ['enabled' => true])->assertNotFound();

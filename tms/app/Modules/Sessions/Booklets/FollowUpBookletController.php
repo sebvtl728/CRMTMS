@@ -24,6 +24,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -78,7 +79,8 @@ final class FollowUpBookletController extends Controller
             $query->where(fn (Builder $q) => $q
                 ->whereIn('enrolments.training_session_id', TrainingSession::withTrashed()->where('training_id', $trainingId)->select('id'))
                 ->orWhere(fn (Builder $contract) => $contract->whereNull('enrolments.training_session_id')
-                    ->whereIn('enrolments.dossier_id', self::contractDossiersOf($trainingId))));
+                    ->whereIn('enrolments.dossier_id', DB::query()->fromSub(Paperwork::alternanceParcours(), 'contracts')
+                        ->where('contracts.training_id', $trainingId)->select('contracts.dossier_id'))));
         }
         if ($dasId !== '') {
             $query->where(fn (Builder $q) => $q
@@ -166,18 +168,6 @@ final class FollowUpBookletController extends Controller
         $value = $request->query($key);
 
         return is_string($value) && Str::isUuid($value) ? $value : '';
-    }
-
-    /**
-     * Ids of the dossiers whose alternance contract is for this training.
-     *
-     * @return list<string>
-     */
-    private static function contractDossiersOf(string $trainingId): array
-    {
-        $ids = Dossier::query()->whereIn('id', Paperwork::alternanceDossierIds())->pluck('id')->all();
-
-        return array_keys(array_filter(Paperwork::alternanceMany($ids), fn (array $c) => ($c['training_id'] ?? null) === $trainingId));
     }
 
     /**

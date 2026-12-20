@@ -127,8 +127,9 @@ final class Paperwork
 
     /**
      * The same module tells every (dossier, apprentice) of an alternance
-     * contract, as a subquery with the columns dossier_id and person_id:
-     * the booklets that exist before any enrolment.
+     * contract, as a subquery with the columns dossier_id, person_id and
+     * training_id (the training of the contract, or null): the booklets that
+     * exist before any enrolment.
      *
      * @param  \Closure(): QueryBuilder  $provider
      */
@@ -137,13 +138,13 @@ final class Paperwork
         app()->instance(self::class.'.alternance_parcours', $provider);
     }
 
-    /** The (dossier_id, person_id) of the alternance contracts (none when no module declares them). */
+    /** The (dossier_id, person_id, training_id) of the alternance contracts (none when no module declares them). */
     public static function alternanceParcours(): QueryBuilder
     {
         $provider = app()->bound(self::class.'.alternance_parcours') ? app(self::class.'.alternance_parcours') : null;
 
         return $provider instanceof \Closure ? $provider()
-            : Dossier::query()->select('id as dossier_id')->selectRaw('null::uuid as person_id')->whereRaw('false')->toBase();
+            : Dossier::query()->select('id as dossier_id')->selectRaw('null::uuid as person_id, null::uuid as training_id')->whereRaw('false')->toBase();
     }
 
     /**

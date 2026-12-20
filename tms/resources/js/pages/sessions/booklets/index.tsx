@@ -80,7 +80,7 @@ export default function BookletsIndex({
         );
         router.get(route('sessions.booklets.index'), query, { preserveState: true, replace: true });
     };
-    const selectClass = 'border-input bg-background h-9 rounded-md border px-3 text-sm';
+    const selectClass = 'border-input bg-background min-h-11 rounded-md border px-3 text-sm';
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>

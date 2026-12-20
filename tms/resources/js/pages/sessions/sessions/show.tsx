@@ -190,7 +190,7 @@ export default function SessionShow({
                     </div>
                     <div className="flex flex-wrap gap-2">
                         {booklets_href && (
-                            <Button asChild variant="outline">
+                            <Button asChild variant="outline" className="min-h-11">
                                 <Link href={booklets_href}>
                                     <BookOpenCheck className="h-4 w-4" />
                                     Livrets du groupe

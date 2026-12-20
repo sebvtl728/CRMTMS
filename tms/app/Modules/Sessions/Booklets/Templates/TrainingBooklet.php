@@ -19,10 +19,12 @@ final class TrainingBooklet
 {
     public function __construct(private readonly BookletTemplates $templates, private readonly Trainings $trainings) {}
 
-    /** The training out of the trash, or 404. */
+    /** The active training (out of the trash), or 404. */
     public function training(string $id): TrainingData
     {
-        return $this->trainings->find($id) ?? abort(404);
+        $training = $this->trainings->find($id);
+
+        return $training !== null && $training->is_active ? $training : abort(404);
     }
 
     /**
