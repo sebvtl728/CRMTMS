@@ -14,17 +14,25 @@ Un stagiaire a un livret quand sa formation est cochée **Livret de suivi (centr
 
 ## Remplir un mois
 
-Dans le sous-onglet **Centre**, chaque mois où le stagiaire a des séances a sa page :
+Le plus simple est de remplir le livret **depuis la séance** (voir « Mon planning ») : le travail du groupe s'écrit une seule fois et arrive dans le livret de chacun.
 
-1. Écrivez vos observations, semaine par semaine, puis cliquez sur **Enregistrer les observations**.
+Dans le sous-onglet **Centre**, chaque mois où le stagiaire a des séances a sa page, avec ses séances déjà remplies :
+
+1. Si vous le souhaitez, ajoutez vos observations, semaine par semaine, puis cliquez sur **Enregistrer les observations**, avant de faire signer : ce que le stagiaire a lu et signé ne change plus.
 2. Pour faire remplir le stagiaire avec vous, cliquez sur **Saisir avec l'apprenant** : il décrit ses travaux semaine par semaine. **Enregistrer** garde la saisie ; **Signer** l'enregistre et lui fait signer la page à l'écran, au doigt, à la souris ou au stylet.
 3. Une fois le mois terminé et relu, cliquez sur **Viser** : la page est figée. **Retirer le visa** la rouvre.
 
 ![La page centre d'un mois](capture:livrets-centre)
 
+## Viser tout un groupe
+
+1. Dans **Livrets**, filtrez par session puis cliquez sur **Viser le mois**. Dans **Mon planning**, le bouton **Faire signer et viser** y mène aussi.
+2. **Faire signer à la suite** : passez la tablette au stagiaire affiché. Il lit son mois, signe, et seul le nom du suivant apparaît.
+3. Cliquez sur **Viser les prêts** : seuls les livrets complets et signés sont visés. Pour les autres, la liste dit ce qui manque et quel formateur doit compléter.
+
 ## La grille de compétences
 
-Dans le sous-onglet **Grille de compétences**, cochez pour chaque compétence **A** (acquis), **ECA** (en cours d'acquisition) ou **NA** (non acquis) dans la colonne du centre. Un second clic efface la cote.
+Dans le sous-onglet **Grille de compétences**, cochez pour chaque compétence **A** (acquis), **ECA** (en cours d'acquisition) ou **NA** (non acquis) dans la colonne du centre. Dépliez une compétence pour coter ses savoir-faire un par un. Un second clic efface la cote.
 
 **Télécharger le PDF du livret centre** imprime la partie centre : un feuillet par mois, puis la grille.
 

@@ -4,6 +4,7 @@ namespace App\Modules\Sessions\Planning;
 
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Users\User;
+use App\Modules\Sessions\Booklets\Journal\SeanceJournals;
 use App\Modules\Sessions\Modules\SessionModule;
 use App\Modules\Sessions\Modules\SessionModules;
 use App\Modules\Sessions\Permissions;
@@ -58,6 +59,9 @@ final class PlanningRows
         $attendance = $viewer->can(Permissions::ATTENDANCE_MANAGE)
             ? array_flip(SessionsVisibility::seances(Seance::query()->whereIn('id', $ids), $viewer, Permissions::ATTENDANCE_MANAGE)->pluck('id')->all())
             : [];
+        $toFill = $attendance !== [] && $viewer->can(Permissions::BOOKLETS_MANAGE)
+            ? app(SeanceJournals::class)->toFill($seances->filter(fn (Seance $s) => isset($attendance[$s->id])))
+            : [];
         $openable = $viewer->can(Permissions::SESSIONS_VIEW)
             ? array_flip(SessionsVisibility::sessions(TrainingSession::query()->whereIn('id', $sessions->keys()->all()), $viewer)->pluck('id')->all())
             : [];
@@ -67,7 +71,7 @@ final class PlanningRows
             $alerts = array_combine($planned->pluck('id')->all(), Conflicts::forMany($planned->all()) ?: []) ?: [];
         }
 
-        return $seances->map(function (Seance $s) use ($sessions, $labels, $modules, $trainers, $rooms, $attendance, $openable, $alerts, $planner): array {
+        return $seances->map(function (Seance $s) use ($sessions, $labels, $modules, $trainers, $rooms, $attendance, $toFill, $openable, $alerts, $planner): array {
             $session = $sessions->get($s->training_session_id);
             $room = $s->room_id === null ? null : $rooms->get($s->room_id);
             $row = [
@@ -90,6 +94,7 @@ final class PlanningRows
                 'place_text' => $s->place_text,
                 'status' => $s->status,
                 'can_attendance' => ! $s->isCancelled() && isset($attendance[$s->id]),
+                'booklet_to_fill' => isset($toFill[$s->id]),
             ];
             if ($planner) {
                 $row['cancel_reason'] = $s->cancel_reason;

@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatDateTime, formatDay, type Option } from '@/lib/crm';
 import { sendJson } from '@/lib/sessions';
+import { Link } from '@inertiajs/react';
 import { CheckCheck, ChevronDown, ClipboardCheck, FileText, LoaderCircle, Lock, LockOpen, QrCode, Trash2 } from 'lucide-react';
 import { FormEventHandler, useCallback, useEffect, useRef, useState } from 'react';
 
@@ -262,7 +263,18 @@ function monthLabel(label: string): string {
  * with its minutes, absent, excused, a reason). Usable on a phone and with
  * the keyboard: one block per trainee, status buttons with aria-pressed.
  */
-export function AttendanceDialog({ seanceId, open, onClose }: { seanceId: string | null; open: boolean; onClose: (changed: boolean) => void }) {
+export function AttendanceDialog({
+    seanceId,
+    open,
+    onClose,
+    pageLink = false,
+}: {
+    seanceId: string | null;
+    open: boolean;
+    onClose: (changed: boolean) => void;
+    /** Links to the page of the séance, where the booklet is. */
+    pageLink?: boolean;
+}) {
     const [grid, setGrid] = useState<Grid | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [errors, setErrors] = useState<Record<string, Record<string, string>>>({});
@@ -682,7 +694,12 @@ export function AttendanceDialog({ seanceId, open, onClose }: { seanceId: string
                         </details>
                     </div>
                 )}
-                <DialogFooter>
+                <DialogFooter className="gap-2">
+                    {pageLink && seanceId && (
+                        <Button asChild variant="outline">
+                            <Link href={route('seances.show', seanceId)}>Ouvrir la page de la séance (livret)</Link>
+                        </Button>
+                    )}
                     <Button type="button" variant="outline" onClick={() => onClose(changed)}>
                         Fermer
                     </Button>
@@ -1151,6 +1168,7 @@ export function SessionAttendance({ sessionId }: { sessionId: string }) {
             <AttendanceDialog
                 seanceId={seanceId}
                 open={seanceId !== null}
+                pageLink
                 onClose={(changed) => {
                     setSeanceId(null);
                     if (changed) load(data.month);

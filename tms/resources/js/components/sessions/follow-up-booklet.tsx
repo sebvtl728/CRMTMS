@@ -1,16 +1,19 @@
 import InputError from '@/components/input-error';
+import { BookletOpening, type OpeningData } from '@/components/sessions/booklet-opening';
 import { textareaClass, WEEKS, type Grid, type GridSkill, type Weeks } from '@/components/sessions/booklet-types';
 import { BookletVisits, type BookletVisit } from '@/components/sessions/booklet-visits';
 import { CompanyMonths, type CompanyPart } from '@/components/sessions/company-months';
+import { JournalRows, PendingNotice, type MonthJournal } from '@/components/sessions/journal-rows';
 import SignaturePad from '@/components/signature-pad';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { formatDay } from '@/lib/crm';
 import { cn } from '@/lib/utils';
 import { Link, router, usePage } from '@inertiajs/react';
 import { FileDown } from 'lucide-react';
 import { useState } from 'react';
 
-export type BookletTab = 'centre' | 'entreprise' | 'visites' | 'stage' | 'grille';
+export type BookletTab = 'ouverture' | 'centre' | 'entreprise' | 'visites' | 'stage' | 'grille';
 
 interface CentreMonth {
     month: string;
@@ -18,6 +21,10 @@ interface CentreMonth {
     minutes: number;
     /** A finished month whose page is not visaed yet. */
     to_visa: boolean;
+    /** The séances of the month (none for a month signed before they were in the booklet). */
+    journal: MonthJournal | null;
+    /** Its last séance, still to come: no visa before. */
+    visa_from: string | null;
     page: { observations: Weeks; visa: { by: string | null; at: string } | null };
     learner: { entries: Weeks; signed: 'on_site' | 'online' | 'paper' | null; at: string | null };
 }
@@ -54,7 +61,10 @@ interface PlacementCard {
 
 /** The grid with one read-only column per placement (`placement` by period id). */
 type BookletGrid = Omit<Grid, 'types'> & {
-    types: { title: string; competences: { title: string; skills: (GridSkill & { placement?: Record<string, string | null> })[] }[] }[];
+    types: {
+        title: string;
+        competences: { key: string; title: string; centre?: string | null; skills: (GridSkill & { placement?: Record<string, string | null> })[] }[];
+    }[];
     placements?: { id: string; label: string }[];
 };
 
@@ -66,6 +76,8 @@ export interface FollowUpBookletData {
     centre: { shown: boolean; editable: boolean };
     tabs: BookletTab[];
     tab: BookletTab;
+    /** The signed opening (« Ouverture » sub-tab only). */
+    opening: OpeningData | null;
     months: CentreMonth[];
     /** The next month with séances, not open yet. */
     upcoming?: { month: string; label: string; opens_on: string; first_seance: string } | null;
@@ -78,6 +90,7 @@ export interface FollowUpBookletData {
 }
 
 const TAB_LABEL: Record<BookletTab, string> = {
+    ouverture: 'Ouverture',
     centre: 'Centre',
     entreprise: 'Entreprise',
     visites: 'Visites',
@@ -130,7 +143,7 @@ function LearnerPart({ ids, m, trainee, editable }: { ids: [string, string]; m: 
         <div className="flex flex-col gap-2 border-t pt-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-semibold">
-                    Travail de l'apprenant <span className="text-muted-foreground font-normal">- {signedLabel(l)}</span>
+                    Ce que l'apprenant ajoute <span className="text-muted-foreground font-normal">- {signedLabel(l)}</span>
                 </h4>
                 {writable && !open && (
                     <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
@@ -148,10 +161,14 @@ function LearnerPart({ ids, m, trainee, editable }: { ids: [string, string]; m: 
                 ))}
             {open && writable && (
                 <div className="flex flex-col gap-3">
+                    <p className="text-sm">
+                        Relisez les séances du mois ci-dessus. Les champs suivants sont facultatifs : ce que l'apprenant veut ajouter.
+                    </p>
+                    {m.journal && <PendingNotice journal={m.journal} month={m.label} />}
                     {WEEKS.map((w) => (
                         <div key={w.key} className="grid gap-1">
                             <label htmlFor={`learner-${m.month}-${w.key}`} className="text-muted-foreground text-xs">
-                                Travail de l'apprenant - {w.label}
+                                Ce que je veux ajouter - {w.label}
                             </label>
                             <textarea
                                 id={`learner-${m.month}-${w.key}`}
@@ -184,7 +201,11 @@ function LearnerPart({ ids, m, trainee, editable }: { ids: [string, string]; m: 
                             size="sm"
                             disabled={busy || drawing === ''}
                             onClick={() =>
-                                router.post(route('sessions.booklets.learner.sign', [...ids, m.month]), { entries: values, drawing }, options)
+                                router.post(
+                                    route('sessions.booklets.learner.sign', [...ids, m.month]),
+                                    { entries: values, drawing, fingerprint: m.journal?.fingerprint },
+                                    options,
+                                )
                             }
                         >
                             Signer
@@ -202,7 +223,8 @@ function LearnerPart({ ids, m, trainee, editable }: { ids: [string, string]; m: 
 function MonthCard({ ids, m, editable, trainee }: { ids: [string, string]; m: CentreMonth; editable: boolean; trainee: string }) {
     const [values, setValues] = useState<Weeks>(m.page.observations);
     const [saving, setSaving] = useState(false);
-    const frozen = m.page.visa !== null || !editable;
+    // He read them before signing: they change no more.
+    const frozen = m.page.visa !== null || m.learner.signed !== null || !editable;
     const visa = () =>
         m.page.visa
             ? router.delete(route('sessions.booklets.unvisa', [...ids, m.month]), { preserveScroll: true })
@@ -221,45 +243,72 @@ function MonthCard({ ids, m, editable, trainee }: { ids: [string, string]; m: Ce
                             Visé par {m.page.visa.by ?? 'un utilisateur'} le {m.page.visa.at}
                         </span>
                     )}
-                    {editable && (
+                    {editable && !m.page.visa && m.visa_from && (
+                        <span className="text-muted-foreground text-xs">Visa possible après la séance du {formatDay(m.visa_from)}</span>
+                    )}
+                    {editable && (m.page.visa || !m.visa_from) && (
                         <Button size="sm" variant={m.page.visa ? 'outline' : 'default'} onClick={visa}>
                             {m.page.visa ? 'Retirer le visa' : 'Viser'}
                         </Button>
                     )}
                 </div>
             </div>
-            {WEEKS.map((w) => (
-                <div key={w.key} className="grid gap-1">
-                    <label htmlFor={`obs-${m.month}-${w.key}`} className="text-muted-foreground text-xs">
-                        Observations du formateur - {w.label}
-                    </label>
-                    <textarea
-                        id={`obs-${m.month}-${w.key}`}
-                        rows={2}
-                        disabled={frozen}
-                        className={textareaClass}
-                        value={values[w.key] ?? ''}
-                        onChange={(e) => setValues({ ...values, [w.key]: e.target.value })}
-                    />
-                </div>
-            ))}
-            {!frozen && (
-                <div>
-                    <Button
-                        size="sm"
-                        disabled={saving}
-                        onClick={() =>
-                            router.put(
-                                route('sessions.booklets.observations', [...ids, m.month]),
-                                { observations: values },
-                                { preserveScroll: true, onStart: () => setSaving(true), onFinish: () => setSaving(false) },
-                            )
-                        }
-                    >
-                        Enregistrer les observations
-                    </Button>
-                </div>
+            {m.journal && (
+                <>
+                    <JournalRows rows={m.journal.rows} label={`Séances de ${m.label}`} />
+                    {m.journal.added.length > 0 && (
+                        <div className="grid gap-2">
+                            <h4 className="text-sm font-semibold">Ajouté après la signature</h4>
+                            <JournalRows rows={m.journal.added} label={`Séances de ${m.label} ajoutées après la signature`} />
+                        </div>
+                    )}
+                    {(m.journal.outside ?? []).length > 0 && (
+                        <div className="grid gap-2">
+                            <h4 className="text-sm font-semibold">
+                                Hors visa <span className="text-muted-foreground font-normal">- non imprimé ; retirez puis redonnez le visa</span>
+                            </h4>
+                            <JournalRows rows={m.journal.outside ?? []} label={`Séances de ${m.label} hors visa`} />
+                        </div>
+                    )}
+                </>
             )}
+            <details open={WEEKS.some((w) => m.page.observations[w.key])} className="flex flex-col gap-3">
+                <summary className="cursor-pointer text-sm">Observation libre</summary>
+                <div className="mt-3 flex flex-col gap-3">
+                    {WEEKS.map((w) => (
+                        <div key={w.key} className="grid gap-1">
+                            <label htmlFor={`obs-${m.month}-${w.key}`} className="text-muted-foreground text-xs">
+                                Observations du formateur - {w.label}
+                            </label>
+                            <textarea
+                                id={`obs-${m.month}-${w.key}`}
+                                rows={2}
+                                disabled={frozen}
+                                className={textareaClass}
+                                value={values[w.key] ?? ''}
+                                onChange={(e) => setValues({ ...values, [w.key]: e.target.value })}
+                            />
+                        </div>
+                    ))}
+                    {!frozen && (
+                        <div>
+                            <Button
+                                size="sm"
+                                disabled={saving}
+                                onClick={() =>
+                                    router.put(
+                                        route('sessions.booklets.observations', [...ids, m.month]),
+                                        { observations: values },
+                                        { preserveScroll: true, onStart: () => setSaving(true), onFinish: () => setSaving(false) },
+                                    )
+                                }
+                            >
+                                Enregistrer les observations
+                            </Button>
+                        </div>
+                    )}
+                </div>
+            </details>
             <LearnerPart key={m.learner.signed ?? ''} ids={ids} m={m} trainee={trainee} editable={editable} />
         </section>
     );
@@ -351,6 +400,37 @@ function PlacementCardView({ ids, p }: { ids: [string, string]; p: PlacementCard
     );
 }
 
+/** A / ECA / NA of the centre for a competence or a skill: buttons, or the level alone when read only. */
+export function LevelButtons({
+    title,
+    level,
+    onSet,
+    disabled = false,
+}: {
+    title: string;
+    level: string | null;
+    onSet: (level: string | null) => void;
+    disabled?: boolean;
+}) {
+    return (
+        <div className="flex gap-1" role="group" aria-label={`Centre : ${title}`}>
+            {LEVELS.map((l) => (
+                <Button
+                    key={l}
+                    type="button"
+                    size="sm"
+                    variant={level === l ? 'default' : 'outline'}
+                    aria-pressed={level === l}
+                    disabled={disabled}
+                    onClick={() => onSet(level === l ? null : l)}
+                >
+                    {l}
+                </Button>
+            ))}
+        </div>
+    );
+}
+
 function GridTable({
     ids,
     grid,
@@ -368,6 +448,12 @@ function GridTable({
     const set = (key: string, level: string | null) =>
         router.put(route('sessions.booklets.grid', ids), { key, level: level ?? '' }, { preserveScroll: true, only });
 
+    // The skills fold under their competence; open when one of them is marked already.
+    const [toggled, setToggled] = useState<Record<string, boolean>>({});
+    const isOpen = (cp: BookletGrid['types'][number]['competences'][number]) =>
+        toggled[cp.key] ??
+        (!centre.shown || cp.skills.some((s) => s.centre || s.company || Object.values(s.placement ?? {}).some((level) => level !== null)));
+
     if (grid.types.length === 0) {
         return (
             <p className="text-muted-foreground text-sm">
@@ -381,7 +467,9 @@ function GridTable({
     return (
         <div className="flex flex-col gap-4">
             <p className="text-muted-foreground text-sm">
-                A : acquis - ECA : en cours d'acquisition - NA : non acquis.{company && ' La colonne entreprise est remplie par le tuteur.'}
+                A : acquis - ECA : en cours d'acquisition - NA : non acquis.
+                {centre.editable && ' Cotez la compétence ; le détail par savoir-faire est facultatif.'}
+                {company && ' La colonne entreprise est remplie par le tuteur.'}
                 {placements.length > 0 && ' Les colonnes de stage sont remplies par le tuteur de chaque stage.'}
             </p>
             {grid.orphans > 0 && (
@@ -391,7 +479,7 @@ function GridTable({
                 <table className="w-full text-sm">
                     <thead className="bg-muted/50 text-left">
                         <tr>
-                            <th className="px-3 py-2 font-medium">Savoir-faire</th>
+                            <th className="px-3 py-2 font-medium">Compétence</th>
                             {centre.shown && <th className="px-3 py-2 font-medium">Centre</th>}
                             {company && <th className="px-3 py-2 font-medium">Entreprise</th>}
                             {placements.map((p) => (
@@ -410,11 +498,35 @@ function GridTable({
                             </tr>,
                             ...at.competences.flatMap((cp, j) => [
                                 <tr key={`cp-${i}-${j}`} className="border-t">
-                                    <td colSpan={cols} className="px-3 py-2 font-medium italic">
-                                        {cp.title}
+                                    <td className="px-3 py-2">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="font-semibold">{cp.title}</span>
+                                            {cp.skills.length > 0 && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="link"
+                                                    className="h-auto p-0"
+                                                    aria-expanded={isOpen(cp)}
+                                                    onClick={() => setToggled({ ...toggled, [cp.key]: !isOpen(cp) })}
+                                                >
+                                                    {isOpen(cp) ? 'Replier' : 'Détailler'}
+                                                </Button>
+                                            )}
+                                        </div>
                                     </td>
+                                    {centre.shown && (
+                                        <td className="px-3 py-2">
+                                            {centre.editable ? (
+                                                <LevelButtons title={cp.title} level={cp.centre ?? null} onSet={(level) => set(cp.key, level)} />
+                                            ) : (
+                                                (cp.centre ?? <span className="text-muted-foreground">-</span>)
+                                            )}
+                                        </td>
+                                    )}
+                                    {cols - 1 - (centre.shown ? 1 : 0) > 0 && <td colSpan={cols - 1 - (centre.shown ? 1 : 0)} />}
                                 </tr>,
-                                ...cp.skills.map((skill) => (
+                                ...(isOpen(cp) ? cp.skills : []).map((skill) => (
                                     <tr key={skill.key} className="border-t">
                                         <td className="px-3 py-2 pl-6">{skill.title}</td>
                                         {centre.shown && !centre.editable && (
@@ -422,20 +534,7 @@ function GridTable({
                                         )}
                                         {centre.editable && (
                                             <td className="px-3 py-2">
-                                                <div className="flex gap-1" role="group" aria-label={`Centre : ${skill.title}`}>
-                                                    {LEVELS.map((level) => (
-                                                        <Button
-                                                            key={level}
-                                                            type="button"
-                                                            size="sm"
-                                                            variant={skill.centre === level ? 'default' : 'outline'}
-                                                            aria-pressed={skill.centre === level}
-                                                            onClick={() => set(skill.key, skill.centre === level ? null : level)}
-                                                        >
-                                                            {level}
-                                                        </Button>
-                                                    ))}
-                                                </div>
+                                                <LevelButtons title={skill.title} level={skill.centre} onSet={(level) => set(skill.key, level)} />
                                             </td>
                                         )}
                                         {company && (
@@ -498,6 +597,7 @@ export function FollowUpBooklet({
                 ))}
             </nav>
 
+            {tab === 'ouverture' && booklet.opening && <BookletOpening ids={ids} opening={booklet.opening} editable={booklet.parts.company} />}
             {tab === 'centre' && !centre.editable && (
                 <p className="text-muted-foreground text-sm">
                     Ce livret n'a plus de partie centre : les pages déjà saisies restent consultables, en lecture seule.

@@ -1,7 +1,6 @@
 import Heading from '@/components/heading';
 import { PlanningBoard, type PlanningPeriodData, type PlanningSeance } from '@/components/sessions/planning-board';
 import { SeanceDetails } from '@/components/sessions/seance-details';
-import { AttendanceDialog } from '@/components/sessions/session-attendance';
 import { Unavailabilities, type UnavailabilityRow } from '@/components/sessions/unavailabilities';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -18,6 +17,8 @@ interface Props {
     closures: ClosureRow[];
     seances: PlanningSeance[];
     unavailabilities: UnavailabilityRow[];
+    /** His sessions whose last finished month has booklets to visa. */
+    to_visa: { label: string; month_label: string; href: string }[];
     /** « Mon agenda » (iCal link) is open to him. */
     calendar_feed: boolean;
     status?: string;
@@ -25,9 +26,8 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Mon planning', href: '/mon-planning' }];
 
-export default function MyPlanning({ trainer, period, holidays, closures, seances, unavailabilities, calendar_feed }: Props) {
+export default function MyPlanning({ trainer, period, holidays, closures, seances, unavailabilities, to_visa, calendar_feed }: Props) {
     const [open, setOpen] = useState<PlanningSeance | null>(null);
-    const [attendance, setAttendance] = useState<string | null>(null);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -57,11 +57,28 @@ export default function MyPlanning({ trainer, period, holidays, closures, seance
                     </p>
                 ) : (
                     <>
+                        {to_visa.length > 0 && (
+                            <section className="flex flex-col gap-2 rounded-md border p-4" aria-labelledby="to_visa_title">
+                                <h2 id="to_visa_title" className="text-lg font-semibold">
+                                    Livrets de {to_visa[0].month_label.toLowerCase()} à viser
+                                </h2>
+                                <ul className="grid gap-1">
+                                    {to_visa.map((s) => (
+                                        <li key={s.href} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                                            {s.label}
+                                            <Button asChild variant="outline" className="h-11">
+                                                <Link href={s.href}>Faire signer et viser</Link>
+                                            </Button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
                         <section className="flex flex-col gap-3" aria-labelledby="seances_title">
                             <h2 id="seances_title" className="text-lg font-semibold">
                                 Mes séances
                             </h2>
-                            <p className="text-muted-foreground text-sm">Ouvrez une séance pour noter les présences.</p>
+                            <p className="text-muted-foreground text-sm">Ouvrez une séance pour noter les présences et remplir le livret.</p>
                             <PlanningBoard
                                 period={period}
                                 seances={seances}
@@ -75,8 +92,8 @@ export default function MyPlanning({ trainer, period, holidays, closures, seance
                                         { preserveState: true, preserveScroll: true, replace: true },
                                     )
                                 }
-                                // His séance opens its attendance straight away; otherwise its details.
-                                onOpen={(s) => (s.can_attendance ? setAttendance(s.id) : setOpen(s))}
+                                // His séance opens its page (attendance, booklet); otherwise its details.
+                                onOpen={(s) => (s.can_attendance ? router.visit(route('seances.show', s.id)) : setOpen(s))}
                             />
                         </section>
 
@@ -97,15 +114,7 @@ export default function MyPlanning({ trainer, period, holidays, closures, seance
                 )}
             </div>
 
-            <SeanceDetails
-                seance={open}
-                onClose={() => setOpen(null)}
-                onAttendance={(s) => {
-                    setOpen(null);
-                    setAttendance(s.id);
-                }}
-            />
-            <AttendanceDialog seanceId={attendance} open={attendance !== null} onClose={() => setAttendance(null)} />
+            <SeanceDetails seance={open} onClose={() => setOpen(null)} />
         </AppLayout>
     );
 }

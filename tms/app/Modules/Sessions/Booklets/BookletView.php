@@ -4,6 +4,8 @@ namespace App\Modules\Sessions\Booklets;
 
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Booklets\Journal\MonthJournal;
+use App\Modules\Sessions\Booklets\Opening\BookletOpening;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
@@ -11,7 +13,9 @@ use Carbon\CarbonImmutable;
 /**
  * The follow-up booklet of a parcours as one screen shows it: the « Livret »
  * tab of the trainee's « Suivi » page and the Formation › Livrets page use
- * this one builder. Its sub-tabs follow the profile: « centre » (centre part,
+ * this one builder. Its sub-tabs follow the profile: « ouverture » (the
+ * signed opening of the apprenticeship booklet, BookletOpening; first, but
+ * never the sub-tab opened by default), « centre » (centre part,
  * or centre pages already saved, read only), « entreprise » (the company
  * months of the apprenticeship booklet, CompanyPages: the apprentice of the
  * contract, or company pages already typed, read only), « visites » (the
@@ -24,10 +28,10 @@ use Carbon\CarbonImmutable;
  */
 final class BookletView
 {
-    public const TABS = ['centre', 'entreprise', 'visites', 'stage', 'grille'];
+    public const TABS = ['ouverture', 'centre', 'entreprise', 'visites', 'stage', 'grille'];
 
     /**
-     * @return array{dossier_id: string, person_id: string, parts: array{centre: bool, company: bool, placement: bool}, centre: array{shown: bool, editable: bool}, tabs: list<string>, tab: string, months: list<array<string, mixed>>, placements: list<array<string, mixed>>, grid: ?array<string, mixed>, company: ?array<string, mixed>, visits: list<array<string, mixed>>}|null
+     * @return array{dossier_id: string, person_id: string, parts: array{centre: bool, company: bool, placement: bool}, centre: array{shown: bool, editable: bool}, tabs: list<string>, tab: string, opening: ?array<string, mixed>, months: list<array<string, mixed>>, placements: list<array<string, mixed>>, grid: ?array<string, mixed>, company: ?array<string, mixed>, visits: list<array<string, mixed>>}|null
      */
     public static function for(string $dossierId, string $personId, User $viewer, ?string $asked, bool $requirePart = true): ?array
     {
@@ -41,17 +45,20 @@ final class BookletView
         // Only the apprentice of the contract has a company part; pages typed stay readable once the contract is gone.
         $companyShown = $parts['company'] || CompanyPages::hasSaved($dossierId, $personId);
         $visitsShown = $companyShown || FollowUpVisit::query()->where('dossier_id', $dossierId)->where('person_id', $personId)->exists();
-        if ($requirePart && ! $centre['shown'] && ! $companyShown && ! $visitsShown && $placements === []) {
+        // An opening begun stays readable whatever the contract became.
+        $opening = BookletOpening::bookletOf($dossierId, $personId) !== null || ($companyShown && app(BookletOpening::class)->shown($dossierId, $personId));
+        if ($requirePart && ! $opening && ! $centre['shown'] && ! $companyShown && ! $visitsShown && $placements === []) {
             return null;
         }
         $tabs = array_values(array_filter(self::TABS, fn (string $t) => match ($t) {
+            'ouverture' => $opening,
             'centre' => $centre['shown'],
             'entreprise' => $companyShown,
             'visites' => $visitsShown,
             'stage' => $placements !== [],
             default => true,
         }));
-        $tab = $asked !== null && in_array($asked, $tabs, true) ? $asked : $tabs[0];
+        $tab = $asked !== null && in_array($asked, $tabs, true) ? $asked : array_values(array_diff($tabs, ['ouverture']))[0];
         $sides = array_values(array_filter([
             $centre['shown'] ? FollowUpPage::CENTRE : null,
             $companyShown ? FollowUpPage::COMPANY : null,
@@ -69,6 +76,7 @@ final class BookletView
             'centre' => $centre,
             'tabs' => $tabs,
             'tab' => $tab,
+            'opening' => $tab === 'ouverture' ? app(BookletOpening::class)->state($dossierId, $personId, $viewer) : null,
             'months' => $tab === 'centre' ? self::centreMonths($dossierId, $personId) : [],
             // The next month with séances, not open yet (« s'ouvre le 1er … »).
             'upcoming' => $tab === 'centre' ? CentrePages::upcoming($dossierId, $personId) : null,
@@ -131,7 +139,7 @@ final class BookletView
     }
 
     /**
-     * The centre pages with what the learner typed, how he signed, and
+     * The centre pages with their séances, what the learner typed, how he signed, and
      * whether the month is finished and still to visa.
      *
      * @return list<array<string, mixed>>
@@ -141,9 +149,13 @@ final class BookletView
         $learner = CentrePages::learner($dossierId, $personId);
         $empty = ['entries' => array_fill_keys(array_keys(CentrePages::WEEKS), null), 'signed' => null, 'at' => null];
         $current = CentrePages::today()->format('Y-m');
+        $journals = MonthJournal::forMany([['dossier_id' => $dossierId, 'person_id' => $personId]])[BookletProfile::key($dossierId, $personId)] ?? [];
 
         return array_map(fn (array $m) => [
             ...$m,
+            'journal' => $journals[$m['month']] ?? null,
+            // The day of the last séance when it is still to come: no visa before.
+            'visa_from' => ($journals[$m['month']]['ahead'] ?? false) ? $journals[$m['month']]['last'] : null,
             'learner' => $learner[$m['month']] ?? $empty,
             'to_visa' => $m['month'] < $current && $m['page']['visa'] === null,
         ], CentrePages::months($dossierId, $personId));

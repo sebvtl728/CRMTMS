@@ -6,6 +6,7 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Automation\AutomationSends;
 use App\Modules\Core\Automation\AutomationSettings;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Booklets\Opening\OpeningReminders;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
@@ -31,13 +32,14 @@ use Throwable;
  * sending that cannot leave (no e-mail) gives its claim back and is tried
  * again the next days. Never a dossier in the trash, nor an apprentice in
  * the trash or anonymised (no monthly link nor reminder of his pages), nor
- * a reminder to a signer in the trash.
+ * a reminder to a signer in the trash. The reminders of the opening of the
+ * booklet (Opening\OpeningReminders) run with them.
  */
 final class CompanyAutomation
 {
     public const REMINDER_DAYS = [1 => 7, 2 => 14];
 
-    public function __construct(private readonly FollowUpLinks $links, private readonly Fiches $fiches) {}
+    public function __construct(private readonly FollowUpLinks $links, private readonly Fiches $fiches, private readonly OpeningReminders $opening) {}
 
     /** The number of links sent. */
     public function run(CarbonImmutable $today): int
@@ -47,7 +49,7 @@ final class CompanyAutomation
         }
         $today = $today->setTimezone('Europe/Paris')->startOfDay();
 
-        return $this->monthly($today) + $this->reminders($today);
+        return $this->monthly($today) + $this->reminders($today) + $this->opening->run($today);
     }
 
     private function monthly(CarbonImmutable $today): int

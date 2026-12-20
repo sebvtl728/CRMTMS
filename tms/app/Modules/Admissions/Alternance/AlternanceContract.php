@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ContractType $contract_type
  * @property string $employer_organisation_id
  * @property string|null $tutor_person_id
+ * @property string|null $employer_signer_person_id who signs the booklet for the company (the tutor when he may)
  * @property CarbonImmutable $starts_on
  * @property CarbonImmutable $ends_on
  * @property string|null $opco_organisation_id
@@ -32,7 +33,7 @@ class AlternanceContract extends Model
     public const MORPH_ALIAS = 'alternance_contract';
 
     /** @var list<string> */
-    protected $fillable = ['candidature_id', 'contract_type', 'employer_organisation_id', 'tutor_person_id', 'starts_on', 'ends_on', 'opco_organisation_id'];
+    protected $fillable = ['candidature_id', 'contract_type', 'employer_organisation_id', 'tutor_person_id', 'employer_signer_person_id', 'starts_on', 'ends_on', 'opco_organisation_id'];
 
     protected function casts(): array
     {

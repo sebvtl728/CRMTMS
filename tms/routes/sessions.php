@@ -11,7 +11,13 @@ use App\Modules\Sessions\Attendance\Signing\SignedSheetController;
 use App\Modules\Sessions\Attendance\Signing\SigningController;
 use App\Modules\Sessions\Booklets\FollowUpBookletController;
 use App\Modules\Sessions\Booklets\FollowUpLinks;
+use App\Modules\Sessions\Booklets\Journal\GroupVisaController;
+use App\Modules\Sessions\Booklets\Journal\SeanceBookletController;
+use App\Modules\Sessions\Booklets\Opening\BookletOpeningController;
+use App\Modules\Sessions\Booklets\Opening\OpeningMail;
+use App\Modules\Sessions\Booklets\Opening\PublicOpeningController;
 use App\Modules\Sessions\Booklets\PublicFollowUpBookletController;
+use App\Modules\Sessions\Booklets\Templates\BookletTemplateController;
 use App\Modules\Sessions\Dossiers\DossierController;
 use App\Modules\Sessions\Dossiers\DossierFromQuoteController;
 use App\Modules\Sessions\Dossiers\IndividualDossierController;
@@ -152,6 +158,15 @@ Route::prefix('emargement')->name('signing.public.')->group(function () {
     Route::post('{token}', [PublicSigningController::class, 'store'])->middleware('throttle:attendance-signing-post')->where('token', '[A-Za-z0-9]{40}')->name('store');
 });
 
+// The page of a séance: its attendance, then the booklet of the group (sessions.booklets.manage).
+Route::middleware(['auth', 'can:sessions.attendance.manage'])->prefix('seances/{seance}')->name('seances.')->group(function () {
+    Route::get('/', [SeanceBookletController::class, 'show'])->name('show');
+    Route::get('livret', [SeanceBookletController::class, 'booklet'])->name('booklet');
+    Route::put('livret/travail', [SeanceBookletController::class, 'work'])->name('booklet.work');
+    Route::put('livret/cotes', [SeanceBookletController::class, 'mark'])->name('booklet.mark');
+    Route::put('livret/observation', [SeanceBookletController::class, 'observation'])->name('booklet.observation');
+});
+
 // Attendance of a séance (JSON): sessions.attendance.manage within its scope
 // on the séance (« Ses séances » for a trainer), else 404.
 Route::middleware(['auth', 'can:sessions.attendance.manage'])->prefix('seances/{seance}/attendance')->name('seances.attendance.')->group(function () {
@@ -275,10 +290,37 @@ Route::middleware(['auth'])->prefix('mes-apprenants')->name('my-learners.')->gro
     Route::get('{learner}', [MyLearnersController::class, 'show'])->name('show');
 });
 
+// « Modèles de livret »: the templates of the apprenticeship booklet, one per training at most.
+Route::middleware(['auth', 'can:admissions.settings'])->prefix('livrets/modeles')->name('sessions.booklet-templates.')
+    ->whereUuid(['template', 'file'])->group(function () {
+        Route::get('/', [BookletTemplateController::class, 'index'])->name('index');
+        Route::get('nouveau', [BookletTemplateController::class, 'create'])->name('create');
+        Route::post('/', [BookletTemplateController::class, 'store'])->name('store');
+        Route::get('{template}', [BookletTemplateController::class, 'edit'])->name('edit');
+        Route::put('{template}', [BookletTemplateController::class, 'update'])->name('update');
+        Route::post('{template}/dupliquer', [BookletTemplateController::class, 'duplicate'])->name('duplicate');
+        Route::post('{template}/archiver', [BookletTemplateController::class, 'archive'])->name('archive');
+        Route::post('{template}/reprendre', [BookletTemplateController::class, 'restore'])->name('restore');
+        Route::get('{template}/apercu.pdf', [BookletTemplateController::class, 'preview'])->middleware('throttle:admissions-booklet')->name('preview');
+        Route::post('{template}/documents', [BookletTemplateController::class, 'storePdf'])->middleware('throttle:import-upload')->name('files.store');
+        Route::get('{template}/documents/{file}', [BookletTemplateController::class, 'showPdf'])->name('files.show');
+        Route::post('{template}/logos', [BookletTemplateController::class, 'storeLogo'])->middleware('throttle:import-upload')->name('logos.store');
+        Route::get('{template}/logos/{file}', [BookletTemplateController::class, 'showLogo'])->name('logos.show');
+        Route::delete('{template}/logos/{file}', [BookletTemplateController::class, 'destroyLogo'])->name('logos.destroy');
+    });
+
 // « Livrets »: follow-up booklets (centre pages, grid); BookletAccess answers 404 out of the user's scope.
 Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->name('sessions.booklets.')
     ->whereUuid(['dossierId', 'personId'])->group(function () {
         Route::get('/', [FollowUpBookletController::class, 'index'])->name('index');
+        // « Viser le mois » of a session, « Faire signer à la suite » (GroupVisa).
+        Route::prefix('sessions/{sessionId}/mois/{month}')->whereUuid('sessionId')->where(['month' => '\d{4}-(0[1-9]|1[0-2])'])->group(function () {
+            Route::get('/', [GroupVisaController::class, 'show'])->name('group');
+            Route::post('visa', [GroupVisaController::class, 'visa'])->name('group.visa');
+            Route::get('signer', [GroupVisaController::class, 'signing'])->name('group.signing');
+            Route::get('signer/{dossierId}/{personId}', [GroupVisaController::class, 'month'])->name('group.month');
+            Route::post('signer/{dossierId}/{personId}', [GroupVisaController::class, 'sign'])->name('group.sign');
+        });
         Route::get('{dossierId}/{personId}', [FollowUpBookletController::class, 'show'])->name('show');
         Route::get('{dossierId}/{personId}/centre.pdf', [FollowUpBookletController::class, 'pdf'])->name('pdf');
         Route::put('{dossierId}/{personId}/grille', [FollowUpBookletController::class, 'grid'])->name('grid');
@@ -301,6 +343,17 @@ Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->
         Route::delete('{dossierId}/{personId}/visites/{visitId}', [FollowUpBookletController::class, 'destroyVisit'])->whereUuid('visitId')->name('company.visits.destroy');
         Route::post('{dossierId}/{personId}/visites/{visitId}/signature/{signer}', [FollowUpBookletController::class, 'signVisit'])
             ->whereUuid('visitId')->where('signer', 'tutor|trainee')->name('company.visits.sign');
+        // Opening of the apprenticeship booklet: the links, a signature on this screen, « Signé sur papier », the visa, the archives.
+        Route::prefix('{dossierId}/{personId}/ouverture')->name('opening.')->where(['signer' => 'trainee|legal|tutor|employer', 'openingPart' => '[A-Za-z0-9-]{1,64}'])->whereUuid(['archive', 'openingNote'])->group(function () {
+            Route::post('envoyer', [BookletOpeningController::class, 'send'])->middleware('throttle:positioning-send')->name('send');
+            Route::post('modele', [BookletOpeningController::class, 'refresh'])->name('refresh');
+            Route::post('signature/{signer}', [BookletOpeningController::class, 'sign'])->name('sign');
+            Route::post('papier/{signer}', [BookletOpeningController::class, 'paper'])->name('paper');
+            Route::delete('erreur/{openingNote}', [BookletOpeningController::class, 'noteDone'])->name('note');
+            Route::post('visa', [BookletOpeningController::class, 'visa'])->middleware('throttle:admissions-booklet')->name('visa');
+            Route::get('document/{openingPart}', [BookletOpeningController::class, 'document'])->name('document');
+            Route::get('archive/{archive}', [BookletOpeningController::class, 'archive'])->name('archive');
+        });
         // Placement part: the PDF, the links to the trainee and the tutor, « Signé sur papier ».
         Route::get('{dossierId}/{personId}/stage.pdf', [FollowUpBookletController::class, 'placementPdf'])->name('placement.pdf');
         Route::post('{dossierId}/{personId}/stages/{periodId}/envoyer/{signer}', [FollowUpBookletController::class, 'placementSend'])
@@ -316,6 +369,14 @@ Route::prefix(FollowUpLinks::PUBLIC_PATH)->name('follow-up-booklet.public.')->wh
     Route::post('{token}/save', [PublicFollowUpBookletController::class, 'save'])->middleware('throttle:follow-up-booklet-public')->name('save');
     Route::post('{token}/code', [PublicFollowUpBookletController::class, 'code'])->middleware('throttle:follow-up-booklet-public-post')->name('code');
     Route::post('{token}/sign', [PublicFollowUpBookletController::class, 'sign'])->middleware('throttle:follow-up-booklet-public-post')->name('sign');
+});
+// Public page of a signer of the opening of the booklet.
+Route::prefix(OpeningMail::PUBLIC_PATH)->name('booklet-opening.public.')->where(['token' => '[A-Za-z0-9]{40}', 'openingPart' => '[A-Za-z0-9-]{1,64}'])->group(function () {
+    Route::get('{token}', [PublicOpeningController::class, 'show'])->middleware('throttle:follow-up-booklet-public')->name('show');
+    Route::get('{token}/document/{openingPart}', [PublicOpeningController::class, 'document'])->middleware('throttle:follow-up-booklet-public')->name('document');
+    Route::post('{token}/erreur', [PublicOpeningController::class, 'note'])->middleware('throttle:follow-up-booklet-public-post')->name('note');
+    Route::post('{token}/code', [PublicOpeningController::class, 'code'])->middleware('throttle:follow-up-booklet-public-post')->name('code');
+    Route::post('{token}/sign', [PublicOpeningController::class, 'sign'])->middleware('throttle:follow-up-booklet-public-post')->name('sign');
 });
 Route::prefix(FollowUpLinks::COMPANY_PATH)->name('booklet.public.')->where(['token' => '[A-Za-z0-9]{40}'])->group(function () {
     Route::get('{token}', [PublicFollowUpBookletController::class, 'show'])->middleware('throttle:booklet-public')->name('show');

@@ -121,7 +121,7 @@ dataset('screens', [
     ['GET', '/admin/security', 'settings.manage'], ['GET', '/admin/mail-templates', 'settings.manage'],
     ['GET', '/admin/document-texts', 'settings.manage'], ['GET', '/admin/automation', 'settings.manage'],
     ['GET', '/admin/custom-fields', 'settings.manage'], ['GET', '/admin/crm-settings', 'settings.manage'],
-    ['GET', '/admin/abandon-rule', 'settings.manage'], ['GET', '/admin/livret-apprentissage', 'settings.manage'],
+    ['GET', '/admin/abandon-rule', 'settings.manage'], ['GET', '/livrets/modeles', 'settings.manage'],
     ['GET', '/finance/settings', 'settings.manage'], ['GET', '/admin/marches-settings', 'settings.manage'],
     ['GET', '/admissions/infos-collectives', 'admissions.candidatures.view'],
     ['GET', '/admissions/infos-collectives/create', 'admissions.candidatures.update'],

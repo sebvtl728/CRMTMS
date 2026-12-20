@@ -2,7 +2,7 @@
 
 **À quoi ça sert** : indiquer, à chaque séance que vous animez, quels stagiaires étaient présents.
 
-1. Ouvrez **Mon planning** et cliquez sur votre séance : la fenêtre **Présences** s'ouvre.
+1. Ouvrez **Mon planning** et cliquez sur votre séance, puis sur **Saisir les présences** : la fenêtre **Présences** s'ouvre.
 2. Cliquez sur **Tous présents** : tous les stagiaires attendus sont notés présents.
 3. Notez ensuite les exceptions en cliquant sur **Absent**, **Absence justifiée** ou **Partiel** sur la ligne du stagiaire : c'est enregistré aussitôt. Pour un partiel, indiquez les **Minutes (partiel)** faites, ajoutez un **Motif** si utile, puis cliquez sur **Enregistrer**.
 

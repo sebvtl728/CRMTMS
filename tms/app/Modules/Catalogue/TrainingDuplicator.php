@@ -46,7 +46,7 @@ final class TrainingDuplicator
 
             $copy->syncFundingModes($source->fundingModes()->pluck('reference_items.id')->all());
             foreach ($source->modules()->get() as $module) {
-                $copy->modules()->create($module->only(['position', 'title', 'duration_hours', 'modality_id', 'content']));
+                $copy->modules()->create($module->only(['position', 'title', 'duration_hours', 'modality_id', 'family_id', 'content']));
             }
 
             return $copy;

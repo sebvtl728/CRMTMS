@@ -21,7 +21,7 @@ final class CandidatureLinks
     {
         if ($type === 'person') {
             return Candidature::withTrashed()->where('person_id', $id)->exists()
-                || AlternanceContract::query()->where('tutor_person_id', $id)->exists()
+                || AlternanceContract::query()->where(fn ($q) => $q->where('tutor_person_id', $id)->orWhere('employer_signer_person_id', $id))->exists()
                 || BookletLink::query()->where('person_id', $id)->exists()
                 || InfoMeetingEntry::query()->where('person_id', $id)->exists();
         }
@@ -35,6 +35,7 @@ final class CandidatureLinks
         if ($type === 'person') {
             Candidature::withTrashed()->where('person_id', $dropId)->update(['person_id' => $keepId]);
             AlternanceContract::query()->where('tutor_person_id', $dropId)->update(['tutor_person_id' => $keepId]);
+            AlternanceContract::query()->where('employer_signer_person_id', $dropId)->update(['employer_signer_person_id' => $keepId]);
             BookletLink::query()->where('person_id', $dropId)->update(['person_id' => $keepId]);
             InfoMeetingEntry::query()->where('person_id', $dropId)->update(['person_id' => $keepId]);
 

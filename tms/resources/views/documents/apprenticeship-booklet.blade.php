@@ -1,15 +1,14 @@
 {{--
-    Apprenticeship booklet (Sessions\Booklets\CompanyPdf → Gotenberg), part
-    « front » (cover → planning), « follow » (monthly pages, grids, visits)
-    or « all ». An archive, not a form: only what was typed, never a blank
+    Apprenticeship booklet (Sessions\Booklets\CompanyPdf → Gotenberg), one
+    run of parts of its template between two annexes ($parts, in their order;
+    the cover and the summary open the first run). An archive, not a form: only what was typed, never a blank
     line or signature box to fill by hand; each signature says how it was
     given (online, on site, on paper) or that it is missing. Every value is
-    escaped with {{ }}: never {!! !!} here. Self-contained: inline styles,
+    escaped with {{ }} (the texts of the template by BookletText): never
+    {!! !!} here. Self-contained: inline styles,
     system fonts, logo as a data URI.
 --}}
 @php
-    $front = $part !== 'follow';
-    $follow = $part !== 'front';
     // The rows of a table that have a value (nothing left blank to fill by hand).
     $filled = fn (array $rows) => array_filter($rows, fn ($value) => is_string($value) && trim($value) !== '');
     $weeks = ['w1' => 'Semaine 1', 'w2' => 'Semaine 2', 'w3' => 'Semaine 3', 'w45' => 'Semaine 4-5'];
@@ -40,6 +39,10 @@
         td.k { width: 34%; color: #52606d; }
         .cover { text-align: center; padding-top: 60pt; }
         .cover img { max-height: 70pt; max-width: 220pt; }
+        .cover .logos { margin-top: 22pt; }
+        .cover .logos img { max-height: 45pt; max-width: 120pt; margin: 0 8pt; vertical-align: middle; }
+        .prose p { margin: 0 0 7pt; }
+        .prose ul { margin: 0 0 7pt; padding-left: 16pt; }
         .cover .box { margin: 22pt auto; width: 80%; border: 1pt solid #102a43; padding: 12pt; text-align: left; }
         .cover .box div { margin: 4pt 0; }
         .grid td.mark { width: 22pt; text-align: center; }
@@ -53,13 +56,13 @@
     </style>
 </head>
 <body>
-@if ($front)
+@if ($cover)
     {{-- Cover --}}
     <section class="page cover">
         @if ($company && $company['logo'])
             <img src="{{ $company['logo'] }}" alt="">
         @endif
-        <h1>LIVRET D'APPRENTISSAGE</h1>
+        <h1>{{ $cover_title ?? "LIVRET D'APPRENTISSAGE" }}</h1>
         <div class="muted">Centre de formation / apprenti.e / entreprise</div>
         <div class="box">
             <div><strong>Entreprise :</strong> {{ $employer['label'] ?? '' }}</div>
@@ -73,14 +76,36 @@
                 <div class="small muted">{{ $company['siret'] ? 'SIRET '.$company['siret'] : '' }}{{ $company['nda'] ? ' - Déclaration d\'activité n° '.$company['nda'] : '' }}</div>
             @endif
         @endif
+        @if ($logos !== [])
+            <div class="logos">
+                @foreach ($logos as $logo)
+                    <img src="{{ $logo }}" alt="">
+                @endforeach
+            </div>
+        @endif
         @if ($director_note)
             <p style="margin-top: 30pt; white-space: pre-line;">{{ $director_note }}</p>
         @endif
     </section>
 
+    @if ($summary !== [])
+        <section class="page">
+            <h2>Sommaire</h2>
+            <ol>
+                @foreach ($summary as $title)
+                    <li>{{ $title }}</li>
+                @endforeach
+            </ol>
+        </section>
+    @endif
+@endif
+
+@foreach ($parts as $section)
+    @switch($section['type'])
+    @case('partners')
     {{-- Partners --}}
     <section class="page">
-        <h2>Présentation des partenaires de la formation</h2>
+        <h2>{{ $section['title'] }}</h2>
         <h3>Apprenti.e</h3>
         <table>
             @foreach ($filled([
@@ -131,9 +156,12 @@
         </table>
     </section>
 
+    @break
+
+    @case('team')
     {{-- Team --}}
     <section class="page">
-        <h2>Équipe pédagogique</h2>
+        <h2>{{ $section['title'] }}</h2>
         @if ($team !== [])
             <table>
                 <tr><th>Rôle</th><th>Nom</th><th>Téléphone</th><th>E-mail</th></tr>
@@ -155,9 +183,12 @@
         @endif
     </section>
 
+    @break
+
+    @case('pathway')
     {{-- Individual pathway --}}
     <section class="page">
-        <h2>Proposition de parcours individualisé de formation</h2>
+        <h2>{{ $section['title'] }}</h2>
         <table>
             <tr><td class="k">Apprenti.e</td><td>{{ $apprentice['first_name'] ?? '' }} {{ $apprentice['last_name'] ?? '' }}</td></tr>
             <tr><td class="k">Formation</td><td>{{ $training['title'] }}</td></tr>
@@ -172,20 +203,32 @@
             <h3>Modules</h3>
             <table>
                 <tr><th>Module / compétence professionnelle</th><th style="width: 70pt;">Durée</th><th style="width: 80pt;">Dispensé</th></tr>
-                @foreach ($modules as $module)
+                @php
+                    // By family, in the order of the first module of each; no family anywhere: no heading.
+                    $families = collect($modules)->groupBy(fn ($m) => $m['family'] ?? '');
+                @endphp
+                @foreach ($families as $family => $familyModules)
+                @if ($families->count() > 1 || $family !== '')
+                    <tr><td colspan="3" class="cp">{{ $family !== '' ? $family : 'Autres modules' }}</td></tr>
+                @endif
+                @foreach ($familyModules as $module)
                     <tr>
                         <td>{{ $module['title'] }}</td>
                         <td>{{ $module['hours'] !== null ? $module['hours'].' h' : '' }}</td>
                         <td>{{ $module['dispensed'] ? 'Oui' : 'Non' }}</td>
                     </tr>
                 @endforeach
+                @endforeach
             </table>
         @endif
     </section>
 
+    @break
+
+    @case('planning')
     {{-- Planning --}}
     <section class="page">
-        <h2>Planning prévisionnel d'alternance</h2>
+        <h2>{{ $section['title'] }}</h2>
         <table>
             <tr><th>Mois</th><th>Centre de formation</th><th>Entreprise</th></tr>
             @foreach ($months as $month)
@@ -206,9 +249,9 @@
             </table>
         @endif
     </section>
-@endif
+    @break
 
-@if ($follow)
+    @case('months')
     {{-- Monthly follow-up pages (filled with the online follow-up, part B) --}}
     @foreach ($months as $month)
         @foreach ($month['places'] as $place)
@@ -217,7 +260,7 @@
                 $page = $month['pages'][$place];
             @endphp
             <section class="page">
-                <h2>Suivi de l'alternance - {{ $month['label'] }}</h2>
+                <h2>{{ $section['title'] }} - {{ $month['label'] }}</h2>
                 <h3>Travaux effectués {{ $where === 'entreprise' ? 'en entreprise' : 'en centre de formation' }}</h3>
                 <p class="small muted">
                     Ce que l'apprenti.e a décrit (activités, travaux réalisés, responsabilités confiées, initiatives prises)
@@ -228,9 +271,12 @@
                         || trim((string) ($page['observations'][$week] ?? '')) !== '', ARRAY_FILTER_USE_BOTH);
                     $boxes = array_filter(['Apprenti.e' => $page['apprentice'], 'Représentant légal' => $page['legal'] ?? null, 'Tuteur.trice' => $page['tutor']]);
                 @endphp
-                @if ($typed === [])
+                @isset($page['journal'])
+                    @include('documents.partials.journal-rows', ['journal' => $page['journal']])
+                @endisset
+                @if ($typed === [] && ($page['journal']['rows'] ?? []) === [] && ($page['journal']['added'] ?? []) === [])
                     <p class="muted">Rien n'a été saisi pour ce mois.</p>
-                @else
+                @elseif ($typed !== [])
                     <table>
                         <tr><th style="width: 70pt;"></th><th>Apprenti.e</th><th>Observations du {{ $where === 'entreprise' ? 'tuteur' : 'formateur' }}</th></tr>
                         @foreach ($typed as $week => $weekLabel)
@@ -276,10 +322,13 @@
         @endforeach
     @endforeach
 
+    @break
+
+    @case('grid')
     {{-- Competence grids --}}
     @if ($grid !== [])
         <section class="page">
-            <h2>Grilles d'évaluation - {{ $training['title'] }}</h2>
+            <h2>{{ $section['title'] }} - {{ $training['title'] }}</h2>
             <p class="small muted">A : acquis - ECA : en cours d'acquisition - NA : non acquis</p>
             <table class="grid">
                 <thead>
@@ -289,7 +338,13 @@
                 @foreach ($grid as $i => $activity)
                     <tr><td colspan="7" class="at">Activité type {{ $i + 1 }} - {{ $activity['title'] }}</td></tr>
                     @foreach ($activity['competences'] as $competence)
-                        <tr><td colspan="7" class="cp">{{ $competence['title'] }}</td></tr>
+                        <tr>
+                            <td class="cp">{{ $competence['title'] }}</td>
+                            @foreach (['A', 'ECA', 'NA'] as $level)
+                                <td class="mark">{{ ($competence['centre'] ?? null) === $level ? 'X' : '' }}</td>
+                            @endforeach
+                            <td colspan="3"></td>
+                        </tr>
                         @foreach ($competence['skills'] as $skill)
                             <tr>
                                 <td>{{ $skill['title'] }}</td>
@@ -306,9 +361,12 @@
         </section>
     @endif
 
+    @break
+
+    @case('visits')
     {{-- Company visits --}}
     <section class="page">
-        <h2>Suivis en entreprise et accompagnements</h2>
+        <h2>{{ $section['title'] }}</h2>
         <table>
             <tr><td class="k">Apprenti.e</td><td>{{ $apprentice['first_name'] ?? '' }} {{ $apprentice['last_name'] ?? '' }}</td></tr>
             <tr><td class="k">Entreprise</td><td>{{ $employer['label'] ?? '' }}</td></tr>
@@ -340,6 +398,25 @@
             </table>
         @endif
     </section>
-@endif
+    @break
+
+    @default
+    {{-- A text of the template, or a commitment --}}
+    <section class="page prose">
+        <h2>{{ $section['title'] }}</h2>
+        {{ $section['html'] }}
+        @if (($section['signatures'] ?? []) !== [])
+            <table>
+                @foreach ($section['signatures'] as $s)
+                    <tr>
+                        <td>{{ $s['label'] }} : {{ $s['name'] }}@if ($s['title']), {{ $s['title'] }}@endif<br>Lu et approuvé. {{ $s['how'] }} le {{ $s['at'] }}</td>
+                        <td>@if ($s['drawing'])<img src="{{ $s['drawing'] }}" alt="Signature" style="max-width: 130pt; max-height: 45pt;">@endif</td>
+                    </tr>
+                @endforeach
+            </table>
+        @endif
+    </section>
+    @endswitch
+@endforeach
 </body>
 </html>

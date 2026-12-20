@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sessions\Booklets;
 
+use App\Modules\Sessions\Booklets\Journal\MonthJournal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -25,6 +26,7 @@ final class PageImport
     /** Columns of a page taken over (besides the month and the timestamps). */
     public const PAGE_FIELDS = [
         'entries', 'observations', 'visa_by', 'visa_at', 'created_by', 'updated_by',
+        'journal', 'journal_hash',
         'trainee_signed_at', 'trainee_signature_path', 'trainee_signer_name', 'trainee_paper', 'trainee_ip', 'trainee_agent', 'trainee_link_id',
         'tutor_signed_at', 'tutor_signature_path', 'tutor_signer_name', 'tutor_paper', 'tutor_ip', 'tutor_agent', 'tutor_link_id',
         'legal_signed_at', 'legal_signature_path', 'legal_signer_name', 'legal_paper', 'legal_ip', 'legal_agent', 'legal_link_id',
@@ -91,12 +93,18 @@ final class PageImport
         }
 
         $newer = self::newer($incoming, $page->updated_at);
+        // The frozen séances follow the signature and the visa they were read for.
+        $frozen = ['kept' => $page->journal, 'offered' => is_array($values['journal'] ?? null) ? $values['journal'] : null];
+        $signed = $frozen['kept']['signed'] ?? null;
         // Each signature: online beats paper beats none, whatever the dates; the newer row on a tie.
         foreach (FollowUpLink::SIGNERS as $signer) {
             $kept = self::rank($page->{$signer.'_signed_at'}, (bool) $page->{$signer.'_paper'});
             $offered = self::rank($values[$signer.'_signed_at'] ?? null, (bool) ($values[$signer.'_paper'] ?? false));
             if ($offered > $kept || ($offered === $kept && $newer)) {
                 $page->forceFill(array_intersect_key($values, array_flip(array_map(fn (string $c) => $signer.'_'.$c, self::SIGNATURE))));
+                if ($signer === FollowUpLink::TRAINEE) {
+                    $signed = $frozen['offered']['signed'] ?? null;
+                }
             }
         }
 
@@ -110,6 +118,10 @@ final class PageImport
             ...($winner['visa_at'] === null ? ['visa_by' => $loser['visa_by'], 'visa_at' => $loser['visa_at']] : ['visa_by' => $winner['visa_by'], 'visa_at' => $winner['visa_at']]),
             'updated_by' => $winner['updated_by'],
         ];
+        $visa = $frozen[($winner['visa_at'] === null ? ! $newer : $newer) ? 'offered' : 'kept']['visa'] ?? null;
+        if ($frozen['kept'] !== null || $frozen['offered'] !== null) {
+            MonthJournal::put($page, $signed, $merged['visa_at'] === null ? null : $visa);
+        }
         $page->forceFill($newer ? [...$merged, 'updated_at' => $incoming] : $merged);
         if (! $page->isDirty()) {
             return false;

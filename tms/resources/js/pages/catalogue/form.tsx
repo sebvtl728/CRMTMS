@@ -1,3 +1,4 @@
+import CompetencesCheck from '@/components/catalogue/competences-check';
 import { RncpPanel, type RncpSuggestion } from '@/components/catalogue/rncp-panel';
 import TrainingAssistant, { type AssistantPatch } from '@/components/catalogue/training-assistant';
 import Heading from '@/components/heading';
@@ -45,7 +46,14 @@ interface FormProps {
         accessibility: string | null;
         access_terms: string | null;
         results: string | null;
-        modules: { id: string; title: string; duration_hours: string | null; modality_id: string | null; content: string | null }[];
+        modules: {
+            id: string;
+            title: string;
+            duration_hours: string | null;
+            modality_id: string | null;
+            family_id: string | null;
+            content: string | null;
+        }[];
         modules_hours: string;
         modules_gap: boolean;
         funding_mode_ids: string[];
@@ -53,7 +61,7 @@ interface FormProps {
     } | null;
     /** The organisme's own fields (Administration › Champs personnalisés, tab « Formations »). */
     custom_fields?: CustomField[];
-    options: { das: Option[]; funding_mode: Option[]; modality: Option[]; bpf_objective: Option[]; nsf: Option[] };
+    options: { das: Option[]; funding_mode: Option[]; modality: Option[]; module_family: Option[]; bpf_objective: Option[]; nsf: Option[] };
     assistant?: { configured: boolean };
     brochures?: { id: string; title: string; original_name: string; size: number; source: 'training' | 'das' }[];
     can?: { brochures: boolean; manage?: boolean };
@@ -68,7 +76,7 @@ interface CustomField {
     required: boolean;
 }
 
-type ModuleForm = { uid: string; id?: string; title: string; duration_hours: string; modality_id: string; content: string };
+type ModuleForm = { uid: string; id?: string; title: string; duration_hours: string; modality_id: string; family_id: string; content: string };
 
 type SheetText = 'description' | 'methods' | 'evaluation' | 'sanction' | 'accessibility' | 'access_terms' | 'results';
 
@@ -161,6 +169,7 @@ export default function TrainingFormPage({ training, options, assistant, brochur
             title: m.title,
             duration_hours: decimalInput(m.duration_hours),
             modality_id: m.modality_id ?? '',
+            family_id: m.family_id ?? '',
             content: m.content ?? '',
         })),
     });
@@ -311,7 +320,7 @@ export default function TrainingFormPage({ training, options, assistant, brochur
             if (at !== null && modules[at]) {
                 modules[at] = { ...modules[at], ...values };
             } else if (modules.length < 30) {
-                modules.push({ uid: `new-${++newModuleCount}`, ...values });
+                modules.push({ uid: `new-${++newModuleCount}`, family_id: '', ...values });
             }
         }
         setData((previous) => ({
@@ -581,6 +590,28 @@ export default function TrainingFormPage({ training, options, assistant, brochur
                                         </Select>
                                         <InputError message={nested(`modules.${i}.modality_id`)} />
                                     </div>
+                                    {options.module_family.length > 0 && (
+                                        <div className="grid gap-1 md:col-span-3 md:max-w-xs">
+                                            <Label htmlFor={`module-family-${i}`}>Famille (livret d'apprentissage)</Label>
+                                            <Select
+                                                value={m.family_id || '__none'}
+                                                onValueChange={(v) => setModule(i, { family_id: v === '__none' ? '' : v })}
+                                            >
+                                                <SelectTrigger id={`module-family-${i}`}>
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="__none">Sans famille</SelectItem>
+                                                    {options.module_family.map((o) => (
+                                                        <SelectItem key={o.value} value={o.value}>
+                                                            {o.label}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <InputError message={nested(`modules.${i}.family_id`)} />
+                                        </div>
+                                    )}
                                     <div className="grid gap-1 md:col-span-3">
                                         <Label htmlFor={`module-content-${i}`}>Contenu</Label>
                                         <textarea
@@ -650,7 +681,14 @@ export default function TrainingFormPage({ training, options, assistant, brochur
                                     onClick={() =>
                                         setData('modules', [
                                             ...data.modules,
-                                            { uid: `new-${++newModuleCount}`, title: '', duration_hours: '', modality_id: '', content: '' },
+                                            {
+                                                uid: `new-${++newModuleCount}`,
+                                                title: '',
+                                                duration_hours: '',
+                                                modality_id: '',
+                                                family_id: '',
+                                                content: '',
+                                            },
                                         ])
                                     }
                                 >
@@ -685,8 +723,8 @@ export default function TrainingFormPage({ training, options, assistant, brochur
                         <fieldset className="grid gap-2 rounded-xl border p-4" aria-label="Compétences">
                             <legend className="px-2 text-sm font-semibold">Compétences (grilles du livret d’apprentissage)</legend>
                             <p className="text-muted-foreground text-xs">
-                                Une ligne par élément : « AT » pour une activité type, « CP » pour une compétence, un tiret pour un savoir-faire.
-                                Collez la grille depuis Word puis ajoutez les préfixes.
+                                Collez la grille depuis Word : « ACTIVITE TYPE 1 : », « COMPETENCE 1 : », puis un savoir-faire par ligne. Les préfixes
+                                courts « AT », « CP » et « - » marchent aussi.
                             </p>
                             <textarea
                                 id="competences_text"
@@ -699,6 +737,7 @@ export default function TrainingFormPage({ training, options, assistant, brochur
                                 }
                             />
                             <InputError message={errors.competences_text} />
+                            <CompetencesCheck text={data.competences_text} />
                         </fieldset>
 
                         <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-2" aria-label="Résultats">
