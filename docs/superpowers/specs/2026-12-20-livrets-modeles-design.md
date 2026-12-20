@@ -165,6 +165,8 @@ Le tableau Word range dans un même document des sujets de **santé**, de **hand
 2. **Espace personnel et grille** : espace « Mon livret », cotation par compétence, commentaires.
 3. **Assiduité, accompagnement, clôture.**
 
+> **Ordre revu le 2026-12-20** : la saisie depuis la séance (`2026-12-20-livret-depuis-la-seance-design.md`) passe avant l'étape 2 et en reprend la cotation par compétence côté centre.
+
 Chaque étape est livrable seule et laisse les livrets en cours utilisables.
 
 ## 16. Points de vigilance
