@@ -115,7 +115,7 @@ Le livret commis de cuisine compte **8 compétences et environ 400 lignes** à c
 
 ## 9. L'assiduité
 
-- **Centre** : retards, départs anticipés et absences lus dans l'émargement, sans ressaisie.
+- **Centre** : absences et présences partielles, avec leur durée, lues dans les présences, sans ressaisie. Les présences ne distinguent pas un retard d'un départ anticipé : le livret affiche « Présence partielle ».
 - **Entreprise** : le tuteur (ou le centre pour lui) note une date, un type et une durée. La signature mensuelle du tuteur couvre les lignes du mois ; elles ne se modifient plus ensuite.
 
 ## 10. L'accompagnement
