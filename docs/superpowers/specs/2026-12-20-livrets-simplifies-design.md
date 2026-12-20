@@ -1,6 +1,6 @@
 # Livrets simplifiés : tout depuis la formation
 
-Statut : proposée le 2026-12-20, à valider. Complète et simplifie `2026-12-20-modeles-livret-pour-tous-design.md` (même branche, non publiée).
+Statut : **validée le 2026-12-20** (choix A : l'affectation par DAS et par formation reste). Complète et simplifie `2026-12-20-modeles-livret-pour-tous-design.md` (même branche, non publiée).
 
 ## Pourquoi
 
@@ -8,7 +8,12 @@ Statut : proposée le 2026-12-20, à valider. Complète et simplifie `2026-12-20
 
 ## Objectif
 
-Une seule entrée, la formation : on y voit et on y règle le livret de ses stagiaires. Une vue d'ensemble par DAS pour retrouver chaque formation. Un livret qui manque dit pourquoi.
+La formation montre et règle le livret de ses stagiaires ; l'écran des livrets garde la création et l'affectation par DAS et par formation, et montre le résultat formation par formation, rangé par DAS. Un livret qui manque dit pourquoi.
+
+## Approches considérées
+
+- **A, retenue** : garder l'affectation d'un livret à des DAS et des formations (pratique avec beaucoup de formations par DAS), et montrer partout ce qui s'applique et pourquoi, avec « Changer » depuis la formation.
+- B : un livret par formation, rien par DAS. Plus simple à lire, trop long à poser sur un DAS entier.
 
 Non-objectifs : rien ne change à l'ouverture signée, à la saisie depuis la séance, à la signature à la suite ni au visa du mois. Pas d'import automatique de fichiers Word.
 
@@ -20,24 +25,32 @@ Deux cartes, parce qu'une même session peut mêler alternants et autres stagiai
 
 ```
 Alternants (contrat d'alternance)          toujours, dès le contrat
-  Livret : Livret d'apprentissage (par défaut)        [Aperçu PDF] [Personnaliser]
+  Livret Hôtellerie, choisi pour le DAS Hôtellerie-restauration
+                                     [Aperçu PDF] [Changer] [Personnaliser]
 
 Autres stagiaires                          [ Oui | Non ]
-  Livret : Livret de suivi (par défaut)                [Aperçu PDF] [Personnaliser]
+  Livret de suivi, livret par défaut  [Aperçu PDF] [Changer] [Personnaliser]
 
 Grille de compétences : 24 lignes                      [Modifier] [Coller depuis Word]
 ```
 
-- L'interrupteur « Autres stagiaires » remplace la case « Livret de suivi » du formulaire (même donnée).
-- « Personnaliser » crée une copie du modèle par défaut réservée à cette formation, et ouvre l'éditeur actuel. Ensuite la carte affiche « Livret propre à cette formation », avec « Modifier » et « Revenir au livret par défaut ».
+- C'est le bloc actuel « Modèles de livret » de la fiche formation, refait en deux cartes, renommé « Livret ».
+- L'interrupteur « Autres stagiaires » écrit la même donnée que la case « Livret de suivi (centre) » du formulaire de la formation, qui reste (Catalogue › Modifier). Il passe par un service public du Catalogue.
+- La raison est toujours écrite : « choisi pour cette formation », « choisi pour le DAS … », « livret par défaut ».
+- « Changer » : liste des livrets de ce type ; en choisir un l'affecte à cette formation (il passe avant celui du DAS). « Revenir au livret du DAS » ou « … par défaut » retire ce choix.
+- « Personnaliser » : copie du livret qui s'applique, affectée à cette formation seule, puis ouverture de l'éditeur.
+- Boutons d'action réservés au droit de régler les livrets ; les autres voient la carte en lecture.
 - Les livrets dont l'ouverture est déjà envoyée gardent leurs textes, comme aujourd'hui.
 
 ### 2. Écran « Livrets des formations » (ancien « Modèles de livret »)
 
 ```
-Livrets par défaut
-  Livret d'apprentissage                     [Modifier]
-  Livret de suivi                            [Modifier]
+[Nouveau livret]
+Livrets (création, affectation à des DAS et des formations : comme aujourd'hui)
+  Livret d'apprentissage   par défaut                         [Modifier]
+  Livret Hôtellerie        DAS Hôtellerie-restauration        [Modifier]
+
+Par formation
 
 ▸ Hôtellerie-restauration (4 formations)
 ▾ Compétences transversales (3 formations)
@@ -45,7 +58,8 @@ Livrets par défaut
     FLE                    Alternants : défaut   Autres : propre    7 stagiaires  [Ouvrir]
 ```
 
-- Les formations sont regroupées par DAS, repliées par défaut, une seule ouverte à la fois (choix de l'utilisateur pour les catégories). Recherche par nom de formation.
+- La création d'un livret garde le choix du type (alternants ou autres stagiaires) puis des DAS et des formations.
+- Dans « Par formation », les formations sont regroupées par DAS, repliées par défaut, une seule ouverte à la fois (choix de l'utilisateur pour les catégories). Recherche par nom de formation.
 - « Ouvrir » mène à l'onglet Livret de la formation. Le nombre mène à la liste Livrets filtrée sur cette formation.
 
 ### 3. Liste « Livrets »
@@ -58,17 +72,14 @@ Livrets par défaut
 
 Chargé une fois, à la main, sur le serveur local de l'utilisateur : textes du livret d'apprentissage dans le livret propre à « Commis de cuisine », modules et grille de compétences dans la formation. L'équipe reste vide : l'utilisateur saisit lui-même les noms et coordonnées. Rien de ce fichier n'entre dans le dépôt.
 
-## Ce qui disparaît
+## Règle inchangée
 
-- L'affectation d'un modèle à un DAS (et la table `follow_up_template_das`, jamais publiée). Une formation a au plus un livret propre par type ; sinon le livret par défaut du type.
-- L'affectation d'un modèle à plusieurs formations depuis l'éditeur : un livret propre appartient à une formation. Pour reprendre le livret d'une autre formation, « Personnaliser » propose de partir de celui-ci (copie).
-- Le choix du type à la création : le type vient de la carte où l'on clique.
+Le livret choisi pour la formation passe avant celui de son DAS, puis vient le livret par défaut du type (`BookletTemplates::resolve`).
 
 ## Contraintes
 
 - Le Catalogue n'importe jamais Sessions : l'onglet Livret est déclaré par Sessions dans un registre de la fiche formation (comme `TrainingBlocks`).
 - Droits : régler les livrets = `admissions.settings` (inchangé) ; voir l'onglet sans ce droit = lecture seule ; la liste Livrets garde `sessions.booklets.manage` et son périmètre.
-- La migration de cette branche n'est pas publiée : on la modifie directement (pas de reprise de données DAS).
 - Les copies figées des ouvertures déjà envoyées ne changent pas.
 
 ## Décisions laissées au développeur
