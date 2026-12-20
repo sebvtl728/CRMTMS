@@ -5,6 +5,7 @@ namespace App\Modules\Sessions\Booklets;
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;
+use App\Modules\Sessions\Booklets\Journal\MonthJournal;
 use App\Modules\Sessions\Planning\IndividualPlanning;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
@@ -17,7 +18,9 @@ use Illuminate\Validation\ValidationException;
  * The « centre » pages of the follow-up booklet: one per month of Paris in
  * which the trainee has séances (all his live enrolments of the dossier whose
  * training has the booklet switch, his own hours) or once a page was saved,
- * up to the current month; the trainer's observations and his visa.
+ * up to the current month; the trainer's observations and his visa. The
+ * séances of each month are read by MonthJournal, copied here at the
+ * signature and at the visa.
  */
 final class CentrePages
 {
@@ -28,6 +31,8 @@ final class CentrePages
     public const VISA_FIRST = 'Retirez d\'abord le visa.';
 
     public const TRAINEE_SIGNED = 'L\'apprenant a déjà signé cette page.';
+
+    public const JOURNAL_CHANGED = 'Le formateur vient de modifier ce mois. Relisez la page, puis signez.';
 
     /** How the trainee signed a page: on the trainer's screen (no link), by his link, on paper. */
     public const ON_SITE = 'on_site';
@@ -159,12 +164,18 @@ final class CentrePages
         });
     }
 
+    /** The trainer's visa, once the last séance of the month is over (409 before): the séances not signed yet are copied. */
     public static function visa(string $dossierId, string $personId, string $month, User $by): void
     {
         $first = self::listed($dossierId, $personId, $month);
-        DB::transaction(function () use ($dossierId, $personId, $first, $by): void {
+        DB::transaction(function () use ($dossierId, $personId, $month, $first, $by): void {
             $page = self::lockedPage($dossierId, $personId, $first);
             if ($page->visa_at === null) {
+                $journal = MonthJournal::one($dossierId, $personId, $month);
+                if ($journal['last'] !== null && $journal['last'] > self::today()->toDateString()) {
+                    throw new UserFacingHttpException(409, 'Des séances sont encore prévues jusqu\'au '.CarbonImmutable::parse($journal['last'])->format('d/m/Y').' : visez le mois après la dernière.');
+                }
+                MonthJournal::freezeVisa($page, $journal);
                 $page->forceFill(['visa_by' => $by->id, 'visa_at' => now(), 'updated_by' => $by->id])->save();
             }
         });
@@ -176,6 +187,7 @@ final class CentrePages
         DB::transaction(function () use ($dossierId, $personId, $first, $by): void {
             $page = self::lockedPage($dossierId, $personId, $first);
             if ($page->visa_at !== null) {
+                MonthJournal::thaw($page);
                 $page->forceFill(['visa_by' => null, 'visa_at' => null, 'updated_by' => $by->id])->save();
             }
         });
@@ -234,20 +246,28 @@ final class CentrePages
     }
 
     /**
-     * The trainee's online signature of the page of a listed month; false
-     * (nothing written) when it is signed already (online or on paper).
+     * The trainee's signature of the page of a listed month, its séances
+     * copied; false (nothing written) when it is signed already (online or
+     * on paper), 409 when the séances are not the ones he read (their
+     * fingerprint; none sent: no séance was shown).
      *
-     * @param  array{signed_at: CarbonImmutable, signature_path: string, signer_name: ?string, ip: string, agent: string, link_id: ?string}  $signature
+     * @param  array{signed_at: CarbonImmutable, signature_path: string, signer_name: ?string, ip: string, agent: string, link_id: ?string, fingerprint?: ?string}  $signature
      */
     public static function signTrainee(string $dossierId, string $personId, string $month, array $signature): bool
     {
         $first = self::listed($dossierId, $personId, $month);
 
-        return DB::transaction(function () use ($dossierId, $personId, $first, $signature): bool {
+        return DB::transaction(function () use ($dossierId, $personId, $month, $first, $signature): bool {
             $page = self::lockedPage($dossierId, $personId, $first);
             if ($page->trainee_signed_at !== null || $page->trainee_paper) {
                 return false;
             }
+            $journal = MonthJournal::one($dossierId, $personId, $month);
+            $read = $signature['fingerprint'] ?? null;
+            if ($read === null ? MonthJournal::shown($journal['rows']) !== [] : $read !== $journal['fingerprint']) {
+                throw new UserFacingHttpException(409, self::JOURNAL_CHANGED);
+            }
+            MonthJournal::freezeSigned($page, $journal);
             $page->forceFill([
                 'trainee_signed_at' => $signature['signed_at'],
                 'trainee_signature_path' => $signature['signature_path'],
@@ -310,19 +330,19 @@ final class CentrePages
      *
      * @throws ValidationException
      */
-    public static function signOnSite(string $dossierId, string $personId, string $month, array $weeks, string $png, string $signerName, string $ip, string $agent): void
+    public static function signOnSite(string $dossierId, string $personId, string $month, array $weeks, string $png, string $signerName, string $ip, string $agent, ?string $fingerprint = null): void
     {
         self::cleanWeeks($weeks, 'entries');
         $first = self::listed($dossierId, $personId, $month);
         $path = TenantStorage::path('booklet_signatures', Str::uuid7()->toString().'.png');
         try {
-            DB::transaction(function () use ($dossierId, $personId, $month, $first, $weeks, $png, $path, $signerName, $ip, $agent): void {
+            DB::transaction(function () use ($dossierId, $personId, $month, $first, $weeks, $png, $path, $signerName, $ip, $agent, $fingerprint): void {
                 self::lockOnSite($dossierId, $personId, $first);
                 self::saveEntries($dossierId, $personId, $month, $weeks);
                 Storage::disk(TenantStorage::DISK)->put($path, $png);
                 self::signTrainee($dossierId, $personId, $month, [
                     'signed_at' => CarbonImmutable::now(), 'signature_path' => $path, 'signer_name' => $signerName,
-                    'ip' => $ip, 'agent' => $agent, 'link_id' => null,
+                    'ip' => $ip, 'agent' => $agent, 'link_id' => null, 'fingerprint' => $fingerprint,
                 ]);
                 // After commit: the apprentice's link of the month is never locked under this page's lock.
                 DB::afterCommit(fn () => CompanyPages::centreSignedOnSite($dossierId, $personId, $month));
@@ -352,10 +372,13 @@ final class CentrePages
     {
         $first = self::listed($dossierId, $personId, $month);
 
-        return DB::transaction(function () use ($dossierId, $personId, $first, $by): bool {
+        return DB::transaction(function () use ($dossierId, $personId, $month, $first, $by): bool {
             $page = self::lockedPage($dossierId, $personId, $first);
             if ($page->trainee_signed_at !== null) {
                 return false;
+            }
+            if (! $page->trainee_paper) {
+                MonthJournal::freezeSigned($page, MonthJournal::one($dossierId, $personId, $month));
             }
             $page->forceFill(['trainee_paper' => true, 'updated_by' => $by->id])->save();
 

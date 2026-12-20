@@ -46,6 +46,9 @@ use App\Modules\Sessions\Booklets\FollowUpLink;
 use App\Modules\Sessions\Booklets\FollowUpMail;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Booklets\FollowUpVisit;
+use App\Modules\Sessions\Booklets\Journal\SeanceJournal;
+use App\Modules\Sessions\Booklets\Journal\SeanceJournals;
+use App\Modules\Sessions\Booklets\Journal\SeanceObservation;
 use App\Modules\Sessions\Booklets\Opening\Commitment;
 use App\Modules\Sessions\Booklets\Opening\FollowUpBooklet;
 use App\Modules\Sessions\Booklets\Opening\OpeningMail;
@@ -150,6 +153,8 @@ class SessionsServiceProvider extends ServiceProvider
             PlacementPeriodHost::MORPH_ALIAS => PlacementPeriodHost::class,
             FollowUpPage::MORPH_ALIAS => FollowUpPage::class,
             FollowUpEvaluation::MORPH_ALIAS => FollowUpEvaluation::class,
+            SeanceJournal::MORPH_ALIAS => SeanceJournal::class,
+            SeanceObservation::MORPH_ALIAS => SeanceObservation::class,
             FollowUpLink::MORPH_ALIAS => FollowUpLink::class,
             FollowUpVisit::MORPH_ALIAS => FollowUpVisit::class,
             FollowUpBooklet::MORPH_ALIAS => FollowUpBooklet::class,
@@ -373,6 +378,7 @@ class SessionsServiceProvider extends ServiceProvider
     public static function registerAttendance(): void
     {
         Seances::registerAttendance('sessions.attendance', fn (string $seanceId): bool => Attendance::query()->where('seance_id', $seanceId)->exists());
+        Seances::registerAttendance('sessions.journal', SeanceJournals::filled(...));
         Seances::guardMonthsWith(fn (TrainingSession $session, string $date) => Closures::assertOpen($session->id, $date));
         Seances::onScheduleChange('sessions.attendance', fn (Seance $seance, string $kind) => Attendances::review($seance, $kind));
         Seances::onScheduleChange('sessions.individual_planning', fn (Seance $seance) => IndividualPlanning::refreshForSeance($seance));
