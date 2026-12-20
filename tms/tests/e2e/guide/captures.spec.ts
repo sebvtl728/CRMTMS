@@ -645,6 +645,7 @@ const CAPTURES: Capture[] = [
                 .getByText(/^09:00/)
                 .first()
                 .click();
+            await page.getByRole('button', { name: /les présences$/ }).click();
             await dialog(page);
         },
     },

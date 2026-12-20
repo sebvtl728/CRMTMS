@@ -2,7 +2,7 @@ import type { Alert } from '@/components/sessions/session-modules';
 import { Button } from '@/components/ui/button';
 import { formatDay } from '@/lib/crm';
 import { addDays, dayShade, isoWeekday, monthGrid, WEEKDAYS_SHORT, type ClosureRow } from '@/lib/sessions';
-import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, NotebookPen } from 'lucide-react';
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
 
 /** A séance of a planning page (PlanningRows). */
@@ -21,6 +21,8 @@ export interface PlanningSeance {
     place_text: string | null;
     status: 'planned' | 'cancelled';
     can_attendance: boolean;
+    /** A past séance whose booklet (work of the group) is not written yet. */
+    booklet_to_fill?: boolean;
     /** Planners only. */
     cancel_reason?: string | null;
     note?: string | null;
@@ -165,6 +167,7 @@ function SeanceButton({
                 seance.module,
                 showTrainer ? seance.trainer?.label : null,
                 seancePlace(seance),
+                seance.booklet_to_fill ? 'Livret à compléter' : null,
                 cancelled ? 'Annulée' : null,
                 ...alerts.map((a) => a.message),
             ]
@@ -179,6 +182,12 @@ function SeanceButton({
                 {seance.start}
                 {tall ? `–${seance.end}` : ''} {seance.session.label}
             </span>
+            {seance.booklet_to_fill && (
+                <span className="flex min-w-0 items-center gap-1">
+                    <NotebookPen className="h-3 w-3 shrink-0" aria-hidden />
+                    <span className="truncate">Livret à compléter</span>
+                </span>
+            )}
             {tall && (
                 <span className="text-muted-foreground block truncate">
                     {[seance.module, showTrainer ? seance.trainer?.label : null, seancePlace(seance)].filter(Boolean).join(' · ')}

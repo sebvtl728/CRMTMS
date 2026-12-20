@@ -2,7 +2,6 @@ import { FilterSelect } from '@/components/crm/filter-select';
 import Heading from '@/components/heading';
 import { PlanningBoard, type PlanningPeriodData, type PlanningSeance } from '@/components/sessions/planning-board';
 import { SeanceDetails } from '@/components/sessions/seance-details';
-import { AttendanceDialog } from '@/components/sessions/session-attendance';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type Option } from '@/lib/crm';
@@ -31,7 +30,6 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 export default function SessionsPlanning({ period, holidays, closures, seances, filters, options, can }: Props) {
     const [open, setOpen] = useState<PlanningSeance | null>(null);
-    const [attendance, setAttendance] = useState<string | null>(null);
 
     const visit = (changes: Partial<Filters & { view: string; date: string }>) => {
         const all: Record<string, string | null> = { view: period.view, date: period.date, ...filters, ...changes };
@@ -77,15 +75,7 @@ export default function SessionsPlanning({ period, holidays, closures, seances, 
                 {seances.length === 0 && <p className="text-muted-foreground text-sm">Aucune séance sur cette période avec ces filtres.</p>}
             </div>
 
-            <SeanceDetails
-                seance={open}
-                onClose={() => setOpen(null)}
-                onAttendance={(s) => {
-                    setOpen(null);
-                    setAttendance(s.id);
-                }}
-            />
-            <AttendanceDialog seanceId={attendance} open={attendance !== null} onClose={() => setAttendance(null)} />
+            <SeanceDetails seance={open} onClose={() => setOpen(null)} />
         </AppLayout>
     );
 }

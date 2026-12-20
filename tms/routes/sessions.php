@@ -11,6 +11,7 @@ use App\Modules\Sessions\Attendance\Signing\SignedSheetController;
 use App\Modules\Sessions\Attendance\Signing\SigningController;
 use App\Modules\Sessions\Booklets\FollowUpBookletController;
 use App\Modules\Sessions\Booklets\FollowUpLinks;
+use App\Modules\Sessions\Booklets\Journal\SeanceBookletController;
 use App\Modules\Sessions\Booklets\Opening\BookletOpeningController;
 use App\Modules\Sessions\Booklets\Opening\OpeningMail;
 use App\Modules\Sessions\Booklets\Opening\PublicOpeningController;
@@ -154,6 +155,15 @@ Route::prefix('emargement')->name('signing.public.')->group(function () {
     Route::post('r/{token}', [PublicSigningController::class, 'storeCatchUp'])->middleware('throttle:attendance-signing-post')->where('token', '[A-Za-z0-9]{40}')->name('catch-up.store');
     Route::get('{token}', [PublicSigningController::class, 'show'])->middleware('throttle:attendance-signing')->where('token', '[A-Za-z0-9]{40}')->name('show');
     Route::post('{token}', [PublicSigningController::class, 'store'])->middleware('throttle:attendance-signing-post')->where('token', '[A-Za-z0-9]{40}')->name('store');
+});
+
+// The page of a séance: its attendance, then the booklet of the group (sessions.booklets.manage).
+Route::middleware(['auth', 'can:sessions.attendance.manage'])->prefix('seances/{seance}')->name('seances.')->group(function () {
+    Route::get('/', [SeanceBookletController::class, 'show'])->name('show');
+    Route::get('livret', [SeanceBookletController::class, 'booklet'])->name('booklet');
+    Route::put('livret/travail', [SeanceBookletController::class, 'work'])->name('booklet.work');
+    Route::put('livret/cotes', [SeanceBookletController::class, 'mark'])->name('booklet.mark');
+    Route::put('livret/observation', [SeanceBookletController::class, 'observation'])->name('booklet.observation');
 });
 
 // Attendance of a séance (JSON): sessions.attendance.manage within its scope

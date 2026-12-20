@@ -166,14 +166,15 @@ final class SeanceJournals
 
     /**
      * The observation on one trainee (an empty one removes it); refused once
-     * the month is visaed or this séance signed by the trainee.
+     * the month is visaed or this séance signed by the trainee. $read: the
+     * text as it was displayed, 409 when it changed since (false: not checked).
      *
      * @throws ValidationException
      */
-    public function saveObservation(Seance $seance, string $dossierId, string $personId, ?string $text, User $by): void
+    public function saveObservation(Seance $seance, string $dossierId, string $personId, ?string $text, User $by, string|false|null $read = false): void
     {
         $text = self::text($text, self::MAX_OBSERVATION, 'text');
-        DB::transaction(function () use ($seance, $dossierId, $personId, $text, $by): void {
+        DB::transaction(function () use ($seance, $dossierId, $personId, $text, $by, $read): void {
             $locked = self::lock($seance);
             $this->one($locked, ['dossier_id' => $dossierId, 'person_id' => $personId], $by);
             $page = FollowUpPage::query()->lockForUpdate()->where('dossier_id', $dossierId)->where('person_id', $personId)
@@ -185,6 +186,10 @@ final class SeanceJournals
                 throw new UserFacingHttpException(409, self::SIGNED);
             }
             $row = SeanceObservation::query()->where('seance_id', $locked->id)->where('dossier_id', $dossierId)->where('person_id', $personId)->first();
+            $written = $row?->text;
+            if ($read !== false && $written !== $text && $written !== self::text($read, PHP_INT_MAX, 'read')) {
+                throw new UserFacingHttpException(409, 'Une autre personne vient de modifier cette observation. Copiez votre texte, puis rechargez la page.');
+            }
             if ($text === null) {
                 $row?->delete();
             } elseif ($row === null) {
