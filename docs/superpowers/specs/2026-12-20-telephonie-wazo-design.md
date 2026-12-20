@@ -1,6 +1,6 @@
 # Téléphonie Wazo : journal des appels et clic pour appeler
 
-Date : 2026-12-20. Statut : **à valider par l'utilisateur**. Modules : nouvel adaptateur `tms/app/Modules/Connectors/Wazo/`, nouveau module métier `tms/app/Modules/Telephonie/`, petits ajouts dans `Crm\Public`.
+Date : 2026-12-20. Statut : validée par l'utilisateur le 2026-12-20. Modules : nouvel adaptateur `tms/app/Modules/Connectors/Wazo/`, nouveau module métier `tms/app/Modules/Telephonie/`, petits ajouts dans `Crm\Public`.
 
 ## 1. Intention
 
@@ -53,7 +53,7 @@ Lu dans les spécifications publiques de Wazo Platform le 20/12/2026 (branche `m
 
 - **Réglages** : adresse du serveur, identifiant, contexte des appels sortants, préfixe pour sortir (vide, ou par exemple `0`), certificat de l'autorité locale si le Wazo a un certificat privé.
 - **Secret** : mot de passe, chiffré, jamais réaffiché.
-- **HTTPS obligatoire**, certificat toujours vérifié. `HostPolicy` à l'enregistrement et à l'appel : le serveur déclaré peut être sur le réseau local (`localNetworkViolation`, comme le connecteur IA) ; adresses de bouclage et réservées refusées. Redirections refusées.
+- **HTTPS obligatoire**, certificat toujours vérifié. `HostPolicy` à l'enregistrement et à l'appel : politique ordinaire (`violation`) : réseau local permis sur une installation propre à un organisme, refusé sur une plateforme partagée ; adresses de bouclage et réservées toujours refusées. Redirections refusées.
 - **Compte Wazo** dédié, avec les cinq droits du § 2 seulement. `tms/docs/connectors.md` donnera la marche à suivre.
 - **Test de connexion** : jeton, version, lecture des utilisateurs et d'un appel du journal. Il nomme le droit qui manque. Il ne lance aucun appel.
 - Jeton gardé en cache, chiffré, clé préfixée par l'organisme ; renouvelé une fois sur réponse 401. Jamais dans les journaux, ni les numéros.
