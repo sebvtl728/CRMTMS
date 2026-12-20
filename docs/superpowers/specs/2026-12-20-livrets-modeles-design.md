@@ -1,6 +1,6 @@
 # Livrets : un modèle par formation, ouverture signée, espace personnel - conception
 
-Date : 2026-12-20. Statut : **à valider**. Suite de `2026-11-30-livrets-centre-entreprise-stage-design.md`, qui reste l'autorité pour le socle (pages, liens, signatures, visas, visites).
+Date : 2026-12-20. Statut : **validée par l'utilisateur le 2026-12-20**. Suite de `2026-11-30-livrets-centre-entreprise-stage-design.md`, qui reste l'autorité pour le socle (pages, liens, signatures, visas, visites).
 
 ## 1. Intention
 
