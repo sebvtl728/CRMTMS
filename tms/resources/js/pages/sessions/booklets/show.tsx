@@ -26,7 +26,7 @@ export default function BookletShow({ trainee, training, ...booklet }: Props) {
                     booklet={booklet}
                     trainee={trainee}
                     hrefFor={(t: BookletTab) => `${base}?partie=${t}`}
-                    only={['tabs', 'tab', 'months', 'grid', 'company', 'centre', 'parts']}
+                    only={['tabs', 'tab', 'opening', 'months', 'grid', 'company', 'centre', 'parts']}
                 />
             </div>
         </AppLayout>

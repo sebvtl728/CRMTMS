@@ -70,7 +70,9 @@ final class PublicFollowUpBookletController extends Controller
     {
         $link = FollowUpLinks::find($token) ?? abort(404);
         $args = [$link, (string) $request->input('code', ''), (string) $request->input('drawing', ''), (string) $request->ip(), (string) $request->userAgent()];
-        self::part($link) === FollowUpPage::COMPANY ? $this->company->sign(...$args) : $this->placement->sign(...$args);
+        // The séances of the centre page as they were displayed (409 when they changed since).
+        $read = $request->input('fingerprint');
+        self::part($link) === FollowUpPage::COMPANY ? $this->company->sign(...[...$args, is_string($read) ? $read : null]) : $this->placement->sign(...$args);
 
         return response()->json(['signed' => true], 201)->header('Cache-Control', 'no-store, private');
     }

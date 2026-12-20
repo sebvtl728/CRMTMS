@@ -119,6 +119,7 @@ class CatalogueServiceProvider extends ServiceProvider
         ReferenceUsage::register(ReferenceList::Das, 'trainings', 'das_id');
         ReferenceUsage::register(ReferenceList::FundingMode, 'training_funding_modes', 'funding_mode_id');
         ReferenceUsage::register(ReferenceList::TrainingModality, 'training_modules', 'modality_id');
+        ReferenceUsage::register(ReferenceList::ModuleFamily, 'training_modules', 'family_id');
         ReferenceUsage::register(ReferenceList::Das, 'brochure_das', 'das_id');
     }
 }

@@ -7,6 +7,7 @@ use App\Modules\Core\Automation\AutomationSends;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpLink;
 use App\Modules\Sessions\Booklets\FollowUpPage;
+use App\Modules\Sessions\Booklets\Journal\SeanceObservation;
 use App\Modules\Sessions\Booklets\PageImport;
 use App\Modules\Sessions\Public\FollowUpBooklets;
 
@@ -45,7 +46,7 @@ final class BookletMerge
             }
             if (in_array($page->part, PageImport::PARTS, true)) {
                 $row = array_intersect_key($page->getAttributes(), array_flip(PageImport::PAGE_FIELDS));
-                foreach (['entries', 'observations'] as $json) {
+                foreach (['entries', 'observations', 'journal'] as $json) {
                     $row[$json] = $page->{$json};
                 }
                 PageImport::run($page->dossier_id, $keepId, $page->part, [[
@@ -68,7 +69,23 @@ final class BookletMerge
             }
         }
 
+        // The observations of the séances: both texts are kept when both have one.
+        foreach (SeanceObservation::query()->where('person_id', $dropId)->get() as $row) {
+            $clash = SeanceObservation::query()->where('person_id', $keepId)->where('dossier_id', $row->dossier_id)->where('seance_id', $row->seance_id)->first();
+            if ($clash === null) {
+                $row->forceFill(['person_id' => $keepId])->save();
+
+                continue;
+            }
+            if ($clash->text !== $row->text) {
+                $clash->forceFill(['text' => $clash->text."\n".$row->text])->save();
+            }
+            $row->delete();
+        }
+
         FollowUpLink::query()->where('person_id', $dropId)->toBase()->update(['person_id' => $keepId, 'updated_at' => now()]);
+
+        OpeningAnonymisation::merge($keepId, $dropId);
 
         FollowUpBooklets::deleteUnusedDrawings($paths);
     }

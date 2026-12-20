@@ -7,21 +7,18 @@ use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Companies\Brand;
 use App\Modules\Core\Companies\CompanyBranding;
-use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Public\Admission;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
  * What the apprenticeship booklet PDF (rendered by the follow-up booklet,
  * Sessions CompanyPdf) takes from the candidature of an apprentice: cover,
  * partners (apprentice, legal representative, employer, tutor, OPCO),
- * contract, training and its modules with the exemptions, planning, the
- * organisme's team, director's note and annexes (Administration › Livret
- * d'apprentissage). The follow-up booklet adds the monthly pages, the grid
- * and the visits. Null when the dossier has no candidature of this person
+ * contract, training and its modules with the exemptions, planning.
+ * The follow-up booklet adds its template (team, texts, annexes), the
+ * monthly pages, the grid and the visits. Null when the dossier has no candidature of this person
  * with an alternance contract.
  */
 final class ApprenticeshipHeader
@@ -38,7 +35,7 @@ final class ApprenticeshipHeader
     }
 
     /**
-     * @return array{file_name: string, data: array<string, mixed>, annexes: list<string>}|null
+     * @return array{file_name: string, data: array<string, mixed>}|null
      */
     public function for(string $dossierId, string $personId): ?array
     {
@@ -50,20 +47,14 @@ final class ApprenticeshipHeader
         if ($candidature === null || $contract === null) {
             return null;
         }
-        $settings = BookletSettings::all();
-        $annexes = array_values(array_filter(array_map(
-            fn (array $a) => Storage::disk(TenantStorage::DISK)->get(BookletSettings::annexPath($a['id'])),
-            $settings['annexes'],
-        ), fn ($bytes) => is_string($bytes) && str_starts_with($bytes, '%PDF-')));
 
-        return ['file_name' => self::fileName($candidature), 'data' => $this->data($candidature, $contract, $settings), 'annexes' => $annexes];
+        return ['file_name' => self::fileName($candidature), 'data' => $this->data($candidature, $contract)];
     }
 
     /**
-     * @param  array<string, mixed>  $settings
      * @return array<string, mixed>
      */
-    private function data(Candidature $candidature, AlternanceContract $contract, array $settings): array
+    private function data(Candidature $candidature, AlternanceContract $contract): array
     {
         $person = $this->fiches->contactCard('person', $candidature->person_id);
         $employer = $this->fiches->contactCard('organisation', $contract->employer_organisation_id);
@@ -116,6 +107,7 @@ final class ApprenticeshipHeader
             ],
             'modules' => array_map(fn (array $m) => [
                 'title' => $m['title'],
+                'family' => $m['family'],
                 'hours' => self::hours($m['duration_hours']),
                 'dispensed' => in_array($m['id'], $dispensed, true),
             ], $modules),
@@ -125,8 +117,6 @@ final class ApprenticeshipHeader
                 'teachers' => $schedule['teachers'],
                 'placements' => array_map(fn (array $p) => [...$p, 'from' => self::day($p['from']), 'to' => self::day($p['to'])], $schedule['placements']),
             ],
-            'team' => $settings['team'],
-            'director_note' => $settings['director_note'],
         ];
     }
 

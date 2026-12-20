@@ -82,7 +82,7 @@ class TrainingRequest extends FormRequest
      */
     private static function cleanModule(array $module): array
     {
-        foreach (['title', 'content', 'modality_id', 'id'] as $key) {
+        foreach (['title', 'content', 'modality_id', 'family_id', 'id'] as $key) {
             if (array_key_exists($key, $module)) {
                 $value = is_string($module[$key]) ? trim($module[$key]) : $module[$key];
                 $module[$key] = $value === '' ? null : $value;
@@ -136,7 +136,8 @@ class TrainingRequest extends FormRequest
                     ->where('tenant_id', app(TenantContext::class)->id())->where('training_id', $current->id)],
             'modules.*.title' => ['required', 'string', 'max:200'],
             'modules.*.duration_hours' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999.99'],
-            'modules.*.modality_id' => ['nullable', ...self::reference(ReferenceList::TrainingModality, $this->currentModalities($current))],
+            'modules.*.modality_id' => ['nullable', ...self::reference(ReferenceList::TrainingModality, $this->currentItems($current, 'modality_id'))],
+            'modules.*.family_id' => ['nullable', ...self::reference(ReferenceList::ModuleFamily, $this->currentItems($current, 'family_id'))],
             'modules.*.content' => ['nullable', 'string', 'max:5000'],
         ];
     }
@@ -144,9 +145,9 @@ class TrainingRequest extends FormRequest
     /**
      * @return list<string>
      */
-    private function currentModalities(?Training $current): array
+    private function currentItems(?Training $current, string $column): array
     {
-        return $current === null ? [] : $current->modules()->whereNotNull('modality_id')->pluck('modality_id')->all();
+        return $current === null ? [] : $current->modules()->whereNotNull($column)->pluck($column)->all();
     }
 
     /**

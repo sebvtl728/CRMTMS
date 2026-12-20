@@ -433,15 +433,15 @@ Guide utilisateur : `admissions.md`.
 - **Fichiers** : zone `admissions` du disque privé de l'organisme (`TenantStorage`), comprise dans la sauvegarde.
 - **Conservation** : `tms:admissions:purge` (chaque nuit, 3 h 50, heure de Paris) anonymise les candidatures non retenues ou désistées sans modification depuis 2 ans, et efface les fiches d'info collective non validées (à vérifier ou écartées) 3 mois après leur réunion.
 
-### 19 bis. Livret d'apprentissage
+### 19 bis. Modèles de livret d'apprentissage
 
-**Formation › Livret d'apprentissage** (droit `admissions.settings`) règle ce qui est imprimé dans le livret de chaque apprenti (voir `admissions.md` § 4 bis) :
+**Formation › Modèles de livret** (droit `admissions.settings`) règle ce qui est imprimé dans le livret de chaque apprenti et ce qui se signe à son ouverture (voir `sessions.md` § 13). Une formation a un seul modèle ; sans modèle à elle, elle utilise celui **par défaut**, créé avec les réglages d'avant (équipe, mot de la direction, annexes) :
 
-- l'**équipe** : rôle, nom, téléphone, e-mail, 15 lignes au plus. Exemples : responsable de formation, référent handicap, référent mobilité, assistante correspondante OPCO. Les formateurs des séances s'ajoutent tout seuls.
-- le **mot de la direction**, imprimé sur la page de garde ;
-- les **annexes** : PDF de 20 Mo au plus, 8 au plus, au contenu vérifié. Ce sont par exemple le statut de l'apprenti, le règlement intérieur, le règlement du CFA ou les engagements réciproques. Elles s'insèrent dans l'ordre de la liste, après le planning et avant les pages de suivi. Elles sont stockées dans la zone `admissions` (`booklet/`).
+- la **page de garde** : titre, mot de la direction, logos des partenaires ;
+- l'**équipe** : rôle, nom, téléphone, e-mail. Les formateurs des séances s'ajoutent tout seuls ;
+- les **parties**, dans l'ordre d'impression : textes, engagements et leurs signataires, PDF de 20 Mo au plus au contenu vérifié (zone `admissions`, `booklet/`). Une partie masquée n'est pas imprimée.
 
-Réglages dans `tenants.settings.admissions.booklet`.
+**Aperçu PDF** imprime le modèle avec un apprenti fictif. Un modèle se copie et s'archive. Un livret dont l'ouverture est déjà envoyée garde ses textes.
 
 ## 20. Documents de formation (0.10)
 

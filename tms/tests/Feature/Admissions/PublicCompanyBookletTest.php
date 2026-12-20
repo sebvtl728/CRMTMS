@@ -4,6 +4,7 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Admissions\Candidatures\Candidature;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Crm\People\Person;
+use App\Modules\Sessions\Attendance\Attendances;
 use App\Modules\Sessions\Booklets\CentrePages;
 use App\Modules\Sessions\Booklets\CompanyPages;
 use App\Modules\Sessions\Booklets\FollowUpGrid;
@@ -11,7 +12,11 @@ use App\Modules\Sessions\Booklets\FollowUpLink;
 use App\Modules\Sessions\Booklets\FollowUpLinks;
 use App\Modules\Sessions\Booklets\FollowUpMail;
 use App\Modules\Sessions\Booklets\FollowUpPage;
+use App\Modules\Sessions\Booklets\Journal\MonthJournal;
+use App\Modules\Sessions\Booklets\Journal\SeanceJournals;
 use App\Modules\Sessions\Booklets\SendFollowUpLink;
+use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Planning\Seance;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -196,4 +201,40 @@ it('answers the same 404 for an unknown, closed or malformed link', function () 
     $this->get("/livret/{$token}")->assertInertia(fn (Assert $p) => $p->component('public/follow-up-booklet')->where('state', 'invalid'));
     $this->postJson("/livret/{$token}/save", ['entries' => ['company' => ['w1' => 'x']]])->assertNotFound();
     $this->postJson("/livret/{$token}/code")->assertNotFound();
+});
+
+it('shows the apprentice the séances of the centre before he signs, and refuses a month changed since', function () {
+    $c = $this->c;
+    $ids = [(string) $c->dossier_id, $c->person_id];
+    $enrolment = Enrolment::query()->where('dossier_id', $ids[0])->where('person_id', $ids[1])->firstOrFail();
+    $seance = Seance::query()->where('training_session_id', $enrolment->training_session_id)->whereBetween('date', ['2027-01-01', '2027-01-31'])->orderBy('date')->firstOrFail();
+    $journals = app(SeanceJournals::class);
+    $journals->saveWork($seance, 'Entrées froides', [], 0, admin());
+    $journals->saveObservation($seance, $ids[0], $ids[1], 'Bonne organisation', admin());
+    app(Attendances::class)->record($seance, $enrolment->id, 'present', null, null);
+
+    $token = pcbToken($c, FollowUpLink::TRAINEE);
+    $read = null;
+    $this->get("/livret/{$token}")->assertOk()->assertInertia(fn (Assert $p) => $p
+        ->where('pages.1.journal.rows.0.work', 'Entrées froides')->where('pages.1.journal.rows.0.observation', 'Bonne organisation')
+        ->where('pages.1.journal.fingerprint', function ($f) use (&$read) {
+            $read = $f;
+
+            return strlen($f) === 64;
+        }));
+    $journals->saveWork($seance, 'Entrées chaudes', [], 1, admin());
+
+    $code = pcbCode($this, $token);
+    $this->postJson("/livret/{$token}/sign", ['code' => $code, 'drawing' => sigDrawing(), 'fingerprint' => $read])->assertStatus(409)
+        ->assertJsonPath('message', CentrePages::JOURNAL_CHANGED);
+    expect(pcbPage($c)->fresh()->trainee_signed_at)->toBeNull();
+
+    // The same code signs the page read again.
+    $now = MonthJournal::one($ids[0], $ids[1], '2027-01')['fingerprint'];
+    $this->postJson("/livret/{$token}/sign", ['code' => $code, 'drawing' => sigDrawing(), 'fingerprint' => $now])->assertCreated();
+    expect(MonthJournal::one($ids[0], $ids[1], '2027-01')['rows'][0]['work'])->toBe('Entrées chaudes');
+
+    // The tutor never reads the centre part.
+    $tutor = pcbToken($c, FollowUpLink::TUTOR);
+    expect($this->get("/livret/{$tutor}")->assertOk()->getContent())->not->toContain('chaudes')->not->toContain('Bonne organisation');
 });

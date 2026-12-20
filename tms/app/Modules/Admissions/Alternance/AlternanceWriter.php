@@ -41,6 +41,7 @@ final class AlternanceWriter
             'contract_type' => ['required', Rule::enum(ContractType::class)],
             'employer_organisation_id' => ['required', 'uuid'],
             'tutor_person_id' => ['nullable', 'uuid'],
+            'employer_signer_person_id' => ['nullable', 'uuid'],
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'ends_on' => ['required', 'date_format:Y-m-d'],
             'opco_organisation_id' => ['nullable', 'uuid'],
@@ -64,8 +65,10 @@ final class AlternanceWriter
             if (($data['opco_organisation_id'] ?? null) !== null && $fiches->organisation($data['opco_organisation_id']) === null) {
                 $v->errors()->add('opco_organisation_id', 'Choisissez une entreprise du CRM.');
             }
-            if (($data['tutor_person_id'] ?? null) !== null && $fiches->person($data['tutor_person_id']) === null) {
-                $v->errors()->add('tutor_person_id', 'Choisissez une personne du CRM.');
+            foreach (['tutor_person_id', 'employer_signer_person_id'] as $field) {
+                if (($data[$field] ?? null) !== null && $fiches->person($data[$field]) === null) {
+                    $v->errors()->add($field, 'Choisissez une personne du CRM.');
+                }
             }
         });
         $values = $validator->validate();
@@ -79,6 +82,7 @@ final class AlternanceWriter
                 'contract_type' => $values['contract_type'],
                 'employer_organisation_id' => $values['employer_organisation_id'],
                 'tutor_person_id' => $values['tutor_person_id'] ?? null,
+                'employer_signer_person_id' => $values['employer_signer_person_id'] ?? null,
                 'starts_on' => $values['starts_on'],
                 'ends_on' => $values['ends_on'],
                 'opco_organisation_id' => $values['opco_organisation_id'] ?? null,
@@ -139,14 +143,16 @@ final class AlternanceWriter
         }
         $fiches = app(Fiches::class);
         $orgs = $fiches->organisationLabels(array_values(array_filter([$contract->employer_organisation_id, $contract->opco_organisation_id])));
-        $tutor = $contract->tutor_person_id !== null ? $fiches->personLabels([$contract->tutor_person_id])[$contract->tutor_person_id] ?? null : null;
+        $people = $fiches->personLabels(array_values(array_filter([$contract->tutor_person_id, $contract->employer_signer_person_id])));
+        $person = fn (?string $id) => $id === null ? null : ['id' => $id, 'label' => $people[$id]['label'] ?? 'Personne anonymisée'];
         $org = fn (?string $id) => $id === null ? null : ['id' => $id, 'label' => $orgs[$id]['label'] ?? '-'];
 
         return [
             'contract_type' => $contract->contract_type->value,
             'contract_type_label' => $contract->contract_type->label(),
             'employer' => $org($contract->employer_organisation_id),
-            'tutor' => $contract->tutor_person_id === null ? null : ['id' => $contract->tutor_person_id, 'label' => $tutor['label'] ?? 'Personne anonymisée'],
+            'tutor' => $person($contract->tutor_person_id),
+            'employer_signer' => $person($contract->employer_signer_person_id),
             'starts_on' => $contract->starts_on->toDateString(),
             'ends_on' => $contract->ends_on->toDateString(),
             'opco' => $org($contract->opco_organisation_id),

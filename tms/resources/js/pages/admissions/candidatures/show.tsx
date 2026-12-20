@@ -248,6 +248,7 @@ export default function CandidatureShow({
     });
     const [employer, setEmployer] = useState<Picked | null>(c.alternance?.employer ?? null);
     const [tutor, setTutor] = useState<Picked | null>(c.alternance?.tutor ?? null);
+    const [employerSigner, setEmployerSigner] = useState<Picked | null>(c.alternance?.employer_signer ?? null);
     const [opco, setOpco] = useState<Picked | null>(c.alternance?.opco ?? null);
 
     const rep = (orientation.values.legal_representative ?? {}) as Record<string, string>;
@@ -759,6 +760,23 @@ export default function CandidatureShow({
                                             />
                                             <InputError message={errors.tutor_person_id} />
                                         </div>
+                                        <div className="grid gap-1">
+                                            <Label htmlFor="employer_signer">Signataire pour l'entreprise</Label>
+                                            <FichePicker
+                                                id="employer_signer"
+                                                kind="person"
+                                                organisationId={employer?.id}
+                                                value={employerSigner}
+                                                onPick={setEmployerSigner}
+                                                placeholder="Rechercher une personne"
+                                                searchUrl="/admissions/candidatures/lookup/people"
+                                            />
+                                            <p className="text-muted-foreground text-xs">
+                                                Dirigeant ou personne qui a délégation : signe l'ouverture du livret. Ce peut être le maître
+                                                d'apprentissage.
+                                            </p>
+                                            <InputError message={errors.employer_signer_person_id} />
+                                        </div>
                                         <div className="grid gap-3 sm:grid-cols-2">
                                             <TextField
                                                 id="starts_on"
@@ -809,6 +827,7 @@ export default function CandidatureShow({
                                                                 ...contract,
                                                                 employer_organisation_id: employer?.id ?? null,
                                                                 tutor_person_id: tutor?.id ?? null,
+                                                                employer_signer_person_id: employerSigner?.id ?? null,
                                                                 opco_organisation_id: opco?.id ?? null,
                                                             },
                                                             {

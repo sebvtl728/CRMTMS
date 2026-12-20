@@ -5,7 +5,10 @@ namespace App\Modules\Sessions\Gdpr;
 use App\Modules\Sessions\Booklets\FollowUpLink;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Booklets\FollowUpVisit;
+use App\Modules\Sessions\Booklets\Journal\MonthJournal;
+use App\Modules\Sessions\Booklets\Journal\SeanceObservation;
 use App\Modules\Sessions\Planning\PlacementPeriod;
+use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Public\FollowUpBooklets;
 
 /**
@@ -36,8 +39,13 @@ final class BookletAnonymisation
                 $paths[] = $page->trainee_signature_path;
                 $paths[] = $page->tutor_signature_path;
                 $paths[] = $page->legal_signature_path;
+                if ($page->journal !== null) {
+                    MonthJournal::anonymise($page);
+                    FollowUpPage::query()->whereKey($page->id)->toBase()->update(['journal' => json_encode($page->journal), 'journal_hash' => $page->journal_hash]);
+                }
             }
         });
+        SeanceObservation::query()->whereIn('person_id', $personIds)->toBase()->delete();
         FollowUpPage::query()->whereIn('person_id', $personIds)->toBase()->update([
             'entries' => null, 'observations' => null,
             'trainee_signature_path' => null, 'trainee_signer_name' => null, 'trainee_ip' => null, 'trainee_agent' => null,
@@ -69,6 +77,7 @@ final class BookletAnonymisation
         $signed = FollowUpVisit::withTrashed()->whereIn('tutor_person_id', $personIds);
         $paths = [...$paths, ...(clone $signed)->pluck('tutor_signature_path')->all()];
         $signed->toBase()->update(['tutor_signature_path' => null, 'tutor_signer_name' => null, 'updated_at' => now()]);
+        $paths = [...$paths, ...OpeningAnonymisation::scrub($personIds)];
         // A drawing the apprenticeship booklet still shows stays until it is wiped there too.
         FollowUpBooklets::deleteUnusedDrawings(array_values(array_filter($paths)));
     }
@@ -101,6 +110,7 @@ final class BookletAnonymisation
             'points' => null, 'tutor_signature_path' => null, 'tutor_signer_name' => null,
             'trainee_signature_path' => null, 'trainee_signer_name' => null, 'updated_at' => now(),
         ]);
+        $paths = [...$paths, ...OpeningAnonymisation::scrubParcours($dossierId, $personId)];
         // A drawing the centre page of the month shares stays with it.
         FollowUpBooklets::deleteUnusedDrawings(array_values(array_filter($paths)));
     }
@@ -126,6 +136,10 @@ final class BookletAnonymisation
                 'stage' => $p->placement_period_id === null ? null : ($periods[$p->placement_period_id] ?? null),
                 'travaux_stagiaire' => $p->entries,
                 'observations' => $p->observations,
+                // The séances as they were signed or visaed.
+                'seances' => array_map(fn (array $r): array => [
+                    'date' => $r['date'], 'module' => $r['module'], 'presence' => $r['status'], 'travail' => $r['work'], 'observation' => $r['observation'],
+                ], [...($p->journal['signed'] ?? []), ...($p->journal['visa'] ?? [])]),
                 'signe_par_stagiaire_le' => $p->trainee_signed_at?->toIso8601String(),
                 'nom_signature_stagiaire' => $p->trainee_signer_name,
                 'signe_sur_papier_stagiaire' => $p->trainee_paper,
@@ -137,6 +151,19 @@ final class BookletAnonymisation
                 'signe_sur_papier_representant_legal' => $p->legal_paper,
                 'vise_le' => $p->visa_at?->toIso8601String(),
             ])->values()->all();
+    }
+
+    /**
+     * What the trainers wrote on a person séance by séance, for the RGPD export.
+     *
+     * @return list<array{date: ?string, observation: string}>
+     */
+    public static function exportObservations(string $personId): array
+    {
+        $rows = SeanceObservation::query()->where('person_id', $personId)->get();
+        $dates = Seance::withTrashed()->whereIn('id', $rows->pluck('seance_id')->all())->get()->mapWithKeys(fn (Seance $s) => [$s->id => $s->date->toDateString()]);
+
+        return $rows->map(fn (SeanceObservation $o): array => ['date' => $dates[$o->seance_id] ?? null, 'observation' => $o->text])->sortBy('date')->values()->all();
     }
 
     /**

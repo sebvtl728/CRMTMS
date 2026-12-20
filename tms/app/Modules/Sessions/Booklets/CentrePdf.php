@@ -8,6 +8,7 @@ use App\Modules\Core\Companies\CompanyBranding;
 use App\Modules\Core\Documents\PdfRenderer;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Booklets\Journal\MonthJournal;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Carbon\CarbonImmutable;
@@ -57,12 +58,14 @@ final class CentrePdf
             return is_string($bytes) && $bytes !== '' ? 'data:image/png;base64,'.base64_encode($bytes) : null;
         };
         $trainee = CentrePages::traineeParts($dossierId, $personId);
-        $months = array_map(function (array $m) use ($trainee, $drawing): array {
+        $journals = MonthJournal::forMany([['dossier_id' => $dossierId, 'person_id' => $personId]])[BookletProfile::key($dossierId, $personId)] ?? [];
+        $months = array_map(function (array $m) use ($trainee, $drawing, $journals): array {
             $own = $trainee[$m['month']] ?? null;
 
             return [
                 ...$m,
                 'hours' => self::hours($m['minutes']),
+                'journal' => MonthJournal::printed($journals[$m['month']] ?? null),
                 'entries' => $own['entries'] ?? [],
                 'trainee_signed_at' => ($own['signed_at'] ?? null)?->setTimezone('Europe/Paris')->format('d/m/Y'),
                 'trainee_paper' => $own['paper'] ?? false,

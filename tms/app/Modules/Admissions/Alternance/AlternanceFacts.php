@@ -3,6 +3,7 @@
 namespace App\Modules\Admissions\Alternance;
 
 use App\Modules\Admissions\Candidatures\Candidature;
+use App\Modules\Admissions\Permissions;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Str;
 
@@ -15,7 +16,7 @@ use Illuminate\Support\Str;
 final class AlternanceFacts
 {
     /**
-     * @return array{contract_type: string, starts_on: string, ends_on: string, apprentice_person_id: string, employer_organisation_id: string, tutor_person_id: ?string, opco_organisation_id: ?string, rncp_code: ?string, training_id: ?string, legal_first_name: ?string, legal_last_name: ?string, legal_email: ?string}|null
+     * @return array{contract_type: string, starts_on: string, ends_on: string, apprentice_person_id: string, employer_organisation_id: string, tutor_person_id: ?string, employer_signer_person_id: ?string, opco_organisation_id: ?string, rncp_code: ?string, training_id: ?string, legal_first_name: ?string, legal_last_name: ?string, legal_email: ?string, url: string, url_permission: string}|null
      */
     public static function forDossier(string $dossierId): ?array
     {
@@ -106,8 +107,15 @@ final class AlternanceFacts
             ->whereIn('id', AlternanceContract::query()->select('candidature_id'))->select('dossier_id')->toBase();
     }
 
+    /** The (dossier_id, person_id) of the candidatures (out of the trash) with a dossier and a contract, as a subquery. */
+    public static function parcours(): QueryBuilder
+    {
+        return Candidature::query()->whereNotNull('dossier_id')
+            ->whereIn('id', AlternanceContract::query()->select('candidature_id'))->select('dossier_id', 'person_id')->toBase();
+    }
+
     /**
-     * @return array{contract_type: string, starts_on: string, ends_on: string, apprentice_person_id: string, employer_organisation_id: string, tutor_person_id: ?string, opco_organisation_id: ?string, rncp_code: ?string, training_id: ?string, legal_first_name: ?string, legal_last_name: ?string, legal_email: ?string}
+     * @return array{contract_type: string, starts_on: string, ends_on: string, apprentice_person_id: string, employer_organisation_id: string, tutor_person_id: ?string, employer_signer_person_id: ?string, opco_organisation_id: ?string, rncp_code: ?string, training_id: ?string, legal_first_name: ?string, legal_last_name: ?string, legal_email: ?string, url: string, url_permission: string}
      */
     public static function of(Candidature $candidature, AlternanceContract $contract): array
     {
@@ -118,12 +126,16 @@ final class AlternanceFacts
             'apprentice_person_id' => $candidature->person_id,
             'employer_organisation_id' => $contract->employer_organisation_id,
             'tutor_person_id' => $contract->tutor_person_id,
+            'employer_signer_person_id' => $contract->employer_signer_person_id,
             'opco_organisation_id' => $contract->opco_organisation_id,
             'rncp_code' => $candidature->rncp_code,
             'training_id' => $candidature->training_id,
             // The legal representative of the candidature (not a person of the CRM): he signs the
             // company pages of the follow-up booklet of a minor apprentice.
             ...self::legal($candidature),
+            // Where the contract and the legal representative are typed, and the right that opens it.
+            'url' => route('admissions.candidatures.show', $candidature, false),
+            'url_permission' => Permissions::CANDIDATURES_VIEW,
         ];
     }
 

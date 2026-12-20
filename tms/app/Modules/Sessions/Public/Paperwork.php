@@ -43,7 +43,7 @@ final class Paperwork
      * contract of a dossier, without Sessions nor Documents knowing it: null
      * when the dossier has none. Kept in the container (one per application).
      *
-     * @param  \Closure(string): ?array<string, mixed>  $provider  dossier id => contract (contract_type, starts_on, ends_on, apprentice_person_id, employer_organisation_id, tutor_person_id, opco_organisation_id, rncp_code, training_id, legal_first_name, legal_last_name, legal_email: the legal representative of the apprentice)
+     * @param  \Closure(string): ?array<string, mixed>  $provider  dossier id => contract (contract_type, starts_on, ends_on, apprentice_person_id, employer_organisation_id, tutor_person_id, employer_signer_person_id, opco_organisation_id, rncp_code, training_id, legal_first_name, legal_last_name, legal_email: the legal representative of the apprentice, url and url_permission: where it is typed)
      */
     public static function registerAlternance(\Closure $provider): void
     {
@@ -123,6 +123,27 @@ final class Paperwork
         $provider = app()->bound(self::class.'.alternance_dossiers') ? app(self::class.'.alternance_dossiers') : null;
 
         return $provider instanceof \Closure ? $provider() : Dossier::query()->select('id')->whereRaw('false')->toBase();
+    }
+
+    /**
+     * The same module tells every (dossier, apprentice) of an alternance
+     * contract, as a subquery with the columns dossier_id and person_id:
+     * the booklets that exist before any enrolment.
+     *
+     * @param  \Closure(): QueryBuilder  $provider
+     */
+    public static function registerAlternanceParcours(\Closure $provider): void
+    {
+        app()->instance(self::class.'.alternance_parcours', $provider);
+    }
+
+    /** The (dossier_id, person_id) of the alternance contracts (none when no module declares them). */
+    public static function alternanceParcours(): QueryBuilder
+    {
+        $provider = app()->bound(self::class.'.alternance_parcours') ? app(self::class.'.alternance_parcours') : null;
+
+        return $provider instanceof \Closure ? $provider()
+            : Dossier::query()->select('id as dossier_id')->selectRaw('null::uuid as person_id')->whereRaw('false')->toBase();
     }
 
     /**
