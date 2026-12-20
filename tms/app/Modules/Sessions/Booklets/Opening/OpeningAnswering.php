@@ -7,11 +7,11 @@ use App\Modules\Core\Signatures\SignatureDrawing;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Booklets\BookletSubject;
 use App\Modules\Sessions\Booklets\SigningCode;
+use App\Modules\Sessions\Booklets\Templates\BookletKind;
 use App\Modules\Sessions\Booklets\Templates\BookletTemplates;
 use App\Modules\Sessions\Dossiers\Dossier;
-use App\Modules\Sessions\Public\FollowUpBooklets;
-use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -34,6 +34,7 @@ final class OpeningAnswering
         private readonly OpeningParties $parties,
         private readonly SigningCode $codes,
         private readonly Fiches $fiches,
+        private readonly BookletSubject $subject,
     ) {}
 
     /** The open commitment of $token; null for anything invalid (the public page answers the same 404). */
@@ -49,7 +50,7 @@ final class OpeningAnswering
 
     /**
      * The signer a link still belongs to: open, the dossier and its contract
-     * there, the apprentice not anonymised, the person still in the role.
+     * (or enrolment) there, the person of the booklet not anonymised, the person still in the role.
      *
      * @return Signer|null
      */
@@ -57,11 +58,13 @@ final class OpeningAnswering
     {
         $booklet ??= FollowUpBooklet::query()->find($row->booklet_id);
         if (! $row->isOpen() || $booklet === null || ! Dossier::query()->whereKey($booklet->dossier_id)->exists()
-            || (Paperwork::alternance($booklet->dossier_id)['apprentice_person_id'] ?? null) !== $booklet->person_id
+            // The contract or the enrolment gone, or a contract arrived before any signature: the texts are no longer those.
+            || ! BookletSubject::active($booklet->dossier_id, $booklet->person_id, $booklet->kind)
+            || OpeningParties::kind($booklet->dossier_id, $booklet->person_id, $booklet) !== $booklet->kind
             || $this->fiches->anonymisedIds([$booklet->person_id]) !== []) {
             return null;
         }
-        foreach ($this->parties->of($booklet->dossier_id, $booklet->person_id, $booklet->content, $booklet)['signers'] as $signer) {
+        foreach ($this->parties->of($booklet->dossier_id, $booklet->person_id, $booklet->content, $booklet, $booklet->kind)['signers'] as $signer) {
             if ($signer['row']?->id === $row->id) {
                 return $signer;
             }
@@ -78,15 +81,17 @@ final class OpeningAnswering
      */
     public function view(Commitment $row, \Closure $documentUrl): array
     {
-        $signer = $this->signer($row) ?? abort(404);
+        $booklet = FollowUpBooklet::query()->findOrFail($row->booklet_id);
+        $signer = $this->signer($row, $booklet) ?? abort(404);
 
         return [
             'state' => 'open',
-            'role' => OpeningParties::label($signer['covers']),
+            'title' => $booklet->kind->defaultName().' : ouverture',
+            'role' => OpeningParties::label($signer['covers'], $booklet->kind),
             'organisme' => (string) (app(TenantContext::class)->current()->name ?? ''),
             'name' => $signer['name'],
             'expires_on' => $row->expires_at?->setTimezone('Europe/Paris')->format('d/m/Y'),
-            'information' => $this->information($row, $signer),
+            'information' => $this->information($booklet, $signer),
             'documents' => BookletOpening::shownDocuments($signer['documents'], $documentUrl),
             'hash' => OpeningParties::hash($signer['documents']),
             'needs_title' => in_array('employer', $signer['covers'], true),
@@ -120,12 +125,12 @@ final class OpeningAnswering
 
     public function sendCode(Commitment $row): void
     {
-        [$email, $code] = DB::transaction(function () use ($row): array {
-            [, $locked] = $this->lockOpen($row);
+        [$template, $email, $code] = DB::transaction(function () use ($row): array {
+            [$booklet, $locked] = $this->lockOpen($row);
 
-            return [(string) $locked->email, SigningCode::issue($locked)];
+            return [OpeningMail::key(OpeningMail::CODE, $booklet->kind), (string) $locked->email, SigningCode::issue($locked)];
         });
-        $this->codes->mail(OpeningMail::CODE, $email, $code);
+        $this->codes->mail($template, $email, $code);
     }
 
     /**
@@ -177,10 +182,14 @@ final class OpeningAnswering
      * @param  Signer  $signer
      * @return list<array{title: string, rows: list<array{label: string, value: string}>}>
      */
-    private function information(Commitment $row, array $signer): array
+    private function information(FollowUpBooklet $booklet, array $signer): array
     {
-        $booklet = FollowUpBooklet::query()->findOrFail($row->booklet_id);
-        $data = FollowUpBooklets::companyPdfHeader($booklet->dossier_id, $booklet->person_id)['data'] ?? [];
+        $data = $this->subject->of($booklet->dossier_id, $booklet->person_id, $booklet->kind)['header'] ?? [];
+        $alternance = $booklet->kind === BookletKind::Alternance;
+        if (! $alternance && in_array('trainee', $signer['covers'], true)) {
+            $own = $this->fiches->contactCard('person', $booklet->person_id);
+            $data['apprentice'] = [...($data['apprentice'] ?? []), 'address' => $own['address'] ?? null, 'phone' => $own['phone'] ?? null];
+        }
         $card = fn (?array $c, string $name): array => [$name => $c['label'] ?? null, 'Adresse' => $c['address'] ?? null, 'Téléphone' => $c['phone'] ?? null, 'E-mail' => $c['email'] ?? null];
         $blocks = [];
         foreach ($signer['covers'] as $role) {
@@ -190,18 +199,24 @@ final class OpeningAnswering
             }] = match ($role) {
                 'trainee' => ['Nom' => $data['apprentice']['name'] ?? null, 'Date de naissance' => $data['apprentice']['birth_date'] ?? null,
                     'Adresse' => $data['apprentice']['address'] ?? null, 'Téléphone' => $data['apprentice']['phone'] ?? null, 'E-mail' => $data['apprentice']['email'] ?? null],
-                'legal' => ['Nom' => $signer['name'], 'Lien avec l\'apprenti' => $data['legal']['relationship'] ?? null,
+                'legal' => ! $alternance ? ['Nom' => $signer['name'], 'E-mail' => $signer['email']] : ['Nom' => $signer['name'], 'Lien avec l\'apprenti' => $data['legal']['relationship'] ?? null,
                     'Téléphone' => $data['legal']['phone'] ?? null, 'E-mail' => $data['legal']['email'] ?? null],
                 'tutor' => ['Nom' => $signer['name'], 'Téléphone' => $data['tutor']['phone'] ?? null, 'E-mail' => $data['tutor']['email'] ?? null],
                 default => [...$card($data['employer'] ?? null, 'Entreprise'), 'Signataire' => $signer['name']],
             };
         }
-        $blocks['Le contrat'] = [
+        $dates = isset($data['contract']) ? 'du '.$data['contract']['starts_on'].' au '.$data['contract']['ends_on'] : null;
+        $blocks[$alternance ? 'Le contrat' : 'La formation'] = ! $alternance ? [
+            'Stagiaire' => $data['apprentice']['name'] ?? null,
+            'Formation' => $data['training']['title'] ?? null,
+            ...(isset($data['employer']) ? ['Entreprise' => $data['employer']['label']] : []),
+            'Dates' => $dates,
+        ] : [
             'Apprenti' => $data['apprentice']['name'] ?? null,
             'Entreprise' => $data['employer']['label'] ?? null,
             'Maître d\'apprentissage' => $data['tutor']['label'] ?? null,
             'Formation' => $data['training']['title'] ?? null,
-            'Dates' => isset($data['contract']) ? 'du '.$data['contract']['starts_on'].' au '.$data['contract']['ends_on'] : null,
+            'Dates' => $dates,
         ];
 
         return array_map(fn (string $title, array $rows) => ['title' => $title, 'rows' => array_map(

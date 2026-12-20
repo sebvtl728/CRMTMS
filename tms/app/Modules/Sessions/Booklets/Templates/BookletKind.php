@@ -38,10 +38,16 @@ enum BookletKind: string
         };
     }
 
-    /** The title of the cover when the template gives none; « livret d'apprentissage », « livret de suivi » inside a sentence. */
+    /** The title of the cover when the template gives none. */
     public function coverTitle(): string
     {
         return $this->defaultName();
+    }
+
+    /** « livret d'apprentissage », « livret de suivi »: inside a sentence. */
+    public function booklet(): string
+    {
+        return mb_lcfirst($this->defaultName());
     }
 
     /** @return array<string, string> the parts filled by the application => default title */

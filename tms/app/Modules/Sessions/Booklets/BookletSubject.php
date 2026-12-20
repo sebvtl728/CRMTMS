@@ -38,6 +38,20 @@ final class BookletSubject
         return (Paperwork::alternance($dossierId)['apprentice_person_id'] ?? null) === $personId ? BookletKind::Alternance : BookletKind::Centre;
     }
 
+    /** The training that gives the template. */
+    public function trainingId(string $dossierId, string $personId, BookletKind $kind): ?string
+    {
+        $id = $kind === BookletKind::Alternance ? (Paperwork::alternance($dossierId)['training_id'] ?? null) : ($this->of($dossierId, $personId, $kind)['training_id'] ?? null);
+
+        return is_string($id) ? $id : null;
+    }
+
+    /** Whether a booklet of this kind still goes on: the apprentice of the contract, or a live enrolment whose training has the booklet. */
+    public static function active(string $dossierId, string $personId, BookletKind $kind): bool
+    {
+        return $kind === BookletKind::Alternance ? self::kind($dossierId, $personId) === $kind : BookletProfile::centreEnrolments($dossierId, $personId) !== [];
+    }
+
     /**
      * The training and the header of a booklet of this kind; null when
      * there is nothing to tell (no contract, no enrolment).

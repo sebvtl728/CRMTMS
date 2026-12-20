@@ -597,7 +597,7 @@ export function FollowUpBooklet({
                 ))}
             </nav>
 
-            {tab === 'ouverture' && booklet.opening && <BookletOpening ids={ids} opening={booklet.opening} editable={booklet.parts.company} />}
+            {tab === 'ouverture' && booklet.opening && <BookletOpening ids={ids} opening={booklet.opening} editable={booklet.opening.editable} />}
             {tab === 'centre' && !centre.editable && (
                 <p className="text-muted-foreground text-sm">
                     Ce livret n'a plus de partie centre : les pages déjà saisies restent consultables, en lecture seule.

@@ -10,6 +10,7 @@ use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Booklets\Journal\MonthJournal;
 use App\Modules\Sessions\Booklets\Opening\BookletOpening;
 use App\Modules\Sessions\Booklets\Opening\OpeningArchive;
+use App\Modules\Sessions\Booklets\Opening\OpeningParties;
 use App\Modules\Sessions\Booklets\Templates\BookletKind;
 use App\Modules\Sessions\Booklets\Templates\BookletTemplates;
 use App\Modules\Sessions\Dossiers\Dossier;
@@ -60,7 +61,7 @@ final class CentrePdf
     private function content(string $dossierId, string $personId): ?array
     {
         $booklet = BookletOpening::bookletOf($dossierId, $personId);
-        if ($booklet !== null && $booklet->kind === BookletKind::Centre) {
+        if ($booklet?->kind === BookletKind::Centre && OpeningParties::kind($dossierId, $personId, $booklet) === BookletKind::Centre) {
             // Once opened, the booklet keeps its own texts: as signed for the parts signed.
             return [...$booklet->content, 'signed' => OpeningArchive::byPart($booklet)];
         }
