@@ -5,6 +5,18 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Modèles de livret pour tous les stagiaires** : un modèle se crée pour l'**alternance** (centre et entreprise) ou pour la **formation continue** (centre). Chaque type a ses parties, ses signataires, ses champs et son modèle par défaut. Copier un modèle vers l'autre type est possible : l'écran dit ce qui a été retiré.
+- **À qui sert ce modèle** : il s'affecte à des formations, à des DAS ou aux deux. Le modèle de la formation passe avant celui de son DAS, puis vient le modèle par défaut. La fiche formation montre le modèle utilisé et pourquoi.
+- **Ouverture signée hors alternance** : quand son modèle contient un engagement, un stagiaire signe l'ouverture de son livret, avec son représentant légal s'il est mineur. Lien et code par e-mail, sur place ou sur papier, visa du centre, PDF archivé et copie, comme pour les apprentis. Les textes parlent de « stagiaire ».
+- **Ouverture du groupe** (Livrets, filtre par session) : l'état de chacun et ce qui manque, **Envoyer à tous**, **Faire signer à la suite** sur une tablette, **Viser les prêts**. Un échec n'arrête pas les autres, et le bilan dit qui et pourquoi.
+
+### Modifié
+
+- Le PDF du livret centre prend la couverture, les logos, l'équipe et les textes de son modèle. Avec le modèle par défaut non modifié, seule la couverture s'ajoute.
+- « À traiter » : hors alternance, une ouverture n'est en retard que 30 jours après son premier envoi.
+
 ## [0.16.6] - 2026-12-20
 
 ### Ajouté

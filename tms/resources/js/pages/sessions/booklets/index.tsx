@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { Stamp } from 'lucide-react';
+import { PenLine, Stamp } from 'lucide-react';
 import { useState } from 'react';
 
 interface Row {
@@ -36,6 +36,7 @@ interface Props {
     session_options: { value: string; label: string }[];
     /** « Viser le mois » of the session filtered on. */
     visa_href: string | null;
+    opening_href: string | null;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Livrets', href: '/livrets' }];
@@ -46,7 +47,20 @@ const PARTS: { key: keyof Row['parts']; label: string }[] = [
     { key: 'placement', label: 'Stage' },
 ];
 
-export default function BookletsIndex({ rows, total, page, last_page, q, part, opening, session, parts_options, session_options, visa_href }: Props) {
+export default function BookletsIndex({
+    rows,
+    total,
+    page,
+    last_page,
+    q,
+    part,
+    opening,
+    session,
+    parts_options,
+    session_options,
+    visa_href,
+    opening_href,
+}: Props) {
     const [search, setSearch] = useState(q);
     const go = (filters: { q?: string; partie?: string; ouverture?: string; session?: string; page?: number }) => {
         // A new filter starts back on the first page.
@@ -111,6 +125,14 @@ export default function BookletsIndex({ rows, total, page, last_page, q, part, o
                         <option value="retard">Ouverture en retard</option>
                         <option value="erreur">Erreur signalée</option>
                     </select>
+                    {opening_href && (
+                        <Button asChild variant="outline">
+                            <Link href={opening_href}>
+                                <PenLine className="h-4 w-4" />
+                                Ouverture du groupe
+                            </Link>
+                        </Button>
+                    )}
                     {visa_href && (
                         <Button asChild>
                             <Link href={visa_href}>

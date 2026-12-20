@@ -10,6 +10,8 @@ use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Sessions\Attendance\Attendances;
 use App\Modules\Sessions\Booklets\Journal\GroupVisa;
+use App\Modules\Sessions\Booklets\Opening\GroupOpening;
+use App\Modules\Sessions\Booklets\Opening\GroupOpeningController;
 use App\Modules\Sessions\Booklets\Opening\OpeningAlerts;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Public\Paperwork;
@@ -46,7 +48,7 @@ final class FollowUpBookletController extends Controller
     /** ?ouverture= of the list (links of « À traiter »). */
     private const OPENINGS = ['retard' => 'late', 'erreur' => 'notes'];
 
-    public function index(Request $request, Fiches $fiches, Trainings $trainings): InertiaResponse
+    public function index(Request $request, Fiches $fiches, Trainings $trainings, GroupOpening $group): InertiaResponse
     {
         $user = $this->user($request);
         $q = trim((string) $request->query('q', ''));
@@ -97,6 +99,8 @@ final class FollowUpBookletController extends Controller
         $placements = PlacementPages::summaryMany($pairs($page));
         $openings = OpeningAlerts::statuses($page->pluck('dossier_id')->unique()->values()->all());
 
+        $session = self::centreSession(in_array($sessionId, array_column($sessionOptions, 'value'), true) ? $sessionId : '', $trainings);
+
         return Inertia::render('sessions/booklets/index', [
             'rows' => $page->map(function (Enrolment $e) use ($label, $titles, $enrolled, $profiles, $pending, $placements, $openings, $alerts): array {
                 $key = BookletProfile::key($e->dossier_id, $e->person_id);
@@ -126,16 +130,15 @@ final class FollowUpBookletController extends Controller
             'session' => $sessionId,
             'parts_options' => collect(self::PARTS)->map(fn (string $label, string $key) => ['value' => $key, 'label' => $label])->values()->all(),
             'session_options' => $sessionOptions,
-            // « Viser le mois » of the session filtered on, when its training has the centre part.
-            'visa_href' => self::visaHref(in_array($sessionId, array_column($sessionOptions, 'value'), true) ? $sessionId : '', $trainings),
+            // « Viser le mois » and « Ouverture du groupe » of the session filtered on, when its training has the centre part.
+            'visa_href' => $session === null ? null : GroupVisa::href($session->id, GroupVisa::defaultMonth($session)),
+            'opening_href' => $session !== null && $group->offered($session) ? GroupOpeningController::href($session->id) : null,
         ]);
     }
 
-    private static function visaHref(string $sessionId, Trainings $trainings): ?string
+    private static function centreSession(string $sessionId, Trainings $trainings): ?TrainingSession
     {
-        $session = $sessionId === '' ? null : TrainingSession::query()->whereIn('training_id', $trainings->withFollowUpBooklet())->find($sessionId);
-
-        return $session === null ? null : GroupVisa::href($session->id, GroupVisa::defaultMonth($session));
+        return $sessionId === '' ? null : TrainingSession::query()->whereIn('training_id', $trainings->withFollowUpBooklet())->find($sessionId);
     }
 
     /**

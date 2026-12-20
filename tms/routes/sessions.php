@@ -14,6 +14,7 @@ use App\Modules\Sessions\Booklets\FollowUpLinks;
 use App\Modules\Sessions\Booklets\Journal\GroupVisaController;
 use App\Modules\Sessions\Booklets\Journal\SeanceBookletController;
 use App\Modules\Sessions\Booklets\Opening\BookletOpeningController;
+use App\Modules\Sessions\Booklets\Opening\GroupOpeningController;
 use App\Modules\Sessions\Booklets\Opening\OpeningMail;
 use App\Modules\Sessions\Booklets\Opening\PublicOpeningController;
 use App\Modules\Sessions\Booklets\PublicFollowUpBookletController;
@@ -320,6 +321,15 @@ Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->
             Route::get('signer', [GroupVisaController::class, 'signing'])->name('group.signing');
             Route::get('signer/{dossierId}/{personId}', [GroupVisaController::class, 'month'])->name('group.month');
             Route::post('signer/{dossierId}/{personId}', [GroupVisaController::class, 'sign'])->name('group.sign');
+        });
+        // « Ouverture du groupe » of a session, out of alternance (GroupOpening).
+        Route::prefix('sessions/{sessionId}/ouverture')->whereUuid('sessionId')->group(function () {
+            Route::get('/', [GroupOpeningController::class, 'show'])->name('group-opening');
+            Route::post('envoyer', [GroupOpeningController::class, 'send'])->middleware('throttle:positioning-send')->name('group-opening.send');
+            Route::post('visa', [GroupOpeningController::class, 'visa'])->middleware('throttle:admissions-booklet')->name('group-opening.visa');
+            Route::get('signer', [GroupOpeningController::class, 'signing'])->name('group-opening.signing');
+            Route::get('signer/{dossierId}/{personId}', [GroupOpeningController::class, 'documents'])->name('group-opening.documents');
+            Route::post('signer/{dossierId}/{personId}', [GroupOpeningController::class, 'sign'])->name('group-opening.sign');
         });
         Route::get('{dossierId}/{personId}', [FollowUpBookletController::class, 'show'])->name('show');
         Route::get('{dossierId}/{personId}/centre.pdf', [FollowUpBookletController::class, 'pdf'])->name('pdf');

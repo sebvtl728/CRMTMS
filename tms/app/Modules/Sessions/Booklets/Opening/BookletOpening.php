@@ -104,7 +104,7 @@ final class BookletOpening
                 'email' => $s['email'],
                 'missing' => $s['missing'],
                 'needs_title' => in_array('employer', $s['covers'], true),
-                'status' => $s['row']?->signed_at !== null ? 'signed' : ($s['row']?->isOpen() === true ? 'pending' : 'to_send'),
+                'status' => self::status($s['row']),
                 'signature' => $s['row']?->signed_at !== null ? $signed($s['row']) : null,
                 'link' => $s['row']?->isOpen() === true ? [
                     'email_status' => $s['row']->email_status,
@@ -308,11 +308,21 @@ final class BookletOpening
     }
 
     /** @param list<Signer> $signers */
-    private static function readyForVisa(FollowUpBooklet $booklet, array $signers): bool
+    public static function readyForVisa(FollowUpBooklet $booklet, array $signers): bool
     {
         $dates = array_map(fn (array $s) => $s['row']?->signed_at, $signers);
 
         return $dates !== [] && ! in_array(null, $dates, true) && ($booklet->visa_at === null || max($dates) > $booklet->visa_at);
+    }
+
+    /** @return 'signed'|'pending'|'to_send' */
+    public static function status(?Commitment $row): string
+    {
+        return match (true) {
+            $row?->signed_at !== null => 'signed',
+            $row?->isOpen() === true => 'pending',
+            default => 'to_send',
+        };
     }
 
     private static function moment(?CarbonImmutable $at): ?string
