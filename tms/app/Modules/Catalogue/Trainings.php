@@ -167,6 +167,23 @@ final class Trainings
     }
 
     /**
+     * Ticks or unticks « Livret de suivi » on a training out of the trash
+     * (audited); false for an unknown one.
+     */
+    public function setFollowUpBooklet(string $id, bool $on): bool
+    {
+        $training = Str::isUuid($id) ? Training::query()->find($id) : null;
+        if ($training === null) {
+            return false;
+        }
+        if ($training->follow_up_booklet !== $on) {
+            $training->update(['follow_up_booklet' => $on]);
+        }
+
+        return true;
+    }
+
+    /**
      * The trainings of these ids (active or not, as find()), keyed by id;
      * unknown ids are left out. One query, for lists and exports.
      *

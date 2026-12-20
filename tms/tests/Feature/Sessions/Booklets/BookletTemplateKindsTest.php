@@ -166,9 +166,9 @@ it('tells on the training page which template serves, for each kind, and why', f
 
     $this->actingAs($this->by)->get("/catalogue/{$training->id}")->assertInertia(fn (AssertableInertia $p) => $p
         ->where('blocks', function ($blocks) {
-            $rows = collect($blocks)->firstWhere('key', 'booklet_templates')['data']['rows'];
+            $rows = collect($blocks)->firstWhere('key', 'booklet_templates')['data']['cards'];
 
-            return $rows[0]['why'] === 'Modèle par défaut' && $rows[1]['name'] === 'Du DAS' && $rows[1]['why'] === 'Modèle de son DAS' && $rows[1]['href'] !== null;
+            return $rows[0]['why'] === 'Livret par défaut' && $rows[1]['name'] === 'Du DAS' && str_starts_with($rows[1]['why'], 'Choisi pour le DAS ') && $rows[1]['edit_href'] !== null;
         }));
 });
 

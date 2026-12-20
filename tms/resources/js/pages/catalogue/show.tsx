@@ -1,3 +1,4 @@
+import TrainingBookletBlock, { type TrainingBookletData } from '@/components/catalogue/training-booklet-block';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,10 +23,6 @@ interface SessionsBlockData {
     }[];
     can_create: boolean;
     create_href: string;
-}
-
-interface TemplatesBlockData {
-    rows: { kind: string; name: string; why: string; href: string | null; note: string | null }[];
 }
 
 interface Block {
@@ -184,25 +181,7 @@ export default function TrainingShowPage({ training, brochures, blocks, can }: S
 
                 {blocks.map((b) =>
                     b.key === 'booklet_templates' ? (
-                        <section key={b.key} aria-label={b.title} className="grid gap-2 rounded-xl border p-4">
-                            <h2 className="text-xl font-semibold">{b.title}</h2>
-                            <ul className="grid gap-2 text-sm">
-                                {(b.data as unknown as TemplatesBlockData).rows.map((r) => (
-                                    <li key={r.kind}>
-                                        <span className="text-muted-foreground">{r.kind} : </span>
-                                        {r.href ? (
-                                            <Link href={r.href} className="text-primary hover:underline">
-                                                {r.name}
-                                            </Link>
-                                        ) : (
-                                            r.name
-                                        )}
-                                        <span className="text-muted-foreground"> · {r.why}</span>
-                                        {r.note && <span className="text-muted-foreground block text-xs">{r.note}</span>}
-                                    </li>
-                                ))}
-                            </ul>
-                        </section>
+                        <TrainingBookletBlock key={b.key} title={b.title} data={b.data as unknown as TrainingBookletData} />
                     ) : null,
                 )}
 

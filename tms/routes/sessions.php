@@ -19,6 +19,7 @@ use App\Modules\Sessions\Booklets\Opening\OpeningMail;
 use App\Modules\Sessions\Booklets\Opening\PublicOpeningController;
 use App\Modules\Sessions\Booklets\PublicFollowUpBookletController;
 use App\Modules\Sessions\Booklets\Templates\BookletTemplateController;
+use App\Modules\Sessions\Booklets\Templates\TrainingBookletController;
 use App\Modules\Sessions\Dossiers\DossierController;
 use App\Modules\Sessions\Dossiers\DossierFromQuoteController;
 use App\Modules\Sessions\Dossiers\IndividualDossierController;
@@ -296,6 +297,10 @@ Route::middleware(['auth', 'can:admissions.settings'])->prefix('livrets/modeles'
     ->whereUuid(['template', 'file'])->group(function () {
         Route::get('/', [BookletTemplateController::class, 'index'])->name('index');
         Route::get('nouveau', [BookletTemplateController::class, 'create'])->name('create');
+        // The « Livret » block of a training (Catalogue page).
+        Route::post('formations/{trainingId}/choisir', [TrainingBookletController::class, 'choose'])->whereUuid('trainingId')->name('training.choose');
+        Route::post('formations/{trainingId}/personnaliser', [TrainingBookletController::class, 'personalise'])->whereUuid('trainingId')->name('training.personalise');
+        Route::post('formations/{trainingId}/autres-stagiaires', [TrainingBookletController::class, 'others'])->whereUuid('trainingId')->name('training.others');
         Route::post('/', [BookletTemplateController::class, 'store'])->name('store');
         Route::get('{template}', [BookletTemplateController::class, 'edit'])->name('edit');
         Route::put('{template}', [BookletTemplateController::class, 'update'])->name('update');
