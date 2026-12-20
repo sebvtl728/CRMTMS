@@ -1051,3 +1051,7 @@ qu'une fois, même si la tâche est relancée. Aucune donnée personnelle.
 
 Une ligne par personne reçue. `kind` (`candidature` | `trainee_list`) · `batch_id`, `batch_ref` (lot et référence d'une liste) · `api_key_id` · `external_ref` (référence de l'outil ; unique par clé pour une candidature) · `training_id`, `training_session_id` (vérifiés à la réception, sans clé étrangère) · `das_id` (DAS de la formation à la réception, référentiel, périmètre de la file) · `data` (**chiffré** : identité, coordonnées, message ; effacé à la validation, à l'écartement et à la purge) · `status` (`pending` | `validated` | `discarded`) · `consent_at` (preuve, gardée) · `received_at` · `reviewed_by`, `reviewed_at` · `discard_reason` (300) · `person_id`, `candidature_id`. Non journalisée ligne à ligne ; en attente depuis 6 mois : écartée et effacée.
 
+## Téléphonie
+
+### `phone_extensions` - utilisateur du standard relié à un compte
+`id`, `tenant_id` · `user_id` (compte, unique) · `phone_user_id` (identifiant donné par le standard, unique) · `phone_name` (nom lu à la liaison ; masqué dans le journal d'audit) · `created_at`, `updated_at`. La liste du standard n'est pas gardée.
