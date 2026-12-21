@@ -1442,6 +1442,14 @@ function Placements({ session, planning }: { session: SessionDates; planning: Se
     };
     const removeHost = (p: PlacementRow, t: PlacementRow['trainees'][number]) =>
         router.delete(route('sessions.placements.hosts.destroy', [session.id, p.id, t.enrolment_id]), visit);
+    const cancelSeances = (p: PlacementRow) => {
+        const n = p.seances_during === 1 ? '1 séance prévue' : `${p.seances_during} séances prévues`;
+        if (window.confirm(`Annuler ${n} pendant « ${p.label} » ? Le motif sera « Stage en entreprise ».`)) {
+            router.post(route('sessions.placements.cancel-seances', [session.id, p.id]), {}, visit);
+        }
+    };
+    const exemptSeances = (p: PlacementRow, t: PlacementRow['trainees'][number]) =>
+        router.post(route('sessions.placements.hosts.exempt-seances', [session.id, p.id, t.enrolment_id]), {}, visit);
 
     return (
         <section id="placements" aria-label="Stages" className="grid scroll-mt-4 gap-3">
@@ -1483,6 +1491,18 @@ function Placements({ session, planning }: { session: SessionDates; planning: Se
                             </div>
                         )}
                     </div>
+                    {planning.can_seances && p.seances_during > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm" role="status">
+                            <span>
+                                {p.seances_during === 1
+                                    ? '1 séance au centre est encore prévue pendant ce stage.'
+                                    : `${p.seances_during} séances au centre sont encore prévues pendant ce stage.`}
+                            </span>
+                            <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => cancelSeances(p)}>
+                                Annuler ces séances
+                            </Button>
+                        </div>
+                    )}
                     {p.trainees.length > 0 && (
                         <ul className="grid gap-1 text-sm">
                             {p.trainees.map((t) => (
@@ -1498,7 +1518,14 @@ function Placements({ session, planning }: { session: SessionDates; planning: Se
                                         </span>
                                     </span>
                                     {planning.can_seances && (
-                                        <span className="flex gap-1">
+                                        <span className="flex flex-wrap gap-1">
+                                            {t.seances_during > 0 && (
+                                                <Button type="button" size="sm" variant="outline" onClick={() => exemptSeances(p, t)}>
+                                                    {t.seances_during === 1
+                                                        ? 'Dispenser de 1 séance pendant son stage'
+                                                        : `Dispenser de ${t.seances_during} séances pendant son stage`}
+                                                </Button>
+                                            )}
                                             <Button type="button" size="sm" variant="ghost" onClick={() => setHost({ period: p, trainee: t })}>
                                                 Modifier
                                             </Button>

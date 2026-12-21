@@ -115,6 +115,8 @@ Route::middleware(['auth'])->prefix('sessions')->name('sessions.')->group(functi
         Route::delete('{trainingSession}/placements/{placementPeriod}', [PlacementController::class, 'destroy'])->name('placements.destroy');
         Route::put('{trainingSession}/placements/{placementPeriod}/hosts/{enrolment}', [PlacementController::class, 'host'])->name('placements.hosts.update');
         Route::delete('{trainingSession}/placements/{placementPeriod}/hosts/{enrolment}', [PlacementController::class, 'removeHost'])->name('placements.hosts.destroy');
+        Route::post('{trainingSession}/placements/{placementPeriod}/cancel-seances', [PlacementController::class, 'cancelSeances'])->name('placements.cancel-seances');
+        Route::post('{trainingSession}/placements/{placementPeriod}/hosts/{enrolment}/exempt-seances', [PlacementController::class, 'exemptSeances'])->name('placements.hosts.exempt-seances');
     });
     // « Présences » tab: sessions.attendance.manage or .close on the session (JSON).
     Route::get('{trainingSession}/attendance', [AttendanceController::class, 'session'])->name('attendance');

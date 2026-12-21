@@ -49,6 +49,30 @@ class PlacementController extends Controller
         return self::back($trainingSession, 'Période de stage supprimée.');
     }
 
+    /** « Annuler ces séances »: the séances of the group on the common dates of the placement. */
+    public function cancelSeances(Request $request, TrainingSession $trainingSession, PlacementPeriod $placementPeriod): RedirectResponse
+    {
+        SeanceController::authorizeManage($request, $trainingSession);
+        self::assertOf($trainingSession, $placementPeriod);
+
+        $count = PlacementPeriods::cancelSeancesDuring($placementPeriod);
+
+        return self::back($trainingSession, $count === 1 ? '1 séance annulée pendant le stage.' : "$count séances annulées pendant le stage.");
+    }
+
+    /** « Dispenser »: a trainee with own dates, from the séances of his own placement. */
+    public function exemptSeances(Request $request, TrainingSession $trainingSession, PlacementPeriod $placementPeriod, Enrolment $enrolment, Fiches $fiches): RedirectResponse
+    {
+        SeanceController::authorizeManage($request, $trainingSession);
+        self::assertOf($trainingSession, $placementPeriod);
+        abort_unless($enrolment->training_session_id === $trainingSession->id, 404);
+
+        $count = PlacementPeriods::exemptOwnDates($placementPeriod, $enrolment);
+        $name = $fiches->personLabels([(string) $enrolment->person_id])[$enrolment->person_id]['label'] ?? 'Le stagiaire';
+
+        return self::back($trainingSession, $name.' dispensé de '.($count === 1 ? '1 séance' : "$count séances").' pendant son stage.');
+    }
+
     public function host(Request $request, TrainingSession $trainingSession, PlacementPeriod $placementPeriod, Enrolment $enrolment): RedirectResponse
     {
         SeanceController::authorizeManage($request, $trainingSession);
