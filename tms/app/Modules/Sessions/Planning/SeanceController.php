@@ -140,11 +140,25 @@ class SeanceController extends Controller
         $created = $this->generator->generate($sessionModule, GenerationRequest::fromInput($request->all(), $sessionModule));
         $count = count($created);
 
-        return to_route('sessions.show', $trainingSession)->with('status', match ($count) {
+        return self::back($trainingSession, match ($count) {
             0 => 'Aucune séance créée : toutes existent déjà ou tombent sur des jours exclus.',
             1 => '1 séance créée.',
             default => "{$count} séances créées.",
         });
+    }
+
+    /** « Aligner la fin »: a typed end brought forward to the last séance. */
+    public function alignEnd(Request $request, TrainingSession $trainingSession): RedirectResponse
+    {
+        self::authorizeManage($request, $trainingSession);
+        $before = $trainingSession->ends_on->toDateString();
+
+        SessionEnd::align($trainingSession);
+
+        $end = $trainingSession->refresh()->ends_on->toDateString();
+
+        return to_route('sessions.show', $trainingSession)->with('status', 'La session se termine maintenant le '.Conflicts::french($end).'.')
+            ->with('warning', SessionEnd::told($trainingSession, $before, $end)['warning']);
     }
 
     /**
@@ -174,14 +188,16 @@ class SeanceController extends Controller
     }
 
     /**
-     * Back to the session, the alerts of the séance as a warning.
+     * Back to the session (as read before the write): where its end went,
+     * the alerts of the séance as a warning.
      *
      * @param  list<Conflict>  $alerts
      */
     private static function back(TrainingSession $session, string $status, array $alerts = []): RedirectResponse
     {
-        $warning = Conflicts::summary($alerts);
+        $end = SessionEnd::told($session, $session->ends_on->toDateString());
+        $warning = implode(' ', array_filter([$end['warning'], Conflicts::summary($alerts)]));
 
-        return to_route('sessions.show', $session)->with('status', $status)->with('warning', $warning);
+        return to_route('sessions.show', $session)->with('status', $status.$end['status'])->with('warning', $warning === '' ? null : $warning);
     }
 }

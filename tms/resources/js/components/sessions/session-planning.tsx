@@ -302,7 +302,7 @@ function PlanningCalendar({
                     </Button>
                 </div>
             </div>
-            {planning.recap && <PlanningRecap recap={planning.recap} seances={planning.seances} session={session} period={period} onGo={goTo} />}
+            {planning.recap && <PlanningRecap recap={planning.recap} end={planning.end} canAlign={planning.can_seances} seances={planning.seances} session={session} period={period} onGo={goTo} />}
             <div ref={table} className="overflow-x-auto rounded-xl border">
                 <table className="w-full min-w-[42rem] table-fixed text-sm">
                     <thead className="bg-muted/50">
@@ -411,10 +411,12 @@ function SeanceDialog({
                                 id="seance_date"
                                 type="date"
                                 min={session.starts_on}
-                                max={session.ends_on}
                                 value={data.date}
                                 onChange={(e) => setData('date', e.target.value)}
                             />
+                            {data.date > session.ends_on && (
+                                <p className="text-muted-foreground text-xs">Après la fin de la session ({formatDay(session.ends_on)}) : elle recule.</p>
+                            )}
                             <InputError message={errors.date} />
                         </div>
                         <div className="grid gap-2">
@@ -635,7 +637,7 @@ function GeneratorDialog({ session, planning, onClose }: { session: SessionDates
                     <DialogDescription>
                         Choisissez le début : la fin est estimée d'après les heures prévues du module (heures déjà planifiées déduites). Jours fériés,
                         fermetures et dates communes des stages sont exclus ; une séance existante (même module, jour et heure de début) n'est jamais
-                        recréée ni modifiée.
+                        recréée ni modifiée. Si les séances dépassent la fin de la session, elle recule jusqu'à la dernière.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4">
@@ -772,7 +774,6 @@ function GeneratorDialog({ session, planning, onClose }: { session: SessionDates
                                 id="gen_from"
                                 type="date"
                                 min={session.starts_on}
-                                max={session.ends_on}
                                 value={from}
                                 onChange={(e) => setFrom(e.target.value)}
                             />
@@ -790,7 +791,7 @@ function GeneratorDialog({ session, planning, onClose }: { session: SessionDates
                                             {!preview.reached && (
                                                 <span className="text-amber-700 dark:text-amber-400">
                                                     {' '}
-                                                    · heures prévues non atteintes avant la fin de la session
+                                                    · heures prévues non atteintes
                                                 </span>
                                             )}
                                         </span>
@@ -805,7 +806,7 @@ function GeneratorDialog({ session, planning, onClose }: { session: SessionDates
                         ) : (
                             <div className="grid gap-2">
                                 <Label htmlFor="gen_to">Au *</Label>
-                                <Input id="gen_to" type="date" min={from} max={session.ends_on} value={to} onChange={(e) => setTo(e.target.value)} />
+                                <Input id="gen_to" type="date" min={from} value={to} onChange={(e) => setTo(e.target.value)} />
                                 <InputError message={errors.to} />
                             </div>
                         )}
@@ -1336,7 +1337,7 @@ function PlacementDialog({ session, period, onClose }: { session: SessionDates; 
                     <DialogHeader>
                         <DialogTitle>{period ? 'Modifier la période de stage' : 'Ajouter une période de stage'}</DialogTitle>
                         <DialogDescription>
-                            Dates communes de la session ; chaque stagiaire peut avoir ses propres dates. Les stages ne comptent dans aucune heure.
+                            Dates communes de la session ; chaque stagiaire peut avoir ses propres dates. Les stages ne comptent dans aucune heure. La fin de la session recule si le stage la dépasse.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-2">
@@ -1351,7 +1352,6 @@ function PlacementDialog({ session, period, onClose }: { session: SessionDates; 
                                 id="placement_starts"
                                 type="date"
                                 min={session.starts_on}
-                                max={session.ends_on}
                                 value={data.starts_on}
                                 onChange={(e) => setData('starts_on', e.target.value)}
                             />
@@ -1363,7 +1363,6 @@ function PlacementDialog({ session, period, onClose }: { session: SessionDates; 
                                 id="placement_ends"
                                 type="date"
                                 min={data.starts_on || session.starts_on}
-                                max={session.ends_on}
                                 value={data.ends_on}
                                 onChange={(e) => setData('ends_on', e.target.value)}
                             />

@@ -85,3 +85,10 @@ Spec `docs/superpowers/specs/2026-12-12-marches-m5-stagiaires-orientes-design.md
 ## Récapitulatif du planning (2026-12-21)
 
 - **Récapitulatif du planning** (`Planning\PlanningRecap`) : calculé sur les lignes déjà lues par la page (`SeanceRows`, `SessionModules::rows`, `PlacementPeriods::rows`) et les alertes de `Conflicts` ; une seule requête de plus (fermetures). Jamais pour qui ne voit qu'une partie des séances (`SessionsVisibility::allowsWholeSession`).
+
+## Date de fin d'une session (2026-12-21)
+
+- `training_sessions.ends_on` a toujours une valeur ; `ends_on_auto` dit si elle est calculée (champ laissé vide) ou saisie. `Planning\SessionEnd::settle` la tient à jour, **sous verrou FOR UPDATE de la session**, à la fin de toute écriture qui touche les séances, les modules, les stages ou la fiche (`Seances`, `SeanceGenerator`, `SessionModules::recompute`, `PlacementPeriods`, `SessionWriter`). Un nouveau code qui écrit ces tables doit l'appeler. Plusieurs séances dans une transaction : `Seances::batched` (un seul calcul).
+- Fin automatique : un module en période sans `ends_on` dure autant que la session. Fin saisie : elle ne fait que reculer ; `SessionEnd::align` l'avance à la demande.
+- `SessionEnd::postponeRunning` (automatisme quotidien `session_ends`, déclaré en premier) repousse une fin estimée atteinte tant que des heures restent à planifier.
+- `Public\SentPapers` : registre où Documents déclare ce qui est déjà envoyé avec les dates de la session (types et nombres, jamais de nom) ; les devis viennent de `Crm\Public\SessionQuotes`.

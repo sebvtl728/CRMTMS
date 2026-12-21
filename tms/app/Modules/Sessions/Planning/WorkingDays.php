@@ -39,6 +39,21 @@ final class WorkingDays
         return $days;
     }
 
+    /** The $count-th working day from $from (included). */
+    public static function nth(string $from, int $count): string
+    {
+        // Working days are over half the days, but for long closures: the range grows until it holds them.
+        for ($span = $count * 2 + 60; ; $span *= 2) {
+            $days = self::between($from, self::day($from)->addDays($span)->toDateString());
+            if (isset($days[$count - 1])) {
+                return $days[$count - 1];
+            }
+            if ($span > 20000) {
+                return $from; // closed for good: nothing to estimate
+            }
+        }
+    }
+
     /**
      * Days covered by the closures within [$from, $to]: « Y-m-d » => label.
      *

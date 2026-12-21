@@ -47,6 +47,8 @@ export interface SessionPlanning {
     seances: SeanceRow[];
     /** Null without a planned séance, or when the viewer only sees his own. */
     recap: PlanningRecapData | null;
+    /** The end of the session: estimated while hours are left to plan; align_to: the day a typed end can be brought forward to. */
+    end: { auto: boolean; estimated: boolean; align_to: string | null };
     seance_modules: Option[];
     placements: PlacementRow[];
     calendar: {
@@ -237,7 +239,6 @@ function ModuleDialog({
                                 id="module_starts"
                                 type="date"
                                 min={session.starts_on}
-                                max={session.ends_on}
                                 value={data.starts_on}
                                 onChange={(e) => setData('starts_on', e.target.value)}
                             />
@@ -249,7 +250,6 @@ function ModuleDialog({
                                 id="module_ends"
                                 type="date"
                                 min={data.starts_on || session.starts_on}
-                                max={session.ends_on}
                                 value={data.ends_on}
                                 onChange={(e) => setData('ends_on', e.target.value)}
                             />
@@ -257,7 +257,7 @@ function ModuleDialog({
                         </div>
                     </div>
                     {data.dating_mode === 'interval' && (
-                        <p className="text-muted-foreground text-xs">Sans dates, le module prend celles de la session.</p>
+                        <p className="text-muted-foreground text-xs">Sans dates, le module prend celles de la session et suit sa fin.</p>
                     )}
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={onClose}>
@@ -441,7 +441,7 @@ export function SessionModules({
                                     <td className="px-3 py-2 whitespace-nowrap">{m.planned}</td>
                                     <td className="px-3 py-2 whitespace-nowrap">{m.dating_mode === 'seances' ? m.scheduled : '-'}</td>
                                     <td className="px-3 py-2 whitespace-nowrap">
-                                        {m.starts_on ? `${formatDay(m.starts_on)} → ${formatDay(m.ends_on)}` : '-'}
+                                        {m.starts_on ? `${formatDay(m.starts_on)} → ${m.ends_on ? formatDay(m.ends_on) : 'fin de la session'}` : '-'}
                                         {m.out_of_range && (
                                             <Badge variant="destructive" className="ml-2">
                                                 Hors des dates de la session

@@ -412,9 +412,9 @@ it('takes the session lock before the module and the séance when writing a séa
             .(str_contains($q, ' for share') ? ':share' : ':update'))
         ->values()->all();
     // create: session → module; reschedule: session → modules → séance; cancel: session → séance.
-    expect(array_slice($locks, 0, 2))->toBe(['session:share', 'module:update'])
-        ->and(array_values(array_filter($locks, fn ($l) => str_starts_with($l, 'session'))))->toBe(['session:share', 'session:share', 'session:share']);
-    foreach ([['session:share', 'module:update'], ['session:share', 'seance:update']] as [$first, $then]) {
+    expect(array_slice($locks, 0, 2))->toBe(['session:update', 'module:update'])
+        ->and(array_values(array_filter($locks, fn ($l) => str_starts_with($l, 'session'))))->toBe(['session:update', 'session:update', 'session:update']);
+    foreach ([['session:update', 'module:update'], ['session:update', 'seance:update']] as [$first, $then]) {
         expect(array_search($first, $locks, true))->toBeLessThan(array_search($then, $locks, true));
     }
 });

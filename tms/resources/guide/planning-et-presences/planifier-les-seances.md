@@ -11,6 +11,8 @@ Tout se passe à l'étape **Planning** de la session. Les séances se planifient
 
 ![Générer les séances d'un module](capture:planning-et-presences-generer)
 
+Si une séance dépasse la fin de la session, la fin recule jusqu'à elle et un message le dit. Si le planning complet finit avant la fin saisie, le récapitulatif propose **Aligner la fin**.
+
 L'assistant n'ajoute que les créneaux manquants : il ne modifie jamais une séance existante. Les formateurs du DAS (grand domaine de formation) de la session sont proposés en premier.
 
 ## Modifier, annuler, supprimer

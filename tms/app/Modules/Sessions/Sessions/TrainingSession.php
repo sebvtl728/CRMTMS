@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Auth;
  * @property string|null $organisation_id the entreprise of an intra session (optional on an individual one)
  * @property CarbonImmutable $starts_on
  * @property CarbonImmutable $ends_on
+ * @property bool $ends_on_auto the end is worked out from the hours and the séances (Planning\SessionEnd), not typed
  * @property string|null $planned_hours numeric(6,2) as a string
  * @property string $location_kind address|company|client|remote (SessionLocation)
  * @property string|null $location_company_id the company whose premises host it (company)
@@ -68,13 +69,14 @@ class TrainingSession extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'title', 'training_id', 'das_id', 'kind', 'modality_id', 'organisation_id', 'starts_on', 'ends_on', 'planned_hours',
+        'title', 'training_id', 'das_id', 'kind', 'modality_id', 'organisation_id', 'starts_on', 'ends_on', 'ends_on_auto', 'planned_hours',
         'location_kind', 'location_text', 'location_company_id', 'room_id', 'capacity', 'responsible_user_id', 'status', 'notes',
     ];
 
     /** @var array<string, mixed> */
     protected $attributes = [
         'status' => 'planned',
+        'ends_on_auto' => false,
     ];
 
     protected static function booted(): void
@@ -96,6 +98,7 @@ class TrainingSession extends Model
             'status' => SessionStatus::class,
             'starts_on' => 'immutable_date',
             'ends_on' => 'immutable_date',
+            'ends_on_auto' => 'boolean',
             'cancelled_on' => 'immutable_date',
             'planned_hours' => 'decimal:2',
             'capacity' => 'integer',

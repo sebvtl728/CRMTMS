@@ -87,6 +87,7 @@ use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Planning\SeanceCalendar;
 use App\Modules\Sessions\Planning\SeanceOutlook;
 use App\Modules\Sessions\Planning\Seances;
+use App\Modules\Sessions\Planning\SessionEnd;
 use App\Modules\Sessions\Public\ApiSessionFigures;
 use App\Modules\Sessions\Public\ApiSessions;
 use App\Modules\Sessions\Resources\ClosurePeriod;
@@ -202,6 +203,8 @@ class SessionsServiceProvider extends ServiceProvider
         OpeningMail::registerTemplates();
         SessionsTodo::register();
         SessionsTrash::register();
+        // First: an estimated end reached with séances left to plan is put back before anything reads it.
+        DailyAutomations::register('session_ends', fn (CarbonImmutable $today): int => SessionEnd::postponeRunning($today));
         DailyAutomations::register('day_before', fn (CarbonImmutable $today): int => app(DayBeforeReminders::class)->run($today));
         // The apprenticeship booklet (company part): monthly link of the past month and reminders (« Livret d'apprentissage »).
         DailyAutomations::register('booklet', fn (CarbonImmutable $today): int => app(CompanyAutomation::class)->run($today));

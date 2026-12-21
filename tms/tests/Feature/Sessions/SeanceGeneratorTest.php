@@ -184,7 +184,7 @@ it('validates the assistant in French', function () {
         ->and($errors(genInput(overrides: ['slots' => [['start' => '12:00', 'end' => '09:00', 'break_minutes' => 0]]]))['slots.0.end'])->toBe(['La fin du créneau doit suivre son début.'])
         ->and($errors(genInput(overrides: ['slots' => [['start' => '09:00', 'end' => '10:00', 'break_minutes' => 60]]]))['slots.0.break_minutes'])->toBe(['La pause doit être plus courte que le créneau.'])
         ->and($errors(genInput(overrides: ['slots' => [['start' => '09:00', 'end' => '12:00', 'break_minutes' => 0], ['start' => '11:00', 'end' => '13:00', 'break_minutes' => 0]]]))['slots.1.start'])->toBe(['Les créneaux ne doivent pas se chevaucher.'])
-        ->and($errors(genInput('2026-08-25', '2026-09-30'))['from'])->toBe(['La période doit rester dans les dates de la session (du 01/09/2026 au 30/09/2026).'])
+        ->and($errors(genInput('2026-08-25', '2026-09-30'))['from'])->toBe(['La période ne peut pas précéder le début de la session (01/09/2026).'])
         ->and($errors(genInput('2026-09-20', '2026-09-10'))['to'])->toBe(['La fin de la période doit suivre son début.'])
         ->and($errors(genInput(overrides: ['trainer_id' => '0190d6c5-0000-7000-8000-000000000000']))['trainer_id'])->toBe(['Formateur introuvable.'])
         ->and($errors(genInput(overrides: ['room_id' => '0190d6c5-0000-7000-8000-000000000000']))['room_id'])->toBe(['Salle introuvable.']);
@@ -274,16 +274,16 @@ it('counts the séances already planned and generates only the remaining hours',
         ->and((string) Seance::query()->max('date'))->toStartWith('2026-09-08');
 });
 
-it('says when the planned hours do not fit before the end of the session', function () {
+it('goes past the end of the session until the planned hours are reached', function () {
     [, $module] = septemberSetUp();
     $module->forceFill(['planned_minutes' => 12000])->save();
 
     $preview = app(SeanceGenerator::class)->preview($module, genRequest($module, genInput('2026-09-01', '', ['until' => 'hours'])))->toArray();
 
-    expect($preview['count'])->toBe(24)
-        ->and($preview['reached'])->toBeFalse()
-        ->and($preview['estimated_end'])->toBe('2026-09-30')
-        ->and($preview['warning'])->toContain('planifiées pour 200 h prévues');
+    // 200 h = 58 half-days, 24 of them in September.
+    expect($preview['count'])->toBe(58)
+        ->and($preview['reached'])->toBeTrue()
+        ->and($preview['estimated_end'] > '2026-09-30')->toBeTrue();
 });
 
 it('needs planned hours to estimate the end', function () {
