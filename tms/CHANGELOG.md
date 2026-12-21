@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.16.8] - 2026-12-21
+
 ### Ajouté
 
 - **Annuler un devis** envoyé, relancé ou expiré, avec un **motif obligatoire** (liste paramétrable « Motifs d'annulation (devis) ») et un commentaire facultatif. Un devis annulé n'est ni accepté ni refusé : il sort du taux de réussite et des devis envoyés des tableaux de bord, mais reste dans la liste (filtre **Annulé**), l'export et l'historique. L'opportunité ne change pas d'étape.
