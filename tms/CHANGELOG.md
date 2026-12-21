@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.16.9] - 2026-12-21
+
 ### Ajouté
 
 - Connecteur **Wazo (téléphonie)**, première étape : configuration et test de l'accès au standard, puis liaison de chaque compte à son utilisateur Wazo (Administration › Connecteurs). Le journal des appels et le clic pour appeler viendront ensuite.
