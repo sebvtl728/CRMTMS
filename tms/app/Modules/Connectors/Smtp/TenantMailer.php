@@ -15,16 +15,28 @@ use Illuminate\Support\Facades\Mail;
  * The mailer of an organisme, by priority: the company's own SMTP
  * configuration, then Microsoft 365 (organisme-wide microsoft365_mail,
  * GraphTransport), then the organisme-wide SMTP configuration, and finally
- * the instance default mailer (MAIL_* in .env).
+ * the instance default mailer (MAIL_* in .env). A caller may give another
+ * sender address (the quotes' own): same connection, same sender name; the
+ * mail server must allow its account to send as that address.
  */
 final class TenantMailer
 {
-    public static function for(?Company $company = null): MailerContract
+    public static function for(?Company $company = null, ?string $from = null): MailerContract
     {
         $config = self::activeConfig($company);
 
         if ($config === null) {
-            return Mail::mailer();
+            $mailer = Mail::mailer();
+            if ($from !== null && $mailer instanceof Mailer) {
+                $mailer = clone $mailer; // the shared one keeps its own sender
+                $mailer->alwaysFrom($from, config('mail.from.name'));
+            }
+
+            return $mailer;
+        }
+        if ($from !== null) {
+            $config = clone $config; // never saved
+            $config->settings = [...$config->settings, 'from_address' => $from];
         }
 
         $transport = $config->connector_key === Microsoft365MailConnector::key()
@@ -35,6 +47,12 @@ final class TenantMailer
         $mailer->alwaysFrom((string) $config->settings['from_address'], ($config->settings['from_name'] ?? '') ?: null);
 
         return $mailer;
+    }
+
+    /** The address the messages of $company leave from. */
+    public static function sender(?Company $company = null): ?string
+    {
+        return self::activeConfig($company)->settings['from_address'] ?? config('mail.from.address');
     }
 
     /**

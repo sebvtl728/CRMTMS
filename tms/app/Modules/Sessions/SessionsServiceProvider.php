@@ -25,6 +25,7 @@ use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\FicheBlocks;
 use App\Modules\Crm\Public\FicheLinks;
 use App\Modules\Crm\Public\QuoteLinks;
+use App\Modules\Crm\Public\QuoteSessions;
 use App\Modules\Crm\Public\UserDas;
 use App\Modules\Sessions\Attendance\Attendance;
 use App\Modules\Sessions\Attendance\AttendanceClosure;
@@ -81,6 +82,7 @@ use App\Modules\Sessions\Planning\EnrolmentAdjustment;
 use App\Modules\Sessions\Planning\IndividualPlanning;
 use App\Modules\Sessions\Planning\PlacementPeriod;
 use App\Modules\Sessions\Planning\PlacementPeriodHost;
+use App\Modules\Sessions\Planning\QuotePlanning;
 use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Planning\SeanceCalendar;
 use App\Modules\Sessions\Planning\SeanceOutlook;
@@ -120,6 +122,9 @@ class SessionsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // The session a quote line is for, and its planning joined to the quote.
+        $this->app->bind(QuoteSessions::class, QuotePlanning::class);
+
         // In register(): the catalogue must be complete before
         // AccessServiceProvider::boot() defines one gate per permission.
         foreach (Permissions::GROUPS as $group => $permissions) {

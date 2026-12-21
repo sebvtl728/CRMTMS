@@ -101,6 +101,7 @@ Mêmes colonnes que ci-dessus avec `permission_id`. Non utilisée au lot 1a.
 | `logo_path` | string, null | Logo des devis (PNG / JPEG ≤ 1 Mo) : chemin dans le stockage privé `tenants/<id>/companies/<company_id>/logo.<png\|jpg>` ; hors journal générique (évènements `company.logo_changed` / `company.logo_deleted`, sans contenu) |
 | `quote_prefix` | string(10), défaut `DEV` | Préfixe des numéros de devis, `^[A-Z0-9]{1,10}$` (CHECK) ; **unique par organisme** parmi les sociétés non supprimées (index unique partiel `companies_quote_prefix_unique`) |
 | `quote_validity_days` | smallint, défaut 30 | Validité proposée d'un devis, 1–365 (CHECK) |
+| `quote_from_address` | string, null | Expéditeur des e-mails de devis (null : adresse du connecteur d'envoi) |
 | `quote_terms`, `quote_footer` | text, null | Conditions générales et pied de page imprimés sur les devis (≤ 5 000 caractères) |
 | `created_at`, `updated_at`, `deleted_at` | timestamp | Suppression logique |
 
@@ -407,6 +408,7 @@ Index : `opportunity_id`, `organisation_id`, `person_id`, `contact_person_id`, (
 | `position` | smallint | Ordre |
 | `training_id` | uuid, null (FK `trainings`, restrict) | Formation du catalogue (ligne libre sinon) ; lue par `Catalogue\Trainings` |
 | `das_id` | uuid, null (FK `reference_items`) | DAS de la formation (`ReferenceUsage`) |
+| `training_session_id` | uuid, null (FK `training_sessions`, mise à null) | Session de la ligne ; lue par `Crm\Public\QuoteSessions`. Donne ses dates à la ligne (figées à l'envoi) et son planning au PDF |
 | `label` | string(300) | Libellé |
 | `description` | text, null | Description (donnée personnelle possible : masquée au journal) |
 | `session_start_on`, `session_end_on` | date, null | Dates de session prévues, imprimées sur le devis (CHECK : une fin suit le début et n'existe pas sans lui) |
@@ -420,7 +422,7 @@ Index : `opportunity_id`, `organisation_id`, `person_id`, `contact_person_id`, (
 | `total_ht` | numeric(12,2) | Quantité × prix × (1 − remise), arrondi au centime (demi supérieur) |
 | `created_at`, `updated_at` | timestamp | |
 
-Index : `quote_id`, `training_id`, `das_id`. Journalisée (`quote_line`). La TVA se calcule **par taux** sur la somme des lignes du même taux, pas ligne par ligne.
+Index : `quote_id`, `training_id`, `training_session_id`, `das_id`. Journalisée (`quote_line`). La TVA se calcule **par taux** sur la somme des lignes du même taux, pas ligne par ligne.
 
 ### `quote_beneficiaries` - personnes formées d'un devis
 `tenant_id` · `quote_id` (FK `quotes`, cascade), `person_id` (FK `people`, cascade), clé primaire (`quote_id`, `person_id`) · `position` smallint (ordre d'impression). Imprimés sous l'objet du devis ; ni le compte ni le destinataire. RLS. Non journalisée (aucun nom dans le journal). Fusion : la ligne suit la fiche conservée, une fois par devis. Anonymisation : ligne supprimée, PDF archivé et exemplaire signé purgés.

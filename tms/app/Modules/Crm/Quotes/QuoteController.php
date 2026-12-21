@@ -61,11 +61,11 @@ class QuoteController extends Controller
         ]);
     }
 
-    public function create(Opportunity $opportunity): Response
+    public function create(Request $request, Opportunity $opportunity): Response
     {
         Gate::authorize('create', [Quote::class, $opportunity]);
 
-        return Inertia::render('crm/quotes/form', $this->form->create($opportunity));
+        return Inertia::render('crm/quotes/form', $this->form->create($opportunity, $this->user($request)));
     }
 
     public function store(QuoteRequest $request): RedirectResponse
@@ -81,7 +81,7 @@ class QuoteController extends Controller
         return to_route('crm.quotes.show', $quote)->with('status', "Devis {$quote->number} créé.");
     }
 
-    public function show(Request $request, Quote $quote, QuotePdf $pdf, Brochures $brochures, QuoteCertifications $certifications): Response
+    public function show(Request $request, Quote $quote, QuotePdf $pdf, Brochures $brochures, QuoteCertifications $certifications, QuoteLineSessions $lineSessions): Response
     {
         $user = $this->user($request);
         Gate::authorize('view', $quote);
@@ -90,7 +90,10 @@ class QuoteController extends Controller
         $canUpdate = $user->can('update', $quote);
         // The windows and the send checks read the whole company (the lists above load a few columns).
         $mailQuote = Quote::query()->with('company')->findOrFail($quote->id);
-        $nowhere = TenantMailer::deliversNowhere($quote->company);
+        $delivery = [
+            'from' => $mailQuote->company->quote_from_address ?? TenantMailer::sender($mailQuote->company),
+            'delivers_nowhere' => TenantMailer::deliversNowhere($mailQuote->company),
+        ];
         $replacedBy = $quote->replaced_by_id === null ? null : Quote::query()->find($quote->replaced_by_id, ['id', 'number']);
 
         $pdfAvailable = $quote->isDraft() || $pdf->archived($quote) !== null;
@@ -98,6 +101,8 @@ class QuoteController extends Controller
         $totals = QuoteTotals::compute($quote->lines->map(fn (QuoteLine $l) => new LineInput($l->quantity, $l->unit_price, $l->discount_percent, $l->vat_rate))->all(), $quote->vat_exempt);
 
         $codes = $certifications->of($quote);
+        $lineSessions->follow($quote);
+        $chosen = $lineSessions->of($quote);
 
         return Inertia::render('crm/quotes/show', [
             'quote' => [
@@ -139,6 +144,8 @@ class QuoteController extends Controller
                     'label' => $l->label,
                     'certifications' => $codes[$l->id] ?? [],
                     'description' => $l->description,
+                    // planned: its planning is joined to the draft (a sent quote keeps what was joined).
+                    'session' => isset($chosen[$l->training_session_id]) ? ['number' => $chosen[$l->training_session_id]['number'], 'planned' => $chosen[$l->training_session_id]['planned']] : null,
                     'session_start_on' => $l->session_start_on?->toDateString(),
                     'session_end_on' => $l->session_end_on?->toDateString(),
                     // Hours typed for the quote only, never the catalogue durations.
@@ -192,8 +199,8 @@ class QuoteController extends Controller
             'brochure_choices' => $quote->isDraft() ? $brochures->forTrainings($quote->lines->pluck('training_id')->filter()->unique()->values()->all()) : [],
             'brochures_sent' => $quote->isDraft() ? [] : $this->sentBrochures($quote, $brochures),
             // Prefilled windows; a warning when nothing would really leave.
-            'send' => $quote->isDraft() ? [...QuoteMail::defaults($mailQuote, QuoteMail::KIND_SEND), 'delivers_nowhere' => $nowhere] : null,
-            'remind' => $quote->isAwaitingAnswer() ? [...QuoteMail::defaults($mailQuote, QuoteMail::KIND_REMIND), 'delivers_nowhere' => $nowhere] : null,
+            'send' => $quote->isDraft() ? [...QuoteMail::defaults($mailQuote, QuoteMail::KIND_SEND), ...$delivery] : null,
+            'remind' => $quote->isAwaitingAnswer() ? [...QuoteMail::defaults($mailQuote, QuoteMail::KIND_REMIND), ...$delivery] : null,
             'cancel_reasons' => $canUpdate && ($quote->isCancellable() || $quote->isRequalifiable()) ? FormOptions::reference(ReferenceList::QuoteCancelReason) : [],
             // The outcome windows move the opportunity through the stage endpoint.
             'pipeline' => [
@@ -231,14 +238,14 @@ class QuoteController extends Controller
         return response()->json(['data' => $brochures->options(is_string($q) ? $q : null)]);
     }
 
-    public function edit(Quote $quote): Response
+    public function edit(Request $request, Quote $quote): Response
     {
         Gate::authorize('update', $quote);
         self::draftOnly($quote);
         $opportunity = $quote->opportunity;
         assert($opportunity !== null);
 
-        return Inertia::render('crm/quotes/form', $this->form->edit($quote, $opportunity));
+        return Inertia::render('crm/quotes/form', $this->form->edit($quote, $opportunity, $this->user($request)));
     }
 
     public function update(QuoteRequest $request, Quote $quote): RedirectResponse

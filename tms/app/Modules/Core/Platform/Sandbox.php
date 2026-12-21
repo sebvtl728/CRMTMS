@@ -149,7 +149,7 @@ final class Sandbox
             'siret' => null, 'rcs_city' => null, 'vat_number' => null, 'nda_number' => null, 'training_director' => null,
             'address_line1' => '1 rue de l\'Exemple', 'address_line2' => null, 'address_postal_code' => '75000', 'address_city' => 'Paris',
             'email' => null, 'phone' => null, 'logo_path' => null, 'signature_path' => null,
-            'quote_terms' => null, 'quote_footer' => null, 'invoice_footer' => null, 'is_default' => true,
+            'quote_terms' => null, 'quote_footer' => null, 'quote_from_address' => null, 'invoice_footer' => null, 'is_default' => true,
         ])->save();
     }
 

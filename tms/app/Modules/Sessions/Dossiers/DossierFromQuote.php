@@ -140,6 +140,8 @@ final class DossierFromQuote
                 // Dates planned on the quote, proposed for a new session.
                 'starts_on' => $line['session_start_on'] ?? null,
                 'ends_on' => $line['session_end_on'] ?? null,
+                // The session of the quote, chosen by default when still open to the dossier.
+                'session_id' => $training === null ? null : $sessions->where('training_id', $training->id)->firstWhere('id', $line['training_session_id'] ?? null)?->id,
                 'sessions' => $training === null ? [] : $sessions->where('training_id', $training->id)
                     ->map(fn (TrainingSession $s) => EnrolmentOptions::sessionOption($s))->values()->all(),
             ];

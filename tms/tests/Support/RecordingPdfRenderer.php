@@ -7,7 +7,7 @@ use App\Modules\Core\Documents\PdfRenderer;
 /**
  * PdfRenderer of the tests that never calls Gotenberg: every HTML rendered is
  * kept and answered as a recognisable PDF (« %PDF-1.7 <tag> »: devis, cgv,
- * programme:<title>, preuve or autre), every merge is kept as the list of
+ * programme:<title>, planning:<number>, preuve or autre), every merge is kept as the list of
  * those tags, and answered « %PDF-1.7 fusion N ».
  */
 class RecordingPdfRenderer extends PdfRenderer
@@ -48,6 +48,7 @@ class RecordingPdfRenderer extends PdfRenderer
     {
         return match (true) {
             preg_match('/<title>Programme ([^<]*)<\/title>/u', $html, $m) === 1 => 'programme:'.html_entity_decode($m[1]),
+            preg_match('/<title>Planning ([^<]*)<\/title>/u', $html, $m) === 1 => 'planning:'.$m[1],
             str_contains($html, '<title>Preuve de signature</title>') => 'preuve',
             str_contains($html, 'Bon pour accord') => 'devis',
             str_contains($html, 'Conditions générales de vente') => 'cgv',

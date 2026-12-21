@@ -4,9 +4,11 @@ use App\Modules\Core\References\CapFormationReferenceSeeder;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Crm\CrmServiceProvider;
+use App\Modules\Crm\Export\QuoteExport;
 use App\Modules\Crm\Public\OpportunityKinds;
 use App\Modules\Crm\Quotes\Quote;
 use App\Modules\Crm\Quotes\QuoteMail;
+use App\Modules\Crm\Quotes\QuotesProvider;
 use App\Modules\Crm\Quotes\QuoteStatus;
 use App\Modules\Crm\Timeline\Timeline;
 use Carbon\CarbonImmutable;
@@ -193,6 +195,32 @@ it('a new version of a sent quote replaces it; a draft copy leaves the draft alo
     $this->post("/crm/quotes/{$accepted->id}/accept", [])->assertSessionHasNoErrors();
     $this->post("/crm/quotes/{$accepted->id}/duplicate")->assertRedirect();
     expect($accepted->refresh()->status)->toBe(QuoteStatus::Accepted)->and($accepted->replaced_by_id)->toBeNull();
+});
+
+it('shows a replaced quote as « Remplacé », apart from the refusals, in the page, the list, the timeline and the exports', function () {
+    $replaced = outcomeQuote();
+    $this->post("/crm/quotes/{$replaced->id}/duplicate")->assertRedirect();
+    $refused = outcomeQuote();
+    $this->post("/crm/quotes/{$refused->id}/refuse", ['refusal_reason' => 'Trop cher'])->assertSessionHasNoErrors();
+
+    $this->get("/crm/quotes/{$replaced->id}")->assertInertia(fn (Assert $page) => $page
+        ->where('quote.status', ['value' => 'replaced', 'label' => 'Remplacé']));
+    $this->get("/crm/quotes/{$refused->id}")->assertInertia(fn (Assert $page) => $page
+        ->where('quote.status', ['value' => 'refused', 'label' => 'Refusé']));
+
+    foreach (['replaced' => $replaced, 'refused' => $refused] as $status => $quote) {
+        $this->get("/crm/quotes?status={$status}")->assertInertia(fn (Assert $page) => $page
+            ->where('filters.status', $status)
+            ->has('quotes.data', 1)
+            ->where('quotes.data.0.id', $quote->id)
+            ->where('quotes.data.0.status.value', $status)
+            ->where('options.status', fn ($options) => collect($options)->contains('value', 'replaced')));
+    }
+
+    $titles = app(QuotesProvider::class)->entriesFor($replaced->refresh()->opportunity, null, 20)->pluck('title');
+    expect($titles)->toContain("Devis {$replaced->number} remplacé")->not->toContain("Devis {$replaced->number} refusé")
+        ->and(app(QuoteExport::class)->value($replaced, 'status'))->toBe('Remplacé')
+        ->and(app(QuoteExport::class)->value($refused->refresh(), 'status'))->toBe('Refusé');
 });
 
 it('refuses a reminder while the last e-mail is pending or failed', function () {

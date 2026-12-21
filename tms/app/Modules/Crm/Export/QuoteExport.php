@@ -69,7 +69,7 @@ final class QuoteExport implements ExportResource
             'number' => $model->number,
             'issued_on' => ExportCell::date($model->issued_on),
             'valid_until' => ExportCell::date($model->valid_until),
-            'status' => $model->status->label(),
+            'status' => $model->shownStatus()['label'],
             'company' => $model->company?->name,
             'account' => $individual ? $model->person?->fullName() : $model->organisation?->name,
             'target' => $individual ? 'Particulier' : 'Entreprise',

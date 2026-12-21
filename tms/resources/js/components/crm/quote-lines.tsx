@@ -17,11 +17,15 @@ export interface QuoteTrainingOption extends Option {
     certifications: string[];
     /** Modules of the training; the catalogue duration is a hint of the form only. */
     modules: { id: string; title: string; duration_hours: string | null }[];
+    /** Sessions the line may be for; planned: their planning is joined to the quote. */
+    sessions: (Option & { starts_on: string; ends_on: string; planned: boolean })[];
 }
 
 // A type, not an interface: useForm needs an index-compatible shape.
 export type QuoteLineInput = {
     training_id: string;
+    /** The session the line is for (its dates are the line's), empty: none. */
+    training_session_id: string;
     label: string;
     description: string;
     session_start_on: string;
@@ -38,6 +42,7 @@ export type QuoteLineInput = {
 };
 
 const FREE = 'free';
+const NO_SESSION = 'none';
 
 /** A stored decimal (« 3.00 », « 7.50 ») as typed (« 3 », « 7,5 »). */
 export function decimalInput(value: string | null | undefined): string {
@@ -49,6 +54,7 @@ export function decimalInput(value: string | null | undefined): string {
 /** A stored line as the form edits it. */
 export function lineInput(line: {
     training_id: string | null;
+    training_session_id?: string | null;
     label: string;
     description: string | null;
     session_start_on?: string | null;
@@ -66,6 +72,7 @@ export function lineInput(line: {
 
     return {
         training_id: line.training_id ?? '',
+        training_session_id: line.training_session_id ?? '',
         label: line.label,
         description: line.description ?? '',
         session_start_on: line.session_start_on ?? '',
@@ -158,6 +165,7 @@ export function rateLabel(rate: string): string {
 export function emptyLine(vatRate: string): QuoteLineInput {
     return {
         training_id: '',
+        training_session_id: '',
         label: '',
         description: '',
         session_start_on: '',
@@ -202,17 +210,22 @@ export function QuoteLinesField({
     };
     const pickTraining = (index: number, value: string) => {
         if (value === FREE) {
-            set(index, { training_id: '', module_hours: {}, hidden_modules: [] });
+            set(index, { training_id: '', training_session_id: '', module_hours: {}, hidden_modules: [] });
             return;
         }
         const training = options.training.find((t) => t.value === value);
         set(index, {
             training_id: value,
+            training_session_id: value === lines[index].training_id ? lines[index].training_session_id : '',
             module_hours: value === lines[index].training_id ? lines[index].module_hours : {},
             hidden_modules: value === lines[index].training_id ? lines[index].hidden_modules : [],
             label: training?.title ?? lines[index].label,
             unit_price: training?.unit_price ? amountInput(training.unit_price) : lines[index].unit_price,
         });
+    };
+    const pickSession = (index: number, value: string) => {
+        const session = options.training.find((t) => t.value === lines[index].training_id)?.sessions.find((s) => s.value === value);
+        set(index, session ? { training_session_id: value, session_start_on: session.starts_on, session_end_on: session.ends_on } : { training_session_id: '' });
     };
     const error = (index: number, field: keyof QuoteLineInput) => errors[`lines.${index}.${field}`];
 
@@ -228,6 +241,8 @@ export function QuoteLinesField({
                 const modules = training?.modules ?? [];
                 const printed = modules.filter((m) => !line.hidden_modules.includes(m.id)).length;
                 const total = hoursTotal(line.module_hours);
+                const sessions = training?.sessions ?? [];
+                const session = sessions.find((s) => s.value === line.training_session_id);
 
                 return (
                     <div key={index} className="grid gap-3 rounded-lg border p-3 md:grid-cols-6" aria-label={`Ligne ${index + 1}`} role="group">
@@ -270,12 +285,41 @@ export function QuoteLinesField({
                             />
                             <InputError message={error(index, 'description')} />
                         </div>
+                        {training && (
+                            <div className="grid gap-2 md:col-span-6">
+                                <Label htmlFor={id('training_session_id')}>Session</Label>
+                                <Select value={line.training_session_id || NO_SESSION} onValueChange={(v) => pickSession(index, v)}>
+                                    <SelectTrigger id={id('training_session_id')} disabled={sessions.length === 0}>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value={NO_SESSION}>
+                                            {sessions.length === 0 ? 'Aucune session à venir pour cette formation' : 'Aucune session choisie'}
+                                        </SelectItem>
+                                        {sessions.map((s) => (
+                                            <SelectItem key={s.value} value={s.value}>
+                                                {s.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                {session && (
+                                    <p className="text-muted-foreground text-xs" role="status">
+                                        {session.planned
+                                            ? 'Le planning de cette session sera joint au devis.'
+                                            : 'Cette session n’a pas encore de planning : rien ne sera joint tant que ses séances ne sont pas planifiées.'}
+                                    </p>
+                                )}
+                                <InputError message={error(index, 'training_session_id')} />
+                            </div>
+                        )}
                         <div className="grid gap-2 md:col-span-2">
                             <Label htmlFor={id('session_start_on')}>Début de session</Label>
                             <Input
                                 id={id('session_start_on')}
                                 type="date"
                                 value={line.session_start_on}
+                                disabled={session !== undefined}
                                 onChange={(e) => set(index, { session_start_on: e.target.value })}
                             />
                             <InputError message={error(index, 'session_start_on')} />
@@ -286,12 +330,13 @@ export function QuoteLinesField({
                                 id={id('session_end_on')}
                                 type="date"
                                 value={line.session_end_on}
+                                disabled={session !== undefined}
                                 min={line.session_start_on || undefined}
                                 onChange={(e) => set(index, { session_end_on: e.target.value })}
                             />
                             <InputError message={error(index, 'session_end_on')} />
                         </div>
-                        <p className="text-muted-foreground self-end text-xs md:col-span-2">Dates prévues, imprimées sur le devis (facultatives).</p>
+                        <p className="text-muted-foreground self-end text-xs md:col-span-2">{session ? 'Dates de la session, imprimées sur le devis.' : 'Dates prévues, imprimées sur le devis (facultatives).'}</p>
                         {modules.length > 0 && (
                             <div className="grid gap-2 md:col-span-6" role="group" aria-label={`Modules de la ligne ${index + 1}`}>
                                 <div className="flex flex-wrap items-center gap-2">

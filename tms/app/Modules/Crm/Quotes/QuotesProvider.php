@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Auth;
 /**
  * « Historique » of an entreprise, a person (account or recipient) or an
  * opportunity: « Devis DEV-2026-0012 créé / envoyé / relancé / accepté /
- * refusé / expiré », « Devis signé ajouté (DEV-2026-0012) ». Read from the journal of the quotes (their creation and
+ * refusé / remplacé / expiré », « Devis signé ajouté (DEV-2026-0012) ». Read from the journal of the quotes (their creation and
  * their status changes): every transition is there, with its author and its
  * instant, without a table of its own. Deleted quotes and quotes of a
  * deleted opportunity are left out; only the quotes the viewer sees
@@ -72,11 +72,13 @@ final class QuotesProvider implements TimelineProvider
             }
             $status = $log->event === 'created' ? QuoteStatus::Draft : (QuoteStatus::tryFrom((string) ($log->new_values['status'] ?? '')) ?? QuoteStatus::Draft);
             $number = $numbers[$log->auditable_id] ?? '-';
+            // Refused because a new version replaced it (Quote::shownStatus).
+            $event = $status === QuoteStatus::Refused && isset($log->new_values['replaced_by_id']) ? 'remplacé' : $status->event();
 
             return new TimelineEntry(
                 self::TYPE,
                 CarbonImmutable::instance($log->created_at),
-                "Devis {$number} {$status->event()}",
+                "Devis {$number} {$event}",
                 null,
                 $log->user?->name,
                 ['id' => $log->id, 'quote_id' => $log->auditable_id, 'event' => $log->event === 'created' ? 'created' : $status->value],

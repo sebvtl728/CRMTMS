@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property int $position from 0
  * @property string|null $training_id
  * @property string|null $das_id
+ * @property string|null $training_session_id the session the line is for (Crm\Public\QuoteSessions): its dates are the line's
  * @property string $label
  * @property string|null $description
  * @property Carbon|null $session_start_on planned session dates, printed on the quote
@@ -56,7 +57,7 @@ class QuoteLine extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'quote_id', 'position', 'training_id', 'das_id', 'label', 'description', 'session_start_on', 'session_end_on', 'modules', 'certifications',
+        'quote_id', 'position', 'training_id', 'training_session_id', 'das_id', 'label', 'description', 'session_start_on', 'session_end_on', 'modules', 'certifications',
         'quantity', 'unit', 'unit_price', 'discount_percent', 'vat_rate', 'total_ht',
     ];
 

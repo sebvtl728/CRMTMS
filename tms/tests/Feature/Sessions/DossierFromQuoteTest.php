@@ -409,6 +409,17 @@ it('proposes the session dates planned on the quote line', function () {
         ->and($plan['lines'][1]['ends_on'])->toBeNull();
 });
 
+it('chooses the session of the quote line by default, while it is still open to the dossier', function () {
+    $quote = dfqQuote(Organisation::query()->create(['name' => 'Hôtel du Parc']));
+    $session = dfqInter();
+    $quote->lines()->where('label', 'HACCP')->update(['training_session_id' => $session->id]);
+    $chosen = fn () => array_column(app(DossierFromQuote::class)->prepare($quote->id, admin(true))['lines'], 'session_id');
+
+    expect($chosen())->toBe([$session->id, null, null]);
+    $session->delete();
+    expect($chosen())->toBe([null, null, null]);
+});
+
 it('never offers a full individual session of the contractant in the enrolment options', function () {
     $org = Organisation::query()->create(['name' => 'Hôtel du Parc']);
     $taken = app(SessionWriter::class)->create([

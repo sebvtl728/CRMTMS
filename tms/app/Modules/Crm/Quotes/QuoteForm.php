@@ -8,10 +8,12 @@ use App\Modules\Catalogue\Trainings;
 use App\Modules\Core\Companies\Company;
 use App\Modules\Core\Companies\VatRegime;
 use App\Modules\Core\References\ReferenceList;
+use App\Modules\Core\Users\User;
 use App\Modules\Crm\Opportunities\Opportunity;
 use App\Modules\Crm\Opportunities\OpportunityAccounts;
 use App\Modules\Crm\Opportunities\OpportunityTrainings;
 use App\Modules\Crm\People\Person;
+use App\Modules\Crm\Public\QuoteSessions;
 use App\Modules\Crm\Support\FormOptions;
 use Carbon\CarbonImmutable;
 
@@ -22,12 +24,12 @@ use Carbon\CarbonImmutable;
  */
 final class QuoteForm
 {
-    public function __construct(private readonly Trainings $trainings) {}
+    public function __construct(private readonly Trainings $trainings, private readonly QuoteSessions $sessions) {}
 
     /**
      * @return array<string, mixed>
      */
-    public function create(Opportunity $opportunity): array
+    public function create(Opportunity $opportunity, User $viewer): array
     {
         $company = Company::query()->where('is_default', true)->first() ?? Company::query()->orderBy('name')->first()
             ?? throw new UserFacingHttpException(409, 'Aucune société émettrice : créez-en une dans Administration › Sociétés.');
@@ -48,6 +50,7 @@ final class QuoteForm
             }
             $lines[] = [
                 'training_id' => $training->id,
+                'training_session_id' => null,
                 'label' => $training->title,
                 'description' => null,
                 'session_start_on' => null,
@@ -79,14 +82,14 @@ final class QuoteForm
             'missing_prices' => $missing,
             'vat_exempt' => $company->vat_regime === VatRegime::Exempt,
             'vat_regime_changed' => false,
-            ...$this->shared($opportunity, []),
+            ...$this->shared($opportunity, [], $viewer),
         ];
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function edit(Quote $quote, Opportunity $opportunity): array
+    public function edit(Quote $quote, Opportunity $opportunity, User $viewer): array
     {
         $lines = $quote->lines()->get();
 
@@ -103,6 +106,7 @@ final class QuoteForm
                 'notes' => $quote->notes,
                 'lines' => $lines->map(fn (QuoteLine $l) => [
                     'training_id' => $l->training_id,
+                    'training_session_id' => $l->training_session_id,
                     'label' => $l->label,
                     'description' => $l->description,
                     'session_start_on' => $l->session_start_on?->toDateString(),
@@ -121,7 +125,7 @@ final class QuoteForm
             'vat_exempt' => $quote->company?->vat_regime === VatRegime::Exempt,
             // Saved under the other regime: the user checks the rates (exempt → liable: lines at 0 %).
             'vat_regime_changed' => QuoteTransitions::vatRegimeChanged($quote),
-            ...$this->shared($opportunity, $lines->pluck('training_id')->filter()->values()->all(), $quote),
+            ...$this->shared($opportunity, $lines->pluck('training_id')->filter()->values()->all(), $viewer, $quote),
         ];
     }
 
@@ -129,7 +133,7 @@ final class QuoteForm
      * @param  list<string>  $kept  trainings already on the quote (kept among the choices when inactive)
      * @return array<string, mixed>
      */
-    private function shared(Opportunity $opportunity, array $kept, ?Quote $quote = null): array
+    private function shared(Opportunity $opportunity, array $kept, User $viewer, ?Quote $quote = null): array
     {
         $contacts = OpportunityAccounts::contactOptions($opportunity->organisation_id, $opportunity->person_id);
         if ($quote?->contact_person_id !== null && ! in_array($quote->contact_person_id, array_column($contacts, 'value'), true) && $quote->contact !== null) {
@@ -156,7 +160,7 @@ final class QuoteForm
                 'funding_modes' => FormOptions::reference(ReferenceList::FundingMode, $quote->funding_mode_id ?? $opportunity->funding_mode_id),
                 'units' => QuoteLine::unitOptions(),
                 'vat_rates' => array_map(fn (string $r) => ['value' => $r, 'label' => str_replace('.', ',', rtrim(rtrim($r, '0'), '.')).' %'], QuoteTotals::VAT_RATES),
-                'training' => $this->trainingOptions($kept, $opportunity->isIndividual()),
+                'training' => $this->trainingOptions($kept, $opportunity, $viewer, $quote),
             ],
         ];
     }
@@ -179,13 +183,15 @@ final class QuoteForm
     /**
      * Active trainings (and the inactive ones the quote has), with their
      * price for the target of the opportunity, their certifications and their
-     * modules (the catalogue duration is a hint of the form only, never printed).
+     * modules (the catalogue duration is a hint of the form only, never printed),
+     * and the sessions a line may be for (those the quote has included, whatever their state).
      *
      * @param  list<string>  $kept
-     * @return list<array{value: string, label: string, title: string, das_id: string, unit_price: ?string, is_active: bool, certifications: list<string>, modules: list<array{id: string, title: string, duration_hours: ?string}>}>
+     * @return list<array{value: string, label: string, title: string, das_id: string, unit_price: ?string, is_active: bool, certifications: list<string>, modules: list<array{id: string, title: string, duration_hours: ?string}>, sessions: list<array{value: string, label: string, starts_on: string, ends_on: string, planned: bool}>}>
      */
-    private function trainingOptions(array $kept, bool $individual): array
+    private function trainingOptions(array $kept, Opportunity $opportunity, User $viewer, ?Quote $quote): array
     {
+        $individual = $opportunity->isIndividual();
         $all = $this->trainings->options();
         $ids = array_map(fn (TrainingData $t) => $t->id, $all);
         foreach (array_unique($kept) as $id) {
@@ -198,6 +204,12 @@ final class QuoteForm
         $ids = array_map(fn (TrainingData $t) => $t->id, $all);
         $modules = $this->trainings->moduleSummaries($ids);
         $certifications = $this->trainings->certifications($ids);
+        $sessions = $this->sessions->offered($ids, $opportunity->organisation_id, $viewer);
+        foreach ($quote === null ? [] : $this->sessions->many($quote->lines()->whereNotNull('training_session_id')->pluck('training_session_id')->all()) as $row) {
+            if (! in_array($row['id'], array_column($sessions[$row['training_id']] ?? [], 'id'), true)) {
+                $sessions[$row['training_id']][] = $row;
+            }
+        }
 
         return array_map(fn (TrainingData $t) => [
             'value' => $t->id,
@@ -208,6 +220,7 @@ final class QuoteForm
             'is_active' => $t->is_active,
             'certifications' => $certifications[$t->id] ?? [],
             'modules' => $modules[$t->id] ?? [],
+            'sessions' => array_map(fn (array $s) => ['value' => $s['id'], 'label' => $s['label'], 'starts_on' => $s['starts_on'], 'ends_on' => $s['ends_on'], 'planned' => $s['planned']], $sessions[$t->id] ?? []),
         ], $all);
     }
 
