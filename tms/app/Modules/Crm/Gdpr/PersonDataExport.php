@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\DB;
  * Everything the organisme holds about a person (right of access and
  * portability, GDPR art. 15 and 20): identity, contact details, links with
  * the entreprise names, opportunities (as particulier or contact: title,
- * stage, amount), quotes (as particulier or recipient: number, date, status,
+ * stage, amount), quotes (as particulier, recipient or beneficiary: number, date, status,
  * total TTC), brochure sendings (« plaquettes »: made to her or from her
  * fiche: date, brochures, status, address, subject, message), actions (hers or on her opportunities as particulier:
  * type, subject, status, result, report, place), notes, consents, attachments (listed, not their
@@ -81,8 +81,7 @@ final class PersonDataExport
             ->where(fn ($q) => $q->where('person_id', $person->id)
                 ->orWhereIn('opportunity_id', DB::table('opportunities')->select('id')->where('person_id', $person->id)))
             ->orderBy('happened_at')->orderBy('id')->get();
-        $quotes = Quote::withTrashed()
-            ->where(fn ($q) => $q->where('person_id', $person->id)->orWhere('contact_person_id', $person->id))
+        $quotes = Quote::naming(Quote::withTrashed(), $person->id)->with('beneficiaries')
             ->orderBy('issued_on')->orderBy('number')->get();
         $sendings = BrochureSending::query()
             ->where(fn ($q) => $q->where('recipient_person_id', $person->id)->orWhere('person_id', $person->id))
@@ -156,7 +155,11 @@ final class PersonDataExport
             'devis' => $quotes->map(fn (Quote $q) => [
                 'numero' => $q->number,
                 'date' => $q->issued_on->toDateString(),
-                'role' => $q->person_id === $person->id ? 'Compte (particulier)' : 'Destinataire',
+                'role' => implode(', ', array_keys(array_filter([
+                    'Compte (particulier)' => $q->person_id === $person->id,
+                    'Destinataire' => $q->person_id !== $person->id && $q->contact_person_id === $person->id,
+                    'Bénéficiaire' => $q->beneficiaries->contains('id', $person->id),
+                ]))),
                 'statut' => $q->status->label(),
                 'total_ttc' => $q->total_ttc,
                 'devis_signe' => $q->signed_path !== null ? 'oui' : 'non',

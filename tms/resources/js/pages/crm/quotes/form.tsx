@@ -1,3 +1,4 @@
+import { QuoteBeneficiaries } from '@/components/crm/quote-beneficiaries';
 import { lineInput, QuoteLinesField, type QuoteLineInput, type QuoteTrainingOption } from '@/components/crm/quote-lines';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -19,6 +20,7 @@ interface StoredLine {
     session_start_on: string | null;
     session_end_on: string | null;
     module_hours: Record<string, string> | string[];
+    hidden_modules: string[];
     quantity: string;
     unit: string;
     unit_price: string | null;
@@ -37,6 +39,8 @@ interface FormProps {
         number: string | null;
         company_id: string;
         contact_person_id: string | null;
+        /** The people trained (a particulier himself on a new quote). */
+        beneficiaries: Option[];
         funding_mode_id: string | null;
         issued_on: string;
         valid_until: string;
@@ -62,6 +66,7 @@ type QuoteForm = {
     opportunity_id: string;
     company_id: string;
     contact_person_id: string;
+    beneficiary_ids: string[];
     funding_mode_id: string;
     issued_on: string;
     valid_until: string;
@@ -93,6 +98,7 @@ export default function QuoteFormPage({
         opportunity_id: opportunity.id,
         company_id: quote.company_id,
         contact_person_id: quote.contact_person_id ?? '',
+        beneficiary_ids: quote.beneficiaries.map((p) => p.value),
         funding_mode_id: quote.funding_mode_id ?? '',
         issued_on: quote.issued_on,
         valid_until: quote.valid_until,
@@ -100,6 +106,7 @@ export default function QuoteFormPage({
         lines: quote.lines.map(lineInput),
     });
 
+    const [beneficiaries, setBeneficiaries] = useState(quote.beneficiaries);
     const company = options.companies.find((c) => c.value === data.company_id);
     // On edit the company is fixed: its regime as it is now (a draft follows it).
     const vatExempt = editing ? storedExempt : (company?.vat_exempt ?? false);
@@ -242,6 +249,18 @@ export default function QuoteFormPage({
                             <Input id="valid_until" type="date" value={data.valid_until} onChange={(e) => setData('valid_until', e.target.value)} />
                             <InputError message={errors.valid_until} />
                         </div>
+                        <QuoteBeneficiaries
+                            value={beneficiaries}
+                            contacts={options.contacts}
+                            error={allErrors.beneficiary_ids ?? Object.entries(allErrors).find(([k]) => k.startsWith('beneficiary_ids.'))?.[1]}
+                            onChange={(people) => {
+                                setBeneficiaries(people);
+                                setData(
+                                    'beneficiary_ids',
+                                    people.map((p) => p.value),
+                                );
+                            }}
+                        />
                         <div className="grid gap-2 md:col-span-2">
                             <Label htmlFor="notes">Mentions particulières</Label>
                             <textarea

@@ -5,6 +5,17 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.16.8] - 2026-12-21
+
+### Ajouté
+
+- **Annuler un devis** envoyé, relancé ou expiré, avec un **motif obligatoire** (liste paramétrable « Motifs d'annulation (devis) ») et un commentaire facultatif. Un devis annulé n'est ni accepté ni refusé : il sort du taux de réussite et des devis envoyés des tableaux de bord, mais reste dans la liste (filtre **Annulé**), l'export et l'historique. L'opportunité ne change pas d'étape.
+- Un devis **refusé avant cette version** peut être **requalifié en annulé, une seule fois**, avec la même justification ; l'opération est inscrite au journal d'audit. Un devis refusé depuis reste refusé.
+- Devis : les **bénéficiaires** (personnes formées) se choisissent dans le CRM et s'affichent sous l'objet, sur la page du devis, l'aperçu et le PDF. Un particulier est proposé d'office ; sans bénéficiaire, rien ne s'imprime.
+- Devis : le code **RNCP** (ou RS) de la formation et l'intitulé de la certification s'affichent sous la ligne, sur la page du devis, l'aperçu et le PDF. Les devis déjà envoyés ne changent pas.
+- Devis : chaque **module** d'une formation peut être affiché ou masqué (une case par module, **Tout afficher**, **Tout masquer**). Le prix et les heures ne changent pas ; une nouvelle version garde le choix.
+- **Récapitulatif du planning d'une session** (onglet Planning, vues mois et semaine) : séances et heures de la période et de toute la session, dates planifiées à côté des dates de la session, et les points à vérifier (hors des dates, week-end, jour férié, fermeture, stage, chevauchement, journée de plus de 8 h, jour ou semaines sans séance, heures des modules). Un clic mène au jour concerné. Il signale sans rien bloquer.
+
 ## [0.16.7] - 2026-12-21
 
 ### Ajouté

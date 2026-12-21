@@ -13,6 +13,7 @@ use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Opportunities\Opportunity;
 use App\Modules\Crm\Opportunities\OpportunityStage;
+use App\Modules\Crm\People\Person;
 use App\Modules\Crm\Permissions;
 use App\Modules\Crm\Public\QuoteLinks;
 use App\Modules\Crm\Support\FormOptions;
@@ -80,11 +81,11 @@ class QuoteController extends Controller
         return to_route('crm.quotes.show', $quote)->with('status', "Devis {$quote->number} créé.");
     }
 
-    public function show(Request $request, Quote $quote, QuotePdf $pdf, Brochures $brochures): Response
+    public function show(Request $request, Quote $quote, QuotePdf $pdf, Brochures $brochures, QuoteCertifications $certifications): Response
     {
         $user = $this->user($request);
         Gate::authorize('view', $quote);
-        $quote->load([...QuoteRows::WITH, 'opportunity.organisation', 'opportunity.person', 'contact:id,first_name,last_name,deleted_at', 'lines.das']);
+        $quote->load([...QuoteRows::WITH, 'opportunity.organisation', 'opportunity.person', 'contact:id,first_name,last_name,deleted_at', 'beneficiaries', 'lines.das']);
 
         $canUpdate = $user->can('update', $quote);
         // The windows and the send checks read the whole company (the lists above load a few columns).
@@ -96,10 +97,13 @@ class QuoteController extends Controller
 
         $totals = QuoteTotals::compute($quote->lines->map(fn (QuoteLine $l) => new LineInput($l->quantity, $l->unit_price, $l->discount_percent, $l->vat_rate))->all(), $quote->vat_exempt);
 
+        $codes = $certifications->of($quote);
+
         return Inertia::render('crm/quotes/show', [
             'quote' => [
                 ...QuoteRows::row($quote),
                 'contact' => $quote->contact === null ? null : ['id' => $quote->contact->id, 'name' => $quote->contact->fullName()],
+                'beneficiaries' => $quote->beneficiaries->map(fn (Person $p) => ['id' => $p->id, 'name' => $p->fullName()])->values()->all(),
                 'notes' => $quote->notes,
                 'funding_mode' => $quote->fundingMode?->label,
                 'vat_exempt' => $quote->vat_exempt,
@@ -111,6 +115,9 @@ class QuoteController extends Controller
                 'accepted_on' => $quote->accepted_on?->toDateString(),
                 'refused_on' => $quote->refused_on?->toDateString(),
                 'refusal_reason' => $quote->refusal_reason,
+                'cancelled_on' => $quote->cancelled_on?->toDateString(),
+                'cancel_reason' => $quote->cancelReason?->label,
+                'cancel_comment' => $quote->cancel_comment,
                 'signed' => $quote->signed_path === null ? null : [
                     'name' => $quote->signed_name,
                     'at' => $quote->signed_at?->toIso8601String(),
@@ -130,11 +137,12 @@ class QuoteController extends Controller
                     'training_id' => $l->training_id,
                     'das' => $l->das?->label,
                     'label' => $l->label,
+                    'certifications' => $codes[$l->id] ?? [],
                     'description' => $l->description,
                     'session_start_on' => $l->session_start_on?->toDateString(),
                     'session_end_on' => $l->session_end_on?->toDateString(),
                     // Hours typed for the quote only, never the catalogue durations.
-                    'modules' => array_map(fn (array $m) => ['title' => $m['title'], 'hours' => $m['hours']], $l->modules ?? []),
+                    'modules' => array_map(fn (array $m) => ['title' => $m['title'], 'hours' => $m['hours'], 'hidden' => $m['hidden'] ?? false], $l->modules ?? []),
                     'hours_total' => QuoteLineModules::total($l->modules),
                     'quantity' => $l->quantity,
                     'unit' => $l->unit,
@@ -163,8 +171,11 @@ class QuoteController extends Controller
                 'send' => $quote->isDraft() && $canUpdate,
                 // A reminder or « Renvoyer » attaches the archived PDF.
                 'remind' => $quote->isAwaitingAnswer() && ! in_array($quote->email_status, ['pending', 'failed'], true) && $pdfAvailable && $canUpdate,
-                'resend' => $quote->email_status === 'failed' && $pdfAvailable && $canUpdate,
+                'resend' => $quote->status !== QuoteStatus::Cancelled && $quote->email_status === 'failed' && $pdfAvailable && $canUpdate,
                 'answer' => $quote->isAwaitingAnswer() && $canUpdate,
+                'cancel' => $quote->isCancellable() && $canUpdate,
+                // Refused before the cancellation existed: once.
+                'requalify' => $quote->isRequalifiable() && $canUpdate,
                 'attachSigned' => $quote->status === QuoteStatus::Accepted && $canUpdate,
                 // « Bon pour accord » online: a sent quote with its archive.
                 'sign' => $quote->isAwaitingAnswer() && $pdfAvailable && $canUpdate,
@@ -183,6 +194,7 @@ class QuoteController extends Controller
             // Prefilled windows; a warning when nothing would really leave.
             'send' => $quote->isDraft() ? [...QuoteMail::defaults($mailQuote, QuoteMail::KIND_SEND), 'delivers_nowhere' => $nowhere] : null,
             'remind' => $quote->isAwaitingAnswer() ? [...QuoteMail::defaults($mailQuote, QuoteMail::KIND_REMIND), 'delivers_nowhere' => $nowhere] : null,
+            'cancel_reasons' => $canUpdate && ($quote->isCancellable() || $quote->isRequalifiable()) ? FormOptions::reference(ReferenceList::QuoteCancelReason) : [],
             // The outcome windows move the opportunity through the stage endpoint.
             'pipeline' => [
                 'opportunity_id' => $quote->opportunity_id,

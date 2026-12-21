@@ -13,7 +13,6 @@ use App\Modules\Crm\Timeline\TimelineEntry;
 use App\Modules\Crm\Timeline\TimelineProvider;
 use App\Modules\Crm\Visibility\CrmVisibility;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -40,8 +39,7 @@ final class QuotesProvider implements TimelineProvider
 
         $quotes = match (true) {
             $subject instanceof Organisation => Quote::query()->where('quotes.organisation_id', $subject->getKey()),
-            $subject instanceof Person => Quote::query()->where(fn (Builder $q) => $q
-                ->where('quotes.person_id', $subject->getKey())->orWhere('quotes.contact_person_id', $subject->getKey())),
+            $subject instanceof Person => Quote::naming(Quote::query(), $subject->id),
             $subject instanceof Opportunity => Quote::query()->where('quotes.opportunity_id', $subject->getKey()),
             default => null,
         };

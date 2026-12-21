@@ -18,6 +18,7 @@ use App\Modules\Sessions\Modules\SessionModules;
 use App\Modules\Sessions\Notes\SessionNotes;
 use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Planning\PlacementPeriods;
+use App\Modules\Sessions\Planning\PlanningRecap;
 use App\Modules\Sessions\Planning\PublicHolidays;
 use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Planning\SeanceRows;
@@ -318,7 +319,8 @@ class SessionController extends Controller
      * The « Planning » tab: modules (planned and planned-in-séances
      * minutes), their total, the warnings, the séances the viewer's
      * sessions.seances.view scope reaches (with their alerts), the
-     * placements, what the calendar shades, and the choices of the forms
+     * placements, what the calendar shades, the recap of its dates
+     * (PlanningRecap), and the choices of the forms
      * for who may change modules (sessions.sessions.update) or plan séances
      * (sessions.seances.manage and its scope).
      *
@@ -328,6 +330,9 @@ class SessionController extends Controller
     {
         $modules = SessionModules::rows($session);
         $seances = ! $session->isCancelled() && SessionsVisibility::allows($user, Permissions::SEANCES_MANAGE, $session);
+        $rows = SeanceRows::forSession($session, $user);
+        $placements = PlacementPeriods::rows($session);
+        $calendar = SeanceRows::calendar($session);
 
         return [
             'modules' => $modules,
@@ -335,11 +340,14 @@ class SessionController extends Controller
             'warnings' => SessionModules::warnings($session),
             'can_manage' => $manage,
             'can_seances' => $seances,
-            'seances' => SeanceRows::forSession($session, $user),
+            'seances' => $rows,
+            // Never on a part of the séances: it would tell of holes that are not.
+            'recap' => ! $session->isCancelled() && SessionsVisibility::allowsWholeSession($user, $session)
+                ? PlanningRecap::of($session, $rows, $modules, $placements, $calendar['interval_days']) : null,
             'seance_modules' => array_values(array_map(fn (array $m) => ['value' => $m['id'], 'label' => $m['title']],
                 array_filter($modules, fn (array $m) => $m['dating_mode'] === DatingMode::Seances->value))),
-            'placements' => PlacementPeriods::rows($session),
-            'calendar' => SeanceRows::calendar($session),
+            'placements' => $placements,
+            'calendar' => $calendar,
             'options' => $manage || $seances ? [
                 'modality' => SessionListQuery::reference(ReferenceList::TrainingModality, array_column($modules, 'modality_id')),
                 'dating_mode' => DatingMode::options(),

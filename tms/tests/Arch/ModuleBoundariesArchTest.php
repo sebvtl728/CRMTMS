@@ -119,7 +119,7 @@ it('detects a use of the catalogue tables, the import target line apart', functi
  * a column of the dossiers, sessions and enrolments.
  */
 const CRM_TABLES_LIST = 'organisations|organisation_das|people|person_das|affiliations|opportunities|opportunity_stage_changes|opportunity_trainings'
-    .'|opportunity_contacts|quotes|quote_lines|quote_sequences|activities|attachments|consents|fiche_trainings|gdpr_pending|import_batches|import_rows|import_stamps|import_profiles'
+    .'|opportunity_contacts|quotes|quote_lines|quote_sequences|quote_beneficiaries|activities|attachments|consents|fiche_trainings|gdpr_pending|import_batches|import_rows|import_stamps|import_profiles'
     .'|saved_filters|recent_views|revenue_targets|user_das';
 
 const CRM_TABLES = '/[\'"`](?:public\.)?(?:'.CRM_TABLES_LIST.')(?:[\'"`.]|\s+as\b)'

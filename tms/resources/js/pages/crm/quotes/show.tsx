@@ -1,3 +1,4 @@
+import { QuoteCancelDialog } from '@/components/crm/quote-cancel-dialog';
 import { decimalInput, rateLabel } from '@/components/crm/quote-lines';
 import { QuoteStatusBadge, type QuoteRow } from '@/components/crm/quote-list';
 import { QuoteAnswerDialog, QuoteOutcomeDialog, type ProposeWon, type QuotePipeline } from '@/components/crm/quote-outcome-dialog';
@@ -9,11 +10,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app-layout';
-import { formatAmount, formatDateTime, formatDay } from '@/lib/crm';
+import { formatAmount, formatDateTime, formatDay, type Option } from '@/lib/crm';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BellRing, Check, Copy, FileText, FolderOpen, Pencil, RotateCw, Send, Trash2, TriangleAlert, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Ban, BellRing, Check, Copy, FileText, FolderOpen, Pencil, RotateCw, Send, Trash2, TriangleAlert, X } from 'lucide-react';
+import { Fragment, useEffect, useState } from 'react';
 
 interface QuoteLineRow {
     id: string;
@@ -23,8 +24,10 @@ interface QuoteLineRow {
     description: string | null;
     session_start_on: string | null;
     session_end_on: string | null;
-    /** Every module of the training, with the hours typed for this quote only. */
-    modules: { title: string; hours: string | null }[];
+    /** RNCP and RS codes printed on the quote (« RNCP38430 - Commis de cuisine »). */
+    certifications: string[];
+    /** Every module of the training, with the hours typed for this quote only; hidden: not printed. */
+    modules: { title: string; hours: string | null; hidden: boolean }[];
     hours_total: string | null;
     quantity: string;
     unit: string;
@@ -37,6 +40,8 @@ interface QuoteLineRow {
 
 interface QuoteData extends QuoteRow {
     contact: { id: string; name: string } | null;
+    /** The people trained, printed below the subject. */
+    beneficiaries: { id: string; name: string }[];
     notes: string | null;
     funding_mode: string | null;
     vat_exempt: boolean;
@@ -47,6 +52,9 @@ interface QuoteData extends QuoteRow {
     accepted_on: string | null;
     refused_on: string | null;
     refusal_reason: string | null;
+    cancelled_on: string | null;
+    cancel_reason: string | null;
+    cancel_comment: string | null;
     /** Signed copy sent back by the customer (accepted quote). */
     signed: SignedCopy | null;
     signature: QuoteSignature | null;
@@ -78,6 +86,9 @@ interface ShowProps {
         remind: boolean;
         resend: boolean;
         answer: boolean;
+        cancel: boolean;
+        /** Refused before « Annulé » existed: may become cancelled, once. */
+        requalify: boolean;
         attachSigned: boolean;
         sign: boolean;
     };
@@ -85,6 +96,7 @@ interface ShowProps {
     brochures_sent: SentBrochure[];
     send: QuoteMessageDefaults | null;
     remind: QuoteMessageDefaults | null;
+    cancel_reasons: Option[];
     pipeline: QuotePipeline;
     propose: { won: ProposeWon | null; lost: boolean };
     /** False for a sent quote whose archived PDF is gone: no link, no reminder. */
@@ -113,6 +125,7 @@ export default function QuoteShow({
     remind,
     brochure_choices: brochureChoices,
     brochures_sent: brochuresSent,
+    cancel_reasons: cancelReasons,
     pipeline,
     propose,
     pdf_available: pdfAvailable,
@@ -123,6 +136,7 @@ export default function QuoteShow({
     const [confirming, setConfirming] = useState(false);
     const [mailing, setMailing] = useState<'send' | 'remind' | null>(null);
     const [answer, setAnswer] = useState<'accept' | 'refuse' | null>(null);
+    const [cancelling, setCancelling] = useState(false);
     const [proposal, setProposal] = useState(propose);
     // A new answer (flashed by the server) opens the pipeline proposal again.
     useEffect(() => setProposal(propose), [propose]);
@@ -165,6 +179,19 @@ export default function QuoteShow({
                                 (q.account.name ?? '-')
                             )}
                         </p>
+                        {q.beneficiaries.length > 0 && (
+                            <p className="text-sm">
+                                {q.beneficiaries.length > 1 ? 'Bénéficiaires' : 'Bénéficiaire'} :{' '}
+                                {q.beneficiaries.map((p, i) => (
+                                    <Fragment key={p.id}>
+                                        {i > 0 && ', '}
+                                        <Link href={route('crm.people.show', p.id)} className="underline">
+                                            {p.name}
+                                        </Link>
+                                    </Fragment>
+                                ))}
+                            </p>
+                        )}
                     </div>
                     <div className="flex flex-wrap gap-2">
                         {links.map((l) => (
@@ -212,6 +239,12 @@ export default function QuoteShow({
                                     Marquer refusé
                                 </Button>
                             </>
+                        )}
+                        {(can.cancel || can.requalify) && (
+                            <Button variant="outline" onClick={() => setCancelling(true)}>
+                                <Ban className="h-4 w-4" />
+                                {can.requalify ? 'Requalifier en annulé' : 'Annuler le devis'}
+                            </Button>
                         )}
                         {can.sign && <QuoteSignatureButton quoteId={q.id} number={q.number} signature={q.signature} />}
                         {can.attachSigned && <QuoteSignedButton quoteId={q.id} number={q.number} signed={q.signed} />}
@@ -310,6 +343,9 @@ export default function QuoteShow({
                         )}
                         {q.refused_on && <Item label="Refusé le">{formatDay(q.refused_on)}</Item>}
                         {q.refusal_reason && <Item label="Motif du refus">{q.refusal_reason}</Item>}
+                        {q.cancelled_on && <Item label="Annulé le">{formatDay(q.cancelled_on)}</Item>}
+                        {q.cancel_reason && <Item label="Motif d'annulation">{q.cancel_reason}</Item>}
+                        {q.cancel_comment && <Item label="Commentaire d'annulation">{q.cancel_comment}</Item>}
                         {q.replaced_by && (
                             <Item label="Remplacé par">
                                 <Link href={route('crm.quotes.show', q.replaced_by.id)} className="underline">
@@ -341,6 +377,9 @@ export default function QuoteShow({
                                         <td className="py-2 pr-3">
                                             <span className="font-medium">{l.label}</span>
                                             {l.das && <span className="text-muted-foreground"> · {l.das}</span>}
+                                            {l.certifications.map((c) => (
+                                                <p key={c}>Certification : {c}</p>
+                                            ))}
                                             {sessionDates(l) && <p className="font-medium">{sessionDates(l)}</p>}
                                             {l.modules.length > 0 && (
                                                 <ul className="text-muted-foreground list-disc pl-5">
@@ -350,11 +389,17 @@ export default function QuoteShow({
                                                             {m.hours !== null && (
                                                                 <span className="whitespace-nowrap"> : {decimalInput(m.hours) || '0'} h</span>
                                                             )}
+                                                            {m.hidden && <span className="text-xs italic"> (masqué sur le devis)</span>}
                                                         </li>
                                                     ))}
                                                 </ul>
                                             )}
-                                            {l.hours_total !== null && <p className="font-medium">Total : {decimalInput(l.hours_total) || '0'} h</p>}
+                                            {l.hours_total !== null && (
+                                                <p className="font-semibold">
+                                                    {l.modules.some((m) => m.hidden) ? 'Total de la formation' : 'Total'} :{' '}
+                                                    {decimalInput(l.hours_total) || '0'} h
+                                                </p>
+                                            )}
                                             {l.description && <p className="text-muted-foreground whitespace-pre-line">{l.description}</p>}
                                         </td>
                                         <td className="px-3 py-2.5 text-right whitespace-nowrap">
@@ -374,7 +419,10 @@ export default function QuoteShow({
                     <ul className="grid gap-2 md:hidden">
                         {q.lines.map((l) => (
                             <li key={l.id} className="rounded-lg border p-3 text-sm">
-                                <div className="font-medium">{l.label}</div>
+                                <div className="font-semibold">{l.label}</div>
+                                {l.certifications.map((c) => (
+                                    <p key={c}>Certification : {c}</p>
+                                ))}
                                 {l.description && <p className="text-muted-foreground whitespace-pre-line">{l.description}</p>}
                                 <p>
                                     {decimalInput(l.quantity)} {l.unit_label} × {formatAmount(l.unit_price)}
@@ -431,6 +479,14 @@ export default function QuoteShow({
                 />
             )}
             <QuoteAnswerDialog quoteId={q.id} number={q.number} issuedOn={q.issued_on} answer={answer} onClose={() => setAnswer(null)} />
+            <QuoteCancelDialog
+                quoteId={q.id}
+                number={q.number}
+                reasons={cancelReasons}
+                requalify={can.requalify}
+                open={cancelling}
+                onClose={() => setCancelling(false)}
+            />
             <QuoteOutcomeDialog
                 quoteId={q.id}
                 pipeline={pipeline}

@@ -11,11 +11,14 @@ use Illuminate\Support\Facades\DB;
  * removes from the quotes (trashed ones too). Numbers, dates, statuses,
  * lines and totals stay (statistics, accounting).
  * - Her quotes as particulier: the recipient copy, the recipient, the
- *   mentions, the refusal reason and the last e-mail are cleared.
+ *   mentions, the refusal reason, the comment of a
+ *   cancellation and the last e-mail are cleared.
  * - Her quotes as interlocuteur of an entreprise: she is no longer the
  *   recipient; the copy keeps the entreprise (name, address) without her
  *   name nor an e-mail; the last e-mail (written to her) is cleared.
- * - Both: the signed copy sent back (a document signed by her or naming
+ * - Quotes training her (beneficiary): her row is deleted; the recipient
+ *   stays, the last e-mail is cleared.
+ * - All three: the signed copy sent back (a document signed by her or naming
  *   her) is deleted and its columns cleared; the archived PDF names her, it is deleted (the caller deletes the
  *   files after the commit) and never rendered again (QuoteController::pdf
  *   answers 410).
@@ -41,6 +44,7 @@ final class QuoteAnonymisation
             'contact_person_id' => null,
             'notes' => null,
             'refusal_reason' => null,
+            'cancel_comment' => null,
             'pdf_path' => null,
             ...$noSigned,
             ...$noMessage,
@@ -63,9 +67,16 @@ final class QuoteAnonymisation
             ]);
         }
 
+        // Quotes naming her as the person trained (those above are already done).
+        $trained = DB::table('quote_beneficiaries')->whereIn('person_id', $subjects)->pluck('quote_id');
+        DB::table('quote_beneficiaries')->whereIn('person_id', $subjects)->delete();
+        $asTrainee = DB::table('quotes')->whereIn('id', $trained->diff([...$own->pluck('id'), ...$asContact->pluck('id')])->all())->get(['id', 'pdf_path', 'signed_path']);
+        DB::table('quotes')->whereIn('id', $asTrainee->pluck('id')->all())->update(['pdf_path' => null, ...$noSigned, ...$noMessage, 'updated_at' => $now]);
+        $named = $own->concat($asContact)->concat($asTrainee);
+
         // Their online signatures (« Bon pour accord »): pending ones cancelled, signer data and signed PDFs erased.
         $signed = SignatureRequest::query()->where('subject_type', QuoteSignatures::SUBJECT)
-            ->where(fn ($q) => $q->whereIn('subject_id', [...$own->pluck('id')->all(), ...$asContact->pluck('id')->all()])->orWhereIn('signer_person_id', $subjects))->get();
+            ->where(fn ($q) => $q->whereIn('subject_id', $named->pluck('id')->all())->orWhereIn('signer_person_id', $subjects))->get();
         $signedFiles = [...$signed->pluck('signed_pdf_path')->filter()->values()->all(), ...$signed->pluck('drawing_path')->filter()->values()->all()];
         SignatureRequest::query()->whereKey($signed->pluck('id')->all())->update(['signer_name' => null, 'signer_email' => null, 'signer_person_id' => null,
             'signed_ip' => null, 'signed_user_agent' => null, 'signed_pdf_path' => null, 'drawing_path' => null, 'status' => DB::raw("case when status = 'pending' then 'cancelled' else status end")]);
@@ -73,12 +84,12 @@ final class QuoteAnonymisation
         $messaged = self::messagesTo($emails);
 
         return [
-            'quotes' => count(array_unique([...$own->pluck('id')->all(), ...$asContact->pluck('id')->all(), ...$messaged])),
+            'quotes' => count(array_unique([...$named->pluck('id')->all(), ...$messaged])),
             'files' => array_values(array_filter([
-                ...$own->pluck('pdf_path')->all(), ...$asContact->pluck('pdf_path')->all(),
+                ...$named->pluck('pdf_path')->all(),
                 // The frozen HTML of the archived PDF (PdfSource) names her too.
-                ...array_map(fn ($path) => is_string($path) ? PdfSource::pathFor($path) : null, [...$own->pluck('pdf_path')->all(), ...$asContact->pluck('pdf_path')->all()]),
-                ...$own->pluck('signed_path')->all(), ...$asContact->pluck('signed_path')->all(), ...$signedFiles,
+                ...array_map(fn ($path) => is_string($path) ? PdfSource::pathFor($path) : null, $named->pluck('pdf_path')->all()),
+                ...$named->pluck('signed_path')->all(), ...$signedFiles,
             ], 'is_string')),
         ];
     }

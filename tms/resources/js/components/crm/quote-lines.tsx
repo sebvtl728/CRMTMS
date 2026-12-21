@@ -1,5 +1,6 @@
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -12,6 +13,8 @@ export interface QuoteTrainingOption extends Option {
     /** Price HT for the target of the opportunity (« 1200.00 »), null when missing. */
     unit_price: string | null;
     is_active: boolean;
+    /** RNCP and RS codes printed under the line (« RNCP38430 - Commis de cuisine »). */
+    certifications: string[];
     /** Modules of the training; the catalogue duration is a hint of the form only. */
     modules: { id: string; title: string; duration_hours: string | null }[];
 }
@@ -25,6 +28,8 @@ export type QuoteLineInput = {
     session_end_on: string;
     /** Hours typed for the quote, by module id (« 3,5 », empty: none). */
     module_hours: Record<string, string>;
+    /** Ids of the modules not printed (their hours still count in the total). */
+    hidden_modules: string[];
     quantity: string;
     unit: string;
     unit_price: string;
@@ -50,6 +55,7 @@ export function lineInput(line: {
     session_end_on?: string | null;
     /** By module id; PHP sends an empty object as []. */
     module_hours?: Record<string, string> | string[] | null;
+    hidden_modules?: string[] | null;
     quantity: string;
     unit: string;
     unit_price: string | null;
@@ -65,6 +71,7 @@ export function lineInput(line: {
         session_start_on: line.session_start_on ?? '',
         session_end_on: line.session_end_on ?? '',
         module_hours: Object.fromEntries(Object.entries(hours).map(([id, h]) => [id, decimalInput(h)])),
+        hidden_modules: line.hidden_modules ?? [],
         quantity: decimalInput(line.quantity),
         unit: line.unit,
         unit_price: amountInput(line.unit_price),
@@ -156,6 +163,7 @@ export function emptyLine(vatRate: string): QuoteLineInput {
         session_start_on: '',
         session_end_on: '',
         module_hours: {},
+        hidden_modules: [],
         quantity: '1',
         unit: 'stagiaire',
         unit_price: '',
@@ -168,7 +176,8 @@ export function emptyLine(vatRate: string): QuoteLineInput {
  * Lines of the quote form: a training of the catalogue (or a free line),
  * label, quantity, unit, unit price HT, discount, VAT rate (hidden for an
  * exempt company: always 0 %), with the line totals previewed. A training
- * line lists its modules with the hours typed for this quote.
+ * line lists its modules with the hours typed for this quote and a box to
+ * print each of them or not.
  */
 export function QuoteLinesField({
     lines,
@@ -193,13 +202,14 @@ export function QuoteLinesField({
     };
     const pickTraining = (index: number, value: string) => {
         if (value === FREE) {
-            set(index, { training_id: '', module_hours: {} });
+            set(index, { training_id: '', module_hours: {}, hidden_modules: [] });
             return;
         }
         const training = options.training.find((t) => t.value === value);
         set(index, {
             training_id: value,
             module_hours: value === lines[index].training_id ? lines[index].module_hours : {},
+            hidden_modules: value === lines[index].training_id ? lines[index].hidden_modules : [],
             label: training?.title ?? lines[index].label,
             unit_price: training?.unit_price ? amountInput(training.unit_price) : lines[index].unit_price,
         });
@@ -214,7 +224,9 @@ export function QuoteLinesField({
             {lines.map((line, index) => {
                 const id = (field: string) => `lines-${index}-${field}`;
                 const trainings = options.training.filter((t) => t.is_active || t.value === line.training_id);
-                const modules = options.training.find((t) => t.value === line.training_id)?.modules ?? [];
+                const training = options.training.find((t) => t.value === line.training_id);
+                const modules = training?.modules ?? [];
+                const printed = modules.filter((m) => !line.hidden_modules.includes(m.id)).length;
                 const total = hoursTotal(line.module_hours);
 
                 return (
@@ -234,6 +246,11 @@ export function QuoteLinesField({
                                     ))}
                                 </SelectContent>
                             </Select>
+                            {training?.certifications.map((c) => (
+                                <p key={c} className="text-muted-foreground text-xs">
+                                    Imprimé sur le devis : {c}
+                                </p>
+                            ))}
                             <InputError message={error(index, 'training_id')} />
                         </div>
                         <div className="grid gap-2 md:col-span-3">
@@ -277,18 +294,55 @@ export function QuoteLinesField({
                         <p className="text-muted-foreground self-end text-xs md:col-span-2">Dates prévues, imprimées sur le devis (facultatives).</p>
                         {modules.length > 0 && (
                             <div className="grid gap-2 md:col-span-6" role="group" aria-label={`Modules de la ligne ${index + 1}`}>
-                                <span className="text-sm font-medium">Modules</span>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-sm font-semibold">Modules</span>
+                                    <span className="text-muted-foreground text-xs" role="status">
+                                        {printed} sur {modules.length} {printed > 1 ? 'affichés' : 'affiché'} sur le devis
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        className="ml-auto min-h-11"
+                                        disabled={printed === modules.length}
+                                        onClick={() => set(index, { hidden_modules: [] })}
+                                    >
+                                        Tout afficher
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        className="min-h-11"
+                                        disabled={printed === 0}
+                                        onClick={() => set(index, { hidden_modules: modules.map((m) => m.id) })}
+                                    >
+                                        Tout masquer
+                                    </Button>
+                                </div>
                                 <p className="text-muted-foreground text-xs">
-                                    Heures propres à ce devis, imprimées sur le PDF avec leur total (facultatives) ; la quantité et le prix ne
-                                    changent pas.
+                                    Décochez un module pour ne pas l'afficher dans le tableau du devis ; le programme joint à la suite reste complet.
+                                    Les heures, facultatives et propres à ce devis, comptent dans le total même pour un module masqué ; la quantité et
+                                    le prix ne changent pas.
                                 </p>
                                 <ul className="grid gap-2">
                                     {modules.map((m) => (
                                         <li key={m.id} className="grid gap-1">
                                             <div className="flex flex-wrap items-center gap-3">
-                                                <Label htmlFor={id(`module-${m.id}`)} className="min-w-0 flex-1 font-normal">
-                                                    {m.title}
-                                                </Label>
+                                                <label className="flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-3 text-sm sm:w-auto sm:flex-1">
+                                                    <Checkbox
+                                                        checked={!line.hidden_modules.includes(m.id)}
+                                                        onCheckedChange={(v) =>
+                                                            set(index, {
+                                                                hidden_modules:
+                                                                    v === true
+                                                                        ? line.hidden_modules.filter((h) => h !== m.id)
+                                                                        : [...line.hidden_modules, m.id],
+                                                            })
+                                                        }
+                                                    />
+                                                    <span className={line.hidden_modules.includes(m.id) ? 'text-muted-foreground' : undefined}>
+                                                        {m.title}
+                                                    </span>
+                                                </label>
                                                 {m.duration_hours && (
                                                     <span className="text-muted-foreground text-xs">
                                                         Catalogue : {decimalInput(m.duration_hours)} h
@@ -308,7 +362,12 @@ export function QuoteLinesField({
                                         </li>
                                     ))}
                                 </ul>
-                                {total && <p className="text-sm font-medium">Total : {total}</p>}
+                                {total && (
+                                    <p className="text-sm font-semibold">
+                                        {printed < modules.length ? 'Total de la formation' : 'Total'} : {total}
+                                    </p>
+                                )}
+                                <InputError message={error(index, 'hidden_modules')} />
                             </div>
                         )}
                         <div className="grid gap-2">

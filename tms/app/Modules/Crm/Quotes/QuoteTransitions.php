@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Life of a quote after its draft: sending (frozen, archived, e-mailed,
  * opportunity moved to the quote stage), reminders, acceptance, refusal,
- * replacement by a new version and expiry. Every transition is checked here
+ * cancellation, replacement by a new version and expiry. Every transition is checked here
  * on the locked row (409 in French otherwise); the timeline reads them from
  * the journal of the quote.
  *
@@ -38,6 +38,10 @@ final class QuoteTransitions
     public const NOT_AWAITING_REMIND = 'Seul un devis envoyé ou relancé se relance.';
 
     public const NOT_AWAITING_ANSWER = 'Seul un devis envoyé ou relancé peut être accepté ou refusé.';
+
+    public const NOT_CANCELLABLE = 'Seul un devis envoyé, relancé ou expiré peut être annulé.';
+
+    public const REFUSAL_FINAL = 'Ce devis est refusé : seul un devis refusé avant l\'arrivée du statut « Annulé » peut être requalifié, une seule fois.';
 
     public const STILL_SENDING = 'L\'e-mail précédent de ce devis est encore en cours d\'envoi : réessayez dans un instant.';
 
@@ -158,7 +162,7 @@ final class QuoteTransitions
     public function resend(Quote $quote): void
     {
         $this->transition($quote, function (Quote $locked): void {
-            if ($locked->email_status !== 'failed' || ! is_array($locked->email_message)) {
+            if ($locked->status === QuoteStatus::Cancelled || $locked->email_status !== 'failed' || ! is_array($locked->email_message)) {
                 throw new UserFacingHttpException(409, self::NOTHING_TO_RESEND);
             }
             $this->requireArchive($locked);
@@ -195,10 +199,31 @@ final class QuoteTransitions
     }
 
     /**
+     * « Annulé »: the quote leaves the statistics, its opportunity is left as
+     * it is. Also the one requalification of a quote refused before the
+     * cancellation existed (its refusal day and reason are kept). Final.
+     */
+    public function cancel(Quote $quote, string $reasonId, ?string $comment): void
+    {
+        $this->transition($quote, function (Quote $locked) use ($reasonId, $comment): void {
+            if (! $locked->isCancellable() && ! $locked->isRequalifiable()) {
+                throw new UserFacingHttpException(409, $locked->status === QuoteStatus::Refused ? self::REFUSAL_FINAL : self::NOT_CANCELLABLE);
+            }
+            $locked->status = QuoteStatus::Cancelled;
+            $locked->forceFill([
+                'cancelled_on' => CarbonImmutable::now(QuoteNumbering::TIMEZONE)->toDateString(),
+                'cancel_reason_id' => $reasonId,
+                'cancel_comment' => $comment,
+            ]);
+            $locked->save();
+        });
+    }
+
+    /**
      * A new version of a quote: a draft copy (QuoteWriter::duplicate). A
      * quote still awaiting an answer, or expired, is then refused as
-     * « Remplacé par <numéro> » (replaced_by_id); a draft, an accepted or a
-     * refused quote is left as it is. One transaction.
+     * « Remplacé par <numéro> » (replaced_by_id); a draft, an accepted, a
+     * refused or a cancelled quote is left as it is. One transaction.
      */
     public function newVersion(Quote $quote, QuoteWriter $writer, Opportunity $opportunity): Quote
     {
