@@ -24,7 +24,7 @@ beforeEach(function () {
 /** @param array<string, mixed> $over */
 function tplData(array $over = []): array
 {
-    return ['name' => 'Commis de cuisine', 'cover_title' => 'Livret d’apprentissage', 'director_note' => null, 'team' => [], 'training_ids' => [],
+    return ['kind' => 'alternance', 'name' => 'Commis de cuisine', 'cover_title' => 'Livret d’apprentissage', 'director_note' => null, 'team' => [], 'training_ids' => [],
         'parts' => TemplateParts::defaults(), ...$over];
 }
 
@@ -85,7 +85,7 @@ it('duplicates the parts and the files, not the trainings', function () {
     $source = $this->templates->save(null, tplData(['training_ids' => [$training->id], 'director_note' => 'Mot']), $this->by);
     $this->templates->addPdf($source, 'Règlement intérieur', tplPdf());
 
-    $copy = $this->templates->duplicate($source->fresh(), $this->by);
+    ['template' => $copy] = $this->templates->duplicate($source->fresh(), $this->by);
 
     expect($copy->name)->toBe('Copie de Commis de cuisine')->and($copy->is_default)->toBeFalse()
         ->and($copy->director_note)->toBe('Mot')

@@ -387,10 +387,10 @@ final class CompanyPages
     }
 
     /**
-     * @param  array<string, mixed>|null  $contract  Paperwork::alternance()
+     * @param  array<string, mixed>|null  $contract  Paperwork::alternance(), or the facts of Paperwork::legalRepresentatives()
      * @return array{adult_on: ?CarbonImmutable, name: ?string, first_name: ?string, last_name: ?string, email: ?string, recorded: bool}
      */
-    private static function legalOf(?array $contract, ?string $birth): array
+    public static function legalOf(?array $contract, ?string $birth): array
     {
         $contract ??= [];
         $text = fn (string $key): ?string => is_string($contract[$key] ?? null) && trim($contract[$key]) !== '' ? trim($contract[$key]) : null;

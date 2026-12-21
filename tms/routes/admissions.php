@@ -2,6 +2,7 @@
 
 use App\Modules\Admissions\Alternance\AlternanceController;
 use App\Modules\Admissions\Alternance\AlternanceConventionController;
+use App\Modules\Admissions\Alternance\StudentCardController;
 use App\Modules\Admissions\ApiReceptions\ReceptionController;
 use App\Modules\Admissions\Booklet\BookletController;
 use App\Modules\Admissions\Booklet\DispensesController;
@@ -52,6 +53,8 @@ Route::middleware(['auth'])->prefix('admissions/candidatures')->name('admissions
     Route::put('{candidature}/alternance', [AlternanceController::class, 'update'])->middleware('can:admissions.candidatures.update')->name('alternance.update');
     Route::get('{candidature}/livret.pdf', [BookletController::class, 'show'])->middleware(['can:admissions.candidatures.view', 'throttle:admissions-booklet'])->name('booklet');
     Route::get('{candidature}/convention-alternance.pdf', [AlternanceConventionController::class, 'show'])->middleware(['can:admissions.candidatures.view', 'throttle:admissions-booklet'])->name('alternance-convention');
+    Route::get('{candidature}/carte-etudiant.pdf', [StudentCardController::class, 'show'])->middleware(['can:admissions.candidatures.view', 'throttle:admissions-booklet'])->name('student-card');
+    Route::post('{candidature}/carte-etudiant/signature', [StudentCardController::class, 'sign'])->middleware('can:admissions.candidatures.update')->name('student-card.sign');
     Route::get('{candidature}/cerfa.pdf', [CerfaSheetController::class, 'show'])->middleware(['can:admissions.candidatures.view', 'throttle:admissions-booklet'])->name('cerfa');
     Route::put('{candidature}/dispenses', [DispensesController::class, 'update'])->middleware('can:admissions.candidatures.update')->name('dispenses.update');
     Route::delete('{candidature}/alternance', [AlternanceController::class, 'destroy'])->middleware('can:admissions.candidatures.update')->name('alternance.destroy');

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A template of the apprenticeship booklet: cover, team, logos and the
+ * A template of the booklet of a kind of trainees: cover, team, logos and the
  * ordered parts (TemplateParts). Written by BookletTemplates only. The team
  * holds the names and addresses of the staff: never journaled in clear.
  *
@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property string $id
  * @property string $tenant_id
+ * @property BookletKind $kind
  * @property string $name
  * @property string|null $cover_title
  * @property string|null $director_note
@@ -47,6 +48,6 @@ class BookletTemplate extends Model
 
     protected function casts(): array
     {
-        return ['team' => 'array', 'logos' => 'array', 'parts' => 'array', 'is_default' => 'boolean', 'archived_at' => 'immutable_datetime'];
+        return ['kind' => BookletKind::class, 'team' => 'array', 'logos' => 'array', 'parts' => 'array', 'is_default' => 'boolean', 'archived_at' => 'immutable_datetime'];
     }
 }

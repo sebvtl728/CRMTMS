@@ -80,7 +80,21 @@ final class BookletAccess
                     ->whereColumn('follow_up_visits.dossier_id', 'enrolments.dossier_id')
                     ->whereColumn('follow_up_visits.person_id', 'enrolments.person_id')));
 
-        $query = match (Scopes::of($user, Permissions::BOOKLETS_MANAGE)) {
+        return self::scope($query, $user)->select('enrolments.dossier_id', 'enrolments.person_id')->groupBy('enrolments.dossier_id', 'enrolments.person_id');
+    }
+
+    /**
+     * The rows of $query (columns enrolments.dossier_id and
+     * enrolments.training_session_id) on the scope of the user's right.
+     *
+     * @template T of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<T>  $query
+     * @return Builder<T>
+     */
+    public static function scope(Builder $query, User $user): Builder
+    {
+        return match (Scopes::of($user, Permissions::BOOKLETS_MANAGE)) {
             null => $query->whereRaw('false'),
             AccessScope::All => $query,
             AccessScope::Own => $query->whereIn('enrolments.dossier_id', Dossier::query()->select('id')->where(fn (Builder $q) => $q
@@ -95,8 +109,6 @@ final class BookletAccess
                 : $query->whereIn('enrolments.training_session_id', Seance::query()
                     ->where('trainer_id', $trainer->id)->where('status', '<>', Seance::CANCELLED)->select('training_session_id')),
         };
-
-        return $query->select('enrolments.dossier_id', 'enrolments.person_id')->groupBy('enrolments.dossier_id', 'enrolments.person_id');
     }
 
     /** The enrolments, then the apprentice of each alternance contract (no session; open unless the dossier is cancelled). */

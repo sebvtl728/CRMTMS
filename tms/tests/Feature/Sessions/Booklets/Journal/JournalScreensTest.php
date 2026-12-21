@@ -6,6 +6,8 @@ use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Booklets\Journal\MonthJournal;
 use App\Modules\Sessions\Booklets\Journal\SeanceJournals;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -65,7 +67,14 @@ it('prints the complete séances, then what was added after the signature, never
     CentrePages::visa($lea->dossier_id, $lea->person_id, '2026-10', sjUser());
     $journals->saveWork($three, 'Hors du visa', [], 0, sjUser());
 
-    $html = app(CentrePdf::class)->html($lea->dossier_id, $lea->person_id, 'Léa Durand');
+    config(['documents.gotenberg_url' => 'http://gotenberg:3000']);
+    $html = '';
+    Http::fake(['gotenberg:3000/*' => function (HttpRequest $request) use (&$html) {
+        $html .= collect($request->data())->firstWhere('filename', 'index.html')['contents'] ?? '';
+
+        return Http::response('%PDF-1.7 centre', 200, ['Content-Type' => 'application/pdf']);
+    }]);
+    app(CentrePdf::class)->pdf($lea->dossier_id, $lea->person_id);
     expect($html)->toContain('Entrées froides')->toContain('Bonne &lt;b&gt;organisation')->toContain('05/10/2026')
         ->toContain('Ajouté après la signature')->toContain('Cuissons')->toContain('Absent')
         ->not->toContain('Hors du visa')->not->toContain('Travail du groupe')->not->toContain('médical');

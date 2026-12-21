@@ -81,7 +81,7 @@ final class Permissions
             self::INFO_MEETINGS_VALIDATE => ['Valider les fiches reçues', 'Valider, corriger ou écarter les fiches remplies par les candidats ; la validation crée ou complète la personne et sa candidature.'],
             self::ID_SCAN => ["Scanner les pièces d'identité", "Lire une pièce d'identité avec un téléphone pour remplir la fiche d'une personne à l'info collective."],
             self::CANDIDATURES_DELETE => ['Supprimer des candidatures', 'Mettre des candidatures à la corbeille et les restaurer.'],
-            self::SETTINGS => ["Régler le livret d'apprentissage", "Textes, annexes et réglages du livret d'apprentissage."],
+            self::SETTINGS => ['Régler les modèles de livret', 'Textes, annexes et signataires des livrets, des alternants comme des autres stagiaires.'],
             self::RQTH_VIEW => ['Voir et saisir la RQTH', 'Reconnaissance de travailleur handicapé : fiche candidat, fiche Région (BOE) et Cerfa.'],
             self::ADAPTATION_VIEW => ["Voir et saisir les besoins d'adaptation", "Besoins d'adaptation notés sur la fiche candidat."],
             self::INTERVIEW_REPORT_VIEW => ["Voir le compte rendu d'entretien", "Lire et saisir le compte rendu d'entretien et ouvrir son PDF, qui reprend la RQTH et les besoins d'adaptation."],

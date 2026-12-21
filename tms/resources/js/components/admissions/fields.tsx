@@ -96,6 +96,8 @@ export function CandidatureFiles({
     canUpdate,
     label = 'Ajouter un fichier',
     allowUpload = true,
+    accept = '.pdf,.jpg,.jpeg,.png',
+    hint = 'PDF, JPG ou PNG, 20 Mo au plus.',
 }: {
     candidatureId: string;
     kind: string;
@@ -104,6 +106,8 @@ export function CandidatureFiles({
     label?: string;
     /** false: the files are listed (and removable) but none is added here. */
     allowUpload?: boolean;
+    accept?: string;
+    hint?: string;
 }) {
     const input = useRef<HTMLInputElement>(null);
     const [error, setError] = useState<string | undefined>();
@@ -155,7 +159,7 @@ export function CandidatureFiles({
                     <input
                         ref={input}
                         type="file"
-                        accept=".pdf,.jpg,.jpeg,.png"
+                        accept={accept}
                         className="hidden"
                         onChange={(e) => {
                             const file = e.target.files?.[0];
@@ -167,7 +171,7 @@ export function CandidatureFiles({
                         <Upload className="h-4 w-4" />
                         {label}
                     </Button>
-                    <p className="text-muted-foreground mt-1 text-xs">PDF, JPG ou PNG, 20 Mo au plus.</p>
+                    <p className="text-muted-foreground mt-1 text-xs">{hint}</p>
                     <InputError message={error} />
                 </div>
             )}

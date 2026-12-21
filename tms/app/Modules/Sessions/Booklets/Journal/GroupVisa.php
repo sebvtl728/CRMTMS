@@ -188,9 +188,11 @@ final class GroupVisa
     }
 
     /**
+     * The trainees of the session whose centre booklet the user follows.
+     *
      * @return list<array{dossier_id: string, person_id: string}>
      */
-    private function pairs(User $user, TrainingSession $session): array
+    public function pairs(User $user, TrainingSession $session): array
     {
         return $this->followed($user, [$session->id])[$session->id] ?? [];
     }

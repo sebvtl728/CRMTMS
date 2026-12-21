@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
  * The follow-up booklet of a parcours as one screen shows it: the « Livret »
  * tab of the trainee's « Suivi » page and the Formation › Livrets page use
  * this one builder. Its sub-tabs follow the profile: « ouverture » (the
- * signed opening of the apprenticeship booklet, BookletOpening; first, but
+ * signed opening of the booklet, BookletOpening; first, but
  * never the sub-tab opened by default), « centre » (centre part,
  * or centre pages already saved, read only), « entreprise » (the company
  * months of the apprenticeship booklet, CompanyPages: the apprentice of the
@@ -45,8 +45,8 @@ final class BookletView
         // Only the apprentice of the contract has a company part; pages typed stay readable once the contract is gone.
         $companyShown = $parts['company'] || CompanyPages::hasSaved($dossierId, $personId);
         $visitsShown = $companyShown || FollowUpVisit::query()->where('dossier_id', $dossierId)->where('person_id', $personId)->exists();
-        // An opening begun stays readable whatever the contract became.
-        $opening = BookletOpening::bookletOf($dossierId, $personId) !== null || ($companyShown && app(BookletOpening::class)->shown($dossierId, $personId));
+        // An opening begun stays readable whatever the contract became (but one whose texts a new contract replaced).
+        $opening = (BookletOpening::bookletOf($dossierId, $personId) !== null || $companyShown || $parts['centre']) && app(BookletOpening::class)->shown($dossierId, $personId);
         if ($requirePart && ! $opening && ! $centre['shown'] && ! $companyShown && ! $visitsShown && $placements === []) {
             return null;
         }

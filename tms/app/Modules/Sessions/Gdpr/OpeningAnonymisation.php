@@ -5,11 +5,12 @@ namespace App\Modules\Sessions\Gdpr;
 use App\Modules\Sessions\Booklets\Opening\Commitment;
 use App\Modules\Sessions\Booklets\Opening\FollowUpBooklet;
 use App\Modules\Sessions\Booklets\Opening\OpeningParties;
+use App\Modules\Sessions\Booklets\Templates\BookletKind;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * RGPD of the opening of the apprenticeship booklet. Anonymised, an
- * apprentice loses everything his signers left (names, addresses, browsers,
+ * RGPD of the opening of the booklets. Anonymised, an
+ * apprentice or a trainee loses everything his signers left (names, addresses, browsers,
  * drawings, texts, remarks; the links die); a tutor or the company's signer
  * loses what he left. The role, the mode, the date and the fingerprint
  * stay, and so do the archived PDFs: the proof of a signed commitment, kept
@@ -37,11 +38,13 @@ final class OpeningAnonymisation
     public static function export(string $personId): array
     {
         $own = FollowUpBooklet::query()->where('person_id', $personId)->pluck('id')->flip();
+        $rows = Commitment::query()->where(fn ($q) => $q->where('person_id', $personId)->orWhereIn('booklet_id', $own->keys()->all()))
+            ->orderBy('created_at')->orderBy('id')->get();
+        $kinds = FollowUpBooklet::query()->whereKey($rows->pluck('booklet_id')->unique()->values()->all())->get(['id', 'kind'])->keyBy('id');
 
-        return Commitment::query()->where(fn ($q) => $q->where('person_id', $personId)->orWhereIn('booklet_id', $own->keys()->all()))
-            ->orderBy('created_at')->orderBy('id')->get()
+        return $rows
             ->map(fn (Commitment $c): array => [
-                'signataire' => OpeningParties::label($c->covers),
+                'signataire' => OpeningParties::label($c->covers, $kinds->get($c->booklet_id)->kind ?? BookletKind::Alternance),
                 'nom' => $c->signer_name,
                 // Another person's address, function and remark are his own.
                 ...($c->person_id === $personId ? ['email' => $c->email, 'fonction' => $c->signer_title, 'remarque' => $c->note] : []),

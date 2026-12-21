@@ -120,6 +120,17 @@ Le PDF est une archive de ce qui a été fait en ligne : il est généré à cha
 
 Ce qu'Octopus-ERP ne connaît pas (NIR, nationalité, effectif, salaire, durée hebdomadaire, UAI…) est marqué **« à compléter »**. La fiche est générée à chaque clic, jamais stockée.
 
+## 4 ter bis. Carte d'étudiant des métiers
+
+Dès qu'un contrat d'alternance est saisi, la carte **Alternance** propose **Carte d'étudiant (PDF)** (droit « Consulter les candidatures ») : recto et verso au format carte bancaire, à découper et plier, avec les mentions de l'article D6222-44 du Code du travail. L'écran liste ce qui manque ; la carte s'imprime quand même, avec des cases vides.
+
+- **Photo** (JPG ou PNG, 5 Mo au plus) et **signature** dessinée sur place : droit « Modifier les candidatures ». Une nouvelle photo ou signature remplace la précédente ; les deux sont effacées à l'anonymisation de la candidature.
+- **Dates** : celles de la session, sinon celles du contrat ; les dates du contrat sont ajoutées quand elles diffèrent.
+- **Verso** : société par défaut (nom, adresse, téléphone, **Direction du centre de formation**, signature et cachet), dans Administration › Sociétés.
+- **Logo du ministère** : ajoutez-le aux **logos partenaires** de la société, avec un nom qui contient « ministère ».
+
+La carte est générée à chaque clic, jamais stockée. Pour un contrat de professionnalisation, vérifiez que le titulaire y a droit. En cas de rupture du contrat, le centre récupère la carte et la détruit.
+
 ## 4 quater. Infos collectives
 
 **Candidats › Infos collectives** (droits des candidatures, même périmètre : « Ses DAS » = DAS de la réunion, « Ses fiches » = responsable ou créateur). Une info collective a un intitulé, un jour, une heure de début et de fin, un lieu, un **DAS**, les **formations présentées** (de ce DAS, 30 au plus), un **responsable** et une **origine** des candidatures. Le DAS se fige dès qu'une fiche est validée ; une formation cochée par une fiche ne se retire plus.

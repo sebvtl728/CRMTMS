@@ -4,15 +4,17 @@ namespace App\Modules\Sessions\Booklets\Opening;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Booklets\BookletProfile;
+use App\Modules\Sessions\Booklets\BookletSubject;
 use App\Modules\Sessions\Booklets\CentrePages;
 use App\Modules\Sessions\Booklets\CompanyPages;
-use App\Modules\Sessions\Booklets\CompanyPdf;
+use App\Modules\Sessions\Booklets\Templates\BookletKind;
 use App\Modules\Sessions\Booklets\Templates\BookletTemplates;
 use App\Modules\Sessions\Booklets\Templates\BookletText;
 use App\Modules\Sessions\Booklets\Templates\TemplateParts;
-use App\Modules\Sessions\Public\FollowUpBooklets;
 use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -30,7 +32,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class OpeningParties
 {
-    public const LABELS = ['trainee' => 'Apprenti', 'legal' => 'Représentant légal', 'tutor' => 'Maître d\'apprentissage', 'employer' => 'Entreprise'];
+    /** Every role, in the order shown; BookletKind::signers names them. */
+    public const ROLES = ['trainee', 'legal', 'tutor', 'employer'];
 
     public const CHANGED = 'Les documents ont changé depuis l\'ouverture de cette page : rechargez-la puis relisez-les.';
 
@@ -40,7 +43,21 @@ final class OpeningParties
 
     public const NO_FILE = 'Un document à lire est introuvable : ajoutez-le de nouveau dans le modèle de livret.';
 
-    public function __construct(private readonly Fiches $fiches) {}
+    public function __construct(private readonly Fiches $fiches, private readonly BookletSubject $subject) {}
+
+    /**
+     * The kind an opening follows: its own once someone signed it, that of
+     * the dossier today before (a contract of alternance may arrive after
+     * the sending of a trainee's opening).
+     */
+    public static function kind(string $dossierId, string $personId, ?FollowUpBooklet $booklet): BookletKind
+    {
+        if ($booklet !== null && ($booklet->kind === BookletKind::Alternance || Commitment::query()->where('booklet_id', $booklet->id)->whereNotNull('signed_at')->exists())) {
+            return $booklet->kind;
+        }
+
+        return BookletSubject::kind($dossierId, $personId);
+    }
 
     /**
      * Whether the content has something to sign at all.
@@ -56,17 +73,63 @@ final class OpeningParties
      * @param  array<string, mixed>  $content
      * @return array{signers: list<Signer>, former: list<Commitment>}
      */
-    public function of(string $dossierId, string $personId, array $content, ?FollowUpBooklet $booklet): array
+    public function of(string $dossierId, string $personId, array $content, ?FollowUpBooklet $booklet, BookletKind $kind): array
     {
-        $contract = Paperwork::alternance($dossierId) ?? [];
-        $header = FollowUpBooklets::companyPdfHeader($dossierId, $personId)['data'] ?? [];
-        $fields = CompanyPdf::fields($header);
-        $rows = $booklet === null ? collect() : Commitment::query()->where('booklet_id', $booklet->id)->orderBy('created_at')->orderBy('id')->get();
-        $legal = CompanyPages::legal($dossierId, $personId);
+        $alternance = $kind === BookletKind::Alternance;
+        $contract = $alternance ? (Paperwork::alternance($dossierId) ?? []) : [];
+        $representative = $alternance ? null : (Paperwork::legalRepresentatives([$dossierId])[$dossierId][$personId] ?? null);
+
+        return $this->compute($personId, $content, $booklet?->opened_on, $kind, [
+            'contract' => $contract,
+            'header' => $this->subject->of($dossierId, $personId, $kind)['header'] ?? [],
+            'legal' => $alternance ? CompanyPages::legal($dossierId, $personId)
+                : CompanyPages::legalOf($representative, $this->fiches->birthDates([$personId])[$personId] ?? null),
+            // The rows of an opening which changes kind are no longer its own.
+            'rows' => $booklet === null || $booklet->kind !== $kind ? collect()
+                : Commitment::query()->where('booklet_id', $booklet->id)->orderBy('created_at')->orderBy('id')->get(),
+        ]);
+    }
+
+    /**
+     * Where the openings of trainees out of alternance are (the page of a
+     * group), in a fixed number of queries and without their documents.
+     *
+     * @param  list<array{dossier_id: string, person_id: string, content: array<string, mixed>, booklet: ?FollowUpBooklet}>  $openings
+     * @param  array<string, array{training_id: ?string, header: array<string, mixed>}>  $subjects  BookletSubject::trainees
+     * @return array<string, list<Signer>> by BookletProfile::key
+     */
+    public function trainees(array $openings, array $subjects): array
+    {
+        $legal = Paperwork::legalRepresentatives(array_column($openings, 'dossier_id'));
+        $births = $this->fiches->birthDates(array_column($openings, 'person_id'));
+        $rows = Commitment::query()->whereIn('booklet_id', array_values(array_filter(array_map(fn (array $o) => $o['booklet']?->id, $openings))))
+            ->orderBy('created_at')->orderBy('id')->get()->groupBy('booklet_id');
+        $out = [];
+        foreach ($openings as $o) {
+            $key = BookletProfile::key($o['dossier_id'], $o['person_id']);
+            $out[$key] = $this->compute($o['person_id'], $o['content'], $o['booklet']?->opened_on, BookletKind::Centre, [
+                'contract' => [], 'header' => $subjects[$key]['header'] ?? [],
+                'legal' => CompanyPages::legalOf($legal[$o['dossier_id']][$o['person_id']] ?? null, $births[$o['person_id']] ?? null),
+                'rows' => $rows->get($o['booklet']->id ?? '') ?? collect(),
+            ], false)['signers'];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<string, mixed>  $content
+     * @param  array{contract: array<string, mixed>, header: array<string, mixed>, legal: array<string, mixed>, rows: Collection<int, Commitment>}  $facts
+     * @return array{signers: list<Signer>, former: list<Commitment>}
+     */
+    private function compute(string $personId, array $content, ?CarbonImmutable $openedOn, BookletKind $kind, array $facts, bool $documents = true): array
+    {
+        ['contract' => $contract, 'header' => $header, 'legal' => $legal, 'rows' => $rows] = $facts;
+        $fields = BookletSubject::fields($header, $kind);
 
         $groups = [];
         foreach (self::roles($content) as $role) {
-            if ($role === 'legal' && ! self::minor($legal, $booklet->opened_on ?? CentrePages::today())) {
+            if ($role === 'legal' && ! self::minor($legal, $openedOn ?? CentrePages::today())) {
                 continue;
             }
             $id = match ($role) {
@@ -96,8 +159,8 @@ final class OpeningParties
 
                 continue;
             }
-            $who = $this->who($covers[0], $group['person_id'], $legal);
-            $signers[] = ['key' => $covers[0], 'covers' => $covers, 'person_id' => $group['person_id'], ...$who, 'row' => $row, 'documents' => self::documents($content, $covers, $fields)];
+            $who = $this->who($covers[0], $group['person_id'], $legal, $header, $kind);
+            $signers[] = ['key' => $covers[0], 'covers' => $covers, 'person_id' => $group['person_id'], ...$who, 'row' => $row, 'documents' => $documents ? self::documents($content, $covers, $fields) : []];
         }
         $live = array_filter(array_map(fn (array $s) => $s['row']?->id, $signers));
 
@@ -192,9 +255,9 @@ final class OpeningParties
     /**
      * @param  list<string>  $covers
      */
-    public static function label(array $covers): string
+    public static function label(array $covers, BookletKind $kind): string
     {
-        return implode(' et ', array_map(fn (string $role) => self::LABELS[$role] ?? $role, $covers));
+        return implode(' et ', array_map(fn (string $role) => $kind->signers()[$role] ?? $role, $covers));
     }
 
     /**
@@ -205,7 +268,17 @@ final class OpeningParties
     {
         $asked = array_merge([], ...array_map(fn (array $p) => $p['enabled'] ? ($p['signers'] ?? []) : [], $content['parts']));
 
-        return array_values(array_intersect(TemplateParts::SIGNERS, $asked));
+        return array_values(array_intersect(self::ROLES, $asked));
+    }
+
+    /**
+     * Whether the legal representative signs when the trainee is a minor.
+     *
+     * @param  array<string, mixed>  $content
+     */
+    public static function asksLegal(array $content): bool
+    {
+        return in_array('legal', self::roles($content), true);
     }
 
     /** @param array<string, mixed> $legal CompanyPages::legal */
@@ -216,20 +289,30 @@ final class OpeningParties
 
     /**
      * @param  array<string, mixed>  $legal
+     * @param  array<string, mixed>  $header
      * @return array{name: ?string, email: ?string, missing: ?string}
      */
-    private function who(string $role, ?string $personId, array $legal): array
+    private function who(string $role, ?string $personId, array $legal, array $header, BookletKind $kind): array
     {
         if ($role === 'legal') {
             return ['name' => $legal['name'], 'email' => $legal['email'], 'missing' => match (true) {
-                $legal['name'] === null => 'Indiquez le représentant légal dans la candidature.',
+                $legal['name'] === null => 'Indiquez le représentant légal dans la candidature'.($kind === BookletKind::Centre ? ' liée au dossier' : '').'.',
                 $legal['email'] === null => 'Ajoutez l\'e-mail du représentant légal dans la candidature.',
                 default => null,
             }];
         }
-        $card = $personId === null ? null : $this->fiches->contactCard('person', $personId);
+        // A trainee is in the header already (read in one batch for a group).
+        $card = match (true) {
+            $personId === null => null,
+            $kind === BookletKind::Centre => $header['apprentice'] ?? null,
+            default => $this->fiches->contactCard('person', $personId),
+        };
         if ($card === null) {
-            return ['name' => null, 'email' => null, 'missing' => $role === 'tutor' ? 'Indiquez le maître d\'apprentissage dans le contrat.' : 'Indiquez qui signe pour l\'entreprise dans le contrat.'];
+            return ['name' => null, 'email' => null, 'missing' => match ($role) {
+                'trainee' => 'Fiche introuvable.',
+                'tutor' => 'Indiquez le maître d\'apprentissage dans le contrat.',
+                default => 'Indiquez qui signe pour l\'entreprise dans le contrat.',
+            }];
         }
         $email = is_string($card['email']) ? trim($card['email']) : '';
         $email = filter_var($email, FILTER_VALIDATE_EMAIL) === false ? null : $email;

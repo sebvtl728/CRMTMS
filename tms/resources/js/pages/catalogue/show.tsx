@@ -1,3 +1,4 @@
+import TrainingBookletBlock, { type TrainingBookletData } from '@/components/catalogue/training-booklet-block';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -177,6 +178,12 @@ export default function TrainingShowPage({ training, brochures, blocks, can }: S
                 </dl>
 
                 {blocks.map((b) => (b.key === 'sessions' ? <SessionsBlock key={b.key} data={b.data as unknown as SessionsBlockData} /> : null))}
+
+                {blocks.map((b) =>
+                    b.key === 'booklet_templates' ? (
+                        <TrainingBookletBlock key={b.key} title={b.title} data={b.data as unknown as TrainingBookletData} />
+                    ) : null,
+                )}
 
                 <section aria-label="Plaquettes" className="grid gap-2 rounded-xl border p-4">
                     <h2 className="text-xl font-semibold">Plaquettes ({brochures.length})</h2>
