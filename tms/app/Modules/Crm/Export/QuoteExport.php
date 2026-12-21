@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Excel export of the « Devis » list: amounts as numbers, dates as dates.
- * No free text nor recipient copy (mentions, refusal reason, e-mail):
+ * No free text nor recipient copy (mentions, refusal reason, comment of a cancellation, e-mail):
  * they may describe a person.
  */
 final class QuoteExport implements ExportResource
@@ -45,6 +45,8 @@ final class QuoteExport implements ExportResource
             'sent_at' => 'Envoyé le',
             'accepted_on' => 'Accepté le',
             'refused_on' => 'Refusé le',
+            'cancelled_on' => 'Annulé le',
+            'cancel_reason' => 'Motif d\'annulation',
         ];
     }
 
@@ -55,7 +57,7 @@ final class QuoteExport implements ExportResource
 
     public function with(User $user): array
     {
-        return QuoteRows::WITH;
+        return [...QuoteRows::WITH, 'cancelReason:id,label'];
     }
 
     public function value(Model $model, string $column): string|ExportCell|null
@@ -80,6 +82,8 @@ final class QuoteExport implements ExportResource
             'sent_at' => ExportCell::date($model->sent_at),
             'accepted_on' => ExportCell::date($model->accepted_on),
             'refused_on' => ExportCell::date($model->refused_on),
+            'cancelled_on' => ExportCell::date($model->cancelled_on),
+            'cancel_reason' => $model->cancelReason?->label,
             default => null,
         };
     }

@@ -39,6 +39,10 @@ use Illuminate\Support\Facades\Auth;
  * @property Carbon|null $accepted_on
  * @property Carbon|null $refused_on
  * @property string|null $refusal_reason
+ * @property Carbon|null $cancelled_on
+ * @property string|null $cancel_reason_id référentiel quote_cancel_reason
+ * @property string|null $cancel_comment
+ * @property bool $cancellable_refusal refused before the cancellation existed (set by the migration only)
  * @property string|null $replaced_by_id
  * @property bool $vat_exempt copied from the company (frozen once sent)
  * @property string $total_ht numeric(12,2) as a string
@@ -68,7 +72,7 @@ class Quote extends Model
      *
      * @var list<string>
      */
-    protected array $auditPersonal = ['notes', 'refusal_reason', 'recipient_snapshot', 'signed_name'];
+    protected array $auditPersonal = ['notes', 'refusal_reason', 'cancel_comment', 'recipient_snapshot', 'signed_name'];
 
     /** @var list<string> */
     protected array $auditIgnore = ['created_by', 'updated_by', 'email_message', 'email_status', 'email_sent_at', 'email_error', 'signed_path'];
@@ -111,6 +115,8 @@ class Quote extends Model
             'reminded_at' => 'datetime',
             'accepted_on' => 'date',
             'refused_on' => 'date',
+            'cancelled_on' => 'date',
+            'cancellable_refusal' => 'boolean',
             'vat_exempt' => 'boolean',
             'total_ht' => 'decimal:2',
             'total_vat' => 'decimal:2',
@@ -131,6 +137,18 @@ class Quote extends Model
     public function isAwaitingAnswer(): bool
     {
         return in_array($this->status, [QuoteStatus::Sent, QuoteStatus::Reminded], true);
+    }
+
+    /** Sent, reminded or expired: may be cancelled. */
+    public function isCancellable(): bool
+    {
+        return $this->isAwaitingAnswer() || $this->status === QuoteStatus::Expired;
+    }
+
+    /** Refused before the cancellation existed: may become cancelled, once. */
+    public function isRequalifiable(): bool
+    {
+        return $this->status === QuoteStatus::Refused && $this->cancellable_refusal;
     }
 
     /**
@@ -155,6 +173,14 @@ class Quote extends Model
     public function fundingMode(): BelongsTo
     {
         return $this->belongsTo(ReferenceItem::class, 'funding_mode_id')->withTrashed();
+    }
+
+    /**
+     * @return BelongsTo<ReferenceItem, $this>
+     */
+    public function cancelReason(): BelongsTo
+    {
+        return $this->belongsTo(ReferenceItem::class, 'cancel_reason_id')->withTrashed();
     }
 
     /**

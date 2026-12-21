@@ -8,15 +8,16 @@ use App\Modules\Crm\Dashboard\Indicator;
 use App\Modules\Crm\Dashboard\IndicatorValue;
 use App\Modules\Crm\Dashboard\Sources;
 use App\Modules\Crm\Permissions;
+use App\Modules\Crm\Quotes\QuoteStatus;
 
-/** Quotes sent (sent_at) and accepted (accepted_on) in the period (lot 1e). */
+/** Quotes sent (sent_at, the cancelled ones left out) and accepted (accepted_on) in the period (lot 1e). */
 final class QuoteIndicators extends BaseIndicator
 {
     /** @return list<self> */
     public static function all(): array
     {
         return [
-            new self('crm.quotes_sent', Indicator::WEEK, 'Devis envoyés', 'Devis envoyés dans la période', Permissions::QUOTES_VIEW),
+            new self('crm.quotes_sent', Indicator::WEEK, 'Devis envoyés', 'Devis envoyés dans la période, hors devis annulés', Permissions::QUOTES_VIEW),
             new self('crm.quotes_accepted', Indicator::WEEK, 'Devis acceptés', 'Devis acceptés dans la période', Permissions::QUOTES_VIEW),
         ];
     }
@@ -26,7 +27,7 @@ final class QuoteIndicators extends BaseIndicator
         $query = Sources::quotes($f, $user);
 
         return new IndicatorValue($this->key() === 'crm.quotes_sent'
-            ? $query->whereBetween('quotes.sent_at', [$f->start(), $f->end()])->count()
+            ? $query->where('quotes.status', '<>', QuoteStatus::Cancelled)->whereBetween('quotes.sent_at', [$f->start(), $f->end()])->count()
             : $query->whereBetween('quotes.accepted_on', [$f->from->toDateString(), $f->to->toDateString()])->count(), IndicatorValue::COUNT);
     }
 

@@ -3,7 +3,9 @@
 namespace App\Modules\Crm\Quotes;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Core\References\ReferenceList;
 use App\Modules\Crm\Opportunities\OpportunityStage;
+use App\Modules\Crm\Support\ReferenceRules;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Sending, reminder, « Renvoyer », acceptance and refusal of a quote
+ * Sending, reminder, « Renvoyer », acceptance, refusal and cancellation of a quote
  * (crm.quotes.update on an editable quote; the transition itself is checked by
  * QuoteTransitions, 409 otherwise). An acceptance wins the opportunity
  * (QuoteWin); when the opportunity refuses the move, and on a refusal, the
@@ -92,6 +94,26 @@ class QuoteTransitionController extends Controller
         }
 
         return $redirect;
+    }
+
+    /**
+     * « Annuler le devis », and the one requalification of an old refusal.
+     */
+    public function cancel(Request $request, Quote $quote): RedirectResponse
+    {
+        Gate::authorize('update', $quote);
+        $data = $request->validate([
+            'cancel_reason_id' => ['required', ...ReferenceRules::item(ReferenceList::QuoteCancelReason)],
+            'cancel_comment' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'cancel_reason_id.required' => 'Le motif d\'annulation est obligatoire.',
+            'cancel_reason_id.*' => 'Ce motif d\'annulation n\'existe pas.',
+            'cancel_comment.max' => 'Le commentaire est trop long.',
+        ]);
+        $comment = trim((string) ($data['cancel_comment'] ?? ''));
+        $this->transitions->cancel($quote, $data['cancel_reason_id'], $comment === '' ? null : $comment);
+
+        return to_route('crm.quotes.show', $quote)->with('status', "Devis {$quote->number} annulé.");
     }
 
     /**

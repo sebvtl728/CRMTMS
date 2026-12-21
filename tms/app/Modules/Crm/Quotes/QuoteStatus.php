@@ -16,6 +16,8 @@ enum QuoteStatus: string
     case Accepted = 'accepted';
     case Refused = 'refused';
     case Expired = 'expired';
+    /** Neither accepted nor refused: out of the success rate and of the quotes sent. */
+    case Cancelled = 'cancelled';
 
     public function label(): string
     {
@@ -26,6 +28,7 @@ enum QuoteStatus: string
             self::Accepted => 'Accepté',
             self::Refused => 'Refusé',
             self::Expired => 'Expiré',
+            self::Cancelled => 'Annulé',
         };
     }
 
@@ -39,6 +42,7 @@ enum QuoteStatus: string
             self::Accepted => 'accepté',
             self::Refused => 'refusé',
             self::Expired => 'expiré',
+            self::Cancelled => 'annulé',
         };
     }
 
