@@ -178,3 +178,14 @@ it('keeps the former templates as alternance when the kinds arrive', function ()
     expect(DB::table('follow_up_templates')->where('id', $id)->value('kind'))->toBe('alternance')
         ->and(DB::table('follow_up_templates')->where('kind', 'centre')->where('is_default', true)->count())->toBeLessThanOrEqual(1);
 });
+
+it('says what each part filled by the application prints, by kind', function () {
+    $this->actingAs($this->by);
+
+    $this->get('/livrets/modeles/nouveau?type=alternance')->assertInertia(fn (AssertableInertia $p) => $p
+        ->has('filled_descriptions', 7)
+        ->where('filled_descriptions.partners', 'L\'apprenti, son représentant légal s\'il en a un, l\'employeur et le maître d\'apprentissage, le centre de formation : repris du contrat.'));
+    $this->get('/livrets/modeles/nouveau?type=centre')->assertInertia(fn (AssertableInertia $p) => $p
+        ->has('filled_descriptions', 3)
+        ->where('filled_descriptions.months', 'Un tableau par mois : les séances suivies, le travail réalisé et l\'observation du formateur, puis les signatures.'));
+});

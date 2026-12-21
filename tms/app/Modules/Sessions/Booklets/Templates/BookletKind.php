@@ -71,6 +71,27 @@ enum BookletKind: string
         };
     }
 
+    /** @return array<string, string> the parts filled by the application => what they print, for the editor */
+    public function filledDescriptions(): array
+    {
+        return match ($this) {
+            self::Alternance => [
+                'partners' => 'L\'apprenti, son représentant légal s\'il en a un, l\'employeur et le maître d\'apprentissage, le centre de formation : repris du contrat.',
+                'team' => 'L\'équipe pédagogique saisie dans ce modèle (rôle, nom, téléphone, e-mail), puis les formateurs et leurs domaines.',
+                'pathway' => 'Les modules de la formation avec leur durée, et ceux dont l\'apprenti est dispensé.',
+                'planning' => 'Mois par mois, le temps au centre et en entreprise, puis les périodes en entreprise.',
+                'months' => 'Un tableau par mois : les travaux en centre et en entreprise, les observations du formateur et du tuteur, puis les signatures.',
+                'grid' => 'La grille de compétences de la formation, évaluée au centre et en entreprise.',
+                'visits' => 'Les visites en entreprise : date, points abordés et signatures du formateur, du tuteur et de l\'apprenti.',
+            ],
+            self::Centre => [
+                'team' => 'L\'équipe pédagogique saisie dans ce modèle (rôle, nom, téléphone, e-mail).',
+                'months' => 'Un tableau par mois : les séances suivies, le travail réalisé et l\'observation du formateur, puis les signatures.',
+                'grid' => 'La grille de compétences de la formation, évaluée au centre.',
+            ],
+        };
+    }
+
     /** @return array<string, string> who may approve a part at the opening, in the order shown => label */
     public function signers(): array
     {

@@ -59,6 +59,8 @@ interface Props {
     training_options: Option[];
     das_options: Option[];
     filled_parts: Record<string, string>;
+    /** What each part filled by Octopus prints. */
+    filled_descriptions: Record<string, string>;
     signers: { value: string; label: string }[];
     fields: Record<string, string>;
 }
@@ -137,6 +139,7 @@ export default function BookletTemplateEdit({
     training_options,
     das_options,
     filled_parts,
+    filled_descriptions,
     signers,
     fields,
 }: Props) {
@@ -449,6 +452,9 @@ export default function BookletTemplateEdit({
                                             </Button>
                                         )}
                                     </div>
+                                    {!KINDS[p.type] && filled_descriptions[p.type] && (
+                                        <p className="text-muted-foreground text-sm">{filled_descriptions[p.type]}</p>
+                                    )}
                                     {['type', 'title', 'file'].map((k) => (
                                         <InputError key={k} message={err[`parts.${i}.${k}`]} />
                                     ))}

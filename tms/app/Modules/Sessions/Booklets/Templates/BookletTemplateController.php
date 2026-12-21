@@ -183,6 +183,7 @@ final class BookletTemplateController extends Controller
             'training_options' => $options,
             'das_options' => $das->values()->all(),
             'filled_parts' => $kind->filled(),
+            'filled_descriptions' => $kind->filledDescriptions(),
             'signers' => collect($kind->signers())->map(fn (string $label, string $key) => ['value' => $key, 'label' => $key === 'legal' ? $label.' (mineur)' : $label])->values()->all(),
             'fields' => $kind->fields(),
         ]);
