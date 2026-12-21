@@ -7,6 +7,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Ajouté
 
+- **Formations d'un modèle de livret selon le DAS** : dans « À qui sert ce modèle », les formations sont rangées par DAS et la liste se limite aux DAS cochés. Une formation déjà cochée reste toujours visible.
 - **Partenaires et parcours dans le livret centre** : le livret de formation continue peut imprimer, comme celui d'alternance, la présentation des partenaires (stagiaire, représentant légal, entreprise du dossier, centre) et le parcours de formation (sessions, dates, heures prévues, modules avec leur durée et les dispenses du planning individuel). Les deux parties s'ajoutent dans le modèle, à la place voulue.
 - **Entreprise d'accueil créée sur place** : dans la fenêtre « Stage de … » (onglet Planning), « Créer l'entreprise » ajoute une fiche entreprise au CRM (nom, SIRET, ville, contact) sans quitter la session. Une entreprise ressemblante est proposée d'abord ; un SIRET déjà connu est refusé.
 - **Cours pendant un stage** : la carte d'une période de stage indique les séances encore prévues sur ses dates et propose de les annuler en un clic (motif « Stage en entreprise »). Un stagiaire qui a ses propres dates de stage peut être dispensé des séances de ces dates, sans les annuler pour le groupe. Une séance déjà saisie ou d'un mois clôturé n'est jamais touchée. Le bloc des stages est désormais au-dessus des séances dans l'onglet Planning.

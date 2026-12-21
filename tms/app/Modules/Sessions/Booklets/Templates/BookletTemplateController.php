@@ -157,10 +157,10 @@ final class BookletTemplateController extends Controller
         $byTraining = $usedBy(BookletTemplateTraining::class, 'training_id');
         $byDas = $usedBy(BookletTemplateDas::class, 'das_id');
 
-        $options = array_map(fn (TrainingData $t) => ['id' => $t->id, 'title' => $t->title, 'used_by' => $byTraining[$t->id] ?? null], $this->trainings->options());
+        $options = array_map(fn (TrainingData $t) => ['id' => $t->id, 'title' => $t->title, 'das_id' => $t->das_id, 'used_by' => $byTraining[$t->id] ?? null], $this->trainings->options());
         // A training linked then archived stays ticked and shown.
         foreach (array_diff_key($known, array_flip(array_column($options, 'id'))) as $id => $training) {
-            $options[] = ['id' => $id, 'title' => $training->title.' (archivée)', 'used_by' => null];
+            $options[] = ['id' => $id, 'title' => $training->title.' (archivée)', 'das_id' => $training->das_id, 'used_by' => null];
         }
         $dasIds = $template === null ? [] : $this->templates->dasIds($template);
         $das = ReferenceItem::query()->where('list', ReferenceList::Das)->where(fn ($q) => $q->where('is_active', true)->orWhereIn('id', $dasIds))

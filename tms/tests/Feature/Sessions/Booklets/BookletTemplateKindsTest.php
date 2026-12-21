@@ -151,6 +151,8 @@ it('shows the templates by kind, asks the kind, and names the template a trainin
     $this->get('/livrets/modeles/nouveau?type=centre')->assertInertia(fn (AssertableInertia $p) => $p->component('sessions/booklet-templates/edit')
         ->where('template.kind', 'centre')->has('template.parts', 5)->has('signers', 2)->has('filled_parts', 5)
         ->where('training_options', fn ($o) => collect($o)->firstWhere('id', $training->id)['used_by'] === 'Du DAS')
+        // The list of trainings follows the DAS ticked.
+        ->where('training_options', fn ($o) => collect($o)->firstWhere('id', $training->id)['das_id'] === $training->das_id)
         ->where('das_options', fn ($o) => collect($o)->firstWhere('id', $training->das_id)['used_by'] === 'Du DAS'));
     // Its own page does not name itself.
     $this->get("/livrets/modeles/{$first->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('template.das_ids', [$training->das_id])

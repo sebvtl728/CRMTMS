@@ -50,6 +50,8 @@ interface Option {
     title: string;
     /** The other template of this kind it uses today. */
     used_by: string | null;
+    /** Trainings only. */
+    das_id?: string;
 }
 
 interface Props {
@@ -82,6 +84,8 @@ function Served({
     onChange,
     error,
     search = false,
+    groups,
+    note,
 }: {
     title: string;
     options: Option[];
@@ -90,12 +94,40 @@ function Served({
     onChange: (ids: string[]) => void;
     error?: string;
     search?: boolean;
+    /** The DAS the options are listed under. */
+    groups?: Option[];
+    note?: string;
 }) {
     const [query, setQuery] = useState('');
     const shown = options.filter((o) => o.title.toLowerCase().includes(query.trim().toLowerCase()));
+    const row = (o: Option) => {
+        const on = chosen.includes(o.id);
+        return (
+            <label key={o.id} className="flex items-start gap-2 text-sm">
+                <Checkbox
+                    className="mt-0.5"
+                    checked={on}
+                    onCheckedChange={(v) => onChange(v === true ? [...chosen, o.id] : chosen.filter((id) => id !== o.id))}
+                />
+                <span>
+                    {o.title}
+                    {o.used_by && !saved.includes(o.id) && (
+                        <span className="text-muted-foreground block text-xs">
+                            {on ? `Sera retiré du modèle « ${o.used_by} » à l'enregistrement` : `Utilise « ${o.used_by} »`}
+                        </span>
+                    )}
+                </span>
+            </label>
+        );
+    };
+    const sections = groups && [
+        ...groups.map((g) => ({ id: g.id, title: g.title, rows: shown.filter((o) => o.das_id === g.id) })),
+        { id: 'autres', title: 'Autres DAS', rows: shown.filter((o) => !groups.some((g) => g.id === o.das_id)) },
+    ];
     return (
         <fieldset className="grid content-start gap-2">
             <legend className="mb-2 text-sm font-semibold">{title}</legend>
+            {note && <p className="text-muted-foreground text-sm">{note}</p>}
             {search && (
                 <Input
                     aria-label="Rechercher une formation"
@@ -105,26 +137,16 @@ function Served({
                 />
             )}
             <div className="grid max-h-64 gap-2 overflow-y-auto">
-                {shown.map((o) => {
-                    const on = chosen.includes(o.id);
-                    return (
-                        <label key={o.id} className="flex items-start gap-2 text-sm">
-                            <Checkbox
-                                className="mt-0.5"
-                                checked={on}
-                                onCheckedChange={(v) => onChange(v === true ? [...chosen, o.id] : chosen.filter((id) => id !== o.id))}
-                            />
-                            <span>
-                                {o.title}
-                                {o.used_by && !saved.includes(o.id) && (
-                                    <span className="text-muted-foreground block text-xs">
-                                        {on ? `Sera retiré du modèle « ${o.used_by} » à l'enregistrement` : `Utilise « ${o.used_by} »`}
-                                    </span>
-                                )}
-                            </span>
-                        </label>
-                    );
-                })}
+                {sections
+                    ? sections
+                          .filter((g) => g.rows.length > 0)
+                          .map((g) => (
+                              <div key={g.id} role="group" aria-label={g.title} className="grid gap-2">
+                                  <p className="text-muted-foreground text-xs font-semibold">{g.title}</p>
+                                  {g.rows.map(row)}
+                              </div>
+                          ))
+                    : shown.map(row)}
                 {shown.length === 0 && <p className="text-muted-foreground text-sm">Aucun résultat.</p>}
             </div>
             <InputError message={error} />
@@ -154,6 +176,10 @@ export default function BookletTemplateEdit({
         das_ids: template.das_ids,
     });
     const err = errors as Record<string, string | undefined>;
+    // The trainings of the DAS ticked (all of them without any); a ticked training always stays in sight.
+    const offered = training_options.filter(
+        (o) => data.das_ids.length === 0 || data.das_ids.includes(o.das_id ?? '') || data.training_ids.includes(o.id),
+    );
     const [pdf, setPdf] = useState<{ title: string; file: File | null; errors: Record<string, string> }>({ title: '', file: null, errors: {} });
     const [logoError, setLogoError] = useState<string>();
 
@@ -304,7 +330,13 @@ export default function BookletTemplateEdit({
                                     />
                                     <Served
                                         title="Formations"
-                                        options={training_options}
+                                        options={offered}
+                                        groups={das_options}
+                                        note={
+                                            data.das_ids.length > 0
+                                                ? "Un DAS coché sert déjà toutes ses formations. Pour n'en choisir que certaines, décochez le DAS et cochez-les ici."
+                                                : undefined
+                                        }
                                         saved={template.training_ids}
                                         chosen={data.training_ids}
                                         onChange={(ids) => setData('training_ids', ids)}
