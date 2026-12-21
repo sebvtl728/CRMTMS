@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.16.7] - 2026-12-21
+
 ### Ajouté
 
 - **Carte d'étudiant des métiers (PDF)** : dans la carte « Alternance » d'une candidature, la photo et la signature du titulaire, puis la carte recto verso au format carte bancaire (mentions de l'article D6222-44 du Code du travail). Le nom de la direction du centre se saisit dans Administration › Sociétés.
