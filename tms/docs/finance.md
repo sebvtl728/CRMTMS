@@ -32,7 +32,7 @@ Les montants calculés partent du **prix des lignes du dossier, remises déduite
 
 Les frais (déplacement, repas, forfaits) sont facturés en entier à la première facture (mensuel), à la fin (fin de formation) ou au prorata des pourcentages (échéancier).
 
-**Verrouillage** : dès la **première facture validée** d'un dossier, le rythme, la base, l'échéancier, le réglage « Paie directement », la **société émettrice** et le **contractant** du dossier ne changent plus, ni le **financeur** d'un financement déjà facturé, qui ne se supprime pas non plus (« Ce dossier a des factures validées : faites d'abord un avoir. ») ; il faut d'abord faire un avoir (§ 7). Un dossier qui a des factures validées ne peut pas non plus être mis à la corbeille. La règle des absences non justifiées du dossier est figée elle aussi (§ 3).
+**Verrouillage** : dès la **première facture validée** d'un dossier, le rythme, la base, l'échéancier, le réglage « Paie directement », la **société émettrice** et le **contractant** du dossier ne changent plus, ni le **financeur** d'un financement déjà facturé, qui ne se supprime pas non plus (« Ce dossier a des factures validées : faites d'abord un avoir. ») ; il faut d'abord faire un avoir (§ 7) : dès que **toutes les factures du dossier sont entièrement annulées** par des avoirs validés, ces réglages (sauf le financeur d'un financement facturé) se modifient à nouveau, jusqu'à la facture suivante. Un dossier qui a des factures validées, même annulées, ne peut pas être mis à la corbeille. La règle des absences non justifiées du dossier est figée elle aussi (§ 3).
 
 ## 3. Absences non justifiées et dédit
 
@@ -51,6 +51,8 @@ Elle liste, par dossier et par destinataire, ce qui est **dû à ce jour** : le 
 - Quand une ligne calculée a été modifiée à la main sur une facture, l'écart est affiché.
 
 Les modifications après une facture validée (une présence corrigée, un financement accordé tard, un montant changé) se répercutent : le dû est recalculé et la page propose la facture complémentaire ou l'avoir.
+
+Quand le prix est **entièrement réglé hors d'Octopus-ERP** (par exemple le CPF), le bloc **Facturation** du dossier l'écrit : « Rien à facturer au contractant : 300,00 € sont réglés hors d'Octopus-ERP (CPF). » Le bouton devient **Facturer autre chose** : il ouvre un brouillon vide, pour des lignes libres.
 
 ## 5. Les brouillons
 

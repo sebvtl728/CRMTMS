@@ -560,6 +560,28 @@ it('keeps invoices inside their organisme', function () {
     });
 });
 
+it('says that a price wholly settled outside the TMS leaves nothing to invoice, instead of a month to close', function () {
+    $cpf = crmItem(ReferenceList::FundingType, 'CPF');
+    $cpf->forceFill(['meta' => [...($cpf->meta ?? []), 'external_billing' => true]])->save();
+    $x = fiSeed(opco: false, close: false);
+    $caisse = Organisation::query()->create(['name' => 'Caisse des dépôts']);
+    $manager = fiManager();
+    $due = fn () => $this->actingAs($manager)->getJson("/finance/dossiers/{$x['dossier']->id}/due")->assertOk();
+
+    $funding = l2Funding($x['dossier'], ['funder_organisation_id' => $caisse->id, 'funding_type_id' => $cpf->id, 'amount' => '999,00', 'status' => 'agreed', 'agreed_on' => '2026-09-01']);
+    $due()->assertJson(['settled_outside' => null]); // 1 € left to the contractor
+
+    app(FundingWriter::class)->update($funding, ['amount' => '1000,00']);
+    $message = "Rien à facturer au contractant : 1 000,00 € sont réglés hors d'Octopus-ERP (CPF).";
+    $text = fn (string $s) => str_replace(["\u{00A0}", "\u{202F}"], ' ', $s);
+    expect($text((string) $due()->json('settled_outside')))->toBe($message);
+
+    $draft = fiDrafts()->manual($manager, $x['dossier']->id, 'contractor');
+    $this->actingAs($manager)->get('/finance/invoices/'.$draft->id)->assertInertia(fn (Assert $p) => $p
+        ->has('warnings', 1)
+        ->where('warnings.0', fn (string $w) => str_starts_with($text($w), $message)));
+});
+
 it('says on an empty draft why nothing is due, then that a recalculation fills it', function () {
     $x = fiSeed(opco: false);
     $manager = fiManager();

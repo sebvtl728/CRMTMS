@@ -6,6 +6,8 @@ use App\Exceptions\UserFacingHttpException;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Finance\Billing\Particulier;
+use App\Modules\Finance\Invoices\Invoice;
+use App\Modules\Finance\Invoices\InvoiceStatus;
 use App\Modules\Finance\Settings\FinanceSettings;
 use App\Modules\Sessions\Public\Billing;
 use Carbon\CarbonImmutable;
@@ -34,7 +36,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *    called by the validation): rhythm, basis and schedule no longer change
  *    (409, a credit note first); the absences rule still does, by hand on
  *    the dossier (the due amount is computed again, as after a change of
- *    attendance; « the organisme's rule » takes it as it is then).
+ *    attendance; « the organisme's rule » takes it as it is then);
+ *  - freed while every issued invoice of the dossier is fully credited
+ *    (isFrozen()), locked again by the next one: locked_at stays, the
+ *    dossier still holds accounting pieces (isLocked(): the trash).
  *
  * A dossier without a row has the default plan; the row is created at the
  * first save (or lock), one per dossier (unique), under a row lock.
@@ -88,11 +93,11 @@ final class BillingPlans
     {
         $plan = Str::isUuid($dossierId) ? BillingPlan::query()->where('dossier_id', $dossierId)->first() : null;
 
-        return self::shape($plan, FinanceSettings::absencesDefault());
+        return self::shape($plan, FinanceSettings::absencesDefault(), $plan?->locked_at !== null && self::credited([$dossierId]) !== []);
     }
 
     /**
-     * for() for several dossiers at once, keyed by the ids given, in two
+     * for() for several dossiers at once, keyed by the ids given, in three
      * queries whatever their number.
      *
      * @param  list<string>  $dossierIds
@@ -103,9 +108,10 @@ final class BillingPlans
         $plans = BillingPlan::query()->whereIn('dossier_id', array_values(array_filter($dossierIds, fn (string $id) => Str::isUuid($id))))
             ->get()->keyBy(fn (BillingPlan $p) => strtolower((string) $p->dossier_id));
         $absences = FinanceSettings::absencesDefault();
+        $credited = self::credited($plans->whereNotNull('locked_at')->keys()->all());
         $result = [];
         foreach ($dossierIds as $id) {
-            $result[$id] = self::shape($plans->get(strtolower($id)), $absences);
+            $result[$id] = self::shape($plans->get(strtolower($id)), $absences, isset($credited[strtolower($id)]));
         }
 
         return $result;
@@ -127,13 +133,13 @@ final class BillingPlans
             throw new NotFoundHttpException;
         }
         // A particulier (0.9.1): checked unless the plan is already frozen by an invoice.
-        $locked = BillingPlan::query()->where('dossier_id', $dossierId)->whereNotNull('locked_at')->exists();
+        $locked = $this->isFrozen($dossierId);
         $particulier = ! $locked && Particulier::is($dossier) ? ['first_day' => Particulier::firstPayableDay($dossier)] : null;
         $values = $this->validated($data, self::startsOn($dossier['sessions']), $particulier);
 
         $plan = DB::transaction(function () use ($dossierId, $values): BillingPlan {
             $plan = $this->lockedRow($dossierId);
-            if ($plan->locked_at !== null
+            if ($plan->locked_at !== null && self::credited([$dossierId]) === []
                 && ($plan->rhythm !== $values['rhythm'] || $plan->basis !== $values['basis'] || $plan->schedule !== $values['schedule'])) {
                 throw new UserFacingHttpException(409, self::LOCKED);
             }
@@ -149,7 +155,7 @@ final class BillingPlans
             return $plan;
         });
 
-        return self::shape($plan, FinanceSettings::absencesDefault());
+        return $this->for((string) $plan->dossier_id);
     }
 
     /**
@@ -171,10 +177,38 @@ final class BillingPlans
         });
     }
 
+    /** The dossier holds an issued invoice, even fully credited. */
     public function isLocked(string $dossierId): bool
     {
         return Str::isUuid($dossierId)
             && BillingPlan::query()->where('dossier_id', $dossierId)->whereNotNull('locked_at')->exists();
+    }
+
+    /** Rhythm, basis, schedule and parties no longer change: an issued invoice is not fully credited. */
+    public function isFrozen(string $dossierId): bool
+    {
+        return $this->isLocked($dossierId) && self::credited([$dossierId]) === [];
+    }
+
+    /**
+     * Those of the dossiers whose issued invoices are all fully credited: a
+     * credit note never exceeds the invoice it corrects, so a sum of zero is
+     * each of them at zero.
+     *
+     * @param  list<string>  $dossierIds
+     * @return array<string, true> keyed by the lower-case id
+     */
+    private static function credited(array $dossierIds): array
+    {
+        if ($dossierIds === []) {
+            return [];
+        }
+
+        $ids = Invoice::query()->whereIn('dossier_id', $dossierIds)->whereIn('status', InvoiceStatus::values(InvoiceStatus::ISSUED))
+            ->groupBy('dossier_id')->havingRaw('sum(total_ht_cents) = 0')->pluck('dossier_id')
+            ->map(fn ($id) => strtolower((string) $id))->all();
+
+        return array_fill_keys($ids, true);
     }
 
     /**
@@ -347,7 +381,7 @@ final class BillingPlans
     /**
      * @return Plan
      */
-    private static function shape(?BillingPlan $plan, string $organismeAbsences): array
+    private static function shape(?BillingPlan $plan, string $organismeAbsences, bool $credited = false): array
     {
         $own = $plan?->unjustified_absences;
 
@@ -357,7 +391,7 @@ final class BillingPlans
             'unjustified_absences' => $own,
             'absences' => $own ?? $organismeAbsences,
             'schedule' => $plan->schedule ?? [],
-            'locked' => $plan?->locked_at !== null,
+            'locked' => $plan?->locked_at !== null && ! $credited,
         ];
     }
 }

@@ -28,7 +28,7 @@ export interface BillingBlockProps {
         /** the rule applied */
         absences: Absences;
         schedule: Instalment[];
-        /** a validated invoice: rhythm, basis and schedule no longer change */
+        /** a validated invoice, not fully credited: rhythm, basis and schedule no longer change */
         locked: boolean;
     };
     organisme_absences: Absences;
@@ -93,6 +93,8 @@ interface DueSummary {
     due: { recipient: string; kind: 'invoice' | 'credit_note'; total_cents: number; period: string; draft_url: string | null }[];
     /** Why nothing is due yet (« Formation non terminée »…). */
     soon: string | null;
+    /** Why the contractor owes nothing: its price settled outside the TMS (CPF…). */
+    settled_outside: string | null;
 }
 
 function BillingSummary({
@@ -123,6 +125,7 @@ function BillingSummary({
     }, [due_url]);
     const due = summary?.due ?? [];
     const soon = summary?.soon ?? null;
+    const settledOutside = summary?.settled_outside ?? null;
 
     return (
         <div className="grid gap-3 rounded-xl border p-4 text-sm">
@@ -174,7 +177,7 @@ function BillingSummary({
                     <p className="text-muted-foreground">Calcul en cours…</p>
                 ) : due.length === 0 ? (
                     <p className="text-muted-foreground">
-                        {soon ? `Rien pour le moment : ${soon.toLowerCase()}.` : 'Rien à facturer pour le moment.'}
+                        {settledOutside ? settledOutside : soon ? `Rien pour le moment : ${soon.toLowerCase()}.` : 'Rien à facturer pour le moment.'}
                     </p>
                 ) : (
                     <ul>
@@ -220,7 +223,7 @@ function BillingSummary({
                         disabled={busy}
                         onClick={() => router.post(create_url, { recipient }, { onStart: () => setBusy(true), onFinish: () => setBusy(false) })}
                     >
-                        Préparer une facture
+                        {settledOutside && recipient === 'contractor' ? 'Facturer autre chose' : 'Préparer une facture'}
                     </Button>
                 </div>
             )}
@@ -271,7 +274,7 @@ function PlanForm({ plan, organisme_absences, starts_on, can_manage, update_url 
         <form onSubmit={submit} className="grid gap-4 rounded-xl border p-4">
             {plan.locked && (
                 <p className="text-muted-foreground text-sm">
-                    Une facture de ce dossier est validée : le rythme, la base et l'échéancier ne changent plus (faites d'abord un avoir).
+                    Une facture de ce dossier est validée : le rythme, la base et l'échéancier ne changent plus. Pour les modifier, annulez d'abord toutes ses factures par des avoirs.
                 </p>
             )}
 

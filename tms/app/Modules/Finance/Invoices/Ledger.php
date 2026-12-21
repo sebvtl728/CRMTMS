@@ -23,7 +23,7 @@ final class Ledger
     /** @var array<string, int> recipient => Σ (invoiced − computed) of its computed lines changed by hand */
     public array $modified = [];
 
-    /** @var array<string, string> recipient => the latest cut-off invoiced (« 2026-09 » or a day) */
+    /** @var array<string, string> recipient => the latest cut-off invoiced (« 2026-09 » or a day); none once every invoice is fully credited (the rhythm may have changed) */
     public array $lastCut = [];
 
     /** @var array<string, array<string, Invoice>> recipient => kind (invoice, credit_note) => its open draft */
@@ -75,6 +75,7 @@ final class Ledger
     private static function build(Collection $invoices): self
     {
         $ledger = new self;
+        $issued = 0;
 
         foreach ($invoices as $invoice) {
             $key = self::keyOf($invoice);
@@ -90,6 +91,7 @@ final class Ledger
                 continue;
             }
             $ledger->issued = true;
+            $issued += $invoice->total_ht_cents;
             if ($invoice->kind === Invoice::INVOICE) {
                 $ledger->latestInvoice[$key] = $invoice;
                 $ledger->invoices[$key][] = $invoice;
@@ -113,6 +115,9 @@ final class Ledger
                     $ledger->modified[$key] = ($ledger->modified[$key] ?? 0) + $line->total_ht_cents - $line->computed_cents;
                 }
             }
+        }
+        if ($issued === 0) {
+            $ledger->lastCut = [];
         }
 
         return $ledger;
