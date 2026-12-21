@@ -406,7 +406,8 @@ Index : `opportunity_id`, `organisation_id`, `person_id`, `contact_person_id`, (
 | `label` | string(300) | Libellé |
 | `description` | text, null | Description (donnée personnelle possible : masquée au journal) |
 | `session_start_on`, `session_end_on` | date, null | Dates de session prévues, imprimées sur le devis (CHECK : une fin suit le début et n'existe pas sans lui) |
-| `modules` | jsonb, null | Modules de la formation, figés à chaque enregistrement du brouillon dans l'ordre du catalogue : liste de `{module_id, title, hours}` ; `hours` = heures saisies pour ce devis (« 3.50 ») ou null, jamais la durée du catalogue. Null pour une ligne libre ou une formation sans module |
+| `modules` | jsonb, null | Modules de la formation, figés à chaque enregistrement du brouillon dans l'ordre du catalogue : liste de `{module_id, title, hours, hidden}` ; `hours` = heures saisies pour ce devis (« 3.50 ») ou null, jamais la durée du catalogue ; `hidden` = true pour un module non imprimé (clé absente : imprimé). Null pour une ligne libre ou une formation sans module |
+| `certifications` | jsonb, null | Codes RNCP et RS imprimés sous la ligne (liste de textes, « RNCP38430 - Commis de cuisine »), enregistrés à l'envoi. Null sur un brouillon (lus dans le catalogue), sans code, ou sur un devis envoyé avant leur ajout |
 | `quantity` | numeric(8,2) | CHECK > 0 (saisie ≤ 9 999,99) |
 | `unit` | string(20) | `stagiaire`, `jour`, `heure`, `forfait`, `session` (CHECK) |
 | `unit_price` | numeric(12,2) | Prix unitaire HT (CHECK ≥ 0) |

@@ -23,8 +23,10 @@ interface QuoteLineRow {
     description: string | null;
     session_start_on: string | null;
     session_end_on: string | null;
-    /** Every module of the training, with the hours typed for this quote only. */
-    modules: { title: string; hours: string | null }[];
+    /** RNCP and RS codes printed on the quote (« RNCP38430 - Commis de cuisine »). */
+    certifications: string[];
+    /** Every module of the training, with the hours typed for this quote only; hidden: not printed. */
+    modules: { title: string; hours: string | null; hidden: boolean }[];
     hours_total: string | null;
     quantity: string;
     unit: string;
@@ -341,6 +343,9 @@ export default function QuoteShow({
                                         <td className="py-2 pr-3">
                                             <span className="font-medium">{l.label}</span>
                                             {l.das && <span className="text-muted-foreground"> · {l.das}</span>}
+                                            {l.certifications.map((c) => (
+                                                <p key={c}>Certification : {c}</p>
+                                            ))}
                                             {sessionDates(l) && <p className="font-medium">{sessionDates(l)}</p>}
                                             {l.modules.length > 0 && (
                                                 <ul className="text-muted-foreground list-disc pl-5">
@@ -350,11 +355,17 @@ export default function QuoteShow({
                                                             {m.hours !== null && (
                                                                 <span className="whitespace-nowrap"> : {decimalInput(m.hours) || '0'} h</span>
                                                             )}
+                                                            {m.hidden && <span className="text-xs italic"> (masqué sur le devis)</span>}
                                                         </li>
                                                     ))}
                                                 </ul>
                                             )}
-                                            {l.hours_total !== null && <p className="font-medium">Total : {decimalInput(l.hours_total) || '0'} h</p>}
+                                            {l.hours_total !== null && (
+                                                <p className="font-semibold">
+                                                    {l.modules.some((m) => m.hidden) ? 'Total de la formation' : 'Total'} :{' '}
+                                                    {decimalInput(l.hours_total) || '0'} h
+                                                </p>
+                                            )}
                                             {l.description && <p className="text-muted-foreground whitespace-pre-line">{l.description}</p>}
                                         </td>
                                         <td className="px-3 py-2.5 text-right whitespace-nowrap">
@@ -374,7 +385,10 @@ export default function QuoteShow({
                     <ul className="grid gap-2 md:hidden">
                         {q.lines.map((l) => (
                             <li key={l.id} className="rounded-lg border p-3 text-sm">
-                                <div className="font-medium">{l.label}</div>
+                                <div className="font-semibold">{l.label}</div>
+                                {l.certifications.map((c) => (
+                                    <p key={c}>Certification : {c}</p>
+                                ))}
                                 {l.description && <p className="text-muted-foreground whitespace-pre-line">{l.description}</p>}
                                 <p>
                                     {decimalInput(l.quantity)} {l.unit_label} × {formatAmount(l.unit_price)}

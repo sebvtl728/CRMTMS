@@ -80,7 +80,7 @@ class QuoteController extends Controller
         return to_route('crm.quotes.show', $quote)->with('status', "Devis {$quote->number} créé.");
     }
 
-    public function show(Request $request, Quote $quote, QuotePdf $pdf, Brochures $brochures): Response
+    public function show(Request $request, Quote $quote, QuotePdf $pdf, Brochures $brochures, QuoteCertifications $certifications): Response
     {
         $user = $this->user($request);
         Gate::authorize('view', $quote);
@@ -95,6 +95,8 @@ class QuoteController extends Controller
         $pdfAvailable = $quote->isDraft() || $pdf->archived($quote) !== null;
 
         $totals = QuoteTotals::compute($quote->lines->map(fn (QuoteLine $l) => new LineInput($l->quantity, $l->unit_price, $l->discount_percent, $l->vat_rate))->all(), $quote->vat_exempt);
+
+        $codes = $certifications->of($quote);
 
         return Inertia::render('crm/quotes/show', [
             'quote' => [
@@ -130,11 +132,12 @@ class QuoteController extends Controller
                     'training_id' => $l->training_id,
                     'das' => $l->das?->label,
                     'label' => $l->label,
+                    'certifications' => $codes[$l->id] ?? [],
                     'description' => $l->description,
                     'session_start_on' => $l->session_start_on?->toDateString(),
                     'session_end_on' => $l->session_end_on?->toDateString(),
                     // Hours typed for the quote only, never the catalogue durations.
-                    'modules' => array_map(fn (array $m) => ['title' => $m['title'], 'hours' => $m['hours']], $l->modules ?? []),
+                    'modules' => array_map(fn (array $m) => ['title' => $m['title'], 'hours' => $m['hours'], 'hidden' => $m['hidden'] ?? false], $l->modules ?? []),
                     'hours_total' => QuoteLineModules::total($l->modules),
                     'quantity' => $l->quantity,
                     'unit' => $l->unit,

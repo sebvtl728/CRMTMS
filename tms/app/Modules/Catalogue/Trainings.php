@@ -2,6 +2,7 @@
 
 namespace App\Modules\Catalogue;
 
+use App\Modules\Catalogue\Rncp\RncpDirectory;
 use App\Modules\Core\Documents\PdfRenderingFailed;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -249,6 +250,33 @@ final class Trainings
         $training = Str::isUuid($trainingId) ? Training::query()->find($trainingId) : null;
 
         return $training === null ? null : app(TrainingProgramme::class)->pdf($training, withHours: false);
+    }
+
+    /**
+     * The RNCP then RS certification of these trainings, ready to print
+     * (« RNCP38430 - Commis de cuisine », the code alone when the directory
+     * does not know it), keyed by training; those without code are left out.
+     *
+     * @param  list<string>  $trainingIds
+     * @return array<string, list<string>>
+     */
+    public function certifications(array $trainingIds): array
+    {
+        $ids = array_values(array_unique(array_filter($trainingIds, fn (string $id) => Str::isUuid($id))));
+        if ($ids === []) {
+            return [];
+        }
+        $codes = [];
+        foreach (Training::query()->whereKey($ids)->get(['id', 'rncp_code', 'rs_code']) as $training) {
+            $codes[$training->id] = array_values(array_filter([$training->rncp_code, $training->rs_code]));
+        }
+        $codes = array_filter($codes);
+        $titles = app(RncpDirectory::class)->titles(array_merge(...array_values($codes)));
+
+        return array_map(fn (array $list) => array_map(
+            fn (string $code) => isset($titles[$code]) ? "{$code} - {$titles[$code]}" : $code,
+            $list,
+        ), $codes);
     }
 
     /**

@@ -50,6 +50,7 @@
         table.lines tr { page-break-inside: avoid; }
         .num { text-align: right; white-space: nowrap; }
         .session { font-size: 8.5pt; font-weight: 700; }
+        .certification { font-size: 8.5pt; }
         ul.modules { margin: 2pt 0 0; padding-left: 12pt; font-size: 8.5pt; }
         ul.modules .hours { white-space: nowrap; }
         .modules-total { font-size: 8.5pt; font-weight: 700; }
@@ -142,6 +143,9 @@
             <tr>
                 <td>
                     <div>{{ $line['label'] }}</div>
+                    @foreach ($line['certifications'] as $certification)
+                        <div class="certification">Certification : {{ $certification }}</div>
+                    @endforeach
                     @if ($line['session'])<div class="session">{{ $line['session'] }}</div>@endif
                     @if ($line['modules'])
                         <ul class="modules">
@@ -149,8 +153,8 @@
                                 <li>{{ $module['title'] }}@if ($module['hours']) <span class="hours">: {{ $module['hours'] }}</span>@endif</li>
                             @endforeach
                         </ul>
-                        @if ($line['hours_total'])<div class="modules-total">Total : {{ $line['hours_total'] }}</div>@endif
                     @endif
+                    @if ($line['hours_total'])<div class="modules-total">{{ $line['has_hidden'] ? 'Total de la formation' : 'Total' }} : {{ $line['hours_total'] }}</div>@endif
                     @if ($line['description'])<div class="description">{{ $line['description'] }}</div>@endif
                 </td>
                 <td class="num">{{ $line['quantity'] }}</td>

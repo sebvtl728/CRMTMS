@@ -36,6 +36,7 @@ class QuotePdf
         private readonly PdfRenderer $renderer,
         private readonly CompanyBranding $branding,
         private readonly Trainings $trainings,
+        private readonly QuoteCertifications $certifications,
     ) {}
 
     /**
@@ -140,6 +141,8 @@ class QuotePdf
             $quote->vat_exempt,
         );
 
+        $certifications = $this->certifications->of($quote);
+
         return view('documents.quote', [
             'part' => $part,
             'watermark' => $watermark ?? $quote->isDraft(),
@@ -176,13 +179,16 @@ class QuotePdf
             'lines' => $quote->lines->map(fn (QuoteLine $l) => [
                 'label' => $l->label,
                 'description' => $l->description,
+                'certifications' => $certifications[$l->id] ?? [],
                 'session' => self::sessionDates($l),
-                // Every module, with the hours typed for the quote only (never the catalogue's).
+                // The modules to print, with the hours typed for the quote only (never the catalogue's).
                 'modules' => array_map(fn (array $m) => [
                     'title' => $m['title'],
                     'hours' => self::hours($m['hours']),
-                ], $l->modules ?? []),
+                ], QuoteLineModules::printed($l->modules)),
+                // Hidden modules count: the list may not add up to it.
                 'hours_total' => self::hours(QuoteLineModules::total($l->modules)),
+                'has_hidden' => QuoteLineModules::hidden($l->modules) !== [],
                 'quantity' => self::number($l->quantity),
                 'unit' => Quantities::unit(QuoteLine::UNITS[$l->unit] ?? $l->unit, (string) $l->quantity),
                 'unit_price' => self::money($l->unit_price),

@@ -7,13 +7,14 @@ use LogicException;
 
 /**
  * Freezes a quote being sent, inside the caller's transaction: the recipient
- * is copied (recipient_snapshot), vat_exempt stays as stored, and the PDF is
+ * and the certifications of the lines are copied (recipient_snapshot,
+ * quote_lines.certifications), vat_exempt stays as stored, and the PDF is
  * rendered and archived (pdf_path). From then on the archived PDF is served,
  * whatever later changes the company or the fiches.
  */
 class QuoteFreezer
 {
-    public function __construct(private readonly QuotePdf $pdf) {}
+    public function __construct(private readonly QuotePdf $pdf, private readonly QuoteCertifications $certifications) {}
 
     /**
      * @throws LogicException when the quote is already sent (frozen once)
@@ -26,6 +27,7 @@ class QuoteFreezer
         }
 
         $quote->recipient_snapshot = QuoteRecipient::current($quote);
+        $this->certifications->freeze($quote);
         $quote->pdf_path = $this->pdf->archive($quote);
         $quote->save();
     }

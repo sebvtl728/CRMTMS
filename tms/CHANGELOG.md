@@ -5,6 +5,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- Devis : le code **RNCP** (ou RS) de la formation et l'intitulé de la certification s'affichent sous la ligne, sur la page du devis, l'aperçu et le PDF. Les devis déjà envoyés ne changent pas.
+- Devis : chaque **module** d'une formation peut être affiché ou masqué (une case par module, **Tout afficher**, **Tout masquer**). Le prix et les heures ne changent pas ; une nouvelle version garde le choix.
+
 ## [0.16.6] - 2026-12-20
 
 ### Ajouté

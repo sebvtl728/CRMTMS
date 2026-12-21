@@ -19,6 +19,7 @@ interface StoredLine {
     session_start_on: string | null;
     session_end_on: string | null;
     module_hours: Record<string, string> | string[];
+    hidden_modules: string[];
     quantity: string;
     unit: string;
     unit_price: string | null;
