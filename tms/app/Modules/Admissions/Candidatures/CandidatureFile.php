@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $id
  * @property string $tenant_id
  * @property string $candidature_id
- * @property string $kind positioning|contract|interview|custom:<uuid>
+ * @property string $kind positioning|contract|interview|card_photo|card_signature|custom:<uuid>
  * @property string $name
  * @property int $size
  * @property string $path
@@ -33,6 +33,11 @@ class CandidatureFile extends Model
 
     /** The interview report PDF (InterviewReportPdf): sensitive, never uploaded. */
     public const INTERVIEW = 'interview';
+
+    /** Photo and drawn signature of the holder, printed on the student card. */
+    public const CARD_PHOTO = 'card_photo';
+
+    public const CARD_SIGNATURE = 'card_signature';
 
     /** @var list<string> */
     protected array $auditPersonal = ['name'];

@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
  * The parts of a booklet template, in the order they are printed (after the
  * cover, always first). Free parts, as many as wanted: « text », « pdf »
  * (an annex inserted as it is) and « commitment » (a text to sign). The
- * others are filled by the application and appear once at most. « signers »:
+ * others are filled by the application (BookletKind::filled) and appear once at most. « signers »:
  * who approves the part when the booklet is opened (a commitment has one at
  * least).
  *
@@ -25,29 +25,17 @@ final class TemplateParts
 
     public const FREE = [self::TEXT, self::PDF, self::COMMITMENT];
 
-    /** Filled by the application => default title. */
-    public const FILLED = [
-        'partners' => 'Présentation des partenaires de la formation',
-        'team' => 'Équipe pédagogique',
-        'pathway' => 'Proposition de parcours individualisé de formation',
-        'planning' => 'Planning prévisionnel d\'alternance',
-        'months' => 'Suivi de l\'alternance',
-        'grid' => 'Grilles d\'évaluation',
-        'visits' => 'Suivis en entreprise et accompagnements',
-    ];
-
-    /** Who may approve a part at the opening, in the order shown. */
-    public const SIGNERS = ['trainee', 'legal', 'tutor', 'employer'];
-
     public const MAX_PARTS = 60;
 
     public const MAX_BODY = 60000;
 
     /** @return list<Part> */
-    public static function defaults(): array
+    public static function defaults(BookletKind $kind = BookletKind::Alternance): array
     {
+        $filled = $kind->filled();
+
         return array_map(fn (string $type, string $title) => ['id' => (string) Str::uuid7(), 'type' => $type, 'title' => $title, 'enabled' => true],
-            array_keys(self::FILLED), array_values(self::FILLED));
+            array_keys($filled), array_values($filled));
     }
 
     /**
@@ -60,8 +48,10 @@ final class TemplateParts
      *
      * @throws ValidationException keys parts, parts.<i>.<field>
      */
-    public static function validate(mixed $parts, array $files): array
+    public static function validate(mixed $parts, array $files, BookletKind $kind): array
     {
+        $filled = $kind->filled();
+        $known = array_keys($kind->signers());
         $errors = [];
         $out = [];
         $seen = [];
@@ -76,12 +66,12 @@ final class TemplateParts
             $row = is_array($row) ? $row : [];
             $text = fn (string $key) => is_string($row[$key] ?? null) ? trim(str_replace("\r\n", "\n", $row[$key])) : '';
             $type = $text('type');
-            if (! in_array($type, self::FREE, true) && ! isset(self::FILLED[$type])) {
-                $errors["parts.$i.type"] = 'Type de partie inconnu.';
+            if (! in_array($type, self::FREE, true) && ! isset($filled[$type])) {
+                $errors["parts.$i.type"] = isset($kind->other()->filled()[$type]) ? 'Cette partie n\'existe pas dans ce type de livret.' : 'Type de partie inconnu.';
 
                 continue;
             }
-            if (isset(self::FILLED[$type]) && isset($seen[$type])) {
+            if (isset($filled[$type]) && isset($seen[$type])) {
                 $errors["parts.$i.type"] = 'Cette partie ne figure qu\'une fois.';
             }
             $seen[$type] = true;
@@ -97,10 +87,10 @@ final class TemplateParts
 
             if (in_array($type, self::FREE, true)) {
                 $signers = is_array($row['signers'] ?? null) ? $row['signers'] : [];
-                if (array_diff($signers, self::SIGNERS) !== []) {
+                if (array_diff($signers, $known) !== []) {
                     $errors["parts.$i.signers"] = 'Signataire inconnu.';
                 }
-                $part['signers'] = array_values(array_intersect(self::SIGNERS, $signers));
+                $part['signers'] = array_values(array_intersect($known, $signers));
                 if ($type === self::COMMITMENT && $signers === []) {
                     $errors["parts.$i.signers"] = 'Choisissez au moins un signataire.';
                 }
@@ -118,6 +108,8 @@ final class TemplateParts
                     $errors["parts.$i.body"] = 'Écrivez le texte.';
                 } elseif (mb_strlen($part['body']) > self::MAX_BODY) {
                     $errors["parts.$i.body"] = '60 000 caractères au plus.';
+                } elseif (($foreign = BookletText::foreignFields($part['body'], $kind)) !== []) {
+                    $errors["parts.$i.body"] = 'Champ sans valeur dans ce type de livret : '.implode(', ', $foreign).'.';
                 }
             }
             $out[] = $part;
@@ -127,5 +119,50 @@ final class TemplateParts
         }
 
         return $out;
+    }
+
+    /**
+     * The parts of a template for the other kind: what does not exist there
+     * is left out, a commitment nobody can sign any more becomes a text.
+     *
+     * @param  list<Part>  $parts
+     * @return array{parts: list<Part>, removed: list<string>} « removed »: what was left out, in words
+     */
+    public static function convert(array $parts, BookletKind $from, BookletKind $to): array
+    {
+        [$before, $after, $signers] = [$from->filled(), $to->filled(), $to->signers()];
+        $out = [];
+        $removed = [];
+        foreach ($parts as $part) {
+            if (isset($before[$part['type']])) {
+                if (! isset($after[$part['type']])) {
+                    $removed[] = 'la partie « '.$part['title'].' »';
+
+                    continue;
+                }
+                $part['title'] = $part['title'] === $before[$part['type']] ? $after[$part['type']] : $part['title'];
+            }
+            if (isset($part['signers'])) {
+                foreach (array_diff($part['signers'], array_keys($signers)) as $gone) {
+                    $removed[] = 'le signataire « '.mb_strtolower($from->signers()[$gone] ?? $gone).' » de « '.$part['title'].' »';
+                }
+                $part['signers'] = array_values(array_intersect(array_keys($signers), $part['signers']));
+                if ($part['type'] === self::COMMITMENT && $part['signers'] === []) {
+                    $part['type'] = self::TEXT;
+                }
+            }
+            if (isset($part['body'])) {
+                foreach ($to->equivalents() as $field => $here) {
+                    $part['body'] = str_replace('{'.$field.'}', '{'.$here.'}', $part['body']);
+                }
+                foreach (BookletText::foreignFields($part['body'], $to) as $field) {
+                    $removed[] = 'le champ '.$field.' de « '.$part['title'].' »';
+                    $part['body'] = str_replace($field, '…', $part['body']);
+                }
+            }
+            $out[] = $part;
+        }
+
+        return ['parts' => $out === [] ? self::defaults($to) : $out, 'removed' => $removed];
     }
 }

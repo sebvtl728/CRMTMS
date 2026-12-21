@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\DB;
  * @property string|null $vat_number
  * @property VatRegime $vat_regime
  * @property string|null $nda_number numéro de déclaration d'activité
+ * @property string|null $training_director first and last name of the head of the training centre (student card)
  * @property string|null $address_line1
  * @property string|null $address_line2
  * @property string|null $address_postal_code
@@ -65,7 +66,7 @@ class Company extends Model
     /** @var list<string> */
     protected $fillable = [
         'name', 'legal_form', 'scop_underlying_form', 'capital_amount', 'capital_variable',
-        'siret', 'rcs_city', 'vat_number', 'vat_regime', 'nda_number',
+        'siret', 'rcs_city', 'vat_number', 'vat_regime', 'nda_number', 'training_director',
         'address_line1', 'address_line2', 'address_postal_code', 'address_city', 'address_country',
         'email', 'phone', 'is_default',
         'quote_prefix', 'quote_validity_days', 'quote_terms', 'quote_footer',

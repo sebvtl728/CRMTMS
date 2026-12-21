@@ -138,6 +138,8 @@ export interface Candidature {
     alternance: Alternance | null;
     /** Modules of the training and the exemptions of the candidate (apprenticeship booklet). */
     booklet: { modules: { id: string; title: string; duration_hours: string | null; dispensed: boolean }[] };
+    /** « Carte d'étudiant des métiers »: what it still misses; null without a contract. */
+    student_card: { missing: string[] } | null;
     files: CandidatureFileRow[];
     is_minor: boolean;
     /** The interview report PDF is archived: the « Dossier de formation » card shows from then on. */

@@ -175,7 +175,8 @@ export default function Automation({ settings }: AutomationProps) {
                         <p className="text-muted-foreground text-xs">
                             Le 1er du mois (ou les jours suivants), le lien du mois écoulé part à chaque apprenti dont le contrat couvre ce mois, sauf
                             si sa page est déjà signée ou si un lien est ouvert ; le lien du tuteur suit sa signature. Rappel à 7 puis 14 jours à qui
-                            n'a pas signé, avec un nouveau lien. Désactivé par défaut.
+                            n'a pas signé, avec un nouveau lien. Les signatures de l'ouverture du livret sont relancées aussi, pour tous les
+                            stagiaires. Désactivé par défaut.
                         </p>
                         <InputError message={errors.booklet} />
                     </section>

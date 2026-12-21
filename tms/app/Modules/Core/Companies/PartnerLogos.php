@@ -126,6 +126,23 @@ class PartnerLogos
     }
 
     /**
+     * The first logo of the library whose name contains $word (case and
+     * accents ignored) and whose file is there, as a data URI.
+     */
+    public function named(Company $company, string $word): ?string
+    {
+        $plain = fn (string $text) => Str::lower(Str::ascii($text));
+        foreach ($this->query($company->id)->get() as $logo) {
+            $file = str_contains($plain($logo->name), $plain($word)) ? $this->file($company, $logo) : null;
+            if ($file !== null) {
+                return 'data:'.$file['mime'].';base64,'.base64_encode($file['content']);
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The stored image (content and MIME type); null when lost or no longer an accepted image.
      *
      * @return array{content: string, mime: string}|null

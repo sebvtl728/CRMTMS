@@ -107,11 +107,11 @@ final class AlternanceFacts
             ->whereIn('id', AlternanceContract::query()->select('candidature_id'))->select('dossier_id')->toBase();
     }
 
-    /** The (dossier_id, person_id) of the candidatures (out of the trash) with a dossier and a contract, as a subquery. */
+    /** The (dossier_id, person_id, training_id) of the candidatures (out of the trash) with a dossier and a contract, as a subquery. */
     public static function parcours(): QueryBuilder
     {
         return Candidature::query()->whereNotNull('dossier_id')
-            ->whereIn('id', AlternanceContract::query()->select('candidature_id'))->select('dossier_id', 'person_id')->toBase();
+            ->whereIn('id', AlternanceContract::query()->select('candidature_id'))->select('dossier_id', 'person_id', 'training_id')->toBase();
     }
 
     /**
@@ -137,6 +137,23 @@ final class AlternanceFacts
             'url' => route('admissions.candidatures.show', $candidature, false),
             'url_permission' => Permissions::CANDIDATURES_VIEW,
         ];
+    }
+
+    /**
+     * The legal representative of each candidate of these dossiers, contract or not.
+     *
+     * @param  list<string>  $dossierIds
+     * @return array<string, array<string, array{legal_first_name: ?string, legal_last_name: ?string, legal_email: ?string, url: string, url_permission: string}>> dossier id => person id => facts
+     */
+    public static function legalRepresentatives(array $dossierIds): array
+    {
+        $out = [];
+        // The last candidature of a person in the dossier wins.
+        foreach (Candidature::query()->whereIn('dossier_id', $dossierIds)->orderBy('created_at')->get() as $c) {
+            $out[(string) $c->dossier_id][$c->person_id] = [...self::legal($c), 'url' => route('admissions.candidatures.show', $c, false), 'url_permission' => Permissions::CANDIDATURES_VIEW];
+        }
+
+        return $out;
     }
 
     /**

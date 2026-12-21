@@ -196,6 +196,8 @@ class SessionController extends Controller
                 'restore' => $user->can('restore', $session),
             ],
             'cancel_reasons' => SessionListQuery::reference(ReferenceList::CancelReason),
+            // « Livrets du groupe »: the booklets list filtered on this session.
+            'booklets_href' => $user->can(Permissions::BOOKLETS_MANAGE) ? '/livrets?session='.$session->id : null,
             'enrolments' => EnrolmentRows::forSession($session, $user),
             'places' => [
                 'capacity' => $session->capacity,

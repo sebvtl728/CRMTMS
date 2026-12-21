@@ -36,7 +36,7 @@ class SendOpeningLink implements ShouldBeEncrypted, ShouldQueue
             'lien' => OpeningMail::url($this->token),
             'date_limite' => (string) $row->expires_at?->setTimezone('Europe/Paris')->format('d/m/Y'),
         ]);
-        if ($this->deliver($row->email, new FollowUpMail($text['subject'], $text['body']), 'Ouverture du livret d\'apprentissage envoyée par e-mail.', 'follow_up_commitment:'.$row->id)) {
+        if ($this->deliver($row->email, new FollowUpMail($text['subject'], $text['body']), 'Ouverture du '.$booklet->kind->booklet().' envoyée par e-mail.', 'follow_up_commitment:'.$row->id)) {
             $this->mark(['email_status' => 'sent', 'email_error_code' => null, 'sent_at' => now()]);
         }
     }

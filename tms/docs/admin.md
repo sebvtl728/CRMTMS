@@ -431,15 +431,19 @@ Guide utilisateur : `admissions.md`.
 - **Fichiers** : zone `admissions` du disque privé de l'organisme (`TenantStorage`), comprise dans la sauvegarde.
 - **Conservation** : `tms:admissions:purge` (chaque nuit, 3 h 50, heure de Paris) anonymise les candidatures non retenues ou désistées sans modification depuis 2 ans, et efface les fiches d'info collective non validées (à vérifier ou écartées) 3 mois après leur réunion.
 
-### 19 bis. Modèles de livret d'apprentissage
+### 19 bis. Livrets des formations
 
-**Formation › Modèles de livret** (droit `admissions.settings`) règle ce qui est imprimé dans le livret de chaque apprenti et ce qui se signe à son ouverture (voir `sessions.md` § 13). Une formation a un seul modèle ; sans modèle à elle, elle utilise celui **par défaut**, créé avec les réglages d'avant (équipe, mot de la direction, annexes) :
+**Formation › Livrets des formations** (droit `admissions.settings`) règle ce qui est imprimé dans le livret de chaque stagiaire et ce qui se signe à son ouverture (voir `sessions.md` § 13). La liste **Par formation**, rangée par DAS (un DAS ouvert à la fois, recherche par nom), dit pour chaque formation active le livret des alternants et celui des autres stagiaires, pourquoi (choisi pour la formation, pour son DAS, par défaut) et combien de stagiaires sont suivis (lien vers la liste Livrets filtrée). Le même réglage se fait depuis la fiche formation, bloc **Livret** : **Changer** (le livret choisi passe avant celui du DAS ; « Livret du DAS, sinon par défaut » retire ce choix), **Personnaliser** (copie du livret qui s'applique, réservée à cette formation) et l'interrupteur **Autres stagiaires** (même réglage que la case « Livret de suivi (centre) »).
+
+**Nouveau modèle** demande d'abord son type, qui ne change plus ensuite : **Alternance (centre et entreprise)** ou **Formation continue (centre)**. Chaque type a un modèle **par défaut** ; celui de la formation continue, créé à la mise à jour, ne demande aucune signature. **À qui sert ce modèle** : cochez des formations, des DAS ou les deux. Le modèle de la formation passe avant celui de son DAS, puis vient le modèle par défaut. Une formation ou un DAS n'a qu'un modèle par type : le cocher ici le retire de l'autre modèle, nommé à l'écran avant d'enregistrer. Le modèle par défaut ne s'affecte pas : copiez-le.
+
+Un modèle contient :
 
 - la **page de garde** : titre, mot de la direction, logos des partenaires ;
 - l'**équipe** : rôle, nom, téléphone, e-mail. Les formateurs des séances s'ajoutent tout seuls ;
 - les **parties**, dans l'ordre d'impression : textes, engagements et leurs signataires, PDF de 20 Mo au plus au contenu vérifié (zone `admissions`, `booklet/`). Une partie masquée n'est pas imprimée.
 
-**Aperçu PDF** imprime le modèle avec un apprenti fictif. Un modèle se copie et s'archive. Un livret dont l'ouverture est déjà envoyée garde ses textes.
+**Aperçu PDF** imprime le modèle avec une personne fictive. Un modèle s'archive, et se copie vers son type ou vers l'autre : les parties et signataires qui n'existent pas dans l'autre type sont retirés, et l'écran le dit. Un modèle archivé ne sert plus à personne. Un livret dont l'ouverture est déjà envoyée garde ses textes.
 
 ## 20. Documents de formation (0.10)
 
@@ -493,7 +497,8 @@ Guide utilisateur : `admissions.md`.
     représentant). Un mois signé sur papier par l'apprenti envoie le lien du représentant légal le lendemain matin.
     Rappel à 7 puis 14 jours du premier lien à qui n'a pas signé, avec un nouveau lien (l'ancien est fermé). Jamais
     deux fois le même envoi, y compris ce que l'automatisme d'avant la mise à jour avait déjà envoyé ; un apprenti sans
-    e-mail est retenté les jours suivants. Lu dans le livret de suivi (`Sessions\Booklets\CompanyAutomation`).
+    e-mail est retenté les jours suivants. Lu dans le livret de suivi (`Sessions\Booklets\CompanyAutomation`). Les rappels
+    de l'ouverture du livret, alternants ou non, partent avec cet automatisme.
   - **Livret de stage** (désactivé par défaut) : le **dernier jour de stage du stagiaire** (ses propres dates s'il en a,
     sinon celles de la période) à 13 h 30 (`tms:automation:last-day`), le lien de sa page de stage part à son e-mail,
     sauf page déjà signée par lui (en ligne ou sur papier) ou lien ouvert ; un passage manqué est rattrapé pendant

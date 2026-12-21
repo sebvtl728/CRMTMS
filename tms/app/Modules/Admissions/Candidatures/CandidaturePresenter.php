@@ -4,6 +4,7 @@ namespace App\Modules\Admissions\Candidatures;
 
 use App\Modules\Admissions\AdmissionsVisibility;
 use App\Modules\Admissions\Alternance\AlternanceWriter;
+use App\Modules\Admissions\Alternance\StudentCard;
 use App\Modules\Admissions\Booklet\DispensesController;
 use App\Modules\Admissions\InfoMeetings\InfoMeetingRegistrations;
 use App\Modules\Catalogue\Trainings;
@@ -86,6 +87,7 @@ final class CandidaturePresenter
             'dossier' => self::dossier($c),
             'alternance' => AlternanceWriter::forPage($c),
             'booklet' => ['modules' => DispensesController::modules($c)],
+            'student_card' => app(StudentCard::class)->forPage($c),
             'files' => CandidatureFile::query()->where('candidature_id', $c->id)
                 ->when(! AdmissionsVisibility::interviewPdf($viewer), fn ($q) => $q->where('kind', '!=', CandidatureFile::INTERVIEW))
                 ->orderBy('created_at')->get()

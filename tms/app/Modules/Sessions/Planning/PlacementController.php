@@ -3,6 +3,7 @@
 namespace App\Modules\Sessions\Planning;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Crm\Public\DuplicateOrganisation;
 use App\Modules\Crm\Public\DuplicateTrainee;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Crm\Public\Trainees;
@@ -47,6 +48,30 @@ class PlacementController extends Controller
         PlacementPeriods::delete($placementPeriod);
 
         return self::back($trainingSession, 'Période de stage supprimée.');
+    }
+
+    /** « Annuler ces séances »: the séances of the group on the common dates of the placement. */
+    public function cancelSeances(Request $request, TrainingSession $trainingSession, PlacementPeriod $placementPeriod): RedirectResponse
+    {
+        SeanceController::authorizeManage($request, $trainingSession);
+        self::assertOf($trainingSession, $placementPeriod);
+
+        $count = PlacementPeriods::cancelSeancesDuring($placementPeriod);
+
+        return self::back($trainingSession, $count === 1 ? '1 séance annulée pendant le stage.' : "$count séances annulées pendant le stage.");
+    }
+
+    /** « Dispenser »: a trainee with own dates, from the séances of his own placement. */
+    public function exemptSeances(Request $request, TrainingSession $trainingSession, PlacementPeriod $placementPeriod, Enrolment $enrolment, Fiches $fiches): RedirectResponse
+    {
+        SeanceController::authorizeManage($request, $trainingSession);
+        self::assertOf($trainingSession, $placementPeriod);
+        abort_unless($enrolment->training_session_id === $trainingSession->id, 404);
+
+        $count = PlacementPeriods::exemptOwnDates($placementPeriod, $enrolment);
+        $name = $fiches->personLabels([(string) $enrolment->person_id])[$enrolment->person_id]['label'] ?? 'Le stagiaire';
+
+        return self::back($trainingSession, $name.' dispensé de '.($count === 1 ? '1 séance' : "$count séances").' pendant son stage.');
     }
 
     public function host(Request $request, TrainingSession $trainingSession, PlacementPeriod $placementPeriod, Enrolment $enrolment): RedirectResponse
@@ -119,6 +144,26 @@ class PlacementController extends Controller
         }
 
         return response()->json(['id' => $id], 201);
+    }
+
+    /**
+     * Quick creation of the host entreprise (an ordinary entreprise of the
+     * CRM); a similar one is reported (409) unless confirmed, a known SIRET
+     * refused (422).
+     */
+    public function storeOrganisation(Request $request, TrainingSession $trainingSession, Fiches $fiches): JsonResponse
+    {
+        SeanceController::authorizeManage($request, $trainingSession);
+        try {
+            $organisation = $fiches->createOrganisation([
+                ...$request->only(['name', 'siret', 'email', 'phone', 'postal_code', 'city']),
+                'confirm_duplicate' => $request->boolean('confirm_duplicate'),
+            ]);
+        } catch (DuplicateOrganisation $e) {
+            return response()->json(['message' => DuplicateOrganisation::MESSAGE, 'duplicates' => $e->candidates], 409);
+        }
+
+        return response()->json($organisation, 201);
     }
 
     private static function assertOf(TrainingSession $session, PlacementPeriod $period): void

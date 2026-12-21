@@ -4,6 +4,7 @@ namespace App\Modules\Sessions\Booklets\Opening;
 
 use App\Modules\Core\Audit\Auditable;
 use App\Modules\Core\Tenancy\BelongsToTenant;
+use App\Modules\Sessions\Booklets\Templates\BookletKind;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $dossier_id
  * @property string $person_id
  * @property string|null $template_id
+ * @property BookletKind $kind that of the template, frozen with the content
  * @property array<string, mixed> $content
  * @property CarbonImmutable $opened_on
  * @property CarbonImmutable|null $visa_at
@@ -49,6 +51,6 @@ class FollowUpBooklet extends Model
 
     protected function casts(): array
     {
-        return ['content' => 'array', 'archives' => 'array', 'opened_on' => 'immutable_date', 'visa_at' => 'immutable_datetime'];
+        return ['kind' => BookletKind::class, 'content' => 'array', 'archives' => 'array', 'opened_on' => 'immutable_date', 'visa_at' => 'immutable_datetime'];
     }
 }

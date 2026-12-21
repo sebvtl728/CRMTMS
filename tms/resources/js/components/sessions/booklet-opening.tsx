@@ -36,6 +36,10 @@ interface OpeningSigner {
 export interface OpeningData {
     opened_on: string | null;
     template: string;
+    /** False once the contract or the enrolment is gone: read only. */
+    editable: boolean;
+    /** What to know about an opening signed before the contract of alternance. */
+    notice: string | null;
     can_refresh: boolean;
     checklist: { label: string; ok: boolean; url: string | null }[];
     signers: OpeningSigner[];
@@ -160,7 +164,7 @@ function SignerCard({ ids, signer, editable }: { ids: [string, string]; signer: 
 }
 
 /**
- * The « Ouverture » sub-tab of an apprenticeship booklet: what is missing on
+ * The « Ouverture » sub-tab of a booklet: what is missing on
  * the fiches, who signs what and where each is, then the centre's visa, last.
  */
 export function BookletOpening({ ids, opening, editable }: { ids: [string, string]; opening: OpeningData; editable: boolean }) {
@@ -171,6 +175,8 @@ export function BookletOpening({ ids, opening, editable }: { ids: [string, strin
 
     return (
         <div className="flex flex-col gap-4">
+            {opening.notice && <p className="bg-muted rounded-md p-3 text-sm">{opening.notice}</p>}
+            {!editable && <p className="text-muted-foreground text-sm">Ce livret n'est plus actif : l'ouverture reste lisible, rien ne part.</p>}
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-muted-foreground text-sm">
                     Modèle : {opening.template}

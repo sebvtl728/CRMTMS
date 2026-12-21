@@ -19,11 +19,12 @@ it('creates, edits, duplicates and archives a template from the pages', function
     $training = adTraining();
     $this->actingAs(admin(twoFactor: true));
     $this->get('/livrets/modeles')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
-        ->component('sessions/booklet-templates/index')->has('templates', 1)->where('templates.0.is_default', true));
-    $this->get('/livrets/modeles/nouveau')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+        ->component('sessions/booklet-templates/index')->has('templates', 2)->where('templates.0.is_default', true)->where('templates.1.is_default', true));
+    $this->get('/livrets/modeles/nouveau')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('sessions/booklet-templates/create')->has('kinds', 2));
+    $this->get('/livrets/modeles/nouveau?type=alternance')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
         ->component('sessions/booklet-templates/edit')->where('template.id', null)->has('template.parts', 7));
 
-    $data = ['name' => 'Commis', 'team' => [], 'parts' => TemplateParts::defaults(), 'training_ids' => [$training->id]];
+    $data = ['kind' => 'alternance', 'name' => 'Commis', 'team' => [], 'parts' => TemplateParts::defaults(), 'training_ids' => [$training->id]];
     $this->post('/livrets/modeles', $data)->assertSessionHasNoErrors()->assertRedirect();
     $t = BookletTemplate::query()->where('name', 'Commis')->firstOrFail();
     $this->put("/livrets/modeles/{$t->id}", [...$data, 'name' => ''])->assertSessionHasErrors(['name' => 'Indiquez le nom du modèle.']);
@@ -38,7 +39,7 @@ it('creates, edits, duplicates and archives a template from the pages', function
         ->where('template.name', 'Commis de cuisine')->where('template.training_ids', [$training->id])->has('template.parts', 8));
     $this->post("/livrets/modeles/{$t->id}/dupliquer")->assertRedirect();
     $this->post("/livrets/modeles/{$t->id}/archiver")->assertRedirect();
-    expect($t->fresh()->archived_at)->not->toBeNull()->and(BookletTemplate::query()->count())->toBe(3);
+    expect($t->fresh()->archived_at)->not->toBeNull()->and(BookletTemplate::query()->count())->toBe(4);
     $this->post("/livrets/modeles/{$t->id}/reprendre")->assertRedirect();
     expect($t->fresh()->archived_at)->toBeNull();
 });

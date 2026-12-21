@@ -4,6 +4,8 @@ namespace App\Modules\Sessions\Booklets\Templates;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Catalogue\Trainings;
+use App\Modules\Core\References\ReferenceItem;
+use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;
@@ -17,9 +19,10 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Reads and writes the templates of the apprenticeship booklet. A training
- * has one template at most (the last link wins); without one, or once its
- * template is archived, it uses the default template of the organisme. The
+ * Reads and writes the booklet templates. For each kind (BookletKind), a
+ * training uses its own template, else the one of its DAS, else the default
+ * one of the organisme (resolve()); an archived template is ignored and the
+ * last link of a training or of a DAS wins. The
  * files (annexes, logos) lie in the « admissions » area under booklet/,
  * where those of the former settings already were; a file may be shared by
  * copies: it is deleted once no template refers to it any more.
@@ -90,28 +93,54 @@ final class BookletTemplates
         return $out;
     }
 
-    public function default(): BookletTemplate
+    public function default(BookletKind $kind = BookletKind::Alternance): BookletTemplate
     {
-        $find = fn () => BookletTemplate::query()->where('is_default', true)->first();
-        if (($found = $find()) !== null) {
+        $found = BookletTemplate::query()->where('is_default', true)->where('kind', $kind)->first();
+        if ($found !== null) {
             return $found;
         }
         // Two first reads at once: the partial unique index keeps one.
         DB::table('follow_up_templates')->insertOrIgnore([
-            'id' => (string) Str::uuid7(), 'tenant_id' => app(TenantContext::class)->id(), 'name' => 'Livret d\'apprentissage',
-            'team' => '[]', 'logos' => '[]', 'parts' => json_encode(TemplateParts::defaults()), 'is_default' => true,
+            'id' => (string) Str::uuid7(), 'tenant_id' => app(TenantContext::class)->id(), 'kind' => $kind->value, 'name' => $kind->defaultName(),
+            'team' => '[]', 'logos' => '[]', 'parts' => json_encode(TemplateParts::defaults($kind)), 'is_default' => true,
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        return BookletTemplate::query()->where('is_default', true)->firstOrFail();
+        return BookletTemplate::query()->where('is_default', true)->where('kind', $kind)->firstOrFail();
     }
 
-    public function forTraining(?string $trainingId): BookletTemplate
+    public function forTraining(?string $trainingId, BookletKind $kind = BookletKind::Alternance): BookletTemplate
     {
-        $own = $trainingId === null || ! Str::isUuid($trainingId) ? null : BookletTemplate::query()->whereNull('archived_at')
-            ->whereIn('id', BookletTemplateTraining::query()->where('training_id', $trainingId)->select('template_id'))->first();
+        return $trainingId === null ? $this->default($kind) : $this->resolve([$trainingId], $kind)[$trainingId]['template'];
+    }
 
-        return $own ?? $this->default();
+    /**
+     * The template of each training and why: its own, that of its DAS, or
+     * the default one. In a fixed number of queries.
+     *
+     * @param  list<string>  $trainingIds
+     * @return array<string, array{template: BookletTemplate, why: 'training'|'das'|'default'}> by training id
+     */
+    public function resolve(array $trainingIds, BookletKind $kind): array
+    {
+        $ids = array_values(array_unique(array_filter($trainingIds, Str::isUuid(...))));
+        $trainings = $ids === [] ? [] : $this->trainings->findMany($ids);
+        $own = BookletTemplateTraining::query()->where('kind', $kind)->whereIn('training_id', $ids)->pluck('template_id', 'training_id');
+        $das = BookletTemplateDas::query()->where('kind', $kind)->whereIn('das_id', array_unique(array_map(fn ($t) => $t->das_id, $trainings)))->pluck('template_id', 'das_id');
+        $templates = BookletTemplate::query()->whereNull('archived_at')->whereKey($own->concat($das)->unique()->values()->all())->get()->keyBy('id');
+        $default = null;
+
+        $out = [];
+        foreach ($trainingIds as $id) {
+            $template = $templates->get($own[$id] ?? '');
+            $why = 'training';
+            if ($template === null) {
+                [$template, $why] = [$templates->get($das[$trainings[$id]->das_id ?? ''] ?? ''), 'das'];
+            }
+            $out[$id] = $template === null ? ['template' => $default ??= $this->default($kind), 'why' => 'default'] : ['template' => $template, 'why' => $why];
+        }
+
+        return $out;
     }
 
     /** @return list<string> */
@@ -120,27 +149,36 @@ final class BookletTemplates
         return BookletTemplateTraining::query()->where('template_id', $template->id)->orderBy('created_at')->orderBy('id')->pluck('training_id')->all();
     }
 
+    /** @return list<string> */
+    public function dasIds(BookletTemplate $template): array
+    {
+        return BookletTemplateDas::query()->where('template_id', $template->id)->orderBy('created_at')->orderBy('id')->pluck('das_id')->all();
+    }
+
     /**
-     * @param  array<string, mixed>  $data  name, cover_title, director_note, team, parts, training_ids
+     * @param  array<string, mixed>  $data  kind (read at the creation only), name, cover_title, director_note, team, parts, training_ids, das_ids
      *
      * @throws ValidationException
      */
     public function save(?BookletTemplate $template, array $data, User $by): BookletTemplate
     {
         $valid = $this->validated($data);
+        $kind = $template->kind ?? BookletKind::tryFrom(is_string($data['kind'] ?? null) ? $data['kind'] : '')
+            ?? throw ValidationException::withMessages(['kind' => 'Choisissez à qui sert ce modèle : alternance ou formation continue.']);
 
-        return DB::transaction(function () use ($template, $data, $valid, $by): BookletTemplate {
+        return DB::transaction(function () use ($template, $data, $valid, $kind, $by): BookletTemplate {
             $locked = $template === null ? null : BookletTemplate::query()->lockForUpdate()->findOrFail($template->id);
             $before = $locked === null ? [] : $locked->parts;
-            $parts = TemplateParts::validate($data['parts'] ?? null, self::files($before));
-            $trainingIds = $valid['training_ids'];
-            unset($valid['training_ids']);
+            $parts = TemplateParts::validate($data['parts'] ?? null, self::files($before), $kind);
+            ['training_ids' => $trainingIds, 'das_ids' => $dasIds] = $valid;
+            unset($valid['training_ids'], $valid['das_ids']);
 
-            $locked ??= new BookletTemplate(['logos' => [], 'is_default' => false, 'created_by' => $by->id]);
+            $locked ??= new BookletTemplate(['kind' => $kind, 'logos' => [], 'is_default' => false, 'created_by' => $by->id]);
             $locked->fill([...$valid, 'parts' => $parts, 'updated_by' => $by->id])->save();
-            // The default one serves every training without its own: it is never linked.
+            // The default one serves every training without one: it is never linked.
             if (! $locked->is_default) {
-                $this->link($locked, $trainingIds);
+                self::link(BookletTemplateTraining::class, 'training_id', $locked, $trainingIds);
+                self::link(BookletTemplateDas::class, 'das_id', $locked, $dasIds);
             }
             $this->deleteUnused(array_diff(array_keys(self::files($before)), array_keys(self::files($parts))));
 
@@ -148,14 +186,26 @@ final class BookletTemplates
         });
     }
 
-    public function duplicate(BookletTemplate $source, User $by): BookletTemplate
+    /**
+     * A copy, linked to nothing; of the other kind, without what does not
+     * exist there (TemplateParts::convert).
+     *
+     * @return array{template: BookletTemplate, removed: list<string>}
+     */
+    public function duplicate(BookletTemplate $source, User $by, ?BookletKind $kind = null): array
     {
-        return BookletTemplate::query()->create([
+        $kind ??= $source->kind;
+        ['parts' => $parts, 'removed' => $removed] = $kind === $source->kind ? ['parts' => $source->parts, 'removed' => []]
+            : TemplateParts::convert($source->parts, $source->kind, $kind);
+        $copy = BookletTemplate::query()->create([
+            'kind' => $kind,
             'name' => mb_substr('Copie de '.$source->name, 0, 150),
             'cover_title' => $source->cover_title, 'director_note' => $source->director_note, 'team' => $source->team, 'logos' => $source->logos,
-            'parts' => array_map(fn (array $p) => [...$p, 'id' => (string) Str::uuid7()], $source->parts),
+            'parts' => array_map(fn (array $p) => [...$p, 'id' => (string) Str::uuid7()], $parts),
             'is_default' => false, 'created_by' => $by->id, 'updated_by' => $by->id,
         ]);
+
+        return ['template' => $copy, 'removed' => $removed];
     }
 
     public function archive(BookletTemplate $template): void
@@ -278,20 +328,25 @@ final class BookletTemplates
             || Commitment::query()->whereRaw('documents::text like ?', ["%$id%"])->exists();
     }
 
-    /** @param list<string> $trainingIds */
-    private function link(BookletTemplate $template, array $trainingIds): void
+    /**
+     * The trainings or the DAS the template serves; each leaves the one it had in this kind.
+     *
+     * @param  class-string<BookletTemplateTraining|BookletTemplateDas>  $model
+     * @param  list<string>  $ids
+     */
+    private static function link(string $model, string $column, BookletTemplate $template, array $ids): void
     {
-        foreach (BookletTemplateTraining::query()->where('template_id', $template->id)->whereNotIn('training_id', $trainingIds)->get() as $gone) {
+        foreach ($model::query()->where('template_id', $template->id)->whereNotIn($column, $ids)->get() as $gone) {
             $gone->delete();
         }
-        foreach ($trainingIds as $trainingId) {
-            BookletTemplateTraining::query()->updateOrCreate(['training_id' => $trainingId], ['template_id' => $template->id]);
+        foreach ($ids as $id) {
+            $model::query()->updateOrCreate([$column => $id, 'kind' => $template->kind], ['template_id' => $template->id]);
         }
     }
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{name: string, cover_title: ?string, director_note: ?string, team: list<array{role: string, name: string, phone: ?string, email: ?string}>, training_ids: list<string>}
+     * @return array{name: string, cover_title: ?string, director_note: ?string, team: list<array{role: string, name: string, phone: ?string, email: ?string}>, training_ids: list<string>, das_ids: list<string>}
      *
      * @throws ValidationException
      */
@@ -309,6 +364,8 @@ final class BookletTemplates
             'team.*.email' => ['nullable', 'email', 'max:255'],
             'training_ids' => ['nullable', 'array', 'max:500'],
             'training_ids.*' => ['uuid'],
+            'das_ids' => ['nullable', 'array', 'max:500'],
+            'das_ids.*' => ['uuid'],
         ], [
             'name.required' => 'Indiquez le nom du modèle.',
             'team.max' => self::MAX_TEAM.' lignes au plus.',
@@ -318,10 +375,15 @@ final class BookletTemplates
             'director_note.max' => '3 000 caractères au plus.',
             'max' => 'Texte trop long.',
             'training_ids.*.uuid' => 'Formation inconnue.',
+            'das_ids.*.uuid' => 'DAS inconnu.',
         ])->validate();
         $trainingIds = array_values(array_unique($valid['training_ids'] ?? []));
         if (count($this->trainings->findMany($trainingIds)) !== count($trainingIds)) {
             throw ValidationException::withMessages(['training_ids' => 'Formation inconnue.']);
+        }
+        $dasIds = array_values(array_unique($valid['das_ids'] ?? []));
+        if ($dasIds !== [] && ReferenceItem::query()->where('list', ReferenceList::Das)->whereKey($dasIds)->count() !== count($dasIds)) {
+            throw ValidationException::withMessages(['das_ids' => 'DAS inconnu.']);
         }
 
         return [
@@ -332,6 +394,7 @@ final class BookletTemplates
                 'role' => trim($m['role']), 'name' => trim($m['name']), 'phone' => $clean($m['phone'] ?? null), 'email' => $clean($m['email'] ?? null),
             ], array_values($valid['team'] ?? [])),
             'training_ids' => $trainingIds,
+            'das_ids' => $dasIds,
         ];
     }
 }

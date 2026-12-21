@@ -3,13 +3,12 @@
 namespace App\Modules\Sessions\Booklets;
 
 use App\Exceptions\UserFacingHttpException;
-use App\Modules\Core\Documents\PdfRenderer;
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Sessions\Booklets\Journal\MonthJournal;
 use App\Modules\Sessions\Booklets\Opening\BookletOpening;
 use App\Modules\Sessions\Booklets\Opening\OpeningArchive;
+use App\Modules\Sessions\Booklets\Templates\BookletKind;
 use App\Modules\Sessions\Booklets\Templates\BookletTemplates;
-use App\Modules\Sessions\Booklets\Templates\BookletText;
 use App\Modules\Sessions\Booklets\Templates\TemplateParts;
 use App\Modules\Sessions\Public\FollowUpBooklets;
 use App\Modules\Sessions\Public\Paperwork;
@@ -35,7 +34,7 @@ final class CompanyPdf
     public const NO_CONTRACT = 'Saisissez d\'abord le contrat d\'alternance : le livret en reprend l\'employeur, le tuteur et les dates.';
 
     public function __construct(
-        private readonly PdfRenderer $renderer,
+        private readonly PrintedParts $parts,
         private readonly FollowUpGrid $grid,
         private readonly BookletTemplates $templates,
     ) {}
@@ -51,46 +50,26 @@ final class CompanyPdf
         $trainingId = Paperwork::alternance($dossierId)['training_id'] ?? null;
         // Once opened, the booklet keeps its own texts: as signed for the parts signed.
         $booklet = BookletOpening::bookletOf($dossierId, $personId);
-        $content = $booklet === null ? BookletTemplates::content($this->templates->forTraining(is_string($trainingId) ? $trainingId : null))
+        $content = $booklet === null || $booklet->kind !== BookletKind::Alternance ? BookletTemplates::content($this->templates->forTraining(is_string($trainingId) ? $trainingId : null))
             : [...$booklet->content, 'signed' => OpeningArchive::byPart($booklet)];
 
         return ['pdf' => $this->assemble($this->data($dossierId, $personId, $header['data']), $content), 'file_name' => $header['file_name']];
     }
 
     /**
-     * The parts of the template in their order: those that are printed here
-     * in runs, the annexes between them merged as they are. An annex whose
-     * file is missing or changed is skipped, never the whole booklet.
+     * The parts of the template in their order (PrintedParts).
      *
      * @param  array<string, mixed>  $data  data()
      * @param  array<string, mixed>  $content  BookletTemplates::content
      */
     public function assemble(array $data, array $content): string
     {
-        $footer = view('documents.document-footer', ['label' => 'Livret d\'apprentissage - '.($data['apprentice']['name'] ?? '')])->render();
-        // Runs of parts printed here (lists), separated by the bytes of the annexes.
-        $runs = [[]];
-        foreach (self::printed($data, $content) as $part) {
-            if ($part['type'] !== TemplateParts::PDF) {
-                $runs[array_key_last($runs)][] = $part;
-            } elseif (($bytes = BookletTemplates::pdfBytes($part)) !== null) {
-                array_push($runs, $bytes, []);
-            }
-        }
-        $pdfs = [];
-        foreach ($runs as $i => $run) {
-            if (is_string($run)) {
-                $pdfs[] = $run;
-            } elseif ($run !== [] || $i === 0) {
-                $pdfs[] = $this->renderer->fromHtml($this->html($data, $content, $run, cover: $i === 0), $footer);
-            }
-        }
-
-        return count($pdfs) === 1 ? $pdfs[0] : $this->renderer->merge($pdfs);
+        return $this->parts->pdf(self::printed($data, $content), fn (array $run, bool $first) => $this->html($data, $content, $run, cover: $first),
+            view('documents.document-footer', ['label' => 'Livret d\'apprentissage - '.($data['apprentice']['name'] ?? '')])->render());
     }
 
     /**
-     * The parts shown, the texts converted (BookletText); an empty grid is not printed.
+     * The parts shown; an empty grid is not printed.
      *
      * @param  array<string, mixed>  $data
      * @param  array<string, mixed>  $content
@@ -98,33 +77,7 @@ final class CompanyPdf
      */
     private static function printed(array $data, array $content): array
     {
-        $fields = self::fields($data);
-
-        return array_values(array_map(
-            fn (array $p) => isset($p['body']) ? [...$p, 'signatures' => $content['signed'][$p['id']]['signatures'] ?? [],
-                'html' => isset($content['signed'][$p['id']]['blocks']) ? BookletText::blocksHtml($content['signed'][$p['id']]['blocks']) : BookletText::html($p['body'], $fields)] : $p,
-            array_filter($content['parts'], fn (array $p) => $p['enabled'] && ! ($p['type'] === 'grid' && $data['grid'] === [])),
-        ));
-    }
-
-    /**
-     * The values of the fields of the texts.
-     *
-     * @param  array<string, mixed>  $data
-     * @return array<string, ?string>
-     */
-    public static function fields(array $data): array
-    {
-        return [
-            'apprenti' => $data['apprentice']['name'] ?? null,
-            'entreprise' => $data['employer']['label'] ?? null,
-            'tuteur' => $data['tutor']['label'] ?? null,
-            'representant_legal' => trim(($data['legal']['first_name'] ?? '').' '.($data['legal']['last_name'] ?? '')),
-            'formation' => $data['training']['title'] ?? null,
-            'debut' => $data['contract']['starts_on'] ?? null,
-            'fin' => $data['contract']['ends_on'] ?? null,
-            'organisme' => $data['company']['name'] ?? null,
-        ];
+        return PrintedParts::of($content, BookletSubject::fields($data, BookletKind::Alternance), $data['grid'] === [] ? ['grid'] : []);
     }
 
     /**

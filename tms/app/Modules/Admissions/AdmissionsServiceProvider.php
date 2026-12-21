@@ -146,6 +146,7 @@ class AdmissionsServiceProvider extends ServiceProvider
         Paperwork::registerAlternanceDossiers(fn () => AlternanceFacts::dossierIds());
         Paperwork::registerAlternanceParcours(fn () => AlternanceFacts::parcours());
         Paperwork::registerAlternanceCovering(fn (string $from, string $to): array => AlternanceFacts::covering($from, $to));
+        Paperwork::registerLegalRepresentatives(fn (array $dossierIds): array => AlternanceFacts::legalRepresentatives($dossierIds));
         // The apprenticeship booklet PDF (Sessions) takes its cover, partners, contract, modules and annexes from the candidature.
         FollowUpBooklets::registerCompanyPdfHeader(fn (string $dossierId, string $personId): ?array => app(Booklet\ApprenticeshipHeader::class)->for($dossierId, $personId));
 
@@ -280,7 +281,7 @@ class AdmissionsServiceProvider extends ServiceProvider
             new GuideSection('admissions.id_scan', $chapter, "Scanner une pièce d'identité", 2, 'candidats/scanner-une-piece-d-identite.md', [Permissions::ID_SCAN, Permissions::INFO_MEETINGS_VIEW]),
             new GuideSection('admissions.api_receptions', $chapter, "Valider les candidatures reçues par l'API", 2, 'candidats/recues-par-l-api.md', [Permissions::API_RECEPTIONS_REVIEW, $update, $view]),
             new GuideSection('admissions.trash', $chapter, 'Mettre une candidature à la corbeille et la restaurer', 9, 'candidats/corbeille.md', [Permissions::CANDIDATURES_DELETE, $view]),
-            new GuideSection('admissions.settings', $chapter, "Réglages : livret d'apprentissage", 10, 'candidats/reglages.md', [Permissions::SETTINGS]),
+            new GuideSection('admissions.settings', $chapter, 'Réglages : modèles de livret', 10, 'candidats/reglages.md', [Permissions::SETTINGS]),
         ];
     }
 

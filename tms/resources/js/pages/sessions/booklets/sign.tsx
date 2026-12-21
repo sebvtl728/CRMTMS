@@ -1,20 +1,13 @@
 import InputError from '@/components/input-error';
 import { textareaClass, WEEKS, type Weeks } from '@/components/sessions/booklet-types';
 import { JournalRows, PendingNotice, type MonthJournal } from '@/components/sessions/journal-rows';
-import { PublicBookletShell as Shell } from '@/components/sessions/public-booklet-shell';
+import { OFFLINE, SignInTurn, type Waiting } from '@/components/sessions/sign-in-turn';
 import SignaturePad from '@/components/signature-pad';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { sendJson } from '@/lib/sessions';
-import { Link } from '@inertiajs/react';
-import { CheckCircle2, LoaderCircle, PenLine } from 'lucide-react';
+import { LoaderCircle, PenLine } from 'lucide-react';
 import { useState } from 'react';
-
-interface Waiting {
-    dossier_id: string;
-    person_id: string;
-    name: string;
-}
 
 interface Month {
     journal: MonthJournal;
@@ -30,99 +23,30 @@ interface Props {
     waiting: Waiting[];
 }
 
-const OFFLINE = 'Connexion impossible : réessayez dans un instant.';
-
-/**
- * « Faire signer à la suite »: the tablet goes from one trainee to the next.
- * Between two, the screen shows a name only; the month of a trainee is
- * fetched on his turn and dropped as soon as he has signed.
- */
-export default function SignInTurn({ session, month, month_label, back, waiting }: Props) {
-    const [at, setAt] = useState(0);
-    const [data, setData] = useState<Month | null>(null);
-    const [thanks, setThanks] = useState(false);
-    const [signed, setSigned] = useState(0);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const person: Waiting | undefined = waiting[at];
-
-    const read = async () => {
-        if (!person) return;
-        setBusy(true);
-        setError(null);
-        try {
-            const answer = await sendJson<Month>(
-                'GET',
-                route('sessions.booklets.group.month', [session.id, month, person.dossier_id, person.person_id]),
-            );
-            if (answer.ok && answer.data) {
-                setThanks(false);
-                setData(answer.data);
-            } else setError(answer.message);
-        } catch {
-            setError(OFFLINE);
-        } finally {
-            setBusy(false);
-        }
-    };
-    const next = (done: boolean) => {
-        setData(null);
-        setError(null);
-        setThanks(done);
-        if (done) setSigned(signed + 1);
-        setAt(at + 1);
-        window.scrollTo(0, 0);
-    };
-
+/** « Faire signer à la suite » the month of a group. */
+export default function SignMonthInTurn({ session, month, month_label, back, waiting }: Props) {
     return (
-        <Shell title={`Signer ${month_label.toLowerCase()}`} subtitle={session.label}>
-            {data && person ? (
+        <SignInTurn<Month>
+            title={`Signer ${month_label.toLowerCase()}`}
+            subtitle={session.label}
+            waiting={waiting}
+            load={(p) => sendJson<Month>('GET', route('sessions.booklets.group.month', [session.id, month, p.dossier_id, p.person_id]))}
+            thanksLabel="Merci, votre page est signée."
+            doneLabel={(n) => (n === 1 ? '1 page signée.' : `${n} pages signées.`)}
+            back={{ href: back, label: 'Retour au visa du mois' }}
+        >
+            {({ person, data, reread, next }) => (
                 <Page
                     key={`${person.dossier_id}-${person.person_id}`}
                     person={person}
                     data={data}
                     monthLabel={month_label}
                     url={route('sessions.booklets.group.sign', [session.id, month, person.dossier_id, person.person_id])}
-                    onReread={read}
+                    onReread={reread}
                     onNext={next}
                 />
-            ) : (
-                <section className="flex flex-col items-start gap-4 rounded-md border p-6">
-                    {thanks && (
-                        <p role="status" className="flex items-center gap-2">
-                            <CheckCircle2 className="h-5 w-5" aria-hidden />
-                            Merci, votre page est signée.
-                        </p>
-                    )}
-                    {person ? (
-                        <>
-                            <p className="text-lg">Passez la tablette à {person.name}.</p>
-                            <InputError message={error ?? undefined} />
-                            <div className="flex flex-wrap gap-2">
-                                <Button className="h-11" disabled={busy} onClick={() => void read()}>
-                                    {busy && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                                    Je suis {person.name}
-                                </Button>
-                                <Button className="h-11" variant="outline" disabled={busy} onClick={() => next(false)}>
-                                    Passer au suivant
-                                </Button>
-                            </div>
-                            <p className="text-muted-foreground text-sm">
-                                {at + 1} sur {waiting.length}
-                            </p>
-                        </>
-                    ) : (
-                        <p>
-                            {signed === 0 ? 'Plus personne à faire signer.' : signed === 1 ? '1 page signée.' : `${signed} pages signées.`} Rendez la
-                            tablette au formateur.
-                        </p>
-                    )}
-                    <Button asChild variant="outline" className="h-11">
-                        <Link href={back}>Retour au visa du mois</Link>
-                    </Button>
-                </section>
             )}
-        </Shell>
+        </SignInTurn>
     );
 }
 

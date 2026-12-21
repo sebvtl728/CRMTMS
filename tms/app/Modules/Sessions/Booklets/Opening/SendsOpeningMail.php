@@ -8,9 +8,10 @@ use App\Modules\Connectors\Smtp\TenantMailer;
 use App\Modules\Core\Mail\MailTemplates;
 use App\Modules\Core\Tenancy\TenantAwareJob;
 use App\Modules\Core\Tenancy\TenantContext;
+use App\Modules\Sessions\Booklets\BookletSubject;
 use App\Modules\Sessions\Booklets\FollowUpMail;
 use App\Modules\Sessions\Booklets\SendFollowUpLink;
-use App\Modules\Sessions\Public\FollowUpBooklets;
+use App\Modules\Sessions\Booklets\Templates\BookletKind;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -37,13 +38,13 @@ trait SendsOpeningMail
      */
     private function text(string $template, Commitment $row, FollowUpBooklet $booklet, array $extra = []): array
     {
-        $data = FollowUpBooklets::companyPdfHeader($booklet->dossier_id, $booklet->person_id)['data'] ?? [];
+        $data = app(BookletSubject::class)->of($booklet->dossier_id, $booklet->person_id, $booklet->kind)['header'] ?? [];
+        $name = (string) ($data['apprentice']['name'] ?? '');
 
-        return app(MailTemplates::class)->render($template, [
+        return app(MailTemplates::class)->render(OpeningMail::key($template, $booklet->kind), [
             'destinataire' => (string) $row->signer_name,
-            'role' => mb_strtolower(OpeningParties::label($row->covers)),
-            'apprenti' => (string) ($data['apprentice']['name'] ?? ''),
-            'entreprise' => (string) ($data['employer']['label'] ?? ''),
+            'role' => mb_strtolower(OpeningParties::label($row->covers, $booklet->kind)),
+            ...($booklet->kind === BookletKind::Centre ? ['stagiaire' => $name] : ['apprenti' => $name, 'entreprise' => (string) ($data['employer']['label'] ?? '')]),
             'formation' => (string) ($data['training']['title'] ?? ''),
             'organisme' => (string) (app(TenantContext::class)->current()->name ?? ''),
             ...$extra,

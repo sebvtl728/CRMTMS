@@ -127,8 +127,9 @@ final class Paperwork
 
     /**
      * The same module tells every (dossier, apprentice) of an alternance
-     * contract, as a subquery with the columns dossier_id and person_id:
-     * the booklets that exist before any enrolment.
+     * contract, as a subquery with the columns dossier_id, person_id and
+     * training_id (the training of the contract, or null): the booklets that
+     * exist before any enrolment.
      *
      * @param  \Closure(): QueryBuilder  $provider
      */
@@ -137,13 +138,13 @@ final class Paperwork
         app()->instance(self::class.'.alternance_parcours', $provider);
     }
 
-    /** The (dossier_id, person_id) of the alternance contracts (none when no module declares them). */
+    /** The (dossier_id, person_id, training_id) of the alternance contracts (none when no module declares them). */
     public static function alternanceParcours(): QueryBuilder
     {
         $provider = app()->bound(self::class.'.alternance_parcours') ? app(self::class.'.alternance_parcours') : null;
 
         return $provider instanceof \Closure ? $provider()
-            : Dossier::query()->select('id as dossier_id')->selectRaw('null::uuid as person_id')->whereRaw('false')->toBase();
+            : Dossier::query()->select('id as dossier_id')->selectRaw('null::uuid as person_id, null::uuid as training_id')->whereRaw('false')->toBase();
     }
 
     /**
@@ -189,6 +190,29 @@ final class Paperwork
         $provider = app()->bound(self::class.'.alternance_covering') ? app(self::class.'.alternance_covering') : null;
 
         return $provider instanceof \Closure ? $provider($from, $to) : [];
+    }
+
+    /**
+     * The module of the candidatures (Admissions) tells the legal
+     * representative typed for the candidates of these dossiers, contract or
+     * not, in a fixed number of queries.
+     *
+     * @param  \Closure(list<string>): array<string, array<string, array{legal_first_name: ?string, legal_last_name: ?string, legal_email: ?string, url: string, url_permission: string}>>  $provider  dossier ids => [dossier id => [person id => representative, and where he is typed]]
+     */
+    public static function registerLegalRepresentatives(\Closure $provider): void
+    {
+        app()->instance(self::class.'.legal_representatives', $provider);
+    }
+
+    /**
+     * @param  list<string>  $dossierIds
+     * @return array<string, array<string, array{legal_first_name: ?string, legal_last_name: ?string, legal_email: ?string, url: string, url_permission: string}>>
+     */
+    public static function legalRepresentatives(array $dossierIds): array
+    {
+        $provider = app()->bound(self::class.'.legal_representatives') ? app(self::class.'.legal_representatives') : null;
+
+        return $provider instanceof \Closure && $dossierIds !== [] ? $provider(array_values(array_unique($dossierIds))) : [];
     }
 
     /**

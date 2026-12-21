@@ -20,7 +20,7 @@ function opTemplate(Candidature $c): BookletTemplate
 {
     $templates = app(BookletTemplates::class);
     $part = fn (string $type, string $title, string $body, array $signers) => ['type' => $type, 'title' => $title, 'body' => $body, 'signers' => $signers, 'enabled' => true];
-    $data = ['name' => 'Commis', 'cover_title' => null, 'director_note' => null, 'team' => [], 'training_ids' => [$c->training_id], 'parts' => [
+    $data = ['kind' => 'alternance', 'name' => 'Commis', 'cover_title' => null, 'director_note' => null, 'team' => [], 'training_ids' => [$c->training_id], 'parts' => [
         $part('text', 'Règlement intérieur', 'Respecter les horaires.', ['trainee', 'tutor']),
         $part('commitment', "Engagement de l'apprenti", 'Je soussigné {apprenti} m\'engage.', ['trainee']),
         $part('commitment', 'Engagement du représentant légal', 'Je soutiens {apprenti}.', ['legal']),

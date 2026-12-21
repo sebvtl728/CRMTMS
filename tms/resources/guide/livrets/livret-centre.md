@@ -30,6 +30,16 @@ Dans le sous-onglet **Centre**, chaque mois où le stagiaire a des séances a sa
 2. **Faire signer à la suite** : passez la tablette au stagiaire affiché. Il lit son mois, signe, et seul le nom du suivant apparaît.
 3. Cliquez sur **Viser les prêts** : seuls les livrets complets et signés sont visés. Pour les autres, la liste dit ce qui manque et quel formateur doit compléter.
 
+## Faire signer l'ouverture du livret
+
+Le sous-onglet **Ouverture** apparaît quand le modèle de livret de la formation contient un engagement à signer. Le stagiaire signe et, s'il est mineur, son représentant légal aussi.
+
+1. Pour un groupe : dans **Livrets**, filtrez par session puis cliquez sur **Ouverture du groupe**. La liste montre où en est chacun et ce qui manque.
+2. **Envoyer à tous** envoie un lien à ceux qui ont une adresse e-mail. Sans adresse, utilisez **Faire signer à la suite** : la tablette passe d'un stagiaire au suivant.
+3. Cliquez sur **Viser les prêts** : le PDF signé est archivé et chaque signataire en reçoit une copie par e-mail.
+
+L'ouverture d'un alternant se fait depuis son livret, car son entreprise la signe aussi.
+
 ## La grille de compétences
 
 Dans le sous-onglet **Grille de compétences**, cochez pour chaque compétence **A** (acquis), **ECA** (en cours d'acquisition) ou **NA** (non acquis) dans la colonne du centre. Dépliez une compétence pour coter ses savoir-faire un par un. Un second clic efface la cote.
