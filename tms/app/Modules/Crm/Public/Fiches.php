@@ -3,15 +3,21 @@
 namespace App\Modules\Crm\Public;
 
 use App\Modules\Core\Users\User;
+use App\Modules\Crm\Duplicates\DuplicateCandidate;
+use App\Modules\Crm\Duplicates\DuplicateFinder;
 use App\Modules\Crm\Opportunities\Opportunity;
 use App\Modules\Crm\Organisations\OfficialOpcos;
 use App\Modules\Crm\Organisations\Organisation;
+use App\Modules\Crm\Organisations\OrganisationRequest;
 use App\Modules\Crm\Organisations\OrganisationStatus;
 use App\Modules\Crm\People\Person;
 use App\Modules\Crm\People\PhoneNumber;
 use App\Modules\Crm\Permissions;
 use App\Modules\Crm\Visibility\CrmVisibility;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Public façade of the fiches for the other modules (and personForTrainer(),
@@ -414,6 +420,47 @@ final class Fiches
             ->get(['id', 'name', 'siret'])
             ->map(fn (Organisation $o): array => ['id' => $o->id, 'label' => $o->name, 'siret' => $o->siret])
             ->values()->all();
+    }
+
+    /**
+     * Quick creation of an entreprise (journaled, prospect, France) from
+     * another module: name required, then SIRET, e-mail, phone, postal code
+     * and city, with the rules and messages of the entreprise form. A known
+     * SIRET is always refused (ValidationException on siret); entreprises
+     * resembling it throw DuplicateOrganisation unless
+     * $data['confirm_duplicate'] is true.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{id: string, label: string}
+     */
+    public function createOrganisation(array $data): array
+    {
+        $fields = ['name', 'siret', 'email', 'phone', 'postal_code', 'city'];
+        $input = OrganisationRequest::normalise(array_intersect_key($data, array_flip($fields)));
+        /** @var array<string, mixed> $validated */
+        $validated = Validator::make($input, array_intersect_key(OrganisationRequest::fieldRules(), array_flip($fields)), OrganisationRequest::validationMessages())->validate();
+
+        $siret = $validated['siret'] ?? null;
+        if (is_string($siret) && Organisation::query()->where('siret', $siret)->exists()) {
+            throw ValidationException::withMessages(['siret' => OrganisationRequest::DUPLICATE_SIRET]);
+        }
+
+        if (($data['confirm_duplicate'] ?? false) !== true) {
+            $found = app(DuplicateFinder::class)->forOrganisation($validated);
+            if ($found->isNotEmpty()) {
+                throw new DuplicateOrganisation($found->map(fn (DuplicateCandidate $c): array => [
+                    'id' => $c->id, 'label' => $c->label, 'reason_label' => $c->toArray()['reason_label'],
+                ])->values()->all());
+            }
+        }
+
+        try {
+            $organisation = Organisation::query()->create([...$validated, 'country' => 'FR', 'status' => OrganisationStatus::Prospect->value]);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['siret' => OrganisationRequest::DUPLICATE_SIRET]);
+        }
+
+        return ['id' => $organisation->id, 'label' => $organisation->name];
     }
 
     /**

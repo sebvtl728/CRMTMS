@@ -14,10 +14,12 @@ use App\Modules\Sessions\Booklets\FollowUpLinks;
 use App\Modules\Sessions\Booklets\Journal\GroupVisaController;
 use App\Modules\Sessions\Booklets\Journal\SeanceBookletController;
 use App\Modules\Sessions\Booklets\Opening\BookletOpeningController;
+use App\Modules\Sessions\Booklets\Opening\GroupOpeningController;
 use App\Modules\Sessions\Booklets\Opening\OpeningMail;
 use App\Modules\Sessions\Booklets\Opening\PublicOpeningController;
 use App\Modules\Sessions\Booklets\PublicFollowUpBookletController;
 use App\Modules\Sessions\Booklets\Templates\BookletTemplateController;
+use App\Modules\Sessions\Booklets\Templates\TrainingBookletController;
 use App\Modules\Sessions\Dossiers\DossierController;
 use App\Modules\Sessions\Dossiers\DossierFromQuoteController;
 use App\Modules\Sessions\Dossiers\IndividualDossierController;
@@ -106,6 +108,7 @@ Route::middleware(['auth'])->prefix('sessions')->name('sessions.')->group(functi
         Route::post('{trainingSession}/modules/{sessionModule}/seances/preview', [SeanceController::class, 'preview'])->name('seances.preview');
         Route::post('{trainingSession}/modules/{sessionModule}/seances/generate', [SeanceController::class, 'generate'])->name('seances.generate');
         Route::get('{trainingSession}/placements/organisations', [PlacementController::class, 'organisations'])->middleware('throttle:sessions-trainees')->name('placements.organisations');
+        Route::post('{trainingSession}/placements/organisations', [PlacementController::class, 'storeOrganisation'])->middleware('throttle:sessions-trainees')->name('placements.organisations.store');
         Route::get('{trainingSession}/placements/people', [PlacementController::class, 'people'])->middleware('throttle:sessions-trainees')->name('placements.people');
         Route::post('{trainingSession}/placements/people', [PlacementController::class, 'storePerson'])->middleware('throttle:sessions-trainees')->name('placements.people.store');
         Route::post('{trainingSession}/placements', [PlacementController::class, 'store'])->name('placements.store');
@@ -113,6 +116,8 @@ Route::middleware(['auth'])->prefix('sessions')->name('sessions.')->group(functi
         Route::delete('{trainingSession}/placements/{placementPeriod}', [PlacementController::class, 'destroy'])->name('placements.destroy');
         Route::put('{trainingSession}/placements/{placementPeriod}/hosts/{enrolment}', [PlacementController::class, 'host'])->name('placements.hosts.update');
         Route::delete('{trainingSession}/placements/{placementPeriod}/hosts/{enrolment}', [PlacementController::class, 'removeHost'])->name('placements.hosts.destroy');
+        Route::post('{trainingSession}/placements/{placementPeriod}/cancel-seances', [PlacementController::class, 'cancelSeances'])->name('placements.cancel-seances');
+        Route::post('{trainingSession}/placements/{placementPeriod}/hosts/{enrolment}/exempt-seances', [PlacementController::class, 'exemptSeances'])->name('placements.hosts.exempt-seances');
     });
     // « Présences » tab: sessions.attendance.manage or .close on the session (JSON).
     Route::get('{trainingSession}/attendance', [AttendanceController::class, 'session'])->name('attendance');
@@ -295,6 +300,10 @@ Route::middleware(['auth', 'can:admissions.settings'])->prefix('livrets/modeles'
     ->whereUuid(['template', 'file'])->group(function () {
         Route::get('/', [BookletTemplateController::class, 'index'])->name('index');
         Route::get('nouveau', [BookletTemplateController::class, 'create'])->name('create');
+        // The « Livret » block of a training (Catalogue page).
+        Route::post('formations/{trainingId}/choisir', [TrainingBookletController::class, 'choose'])->whereUuid('trainingId')->name('training.choose');
+        Route::post('formations/{trainingId}/personnaliser', [TrainingBookletController::class, 'personalise'])->whereUuid('trainingId')->name('training.personalise');
+        Route::post('formations/{trainingId}/autres-stagiaires', [TrainingBookletController::class, 'others'])->whereUuid('trainingId')->name('training.others');
         Route::post('/', [BookletTemplateController::class, 'store'])->name('store');
         Route::get('{template}', [BookletTemplateController::class, 'edit'])->name('edit');
         Route::put('{template}', [BookletTemplateController::class, 'update'])->name('update');
@@ -320,6 +329,15 @@ Route::middleware(['auth', 'can:sessions.booklets.manage'])->prefix('livrets')->
             Route::get('signer', [GroupVisaController::class, 'signing'])->name('group.signing');
             Route::get('signer/{dossierId}/{personId}', [GroupVisaController::class, 'month'])->name('group.month');
             Route::post('signer/{dossierId}/{personId}', [GroupVisaController::class, 'sign'])->name('group.sign');
+        });
+        // « Ouverture du groupe » of a session, out of alternance (GroupOpening).
+        Route::prefix('sessions/{sessionId}/ouverture')->whereUuid('sessionId')->group(function () {
+            Route::get('/', [GroupOpeningController::class, 'show'])->name('group-opening');
+            Route::post('envoyer', [GroupOpeningController::class, 'send'])->middleware('throttle:positioning-send')->name('group-opening.send');
+            Route::post('visa', [GroupOpeningController::class, 'visa'])->middleware('throttle:admissions-booklet')->name('group-opening.visa');
+            Route::get('signer', [GroupOpeningController::class, 'signing'])->name('group-opening.signing');
+            Route::get('signer/{dossierId}/{personId}', [GroupOpeningController::class, 'documents'])->name('group-opening.documents');
+            Route::post('signer/{dossierId}/{personId}', [GroupOpeningController::class, 'sign'])->name('group-opening.sign');
         });
         Route::get('{dossierId}/{personId}', [FollowUpBookletController::class, 'show'])->name('show');
         Route::get('{dossierId}/{personId}/centre.pdf', [FollowUpBookletController::class, 'pdf'])->name('pdf');

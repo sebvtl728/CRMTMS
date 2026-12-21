@@ -54,7 +54,9 @@ use App\Modules\Sessions\Booklets\Opening\FollowUpBooklet;
 use App\Modules\Sessions\Booklets\Opening\OpeningMail;
 use App\Modules\Sessions\Booklets\PlacementAutomation;
 use App\Modules\Sessions\Booklets\Templates\BookletTemplate;
+use App\Modules\Sessions\Booklets\Templates\BookletTemplateDas;
 use App\Modules\Sessions\Booklets\Templates\BookletTemplateTraining;
+use App\Modules\Sessions\Booklets\Templates\TrainingTemplatesBlock;
 use App\Modules\Sessions\Dashboard\Retention;
 use App\Modules\Sessions\Demo\SessionsDemo;
 use App\Modules\Sessions\Dossiers\Dossier;
@@ -160,6 +162,7 @@ class SessionsServiceProvider extends ServiceProvider
             FollowUpBooklet::MORPH_ALIAS => FollowUpBooklet::class,
             Commitment::MORPH_ALIAS => Commitment::class,
             BookletTemplate::MORPH_ALIAS => BookletTemplate::class,
+            BookletTemplateDas::MORPH_ALIAS => BookletTemplateDas::class,
             BookletTemplateTraining::MORPH_ALIAS => BookletTemplateTraining::class,
             Attendance::MORPH_ALIAS => Attendance::class,
             MonthlyHour::MORPH_ALIAS => MonthlyHour::class,
@@ -206,6 +209,7 @@ class SessionsServiceProvider extends ServiceProvider
         Quality\BookletMeasures::register();
         // « Sessions » block of the training page.
         TrainingBlocks::register('sessions', fn (string $trainingId, User $viewer) => TrainingSessionsBlock::for($trainingId, $viewer));
+        TrainingBlocks::register('booklet_templates', fn (string $trainingId, User $viewer) => TrainingTemplatesBlock::for($trainingId, $viewer));
         self::registerFicheLinks();
         self::registerPlanningUsage();
         self::registerAttendance();
@@ -434,6 +438,7 @@ class SessionsServiceProvider extends ServiceProvider
         ReferenceUsage::register(ReferenceList::Das, 'dossiers', 'das_id');
         ReferenceUsage::register(ReferenceList::Das, 'trainer_das', 'das_id');
         ReferenceUsage::register(ReferenceList::Das, 'dossier_lines', 'das_id');
+        ReferenceUsage::register(ReferenceList::Das, 'follow_up_template_das', 'das_id');
         ReferenceUsage::register(ReferenceList::CancelReason, 'dossiers', 'cancelled_reason_id');
         ReferenceUsage::register(ReferenceList::AbandonReason, 'enrolments', 'abandon_reason_id');
         ReferenceUsage::register(ReferenceList::BpfCategory, 'enrolments', 'bpf_category_id');

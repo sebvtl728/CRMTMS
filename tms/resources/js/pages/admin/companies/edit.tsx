@@ -29,6 +29,7 @@ type CompanyForm = {
     vat_number: string;
     vat_regime: string;
     nda_number: string;
+    training_director: string;
     address_line1: string;
     address_line2: string;
     address_postal_code: string;
@@ -140,6 +141,7 @@ export default function EditCompany({
         vat_number: company?.vat_number ?? '',
         vat_regime: company?.vat_regime ?? 'subject',
         nda_number: company?.nda_number ?? '',
+        training_director: company?.training_director ?? '',
         address_line1: company?.address_line1 ?? '',
         address_line2: company?.address_line2 ?? '',
         address_postal_code: company?.address_postal_code ?? '',
@@ -376,6 +378,11 @@ export default function EditCompany({
 
                     <Field id="nda_number" label="N° de déclaration d'activité (NDA)" error={errors.nda_number}>
                         <Input {...text('nda_number')} />
+                    </Field>
+
+                    <Field id="training_director" label="Direction du centre de formation (prénom et nom)" error={errors.training_director}>
+                        <Input {...text('training_director')} />
+                        <p className="text-muted-foreground text-xs">Imprimé au verso de la carte d'étudiant des métiers.</p>
                     </Field>
 
                     <Field id="address_line1" label="Adresse" error={errors.address_line1}>

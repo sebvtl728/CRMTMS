@@ -122,6 +122,27 @@ it('searches and creates the tutor for who plans the session', function () {
         ->getJson("/sessions/{$session->id}/placements/people?q=mart")->assertForbidden();
 });
 
+it('creates the host entreprise on the spot, reports a similar one and refuses a known SIRET', function () {
+    $session = plSession();
+    $url = "/sessions/{$session->id}/placements/organisations";
+
+    $id = $this->actingAs(plManager())->postJson($url, ['name' => 'Brasserie du Port', 'postal_code' => '44000', 'city' => 'Nantes', 'siret' => '732 829 320 00074'])
+        ->assertCreated()->assertJsonPath('label', 'Brasserie du Port')->json('id');
+    $created = Organisation::query()->findOrFail($id);
+    expect($created->siret)->toBe('73282932000074')->and($created->city)->toBe('Nantes');
+
+    $this->actingAs(plManager())->postJson($url, ['name' => 'Brasserie du Port', 'city' => 'Nantes'])
+        ->assertStatus(409)->assertJsonPath('duplicates.0.id', $id);
+    $this->actingAs(plManager())->postJson($url, ['name' => 'Brasserie du Port', 'city' => 'Nantes', 'confirm_duplicate' => true])
+        ->assertCreated();
+    $this->actingAs(plManager())->postJson($url, ['name' => 'Autre', 'siret' => '73282932000074', 'confirm_duplicate' => true])
+        ->assertUnprocessable()->assertJsonValidationErrors('siret');
+    $this->actingAs(plManager())->postJson($url, ['name' => ''])->assertUnprocessable()->assertJsonValidationErrors('name');
+    $this->actingAs(userWithPermissions([Permissions::SESSIONS_VIEW, Permissions::SEANCES_VIEW]))
+        ->postJson($url, ['name' => 'Interdite'])->assertForbidden();
+    expect(Organisation::query()->where('name', 'Interdite')->exists())->toBeFalse();
+});
+
 it('names the tutor to the CRM: kept by an import undo, repointed by a merge', function () {
     $session = plSession();
     $durand = l2Enrol(l2Dossier(), $session, makePerson('Durand'));

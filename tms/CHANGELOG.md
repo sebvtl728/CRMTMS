@@ -9,6 +9,28 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 - Connecteur **Wazo (téléphonie)**, première étape : configuration et test de l'accès au standard, puis liaison de chaque compte à son utilisateur Wazo (Administration › Connecteurs). Le journal des appels et le clic pour appeler viendront ensuite.
 
+## [0.16.7] - 2026-12-21
+
+### Ajouté
+
+- **Carte d'étudiant des métiers (PDF)** : dans la carte « Alternance » d'une candidature, la photo et la signature du titulaire, puis la carte recto verso au format carte bancaire (mentions de l'article D6222-44 du Code du travail). Le nom de la direction du centre se saisit dans Administration › Sociétés.
+- **Formations d'un modèle de livret selon le DAS** : dans « À qui sert ce modèle », les formations sont rangées par DAS et la liste se limite aux DAS cochés. Une formation déjà cochée reste toujours visible.
+- **Partenaires et parcours dans le livret centre** : le livret de formation continue peut imprimer, comme celui d'alternance, la présentation des partenaires (stagiaire, représentant légal, entreprise du dossier, centre) et le parcours de formation (sessions, dates, heures prévues, modules avec leur durée et les dispenses du planning individuel). Les deux parties s'ajoutent dans le modèle, à la place voulue.
+- **Entreprise d'accueil créée sur place** : dans la fenêtre « Stage de … » (onglet Planning), « Créer l'entreprise » ajoute une fiche entreprise au CRM (nom, SIRET, ville, contact) sans quitter la session. Une entreprise ressemblante est proposée d'abord ; un SIRET déjà connu est refusé.
+- **Cours pendant un stage** : la carte d'une période de stage indique les séances encore prévues sur ses dates et propose de les annuler en un clic (motif « Stage en entreprise »). Un stagiaire qui a ses propres dates de stage peut être dispensé des séances de ces dates, sans les annuler pour le groupe. Une séance déjà saisie ou d'un mois clôturé n'est jamais touchée. Le bloc des stages est désormais au-dessus des séances dans l'onglet Planning.
+- **Modèles de livret pour tous les stagiaires** : un modèle se crée pour l'**alternance** (centre et entreprise) ou pour la **formation continue** (centre). Chaque type a ses parties, ses signataires, ses champs et son modèle par défaut. Copier un modèle vers l'autre type est possible : l'écran dit ce qui a été retiré.
+- **À qui sert ce modèle** : il s'affecte à des formations, à des DAS ou aux deux. Le modèle de la formation passe avant celui de son DAS, puis vient le modèle par défaut. La fiche formation montre le modèle utilisé et pourquoi.
+- **Ouverture signée hors alternance** : quand son modèle contient un engagement, un stagiaire signe l'ouverture de son livret, avec son représentant légal s'il est mineur. Lien et code par e-mail, sur place ou sur papier, visa du centre, PDF archivé et copie, comme pour les apprentis. Les textes parlent de « stagiaire ».
+- **Onglet « Livret » de la formation** : une carte « Alternants » et une carte « Autres stagiaires » (interrupteur Oui/Non, même réglage que la case « Livret de suivi »). Chacune dit quel livret s'applique et pourquoi (choisi pour la formation, pour son DAS, ou par défaut), avec **Aperçu PDF**, **Changer** et **Personnaliser** (copie réservée à la formation).
+- **Livrets des formations** (ancien menu « Modèles de livret ») : en plus des livrets, la liste **Par formation**, rangée par DAS (replié, un seul ouvert, recherche), avec le livret de chaque formation, la raison et le nombre de stagiaires suivis.
+- **Liste Livrets** : filtres **DAS** et **Formation** ; filtrée sur une session ou une formation, elle liste aussi les stagiaires **sans livret** et pourquoi. Bouton **Livrets du groupe** sur la page de la session.
+- **Ouverture du groupe** (Livrets, filtre par session) : l'état de chacun et ce qui manque, **Envoyer à tous**, **Faire signer à la suite** sur une tablette, **Viser les prêts**. Un échec n'arrête pas les autres, et le bilan dit qui et pourquoi.
+
+### Modifié
+
+- Le PDF du livret centre prend la couverture, les logos, l'équipe et les textes de son modèle. Avec le modèle par défaut non modifié, seule la couverture s'ajoute.
+- « À traiter » : hors alternance, une ouverture n'est en retard que 30 jours après son premier envoi.
+
 ## [0.16.6] - 2026-12-20
 
 ### Ajouté

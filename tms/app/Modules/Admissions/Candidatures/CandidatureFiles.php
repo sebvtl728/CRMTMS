@@ -19,7 +19,8 @@ use RuntimeException;
  * Files of a candidature, on the private disk under the « admissions » zone
  * of the tenant (TenantStorage). Kinds: « positioning » (several), « contract »
  * (the signed alternance contract, one) and « custom:<id> » (the value of a
- * visible « file » custom field, one). A PDF, JPG or PNG checked by its
+ * visible « file » custom field, one), and for the student card « card_photo »
+ * (one image) and « card_signature » (drawn, one). A PDF, JPG or PNG checked by its
  * content, 20 Mo at most. Each change touches the candidature (its last
  * change counts for the two-year anonymisation).
  */
@@ -32,8 +33,13 @@ final class CandidatureFiles
 
     public const SERVED = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'png' => 'image/png'];
 
+    /** The photo is printed in the PDF of the card: a smaller limit than the other files. */
+    public const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
+    public const PHOTO_MESSAGE = 'La photo est une image JPG ou PNG de 5 Mo au plus.';
+
     /** Kinds holding one file only (a new one replaces it). */
-    private const SINGLE = ['contract', CandidatureFile::INTERVIEW];
+    private const SINGLE = ['contract', CandidatureFile::INTERVIEW, CandidatureFile::CARD_PHOTO];
 
     public function store(Candidature $candidature, string $kind, UploadedFile $file, ?User $by): CandidatureFile
     {
@@ -43,6 +49,9 @@ final class CandidatureFiles
         }
         $extension = self::detectedType($file) ?? throw ValidationException::withMessages(['file' => 'Formats acceptés : PDF, JPG, PNG.']);
 
+        if ($kind === CandidatureFile::CARD_PHOTO && ($extension === 'pdf' || $file->getSize() > self::PHOTO_MAX_BYTES)) {
+            throw ValidationException::withMessages(['file' => self::PHOTO_MESSAGE]);
+        }
         $disk = Storage::disk(TenantStorage::DISK);
         $path = TenantStorage::path('admissions', $candidature->id.'/'.Str::uuid7().'.'.$extension);
         $stream = fopen((string) $file->getRealPath(), 'rb');
@@ -93,8 +102,28 @@ final class CandidatureFiles
      */
     public function storeGenerated(Candidature $candidature, string $kind, string $bytes, string $name, ?User $by): CandidatureFile
     {
+        return $this->storeBytes($candidature, $kind, $bytes, $name, 'pdf', hash('sha256', $bytes), $by);
+    }
+
+    /** The signature drawn by the holder of the student card (PNG bytes checked by SignatureDrawing); the previous one goes. */
+    public function storeCardSignature(Candidature $candidature, string $png, ?User $by): CandidatureFile
+    {
+        return $this->storeBytes($candidature, CandidatureFile::CARD_SIGNATURE, $png, 'signature.png', 'png', null, $by);
+    }
+
+    /** The content of the only file of a kind, as a data URI for a PDF; null without one (or when lost). */
+    public function imageDataUri(Candidature $candidature, string $kind): ?string
+    {
+        $file = CandidatureFile::query()->where('candidature_id', $candidature->id)->where('kind', $kind)->first();
+        $bytes = $file === null || ! self::isOwnPath($candidature, $file->path) ? null : Storage::disk(TenantStorage::DISK)->get($file->path);
+
+        return $file === null || $bytes === null || $bytes === '' ? null : 'data:'.self::SERVED[pathinfo($file->path, PATHINFO_EXTENSION)].';base64,'.base64_encode($bytes);
+    }
+
+    private function storeBytes(Candidature $candidature, string $kind, string $bytes, string $name, string $extension, ?string $sha256, ?User $by): CandidatureFile
+    {
         $disk = Storage::disk(TenantStorage::DISK);
-        $path = TenantStorage::path('admissions', $candidature->id.'/'.Str::uuid7().'.pdf');
+        $path = TenantStorage::path('admissions', $candidature->id.'/'.Str::uuid7().'.'.$extension);
         if (! $disk->put($path, $bytes)) {
             report(new RuntimeException('Generated candidature file could not be written to the private disk.'));
 
@@ -103,7 +132,7 @@ final class CandidatureFiles
 
         try {
             $replaced = [];
-            $stored = DB::transaction(function () use ($candidature, $kind, $bytes, $name, $path, $by, &$replaced): CandidatureFile {
+            $stored = DB::transaction(function () use ($candidature, $kind, $bytes, $name, $sha256, $path, $by, &$replaced): CandidatureFile {
                 Candidature::query()->lockForUpdate()->findOrFail($candidature->getKey());
                 foreach (CandidatureFile::query()->where('candidature_id', $candidature->id)->where('kind', $kind)->get() as $old) {
                     $replaced[] = $old->path;
@@ -112,7 +141,7 @@ final class CandidatureFiles
 
                 return CandidatureFile::query()->create([
                     'candidature_id' => $candidature->id, 'kind' => $kind, 'name' => $name, 'size' => strlen($bytes),
-                    'path' => $path, 'sha256' => hash('sha256', $bytes), 'uploaded_by' => $by?->id,
+                    'path' => $path, 'sha256' => $sha256, 'uploaded_by' => $by?->id,
                 ]);
             });
         } catch (\Throwable $e) {
@@ -163,7 +192,7 @@ final class CandidatureFiles
 
     private static function checkKind(string $kind): void
     {
-        if (in_array($kind, ['positioning', 'contract'], true)) {
+        if (in_array($kind, ['positioning', 'contract', CandidatureFile::CARD_PHOTO], true)) {
             return;
         }
         if (str_starts_with($kind, 'custom:')) {

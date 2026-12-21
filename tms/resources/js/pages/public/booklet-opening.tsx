@@ -13,6 +13,7 @@ import { useState } from 'react';
 
 interface OpenProps {
     state: 'open';
+    title: string;
     role: string;
     organisme: string;
     name: string | null;
@@ -28,9 +29,9 @@ interface OpenProps {
     note_url: string;
 }
 
-const TITLE = "Livret d'apprentissage : ouverture";
+const TITLE = 'Ouverture du livret';
 
-/** The opening of the apprenticeship booklet for one signer: check, read, sign once (no account). */
+/** The opening of a booklet for one signer: check, read, sign once (no account). */
 export default function PublicBookletOpening(props: OpenProps | { state: 'invalid' }) {
     if (props.state !== 'open') {
         return (
@@ -78,7 +79,7 @@ function Open(p: OpenProps) {
     const subtitle = [p.organisme, p.name, p.role.toLowerCase()].filter(Boolean).join(' · ');
     if (done) {
         return (
-            <Shell title={TITLE} subtitle={subtitle}>
+            <Shell title={p.title} subtitle={subtitle}>
                 <p className="flex items-center gap-2 rounded-md border p-4 text-sm" role="status">
                     <CheckCircle2 className="text-primary h-5 w-5 shrink-0" />
                     Merci, vos documents sont signés. Vous recevrez votre copie par e-mail quand tout le monde aura signé.
@@ -89,7 +90,7 @@ function Open(p: OpenProps) {
     const allRead = approved.length === p.documents.length;
 
     return (
-        <Shell title={TITLE} subtitle={subtitle}>
+        <Shell title={p.title} subtitle={subtitle}>
             <p className="text-muted-foreground text-sm">
                 Vérifiez vos informations, lisez chaque document, puis signez une seule fois. Lien valable jusqu'au {p.expires_on}.
             </p>

@@ -95,6 +95,8 @@ export interface PlacementRow {
     label: string;
     starts_on: string;
     ends_on: string;
+    /** Séances of the group on the common dates that can still be cancelled. */
+    seances_during: number;
     trainees: {
         enrolment_id: string;
         trainee: string;
@@ -103,6 +105,8 @@ export interface PlacementRow {
         from: string;
         to: string;
         own_dates: boolean;
+        /** Own dates only: séances of his placement he is still expected at. */
+        seances_during: number;
     }[];
 }
 

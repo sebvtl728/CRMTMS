@@ -1,5 +1,5 @@
 {{--
-    The signed opening of an apprenticeship booklet (Sessions\Booklets\Opening\OpeningArchive
+    The signed opening of a booklet (Sessions\Booklets\Opening\OpeningArchive
     → Gotenberg): one run of texts between two annexes, the identity first, the
     signatures last. An archive, not a form. Every value is escaped with {{ }}
     (the texts by BookletText): never {!! !!} here. Self-contained.
@@ -9,7 +9,7 @@
 <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:">
-    <title>Ouverture du livret d'apprentissage {{ $apprentice }}</title>
+    <title>Ouverture du {{ $kind->booklet() }} {{ $apprentice }}</title>
     <style>
         @page { size: A4; }
         * { box-sizing: border-box; }
@@ -42,10 +42,10 @@
         @endif
         <h1>{{ $title }} : ouverture</h1>
         <table>
-            <tr><td class="k">Apprenti.e</td><td>{{ $apprentice }}</td></tr>
+            <tr><td class="k">{{ $kind->value === 'alternance' ? 'Apprenti.e' : 'Stagiaire' }}</td><td>{{ $apprentice }}</td></tr>
             @if ($employer)<tr><td class="k">Entreprise</td><td>{{ $employer }}</td></tr>@endif
             <tr><td class="k">Formation</td><td>{{ $training }}</td></tr>
-            <tr><td class="k">Contrat</td><td>du {{ $contract['starts_on'] }} au {{ $contract['ends_on'] }}</td></tr>
+            <tr><td class="k">{{ $kind->value === 'alternance' ? 'Contrat' : 'Session' }}</td><td>du {{ $contract['starts_on'] }} au {{ $contract['ends_on'] }}</td></tr>
             @if ($company)<tr><td class="k">Centre de formation</td><td>{{ $company['name'] }}</td></tr>@endif
         </table>
     </section>

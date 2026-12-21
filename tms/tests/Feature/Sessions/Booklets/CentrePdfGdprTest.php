@@ -8,6 +8,9 @@ use App\Modules\Crm\Gdpr\Anonymiser;
 use App\Modules\Crm\People\Person;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpPage;
+use App\Modules\Sessions\Booklets\Templates\BookletKind;
+use App\Modules\Sessions\Booklets\Templates\BookletTemplates;
+use App\Modules\Sessions\Booklets\Templates\TemplateParts;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Gdpr\BookletAnonymisation;
 use App\Modules\Sessions\Gdpr\FicheReferences;
@@ -16,6 +19,7 @@ use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -204,4 +208,36 @@ it('renders the PDF for a month with séances and nothing typed yet', function (
     $this->page->delete();
 
     $this->actingAs(admin(true))->get("/livrets/{$this->dossier->id}/{$this->person->id}/centre.pdf")->assertOk();
+});
+
+it('lays the booklet of a trainee out by his template: cover, texts in their order, annexes, hidden parts', function () {
+    $this->actingAs($by = admin(true));
+    $url = "/livrets/{$this->dossier->id}/{$this->person->id}/centre.pdf";
+    // The default template adds the cover only.
+    $this->get($url)->assertOk();
+    expect(implode('', $this->html))->toContain('class="cover"')->toContain('Livret de suivi')->toContain('Très bon mois')->not->toContain('Équipe pédagogique');
+
+    $templates = app(BookletTemplates::class);
+    $text = fn (string $title, string $body, bool $on = true) => ['type' => 'text', 'title' => $title, 'enabled' => $on, 'body' => $body, 'signers' => []];
+    $template = $templates->save(null, ['kind' => 'centre', 'name' => 'FLE', 'cover_title' => 'Mon livret FLE', 'director_note' => 'Bienvenue',
+        'team' => [['role' => 'Référent handicap', 'name' => 'Anne Petit', 'phone' => null, 'email' => null]], 'training_ids' => [], 'das_ids' => [l2Training()->das_id],
+        'parts' => [$text('Accueil', 'Bonjour {stagiaire}, du {debut} au {fin}.'), ...array_slice(TemplateParts::defaults(BookletKind::Centre), 0, 2), $text('Caché', 'Invisible', false), $text('Après', '<b>Fin</b>')]], $by);
+    $templates->addPdf($template, 'Règlement', UploadedFile::fake()->createWithContent('r.pdf', "%PDF-1.4\n%%EOF"));
+    $this->html = [];
+    $this->get($url)->assertOk();
+    $html = implode('', $this->html);
+
+    expect($html)->toContain('Mon livret FLE')->toContain('Bienvenue')->toContain('Anne Petit')->toContain('Bonjour Léa DURAND, du 01/09/2026 au 30/09/2026.')
+        ->toContain('&lt;b&gt;Fin')->not->toContain('Invisible')->not->toContain('Saluer')
+        ->and(strpos($html, 'Bonjour Léa'))->toBeLessThan(strpos($html, 'Anne Petit'))
+        ->and(strpos($html, 'Très bon mois'))->toBeLessThan(strpos($html, 'Fin'));
+    $this->get(route('sessions.booklet-templates.preview', $template->id))->assertOk();
+    expect(end($this->html))->toContain('Camille EXEMPLE');
+});
+
+it('keeps the centre PDF of an apprentice without cover nor template', function () {
+    Paperwork::registerAlternance(fn () => ['apprentice_person_id' => $this->person->id, 'training_id' => null]);
+    $this->actingAs(admin(true))->get("/livrets/{$this->dossier->id}/{$this->person->id}/centre.pdf")->assertOk();
+
+    expect(implode('', $this->html))->not->toContain('class="cover"')->toContain('Partie centre de formation')->toContain('Grille de compétences - centre');
 });

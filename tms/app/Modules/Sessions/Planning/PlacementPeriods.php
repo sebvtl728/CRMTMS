@@ -4,11 +4,13 @@ namespace App\Modules\Sessions\Planning;
 
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Attendance\Attendance;
 use App\Modules\Sessions\Booklets\FollowUpEvaluation;
 use App\Modules\Sessions\Booklets\FollowUpPage;
 use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Enrolments\EnrolmentStatus;
 use App\Modules\Sessions\Sessions\TrainingSession;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -177,6 +179,92 @@ final class PlacementPeriods
     }
 
     /**
+     * The séances of the group planned on the common dates of the placement
+     * that can still be cancelled: not cancelled, nothing entered (attendance,
+     * signature), month open. Offered to cancel, never cancelled alone.
+     *
+     * @return Collection<int, Seance>
+     */
+    public static function seancesDuring(PlacementPeriod $period): Collection
+    {
+        $session = TrainingSession::withTrashed()->findOrFail($period->training_session_id);
+
+        return Seance::query()->where('training_session_id', $period->training_session_id)->where('status', '<>', Seance::CANCELLED)
+            ->whereBetween('date', [$period->starts_on->toDateString(), $period->ends_on->toDateString()])
+            ->orderBy('date')->orderBy('starts_at')->get()
+            ->reject(fn (Seance $s) => Seances::hasAttendance($s->id) || ! Seances::isMonthOpen($session, $s->date->toDateString()))
+            ->values();
+    }
+
+    /** Cancels the séances of seancesDuring(), each in its own transaction; returns how many. */
+    public static function cancelSeancesDuring(PlacementPeriod $period): int
+    {
+        self::assertOpen($period);
+        $count = 0;
+        foreach (self::seancesDuring($period) as $seance) {
+            app(Seances::class)->cancel($seance, 'Stage en entreprise : '.$period->label);
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /**
+     * Exempts a trainee with own dates from the séances of his session on
+     * those dates (the group keeps them); returns how many.
+     */
+    public static function exemptOwnDates(PlacementPeriod $period, Enrolment $enrolment): int
+    {
+        self::assertOpen($period);
+        $host = PlacementPeriodHost::query()->where('placement_period_id', $period->id)->where('enrolment_id', $enrolment->id)->first();
+        if ($host?->starts_on === null || $host->ends_on === null) {
+            return 0;
+        }
+
+        return app(IndividualPlanningWriter::class)->exemptRange($enrolment, $host->starts_on->toDateString(), $host->ends_on->toDateString(), 'Stage : '.$period->label)->done;
+    }
+
+    /**
+     * Per enrolment with own dates, how many séances of his own placement he
+     * is still expected at (what exemptOwnDates would exempt), batched.
+     *
+     * @param  Collection<int, PlacementPeriod>  $periods  hosts loaded
+     * @return array<string, int> "<period id>|<enrolment id>" => count
+     */
+    private static function ownSeancesCounts(TrainingSession $session, Collection $periods): array
+    {
+        $hosts = $periods->flatMap(fn (PlacementPeriod $p) => $p->hosts)->filter(fn (PlacementPeriodHost $h) => $h->starts_on !== null && $h->ends_on !== null);
+        if ($hosts->isEmpty()) {
+            return [];
+        }
+        $seances = Seance::query()->where('training_session_id', $session->id)->where('status', '<>', Seance::CANCELLED)
+            ->whereBetween('date', [$hosts->min(fn ($h) => $h->starts_on->toDateString()), $hosts->max(fn ($h) => $h->ends_on->toDateString())])
+            ->get(['id', 'date', 'session_module_id']);
+        $enrolmentIds = $hosts->pluck('enrolment_id')->unique()->all();
+        $adjustments = EnrolmentAdjustment::query()->whereIn('enrolment_id', $enrolmentIds)
+            ->whereIn('kind', [EnrolmentAdjustment::EXEMPT_SEANCE, EnrolmentAdjustment::EXEMPT_MODULE])->get(['enrolment_id', 'kind', 'seance_id', 'session_module_id']);
+        $entered = Attendance::query()->whereIn('enrolment_id', $enrolmentIds)->whereIn('seance_id', $seances->pluck('id')->all())
+            ->get(['enrolment_id', 'seance_id'])->map(fn ($a) => $a->enrolment_id.'|'.$a->seance_id)->flip();
+        $open = [];
+        $out = [];
+        foreach ($hosts as $host) {
+            $mine = $adjustments->where('enrolment_id', $host->enrolment_id);
+            $exempted = $mine->where('kind', EnrolmentAdjustment::EXEMPT_SEANCE)->pluck('seance_id')->flip();
+            $modules = $mine->where('kind', EnrolmentAdjustment::EXEMPT_MODULE)->pluck('session_module_id')->flip();
+            $out[$host->placement_period_id.'|'.$host->enrolment_id] = $seances->filter(function (Seance $s) use ($host, $exempted, $modules, $entered, $session, &$open): bool {
+                $date = $s->date->toDateString();
+                $month = substr($date, 0, 7);
+
+                return $date >= $host->starts_on->toDateString() && $date <= $host->ends_on->toDateString()
+                    && ! isset($exempted[$s->id]) && ! isset($modules[$s->session_module_id]) && ! isset($entered[$host->enrolment_id.'|'.$s->id])
+                    && ($open[$month] ??= Seances::isMonthOpen($session, $date));
+            })->count();
+        }
+
+        return $out;
+    }
+
+    /**
      * The dates of the placement for one trainee: his own, else the common ones.
      *
      * @return array{from: string, to: string}
@@ -213,13 +301,15 @@ final class PlacementPeriods
         $people = $fiches->personLabels([...$enrolments->pluck('person_id')->map(fn ($id) => (string) $id)->all(), ...$tutorIds]);
         $emails = $fiches->personEmails($tutorIds);
         $hosts = $fiches->organisationLabels($periods->flatMap(fn (PlacementPeriod $p) => $p->hosts)->pluck('organisation_id')->filter()->map(fn ($id) => (string) $id)->all());
+        $own = self::ownSeancesCounts($session, $periods);
 
         return $periods->map(fn (PlacementPeriod $p) => [
             'id' => $p->id,
             'label' => $p->label,
             'starts_on' => $p->starts_on->toDateString(),
             'ends_on' => $p->ends_on->toDateString(),
-            'trainees' => $enrolments->map(function (Enrolment $e) use ($p, $people, $hosts, $emails): array {
+            'seances_during' => self::seancesDuring($p)->count(),
+            'trainees' => $enrolments->map(function (Enrolment $e) use ($p, $people, $hosts, $emails, $own): array {
                 $host = $p->hosts->firstWhere('enrolment_id', $e->id);
                 $organisation = $host?->organisation_id === null ? null : ($hosts[$host->organisation_id] ?? null);
                 $dates = self::datesFor($p, $e->id);
@@ -236,6 +326,7 @@ final class PlacementPeriods
                     'from' => $dates['from'],
                     'to' => $dates['to'],
                     'own_dates' => $host?->starts_on !== null,
+                    'seances_during' => $own[$p->id.'|'.$e->id] ?? 0,
                 ];
             })->sortBy('trainee')->values()->all(),
         ])->values()->all();

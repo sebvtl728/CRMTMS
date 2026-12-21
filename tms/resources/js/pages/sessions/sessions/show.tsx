@@ -20,7 +20,7 @@ import { formatDateTime, formatDay, type Option } from '@/lib/crm';
 import { sessionDates, sessionLocation, sessionStatusVariant, type SessionRow } from '@/lib/sessions';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { LoaderCircle, Pencil, UserPlus } from 'lucide-react';
+import { BookOpenCheck, LoaderCircle, Pencil, UserPlus } from 'lucide-react';
 import { FormEventHandler, useState, type ReactNode } from 'react';
 
 interface ShowProps {
@@ -38,6 +38,8 @@ interface ShowProps {
     };
     can: { update: boolean; cancel: boolean; delete: boolean; restore: boolean };
     cancel_reasons: Option[];
+    /** « Livrets du groupe »: the booklets list on this session. */
+    booklets_href: string | null;
     enrolments: EnrolmentRow[];
     places: { capacity: number | null; taken: number; free: number | null };
     /** Null without sessions.sessions.update on the session, or once cancelled. */
@@ -118,6 +120,7 @@ export default function SessionShow({
     session,
     can,
     cancel_reasons,
+    booklets_href,
     enrolments,
     places,
     enrol,
@@ -186,6 +189,14 @@ export default function SessionShow({
                         </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                        {booklets_href && (
+                            <Button asChild variant="outline" className="min-h-11">
+                                <Link href={booklets_href}>
+                                    <BookOpenCheck className="h-4 w-4" />
+                                    Livrets du groupe
+                                </Link>
+                            </Button>
+                        )}
                         {can.update && (
                             <Button asChild variant="outline">
                                 <Link href={route('sessions.edit', session.id)}>

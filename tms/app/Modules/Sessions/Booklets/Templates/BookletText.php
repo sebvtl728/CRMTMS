@@ -7,22 +7,22 @@ use Illuminate\Support\HtmlString;
 /**
  * The texts of a booklet template: plain text, never HTML. « # Title », list
  * lines « - … », paragraphs separated by a blank line, and fields in braces
- * ({apprenti}…). Everything typed, the values of the fields included, is
+ * ({formation}…, BookletKind::fields). Everything typed, the values of the fields included, is
  * escaped here; an unknown field stays as typed.
  */
 final class BookletText
 {
-    /** Field => what it prints (shown by the template editor). */
-    public const FIELDS = [
-        'apprenti' => 'prénom et nom de l\'apprenti',
-        'entreprise' => 'nom de l\'entreprise',
-        'tuteur' => 'maître d\'apprentissage',
-        'representant_legal' => 'représentant légal',
-        'formation' => 'titre de la formation',
-        'debut' => 'début du contrat',
-        'fin' => 'fin du contrat',
-        'organisme' => 'nom du centre de formation',
-    ];
+    /**
+     * The fields of the other kind found in a text of $kind: they would print nothing.
+     *
+     * @return list<string> with their braces
+     */
+    public static function foreignFields(string $body, BookletKind $kind): array
+    {
+        $foreign = array_map(fn (string $f) => '{'.$f.'}', array_keys(array_diff_key($kind->other()->fields(), $kind->fields())));
+
+        return array_values(array_filter($foreign, fn (string $f) => str_contains($body, $f)));
+    }
 
     /** @param array<string, ?string> $fields */
     public static function html(string $body, array $fields): HtmlString
@@ -55,8 +55,8 @@ final class BookletText
     {
         // One pass: a value holding braces is never replaced again.
         $replace = [];
-        foreach (array_keys(self::FIELDS) as $field) {
-            $replace['{'.$field.'}'] = (string) ($fields[$field] ?? '');
+        foreach ($fields as $field => $value) {
+            $replace['{'.$field.'}'] = (string) $value;
         }
         $blocks = [];
         $open = false;

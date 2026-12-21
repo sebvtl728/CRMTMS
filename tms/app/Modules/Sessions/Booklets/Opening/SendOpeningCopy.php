@@ -4,6 +4,7 @@ namespace App\Modules\Sessions\Booklets\Opening;
 
 use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Sessions\Booklets\FollowUpMail;
+use App\Modules\Sessions\Booklets\Templates\BookletKind;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -28,8 +29,8 @@ class SendOpeningCopy implements ShouldQueue
             return;
         }
         $text = $this->text(OpeningMail::COPY, $row, $booklet);
-        $this->deliver($row->email, new FollowUpMail($text['subject'], $text['body'], ['name' => 'Livret-apprentissage-ouverture.pdf', 'content' => $pdf]),
-            'Copie de l\'ouverture du livret d\'apprentissage envoyée par e-mail.', 'follow_up_commitment:'.$row->id);
+        $this->deliver($row->email, new FollowUpMail($text['subject'], $text['body'], ['name' => $booklet->kind === BookletKind::Centre ? 'Livret-de-suivi-ouverture.pdf' : 'Livret-apprentissage-ouverture.pdf', 'content' => $pdf]),
+            'Copie de l\'ouverture du '.$booklet->kind->booklet().' envoyée par e-mail.', 'follow_up_commitment:'.$row->id);
     }
 
     public function failed(?Throwable $e): void

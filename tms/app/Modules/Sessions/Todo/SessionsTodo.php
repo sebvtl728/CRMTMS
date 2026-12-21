@@ -81,11 +81,11 @@ final class SessionsTodo
             fn (User $u): int => self::legalWithoutEmail($u),
             fn (User $u): string => '/livrets?partie=entreprise');
 
-        TodoSources::register('sessions.booklet_opening', 'Sessions', 'Livrets d\'apprentissage : ouverture non terminée 30 jours après le début du contrat', Permissions::BOOKLETS_MANAGE,
+        TodoSources::register('sessions.booklet_opening', 'Sessions', 'Livrets : ouverture non terminée après 30 jours', Permissions::BOOKLETS_MANAGE,
             fn (User $u): int => count(OpeningAlerts::of($u)['late']),
             fn (User $u): string => '/livrets?ouverture=retard');
 
-        TodoSources::register('sessions.booklet_opening_notes', 'Sessions', 'Livrets d\'apprentissage : erreurs signalées par un signataire', Permissions::BOOKLETS_MANAGE,
+        TodoSources::register('sessions.booklet_opening_notes', 'Sessions', 'Livrets : erreurs signalées par un signataire', Permissions::BOOKLETS_MANAGE,
             fn (User $u): int => count(OpeningAlerts::of($u)['notes']),
             fn (User $u): string => '/livrets?ouverture=erreur');
 
