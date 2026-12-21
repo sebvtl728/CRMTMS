@@ -93,6 +93,7 @@ Mêmes colonnes que ci-dessus avec `permission_id`. Non utilisée au lot 1a.
 | `vat_number` | string(20), null | N° de TVA intracommunautaire |
 | `vat_regime` | string | `subject` (assujetti) ou `exempt` (CHECK) |
 | `nda_number` | string(30), null | N° de déclaration d'activité |
+| `training_director` | string(150), null | Prénom et nom de la direction du centre de formation (verso de la carte d'étudiant des métiers) |
 | `address_line1`, `address_line2`, `address_postal_code`, `address_city` | string, null | Adresse |
 | `address_country` | char(2) | Code ISO, défaut `FR` |
 | `email`, `phone` | string, null | Contact |
@@ -822,7 +823,7 @@ Toutes les tables ont `tenant_id`, RLS et le trait `BelongsToTenant`. Le module 
 Clé (`tenant_id`, `year`) : `last_number` (année de Paris, incrémenté dans la transaction de création).
 
 ### `candidature_files` - fichiers
-`candidature_id` (FK, cascade) · `kind` (`positioning`, `contract`, `interview`, `custom:<id>`) · `name` (`$auditPersonal`) · `size` · `path` (zone `admissions`) · `sha256` (fichier produit par Octopus-ERP : le PDF `interview` du compte rendu d'entretien, un seul par candidature, servi seulement si son contenu correspond ; null pour un fichier déposé) · `uploaded_by`. `interview` : listé, servi et archivé seulement avec `admissions.interview_report.view`, `admissions.rqth.view` et `admissions.adaptation.view` (il imprime la RQTH et les besoins d'adaptation, `AdmissionsVisibility::interviewPdf`), jamais déposé à la main. PDF, JPG ou PNG vérifiés par leur contenu, 20 Mo au plus.
+`candidature_id` (FK, cascade) · `kind` (`positioning`, `contract`, `interview`, `card_photo` et `card_signature` : photo et signature de la carte d'étudiant des métiers, une seule de chaque, `custom:<id>`) · `name` (`$auditPersonal`) · `size` · `path` (zone `admissions`) · `sha256` (fichier produit par Octopus-ERP : le PDF `interview` du compte rendu d'entretien, un seul par candidature, servi seulement si son contenu correspond ; null pour un fichier déposé) · `uploaded_by`. `interview` : listé, servi et archivé seulement avec `admissions.interview_report.view`, `admissions.rqth.view` et `admissions.adaptation.view` (il imprime la RQTH et les besoins d'adaptation, `AdmissionsVisibility::interviewPdf`), jamais déposé à la main. PDF, JPG ou PNG vérifiés par leur contenu, 20 Mo au plus.
 
 ### `alternance_contracts` - contrat d'alternance
 `candidature_id` (FK unique, cascade) · `contract_type` (`apprenticeship`, `professionalisation`, CHECK) · `employer_organisation_id` (FK `organisations`) · `tutor_person_id` (FK `people`, null) · `employer_signer_person_id` (FK `people`, null : signe l'ouverture du livret pour l'entreprise) · `starts_on` ≤ `ends_on` (CHECK) · `opco_organisation_id` (FK `organisations`, null).

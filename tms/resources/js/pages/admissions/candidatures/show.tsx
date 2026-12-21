@@ -3,6 +3,7 @@ import { DossierDialog } from '@/components/admissions/dossier-dialog';
 import { EntrySituationFields, type SituationValues } from '@/components/admissions/entry-situation-fields';
 import { CandidatureFiles, OptionSelect, TextField, textareaClass } from '@/components/admissions/fields';
 import { PositioningPanel, type PositioningProps } from '@/components/admissions/positioning-panel';
+import { StudentCardPanel } from '@/components/admissions/student-card-panel';
 import { TrainingFollowUp, type TrainingFollowUpProps } from '@/components/admissions/training-follow-up';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -869,6 +870,14 @@ export default function CandidatureShow({
                                                 canUpdate={can.update}
                                                 followUrl={bookletUrl}
                                                 hasDossier={c.dossier_id !== null}
+                                            />
+                                        )}
+                                        {c.student_card && (
+                                            <StudentCardPanel
+                                                candidatureId={c.id}
+                                                missing={c.student_card.missing}
+                                                files={c.files}
+                                                canUpdate={can.update}
                                             />
                                         )}
                                         {c.alternance && (

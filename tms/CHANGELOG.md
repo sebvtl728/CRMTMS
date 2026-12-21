@@ -7,6 +7,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Ajouté
 
+- **Carte d'étudiant des métiers (PDF)** : dans la carte « Alternance » d'une candidature, la photo et la signature du titulaire, puis la carte recto verso au format carte bancaire (mentions de l'article D6222-44 du Code du travail). Le nom de la direction du centre se saisit dans Administration › Sociétés.
 - **Formations d'un modèle de livret selon le DAS** : dans « À qui sert ce modèle », les formations sont rangées par DAS et la liste se limite aux DAS cochés. Une formation déjà cochée reste toujours visible.
 - **Partenaires et parcours dans le livret centre** : le livret de formation continue peut imprimer, comme celui d'alternance, la présentation des partenaires (stagiaire, représentant légal, entreprise du dossier, centre) et le parcours de formation (sessions, dates, heures prévues, modules avec leur durée et les dispenses du planning individuel). Les deux parties s'ajoutent dans le modèle, à la place voulue.
 - **Entreprise d'accueil créée sur place** : dans la fenêtre « Stage de … » (onglet Planning), « Créer l'entreprise » ajoute une fiche entreprise au CRM (nom, SIRET, ville, contact) sans quitter la session. Une entreprise ressemblante est proposée d'abord ; un SIRET déjà connu est refusé.

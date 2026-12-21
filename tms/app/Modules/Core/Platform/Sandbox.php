@@ -146,7 +146,7 @@ final class Sandbox
         $company = Company::query()->where('is_default', true)->first() ?? Company::query()->firstOrFail();
         $company->forceFill([
             'name' => self::NAME, 'legal_form' => LegalForm::Sas, 'scop_underlying_form' => null, 'capital_amount' => null,
-            'siret' => null, 'rcs_city' => null, 'vat_number' => null, 'nda_number' => null,
+            'siret' => null, 'rcs_city' => null, 'vat_number' => null, 'nda_number' => null, 'training_director' => null,
             'address_line1' => '1 rue de l\'Exemple', 'address_line2' => null, 'address_postal_code' => '75000', 'address_city' => 'Paris',
             'email' => null, 'phone' => null, 'logo_path' => null, 'signature_path' => null,
             'quote_terms' => null, 'quote_footer' => null, 'invoice_footer' => null, 'is_default' => true,
