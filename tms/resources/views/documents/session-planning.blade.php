@@ -62,16 +62,19 @@
     @endif
 
     @if ($seances !== [])
+        @php($hasPlace = array_filter(array_column($seances, 'place')) !== [])
         <h2>Séances</h2>
         <table>
-            <thead><tr><th>Date</th><th>Horaires</th><th>Module</th><th>Lieu</th></tr></thead>
+            <thead><tr><th>Date</th><th>Horaires</th><th>Module</th>@if ($hasPlace)<th>Lieu</th>@endif</tr></thead>
             <tbody>
                 @foreach ($seances as $s)
                     <tr>
                         <td class="nowrap">{{ $s['day'] }}</td>
                         <td class="nowrap">{{ $s['hours'] }}</td>
                         <td>{{ $s['module'] ?? '-' }}</td>
-                        <td>{{ $s['place'] ?? '-' }}</td>
+                        @if ($hasPlace)
+                            <td>{{ $s['place'] ?? '-' }}</td>
+                        @endif
                     </tr>
                 @endforeach
             </tbody>

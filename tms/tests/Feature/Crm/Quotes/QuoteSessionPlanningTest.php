@@ -108,6 +108,16 @@ it('never names a module hidden on the quote, and joins nothing for a session wi
     expect(end($this->renderer->merges))->toBe(['devis', 'programme:Hygiène', 'cgv']);
 });
 
+it('groups the séances of a day in the same module, and drops an empty place column', function () {
+    $session = qsSession('HACCP', false);
+    $module = plModule($session);
+    plSeance($module, '2026-12-07', '13:30', '17:00');
+    plSeance($module, '2026-12-07', '09:00', '12:30');
+    app(QuotePdf::class)->render(makeQuote(makeOpportunity($this->client), $this->company, [qsLine($session)]));
+
+    expect((string) $this->renderer->htmlOf("planning:{$session->number}"))->toContain('09:00 - 12:30, 13:30 - 17:00')->not->toContain('<th>Lieu</th>');
+});
+
 it('leaves cancelled séances out', function () {
     $session = qsSession();
     DB::table('seances')->where('training_session_id', $session->id)->where('date', '2026-12-08')->update(['status' => 'cancelled']);

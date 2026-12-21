@@ -99,12 +99,12 @@ final class QuotePlanning implements QuoteSessions
                 'dates' => self::dates($session->starts_on, $session->ends_on),
                 'place' => SessionPlace::of($session),
             ],
-            'seances' => $seances->map(fn (Seance $s) => [
+            'seances' => self::byDay($seances->map(fn (Seance $s) => [
                 'day' => self::WEEKDAYS[$s->date->isoWeekday()].' '.$s->date->format('d/m/Y'),
                 'hours' => $s->start().' - '.$s->end(),
                 'module' => $name($byId->get($s->session_module_id)),
                 'place' => $s->room_id !== null ? ($rooms[$s->room_id] ?? null) : $s->place_text,
-            ])->all(),
+            ])->all()),
             'intervals' => $intervals->map(fn (SessionModule $m) => [
                 'module' => $name($m),
                 'dates' => $m->starts_on === null || $m->ends_on === null ? '' : self::dates($m->starts_on, $m->ends_on),
@@ -146,6 +146,28 @@ final class QuotePlanning implements QuoteSessions
                 'planned' => isset($planned[$s->id]),
                 'available' => $available,
             ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * One row for the séances that follow each other on a day in the same
+     * module and place (« 09:00 - 12:30, 13:30 - 17:00 »).
+     *
+     * @param  array<int, array{day: string, hours: string, module: ?string, place: ?string}>  $seances  in order
+     * @return list<array{day: string, hours: string, module: ?string, place: ?string}>
+     */
+    private static function byDay(array $seances): array
+    {
+        $rows = [];
+        foreach ($seances as $seance) {
+            $last = array_key_last($rows);
+            if ($last !== null && [...$rows[$last], 'hours' => ''] === [...$seance, 'hours' => '']) {
+                $rows[$last]['hours'] .= ', '.$seance['hours'];
+            } else {
+                $rows[] = $seance;
+            }
         }
 
         return $rows;
