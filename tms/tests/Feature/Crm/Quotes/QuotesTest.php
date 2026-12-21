@@ -291,7 +291,7 @@ it('lists quotes with filters and sorts', function () {
         ->where('quotes.data.1.total_ht', '1000.00')
         ->where('quotes.data.1.status.label', 'Brouillon')
         ->where('quotes.data.0.status.label', 'Envoyé')
-        ->has('options.status', 6));
+        ->has('options.status', 7));
     expect($a)->not->toBeNull();
 });
 

@@ -143,7 +143,7 @@ Sites qui ont leur propre SIRET (ex. Saint-Herblain, Mayenne), saisis dans Admin
 ## Référentiels (RLS)
 
 ### `reference_items` - valeurs des listes paramétrables
-`id`, `tenant_id` · `list` (liste : `das`, `pipeline_stage`, `action_type`, `action_result`, `contact_origin`, `loss_reason`, `establishment_type`, `sector`, `company_size`, `priority`, `funding_mode`, `professional_situation`, `legal_form_org`, `decision_role`) · `code` (slug, CHECK `^[a-z0-9]+(-[a-z0-9]+)*$`) · `label` · `position` (ordre) · `is_system` (non modifiable / supprimable) · `is_active` · `meta` (jsonb selon la liste : `probability` et `outcome` (`won` / `lost`) des étapes du pipeline ; `planning` (`meeting` / `call`) des types d'action affichés au planning, dans le flux iCal et envoyés vers Outlook ; `color`) · horodatages · `deleted_at`. Unique (`tenant_id`, `list`, `code`) - le code d'une valeur supprimée reste réservé.
+`id`, `tenant_id` · `list` (liste : `das`, `pipeline_stage`, `action_type`, `action_result`, `contact_origin`, `loss_reason`, `quote_cancel_reason`, `establishment_type`, `sector`, `company_size`, `priority`, `funding_mode`, `professional_situation`, `legal_form_org`, `decision_role`) · `code` (slug, CHECK `^[a-z0-9]+(-[a-z0-9]+)*$`) · `label` · `position` (ordre) · `is_system` (non modifiable / supprimable) · `is_active` · `meta` (jsonb selon la liste : `probability` et `outcome` (`won` / `lost`) des étapes du pipeline ; `planning` (`meeting` / `call`) des types d'action affichés au planning, dans le flux iCal et envoyés vers Outlook ; `color`) · horodatages · `deleted_at`. Unique (`tenant_id`, `list`, `code`) - le code d'une valeur supprimée reste réservé.
 
 ## Connecteurs (RLS)
 
@@ -372,11 +372,14 @@ Index : (`tenant_id`, `das_id`), (`tenant_id`, `title`). Journalisée (`training
 | `organisation_id`, `person_id` | uuid, null (FK) | Compte copié de l'opportunité : **exactement un** des deux (CHECK `quotes_account_check`) |
 | `contact_person_id` | uuid, null (FK `people`) | Destinataire (interlocuteur ou particulier) |
 | `funding_mode_id` | uuid, null (FK `reference_items`, liste `funding_mode`) | Financement envisagé : repris de l'opportunité à la création, modifiable sur le brouillon, imprimé sur le PDF ; donne le financement de départ du dossier (`meta.funding_type_id` du mode). Une valeur utilisée ne se supprime pas |
-| `status` | string(20), défaut `draft` | `draft`, `sent`, `reminded`, `accepted`, `refused`, `expired` (CHECK) |
+| `status` | string(20), défaut `draft` | `draft`, `sent`, `reminded`, `accepted`, `refused`, `expired`, `cancelled` (CHECK) |
 | `issued_on`, `valid_until` | date | Date du devis et validité (CHECK `valid_until >= issued_on`) |
 | `sent_at`, `reminded_at` | timestamptz, null | Envoi et dernière relance (dernier contact des fiches, taux de réussite) |
 | `accepted_on`, `refused_on` | date, null | Réponse du client |
 | `refusal_reason` | text, null | Motif du refus (donnée personnelle possible : masquée au journal) ; « Remplacé par N » pour une nouvelle version |
+| `cancelled_on`, `cancel_reason_id` | date / uuid (FK `reference_items`, liste `quote_cancel_reason`), null | Annulation : jour et motif, obligatoires pour `cancelled` (CHECK `quotes_cancelled_check`) ; un devis annulé sort du taux de réussite et des devis envoyés |
+| `cancel_comment` | text, null | Commentaire d'annulation (donnée personnelle possible : masquée au journal, effacée à l'anonymisation) |
+| `cancellable_refusal` | bool, défaut false | Refusé avant l'arrivée de l'annulation (posé une fois par la migration, hors devis remplacés) : requalifiable en `cancelled`, une seule fois |
 | `replaced_by_id` | uuid, null (FK `quotes`) | Nouvelle version qui remplace ce devis |
 | `vat_exempt` | bool | Régime de la société, recopié à chaque enregistrement du brouillon, figé à l'envoi |
 | `total_ht`, `total_vat`, `total_ttc` | numeric(12,2) | Totaux calculés en centimes entiers (CHECK ≥ 0 et `total_ttc = total_ht + total_vat`) |

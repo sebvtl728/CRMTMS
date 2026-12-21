@@ -14,6 +14,7 @@ enum ReferenceList: string
     case ActionResult = 'action_result';
     case ContactOrigin = 'contact_origin';
     case LossReason = 'loss_reason';
+    case QuoteCancelReason = 'quote_cancel_reason';
     case EstablishmentType = 'establishment_type';
     case Sector = 'sector';
     case CompanySize = 'company_size';
@@ -65,7 +66,7 @@ enum ReferenceList: string
     {
         return match ($this) {
             self::Das, self::PipelineStage, self::ActionType, self::ActionResult, self::ContactOrigin,
-            self::LossReason, self::Priority => 'Commercial',
+            self::LossReason, self::QuoteCancelReason, self::Priority => 'Commercial',
             self::EstablishmentType, self::Sector, self::CompanySize, self::LegalFormOrg, self::DecisionRole,
             self::OrganisationType, self::ProfessionalSituation, self::EducationLevel => 'Fiches CRM',
             self::FundingMode, self::FundingType, self::AbandonReason, self::CancelReason => 'Dossiers et financement',
@@ -93,6 +94,7 @@ enum ReferenceList: string
             self::ActionResult => "Résultat noté à la fin d'une action commerciale.",
             self::ContactOrigin => "D'où vient un contact ou une opportunité.",
             self::LossReason => 'Motif choisi quand une opportunité est perdue.',
+            self::QuoteCancelReason => 'Motif choisi quand un devis est annulé (il ne compte plus dans les statistiques).',
             self::Priority => 'Priorité des opportunités et des actions.',
             self::EstablishmentType => "Type d'établissement d'une entreprise.",
             self::Sector => "Secteur d'activité d'une entreprise.",
@@ -134,6 +136,7 @@ enum ReferenceList: string
             self::ActionResult => 'Résultats d\'action',
             self::ContactOrigin => 'Origines de contact',
             self::LossReason => 'Motifs de perte',
+            self::QuoteCancelReason => 'Motifs d\'annulation (devis)',
             self::EstablishmentType => 'Types d\'établissement',
             self::Sector => 'Secteurs d\'activité',
             self::CompanySize => 'Tailles d\'entreprise',

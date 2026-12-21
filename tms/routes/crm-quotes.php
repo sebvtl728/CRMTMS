@@ -30,6 +30,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('{quote}/resend', [QuoteTransitionController::class, 'resend'])->middleware(['can:crm.quotes.update', 'throttle:quote-mail'])->name('resend');
         Route::post('{quote}/accept', [QuoteTransitionController::class, 'accept'])->middleware('can:crm.quotes.update')->name('accept');
         Route::post('{quote}/refuse', [QuoteTransitionController::class, 'refuse'])->middleware('can:crm.quotes.update')->name('refuse');
+        Route::post('{quote}/cancel', [QuoteTransitionController::class, 'cancel'])->middleware('can:crm.quotes.update')->name('cancel');
         // Signed copy of an accepted quote: attach / replace, download (limited).
         Route::post('{quote}/signe', [QuoteSignedController::class, 'store'])->middleware(['can:crm.quotes.update', 'throttle:quote-signed'])->name('signed.store');
         Route::post('{quote}/signature', [QuoteSignatureController::class, 'store'])->middleware(['can:crm.quotes.update', 'throttle:quote-signed'])->name('signature.store');

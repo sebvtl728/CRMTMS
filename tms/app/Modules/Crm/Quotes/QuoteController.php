@@ -111,6 +111,9 @@ class QuoteController extends Controller
                 'accepted_on' => $quote->accepted_on?->toDateString(),
                 'refused_on' => $quote->refused_on?->toDateString(),
                 'refusal_reason' => $quote->refusal_reason,
+                'cancelled_on' => $quote->cancelled_on?->toDateString(),
+                'cancel_reason' => $quote->cancelReason?->label,
+                'cancel_comment' => $quote->cancel_comment,
                 'signed' => $quote->signed_path === null ? null : [
                     'name' => $quote->signed_name,
                     'at' => $quote->signed_at?->toIso8601String(),
@@ -163,8 +166,11 @@ class QuoteController extends Controller
                 'send' => $quote->isDraft() && $canUpdate,
                 // A reminder or « Renvoyer » attaches the archived PDF.
                 'remind' => $quote->isAwaitingAnswer() && ! in_array($quote->email_status, ['pending', 'failed'], true) && $pdfAvailable && $canUpdate,
-                'resend' => $quote->email_status === 'failed' && $pdfAvailable && $canUpdate,
+                'resend' => $quote->status !== QuoteStatus::Cancelled && $quote->email_status === 'failed' && $pdfAvailable && $canUpdate,
                 'answer' => $quote->isAwaitingAnswer() && $canUpdate,
+                'cancel' => $quote->isCancellable() && $canUpdate,
+                // Refused before the cancellation existed: once.
+                'requalify' => $quote->isRequalifiable() && $canUpdate,
                 'attachSigned' => $quote->status === QuoteStatus::Accepted && $canUpdate,
                 // « Bon pour accord » online: a sent quote with its archive.
                 'sign' => $quote->isAwaitingAnswer() && $pdfAvailable && $canUpdate,
@@ -183,6 +189,7 @@ class QuoteController extends Controller
             // Prefilled windows; a warning when nothing would really leave.
             'send' => $quote->isDraft() ? [...QuoteMail::defaults($mailQuote, QuoteMail::KIND_SEND), 'delivers_nowhere' => $nowhere] : null,
             'remind' => $quote->isAwaitingAnswer() ? [...QuoteMail::defaults($mailQuote, QuoteMail::KIND_REMIND), 'delivers_nowhere' => $nowhere] : null,
+            'cancel_reasons' => $canUpdate && ($quote->isCancellable() || $quote->isRequalifiable()) ? FormOptions::reference(ReferenceList::QuoteCancelReason) : [],
             // The outcome windows move the opportunity through the stage endpoint.
             'pipeline' => [
                 'opportunity_id' => $quote->opportunity_id,

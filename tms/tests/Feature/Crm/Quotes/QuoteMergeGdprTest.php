@@ -224,3 +224,20 @@ it('lists the quotes of a person in her data export, complete or refused', funct
     expect(collect(json_decode((string) $json, true)['devis'])->pluck('numero')->all())->toBe(['CF-2026-0001', 'CF-2026-0002']);
     expect($own->number)->toBe('CF-2026-0002');
 });
+
+it('the comment of a cancellation is journaled without value and erased by the anonymisation', function () {
+    CrmServiceProvider::registerReferenceUsage();
+    $this->actingAs(chargeRelations());
+    $person = makePerson('Martin', ['first_name' => 'Anatole', 'is_individual' => true]);
+    $quote = makeQuote(makeOpportunity($person));
+    $quote->forceFill(['status' => QuoteStatus::Sent, 'sent_at' => now()])->save();
+    $reason = crmItem(ReferenceList::QuoteCancelReason, 'Autre')->id;
+    $this->post("/crm/quotes/{$quote->id}/cancel", ['cancel_reason_id' => $reason, 'cancel_comment' => 'Durand est malade'])->assertSessionHasNoErrors();
+    expect(personalTraces(['Durand est malade']))->toHaveCount(1); // the quote itself, not the journal
+
+    app(Anonymiser::class)->anonymise($person, 'request');
+
+    expect($quote->refresh()->cancel_comment)->toBeNull()
+        ->and($quote->cancel_reason_id)->toBe($reason)
+        ->and($quote->status)->toBe(QuoteStatus::Cancelled);
+});

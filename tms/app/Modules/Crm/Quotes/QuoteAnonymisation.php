@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
  * removes from the quotes (trashed ones too). Numbers, dates, statuses,
  * lines and totals stay (statistics, accounting).
  * - Her quotes as particulier: the recipient copy, the recipient, the
- *   mentions, the refusal reason and the last e-mail are cleared.
+ *   mentions, the refusal reason, the comment of a
+ *   cancellation and the last e-mail are cleared.
  * - Her quotes as interlocuteur of an entreprise: she is no longer the
  *   recipient; the copy keeps the entreprise (name, address) without her
  *   name nor an e-mail; the last e-mail (written to her) is cleared.
@@ -41,6 +42,7 @@ final class QuoteAnonymisation
             'contact_person_id' => null,
             'notes' => null,
             'refusal_reason' => null,
+            'cancel_comment' => null,
             'pdf_path' => null,
             ...$noSigned,
             ...$noMessage,
