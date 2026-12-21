@@ -40,7 +40,7 @@ function oldRefusal(): Quote
     return cancelQuote(QuoteStatus::Refused, ['refused_on' => '2026-11-12', 'refusal_reason' => 'Doublon', 'cancellable_refusal' => true]);
 }
 
-function cancelReason(string $label = 'Doublon'): string
+function quoteCancelReason(string $label = 'Doublon'): string
 {
     return crmItem(ReferenceList::QuoteCancelReason, $label)->id;
 }
@@ -57,14 +57,14 @@ it('cancels a sent, reminded or expired quote with a reason, and leaves the oppo
     $quote = cancelQuote($status);
     $stage = $quote->opportunity->stage_id;
 
-    $this->post("/crm/quotes/{$quote->id}/cancel", ['cancel_reason_id' => cancelReason(), 'cancel_comment' => ' Saisi deux fois '])
+    $this->post("/crm/quotes/{$quote->id}/cancel", ['cancel_reason_id' => quoteCancelReason(), 'cancel_comment' => ' Saisi deux fois '])
         ->assertSessionHasNoErrors()->assertSessionMissing('proposeLost')
         ->assertSessionHas('status', "Devis {$quote->number} annulé.");
 
     $quote->refresh();
     expect($quote->status)->toBe(QuoteStatus::Cancelled)
         ->and($quote->cancelled_on->toDateString())->toBe('2026-11-14')
-        ->and($quote->cancel_reason_id)->toBe(cancelReason())
+        ->and($quote->cancel_reason_id)->toBe(quoteCancelReason())
         ->and($quote->cancel_comment)->toBe('Saisi deux fois')
         ->and($quote->opportunity->fresh()->stage_id)->toBe($stage)
         ->and($quote->opportunity->fresh()->lost_on)->toBeNull();
@@ -86,9 +86,9 @@ it('requires an active reason of the right list', function () {
 });
 
 it('does not cancel a draft, an accepted, a refused or a cancelled quote', function (QuoteStatus $status) {
-    $quote = cancelQuote($status, $status === QuoteStatus::Cancelled ? ['cancelled_on' => '2026-11-13', 'cancel_reason_id' => cancelReason('Autre')] : []);
+    $quote = cancelQuote($status, $status === QuoteStatus::Cancelled ? ['cancelled_on' => '2026-11-13', 'cancel_reason_id' => quoteCancelReason('Autre')] : []);
 
-    $this->post("/crm/quotes/{$quote->id}/cancel", ['cancel_reason_id' => cancelReason()])->assertStatus(409);
+    $this->post("/crm/quotes/{$quote->id}/cancel", ['cancel_reason_id' => quoteCancelReason()])->assertStatus(409);
     expect($quote->refresh()->status)->toBe($status);
 })->with([QuoteStatus::Draft, QuoteStatus::Accepted, QuoteStatus::Refused, QuoteStatus::Cancelled]);
 
@@ -96,7 +96,7 @@ it('requalifies an old refusal as cancelled once only, journaled, and keeps the 
     $quote = oldRefusal();
     $this->get("/crm/quotes/{$quote->id}")->assertInertia(fn (Assert $page) => $page->where('can.requalify', true)->where('can.cancel', false));
 
-    $this->post("/crm/quotes/{$quote->id}/cancel", ['cancel_reason_id' => cancelReason(), 'cancel_comment' => 'Secret'])->assertSessionHasNoErrors();
+    $this->post("/crm/quotes/{$quote->id}/cancel", ['cancel_reason_id' => quoteCancelReason(), 'cancel_comment' => 'Secret'])->assertSessionHasNoErrors();
 
     $quote->refresh();
     expect($quote->status)->toBe(QuoteStatus::Cancelled)
@@ -109,10 +109,10 @@ it('requalifies an old refusal as cancelled once only, journaled, and keeps the 
         ->and(json_encode($log->new_values))->not->toContain('Secret');
 
     // Frozen afterwards.
-    $this->post("/crm/quotes/{$quote->id}/cancel", ['cancel_reason_id' => cancelReason('Autre')])->assertStatus(409);
+    $this->post("/crm/quotes/{$quote->id}/cancel", ['cancel_reason_id' => quoteCancelReason('Autre')])->assertStatus(409);
     $this->post("/crm/quotes/{$quote->id}/accept", [])->assertStatus(409);
     $this->post("/crm/quotes/{$quote->id}/refuse", [])->assertStatus(409);
-    expect($quote->refresh()->cancel_reason_id)->toBe(cancelReason());
+    expect($quote->refresh()->cancel_reason_id)->toBe(quoteCancelReason());
 });
 
 it('a quote refused from now on stays refused', function () {
@@ -120,7 +120,7 @@ it('a quote refused from now on stays refused', function () {
     $this->post("/crm/quotes/{$quote->id}/refuse", [])->assertSessionHasNoErrors();
 
     $this->get("/crm/quotes/{$quote->id}")->assertInertia(fn (Assert $page) => $page->where('can.requalify', false));
-    $this->post("/crm/quotes/{$quote->id}/cancel", ['cancel_reason_id' => cancelReason()])->assertStatus(409);
+    $this->post("/crm/quotes/{$quote->id}/cancel", ['cancel_reason_id' => quoteCancelReason()])->assertStatus(409);
     expect($quote->refresh()->status)->toBe(QuoteStatus::Refused);
 });
 
@@ -128,7 +128,7 @@ it('needs the right to change the quote', function () {
     $quote = cancelQuote(QuoteStatus::Sent);
     Gate::before(fn ($user, string $ability, array $args) => $ability === 'update' && ($args[0] ?? null) instanceof Quote ? false : null);
 
-    $this->post("/crm/quotes/{$quote->id}/cancel", ['cancel_reason_id' => cancelReason()])->assertForbidden();
+    $this->post("/crm/quotes/{$quote->id}/cancel", ['cancel_reason_id' => quoteCancelReason()])->assertForbidden();
     expect($quote->refresh()->status)->toBe(QuoteStatus::Sent);
 });
 
@@ -140,7 +140,7 @@ it('a cancelled quote leaves the success rate and the quotes sent of the dashboa
     expect($rate())->toBe(['sent' => 2, 'accepted' => 1, 'rate' => 50.0])
         ->and(cancelSentCount($user))->toBe(2);
 
-    $this->post("/crm/quotes/{$old->id}/cancel", ['cancel_reason_id' => cancelReason()])->assertSessionHasNoErrors();
+    $this->post("/crm/quotes/{$old->id}/cancel", ['cancel_reason_id' => quoteCancelReason()])->assertSessionHasNoErrors();
     expect($rate())->toBe(['sent' => 1, 'accepted' => 1, 'rate' => 100.0])
         ->and(cancelSentCount($user))->toBe(1);
 
@@ -150,7 +150,7 @@ it('a cancelled quote leaves the success rate and the quotes sent of the dashboa
 
 it('a cancelled quote is neither sent again nor replaced by its copy', function () {
     $quote = cancelQuote(QuoteStatus::Sent, ['email_status' => 'failed']);
-    $this->post("/crm/quotes/{$quote->id}/cancel", ['cancel_reason_id' => cancelReason()])->assertSessionHasNoErrors();
+    $this->post("/crm/quotes/{$quote->id}/cancel", ['cancel_reason_id' => quoteCancelReason()])->assertSessionHasNoErrors();
 
     $this->get("/crm/quotes/{$quote->id}")->assertInertia(fn (Assert $page) => $page->where('can.resend', false));
     $this->post("/crm/quotes/{$quote->id}/resend")->assertStatus(409);
