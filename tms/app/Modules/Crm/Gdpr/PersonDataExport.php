@@ -160,7 +160,7 @@ final class PersonDataExport
                     'Destinataire' => $q->person_id !== $person->id && $q->contact_person_id === $person->id,
                     'Bénéficiaire' => $q->beneficiaries->contains('id', $person->id),
                 ]))),
-                'statut' => $q->status->label(),
+                'statut' => $q->shownStatus()['label'],
                 'total_ttc' => $q->total_ttc,
                 'devis_signe' => $q->signed_path !== null ? 'oui' : 'non',
                 'supprime' => $q->trashed(),

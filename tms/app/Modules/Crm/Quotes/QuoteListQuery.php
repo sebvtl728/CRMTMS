@@ -33,7 +33,7 @@ final class QuoteListQuery
 
         return [
             'q' => FilterInput::text($input['q'] ?? null),
-            'status' => FilterInput::oneOf($input['status'] ?? null, array_map(fn (QuoteStatus $s) => $s->value, QuoteStatus::cases())),
+            'status' => FilterInput::oneOf($input['status'] ?? null, array_column(self::statuses(), 'value')),
             'company' => FilterInput::id($input['company'] ?? null),
             'das' => FilterInput::id($input['das'] ?? null),
             'responsible' => FilterInput::id($input['responsible'] ?? null),
@@ -51,7 +51,7 @@ final class QuoteListQuery
     public static function options(): array
     {
         return [
-            'status' => QuoteStatus::options(),
+            'status' => self::statuses(),
             'company' => Company::query()->orderByDesc('is_default')->orderBy('name')->get(['id', 'name'])
                 ->map(fn (Company $c) => ['value' => $c->id, 'label' => $c->name])->values()->all(),
             'das' => FormOptions::reference(ReferenceList::Das),
@@ -62,6 +62,16 @@ final class QuoteListQuery
                 ['value' => 'total', 'label' => 'Total HT'],
             ],
         ];
+    }
+
+    /**
+     * The statuses as shown (Quote::shownStatus).
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    private static function statuses(): array
+    {
+        return [...QuoteStatus::options(), Quote::REPLACED];
     }
 
     /**
@@ -78,7 +88,11 @@ final class QuoteListQuery
         $query = CrmVisibility::quotes(Quote::query(), $user)
             ->whereIn('quotes.opportunity_id', $opportunities())
             ->when($filters['q'] !== '', fn (Builder $q) => self::search($q, $filters['q']))
-            ->when($filters['status'], fn (Builder $q, string $v) => $q->where('quotes.status', $v))
+            ->when($filters['status'], fn (Builder $q, string $v) => match ($v) {
+                Quote::REPLACED['value'] => $q->where('quotes.status', QuoteStatus::Refused)->whereNotNull('quotes.replaced_by_id'),
+                QuoteStatus::Refused->value => $q->where('quotes.status', $v)->whereNull('quotes.replaced_by_id'),
+                default => $q->where('quotes.status', $v),
+            })
             ->when($filters['company'], fn (Builder $q, string $v) => $q->where('quotes.company_id', $v))
             ->when($filters['das'], fn (Builder $q, string $v) => $q->whereIn('quotes.opportunity_id', $opportunities()->where('opportunities.das_id', $v)))
             ->when($filters['responsible'], fn (Builder $q, string $v) => $q->whereIn('quotes.opportunity_id', $opportunities()->where('opportunities.responsible_user_id', $v)))

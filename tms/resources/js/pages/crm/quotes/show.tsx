@@ -353,8 +353,8 @@ export default function QuoteShow({
                                 {q.signed.at && <span className="text-muted-foreground"> · ajouté le {formatDateTime(q.signed.at)}</span>}
                             </Item>
                         )}
-                        {q.refused_on && <Item label="Refusé le">{formatDay(q.refused_on)}</Item>}
-                        {q.refusal_reason && <Item label="Motif du refus">{q.refusal_reason}</Item>}
+                        {q.refused_on && <Item label={q.replaced_by ? 'Remplacé le' : 'Refusé le'}>{formatDay(q.refused_on)}</Item>}
+                        {q.refusal_reason && !q.replaced_by && <Item label="Motif du refus">{q.refusal_reason}</Item>}
                         {q.cancelled_on && <Item label="Annulé le">{formatDay(q.cancelled_on)}</Item>}
                         {q.cancel_reason && <Item label="Motif d'annulation">{q.cancel_reason}</Item>}
                         {q.cancel_comment && <Item label="Commentaire d'annulation">{q.cancel_comment}</Item>}

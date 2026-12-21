@@ -142,6 +142,20 @@ class Quote extends Model
         return in_array($this->status, [QuoteStatus::Sent, QuoteStatus::Reminded], true);
     }
 
+    /** Shown instead of « Refusé » once replaced by a new version: not a refusal of the client. */
+    public const REPLACED = ['value' => 'replaced', 'label' => 'Remplacé'];
+
+    /**
+     * The status shown to users: the stored one (refused), except for a
+     * quote replaced by a new version.
+     *
+     * @return array{value: string, label: string}
+     */
+    public function shownStatus(): array
+    {
+        return $this->status === QuoteStatus::Refused && $this->replaced_by_id !== null ? self::REPLACED : $this->status->toOption();
+    }
+
     /** Sent, reminded or expired: may be cancelled. */
     public function isCancellable(): bool
     {

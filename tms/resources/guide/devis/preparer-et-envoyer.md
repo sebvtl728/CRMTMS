@@ -41,4 +41,4 @@ Le devis passe à « Envoyé » et son PDF est figé : il ne changera plus, mêm
 
 - **Relancer** envoie un nouveau message avec le même PDF et les mêmes plaquettes ; le devis passe à « Relancé ».
 - **Faire signer en ligne** envoie au client un lien personnel, valable 30 jours : il lit le devis, signe et confirme avec un code reçu par e-mail. Le devis passe alors à « Accepté », avec le PDF signé comme exemplaire signé.
-- **Nouvelle version** crée un nouveau brouillon (nouveau numéro, mêmes lignes) à modifier puis envoyer ; le devis d'origine, s'il attendait une réponse, passe à « Refusé » avec la mention **Remplacé par** le nouveau numéro.
+- **Nouvelle version** crée un nouveau brouillon (nouveau numéro, mêmes lignes) à modifier puis envoyer ; le devis d'origine, s'il attendait une réponse, passe à « Remplacé » avec la mention **Remplacé par** le nouveau numéro.

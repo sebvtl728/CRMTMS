@@ -32,7 +32,7 @@ final class QuoteRows
         return [
             'id' => $q->id,
             'number' => $q->number,
-            'status' => $q->status->toOption(),
+            'status' => $q->shownStatus(),
             'company' => $q->company?->name,
             'opportunity' => ['id' => $q->opportunity_id, 'title' => $q->opportunity?->title],
             'account' => $q->person_id !== null

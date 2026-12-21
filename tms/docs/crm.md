@@ -243,7 +243,7 @@ Chaque nuit à **0 h 05** (heure de Paris), un devis **envoyé** ou **relancé**
 
 ### Nouvelle version
 
-**Nouvelle version** crée un nouveau brouillon (nouveau numéro, daté du jour, mêmes lignes sauf les formations désactivées depuis ; le destinataire est repris s'il est toujours interlocuteur) à modifier puis envoyer. Le devis d'origine, s'il était envoyé, relancé ou expiré, passe **Refusé** avec la mention **Remplacé par** le nouveau numéro ; un devis déjà accepté, refusé ou annulé garde son statut.
+**Nouvelle version** crée un nouveau brouillon (nouveau numéro, daté du jour, mêmes lignes sauf les formations désactivées depuis ; le destinataire est repris s'il est toujours interlocuteur) à modifier puis envoyer. Le devis d'origine, s'il était envoyé, relancé ou expiré, s'affiche **Remplacé**, avec la mention **Remplacé par** le nouveau numéro (filtre **Remplacé** de la liste ; il n'est pas compté parmi les refus) ; un devis déjà accepté, refusé ou annulé garde son statut.
 
 ### Liste, taux de réussite et export
 
