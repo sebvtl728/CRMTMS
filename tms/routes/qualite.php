@@ -18,6 +18,7 @@ Route::middleware(['auth', 'can:qualite.view'])->prefix('qualite/qualiopi')->nam
 // Registers (indicators 31 and 32): complaints and improvement actions.
 Route::middleware(['auth', 'can:qualite.view'])->prefix('qualite')->name('qualite.')->group(function () {
     Route::get('reclamations', [RegisterController::class, 'complaints'])->name('complaints.index');
+    Route::get('reclamations/sessions', [RegisterController::class, 'searchSessions'])->middleware('can:qualite.manage')->name('complaints.sessions');
     Route::post('reclamations', [RegisterController::class, 'storeComplaint'])->middleware('can:qualite.manage')->name('complaints.store');
     Route::put('reclamations/{complaint}', [RegisterController::class, 'updateComplaint'])->middleware('can:qualite.manage')->name('complaints.update');
     Route::get('amelioration', [RegisterController::class, 'actions'])->name('actions.index');

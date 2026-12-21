@@ -7,6 +7,8 @@ use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Qualite\Permissions;
+use App\Modules\Qualite\Public\SessionComplaints;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -24,8 +26,11 @@ class RegisterController extends Controller
     {
         $labels = self::labels(ReferenceList::ComplaintChannel);
 
+        $complaints = Complaint::query()->orderByDesc('received_on')->orderByDesc('created_at')->get();
+        $sessions = SessionComplaints::labels($complaints->pluck('training_session_id')->filter()->map(fn ($id) => (string) $id)->values()->all());
+
         return Inertia::render('qualite/registers/complaints', [
-            'complaints' => Complaint::query()->orderByDesc('received_on')->orderByDesc('created_at')->get()->map(fn (Complaint $c) => [
+            'complaints' => $complaints->map(fn (Complaint $c) => [
                 'id' => $c->id,
                 'received_on' => $c->received_on->toDateString(),
                 'channel_id' => $c->channel_id,
@@ -37,10 +42,19 @@ class RegisterController extends Controller
                 'status_label' => Complaint::STATUSES[$c->status],
                 'response' => $c->response,
                 'responded_on' => $c->responded_on?->toDateString(),
+                'session' => $c->training_session_id === null ? null : ['id' => $c->training_session_id, 'label' => $sessions[$c->training_session_id] ?? 'Session supprimée'],
             ])->all(),
             'options' => ['channels' => self::options(ReferenceList::ComplaintChannel), 'statuses' => self::statuses(Complaint::STATUSES)],
             'can' => ['manage' => self::user($request)->can(Permissions::MANAGE)],
         ]);
+    }
+
+    /** Sessions the user may see, for the « Session » field of a complaint. */
+    public function searchSessions(Request $request): JsonResponse
+    {
+        $q = $request->validate(['q' => ['nullable', 'string', 'max:100']])['q'] ?? '';
+
+        return response()->json(['entreprises' => SessionComplaints::search(self::user($request), (string) $q)]);
     }
 
     public function storeComplaint(Request $request): RedirectResponse

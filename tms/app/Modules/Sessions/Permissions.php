@@ -32,6 +32,9 @@ final class Permissions
 
     public const SESSIONS_DELETE = 'sessions.sessions.delete';
 
+    /** The archive of a finished session: its pieces checked, then in a ZIP. Each family of pieces keeps its own right. */
+    public const ARCHIVE_EXPORT = 'sessions.archive.export';
+
     /** Séances of the sessions (planning) and the attendance taken there (0.8.0). */
     public const SEANCES_VIEW = 'sessions.seances.view';
 
@@ -69,7 +72,7 @@ final class Permissions
      */
     public const GROUPS = [
         'Dossiers' => [self::DOSSIERS_VIEW, self::DOSSIERS_UPDATE, self::DOSSIERS_DELETE],
-        'Sessions et inscriptions' => [self::SESSIONS_VIEW, self::SESSIONS_UPDATE, self::SESSIONS_DELETE],
+        'Sessions et inscriptions' => [self::SESSIONS_VIEW, self::SESSIONS_UPDATE, self::SESSIONS_DELETE, self::ARCHIVE_EXPORT],
         'Planning et présences' => [self::SEANCES_VIEW, self::SEANCES_MANAGE, self::ATTENDANCE_MANAGE, self::ATTENDANCE_CLOSE, self::ATTENDANCE_ADVANCE_ENTRY],
         'Formateurs et salles' => [self::TRAINERS_MANAGE, self::TRAINERS_APPROVE, self::UNAVAILABILITIES_VALIDATE, self::ROOMS_MANAGE],
         'Livrets' => [self::BOOKLETS_MANAGE],
@@ -91,6 +94,7 @@ final class Permissions
             self::SESSIONS_VIEW => ['Consulter les sessions', 'Voir les sessions de formation, leur calendrier et leurs inscrits.'],
             self::SESSIONS_UPDATE => ['Créer et modifier les sessions et inscriptions', 'Planifier et modifier les sessions, inscrire et désinscrire des stagiaires, enregistrer un abandon.'],
             self::SESSIONS_DELETE => ['Supprimer des sessions', 'Mettre des sessions à la corbeille et les restaurer.'],
+            self::ARCHIVE_EXPORT => ['Exporter l\'archive d\'une session', 'Contrôler les pièces d\'une session terminée et les télécharger dans un seul fichier. Ne donne accès à rien de plus : une pièce que l\'utilisateur ne peut pas voir reste absente.'],
             self::SEANCES_VIEW => ['Consulter les séances', 'Voir le planning des séances, leurs formateurs et leurs salles. « Ses séances » : celles dont il est le formateur, et leurs sessions.'],
             self::SEANCES_MANAGE => ['Planifier les séances', 'Créer, déplacer, annuler et supprimer des séances, générer les séances d\'un module.'],
             self::ATTENDANCE_MANAGE => ['Saisir les présences', 'Noter les présences des séances et les heures réalisées par mois. « Ses séances » : celles dont il est le formateur.'],
@@ -143,13 +147,17 @@ final class Permissions
 
         return match ($role) {
             Role::AdminOrganisme => self::all(),
-            Role::Direction => [...$views, ...$planning, self::ATTENDANCE_ADVANCE_ENTRY, self::UNAVAILABILITIES_VALIDATE],
+            Role::Direction => [...$views, self::ARCHIVE_EXPORT, ...$planning, self::ATTENDANCE_ADVANCE_ENTRY, self::UNAVAILABILITIES_VALIDATE],
             // He sees the sessions of his DAS: their séances too, and manages the trainers of his DAS. He manages their
             // attendance (validating a half-day, confirming a catch-up: his « À traiter » alerts, 2026-12-01), never closes a month.
-            Role::ResponsableDas => [...$views, self::SEANCES_VIEW, self::TRAINERS_MANAGE, self::UNAVAILABILITIES_VALIDATE, self::ATTENDANCE_MANAGE, self::ATTENDANCE_ADVANCE_ENTRY, self::BOOKLETS_MANAGE],
+            Role::ResponsableDas => [...$views, self::ARCHIVE_EXPORT, self::SEANCES_VIEW, self::TRAINERS_MANAGE, self::UNAVAILABILITIES_VALIDATE, self::ATTENDANCE_MANAGE, self::ATTENDANCE_ADVANCE_ENTRY, self::BOOKLETS_MANAGE],
             // Who manages the sessions plans them (closing a month: direction and administrator).
             // The follow-up booklets (charge de relations, assistant, Responsable DAS, trainer), as the former apprenticeship booklet right.
-            Role::ChargeRelations, Role::Assistant => [...$views, self::DOSSIERS_UPDATE, self::SESSIONS_UPDATE, ...array_values(array_diff($planning, [self::ATTENDANCE_CLOSE])), self::BOOKLETS_MANAGE],
+            Role::ChargeRelations, Role::Assistant => [
+                ...$views, self::DOSSIERS_UPDATE, self::SESSIONS_UPDATE, ...array_values(array_diff($planning, [self::ATTENDANCE_CLOSE])), self::BOOKLETS_MANAGE,
+                // The assistant prepares the audits.
+                ...($role === Role::Assistant ? [self::ARCHIVE_EXPORT] : []),
+            ],
             // « Admin (bureau) »: the direction's defaults (Permissions::defaultsFor).
             Role::Commercial => [],
             Role::Formateur => self::TRAINER_SCOPED,
@@ -185,6 +193,7 @@ final class Permissions
             'sessions.dossiers.delete' => 'sessions.dossiers.view',
             'sessions.sessions.update' => 'sessions.sessions.view',
             'sessions.sessions.delete' => 'sessions.sessions.view',
+            'sessions.archive.export' => 'sessions.sessions.view',
             'sessions.seances.manage' => 'sessions.seances.view',
             'sessions.attendance.manage' => 'sessions.seances.view',
             'sessions.attendance.close' => 'sessions.seances.view',

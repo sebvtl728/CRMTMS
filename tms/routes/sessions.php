@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Sessions\Archive\SessionArchiveController;
 use App\Modules\Sessions\Attendance\AttendanceController;
 use App\Modules\Sessions\Attendance\AttendanceProofController;
 use App\Modules\Sessions\Attendance\AttendanceSheetController;
@@ -61,6 +62,9 @@ Route::middleware(['auth'])->prefix('sessions')->name('sessions.')->group(functi
     Route::get('organisations', [SessionController::class, 'organisations'])->middleware(['can:sessions.sessions.update', 'throttle:sessions-trainees'])->name('organisations');
     Route::post('/', [SessionController::class, 'store'])->middleware('can:sessions.sessions.update')->name('store');
     Route::get('{trainingSession}', [SessionController::class, 'show'])->middleware('can:sessions.sessions.view')->name('show');
+    Route::get('{trainingSession}/archive', [SessionArchiveController::class, 'show'])->middleware('can:sessions.archive.export')->name('archive.show');
+    Route::post('{trainingSession}/archive', [SessionArchiveController::class, 'store'])->middleware(['can:sessions.archive.export', 'throttle:sessions-archive'])->name('archive.store');
+    Route::get('{trainingSession}/archive/{archive}', [SessionArchiveController::class, 'download'])->whereUuid('archive')->middleware('can:sessions.archive.export')->name('archive.download');
     Route::get('{trainingSession}/edit', [SessionController::class, 'edit'])->middleware('can:sessions.sessions.update')->name('edit');
     Route::put('{trainingSession}', [SessionController::class, 'update'])->middleware('can:sessions.sessions.update')->name('update');
     Route::post('{trainingSession}/status', SessionStatusController::class)->middleware('can:sessions.sessions.update')->name('status');

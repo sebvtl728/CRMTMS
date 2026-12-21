@@ -49,6 +49,33 @@ Chaque carte suit **votre périmètre** : une carte dont vous n'avez pas le droi
 - **Notes** : texte libre de 5 000 caractères au plus, avec l'auteur et la date ; seul l'auteur modifie sa note, qui peut être supprimée par toute personne ayant le droit de modifier la session ;
 - tâches et notes se créent et se modifient avec le droit « Créer et modifier les sessions et inscriptions » sur la session, et pas sur une session annulée ; elles sont journalisées **sans leur texte**. Elles sont internes à l'organisme : jamais envoyées aux stagiaires ni aux formateurs sans droit de consultation.
 
+### Archive de la session
+
+Sous les cartes de la **Synthèse**, à partir du dernier jour de la session (jamais pour une session annulée), avec le droit « Exporter l'archive d'une session ».
+
+- **Contrôle des pièces** : « À compléter » liste ce qui manque ou reste incomplet, avec un lien pour le compléter ; « Voir les autres pièces » montre ce qui est présent, sans objet, non visible avec vos droits ou hors d'Octopus.
+- **Préparer l'archive** fabrique un ZIP en tâche de fond : `sommaire.pdf` (session, stagiaires, formateurs, heures prévues et réalisées, ce qui manque, indicateurs Qualiopi de chaque pièce) et un dossier par famille :
+
+| Dossier | Pièces | Indicateurs |
+|---|---|---|
+| `01-programme` | programme de la fiche formation | 5, 6 |
+| `02-conventions-contrats` | conventions et contrats signés, sinon émis (« non signé ») | 5 |
+| `03-convocations` | convocations, contrats individuels, règlement intérieur | 9 |
+| `04-positionnement` | tests déposés, copies des tests en ligne | 8 |
+| `05-emargement` | feuilles signées du mois, feuilles papier scannées | 12 |
+| `06-absences` | justificatifs d'absence, seulement si la case est cochée | 12 |
+| `07-livrets` | livret de suivi ou d'apprentissage, ouverture signée | 10, 11 (et 13 en alternance) |
+| `08-stages` | livret de stage | 28 |
+| `09-questionnaires` | résultats sans nom, à chaud et à froid | 30, 2 |
+| `10-attestations` | attestations d'entrée et de fin de formation | 11 |
+| `11-certificats-realisation` | certificats de réalisation | aucun : justificatif pour le financeur |
+| `12-formateurs` | noms dans le sommaire ; CV et diplômes à joindre à la main | 21 |
+| `13-reclamations` | réclamations liées à la session | 31 |
+
+- Une pièce déjà archivée est **copiée après vérification de son empreinte**, jamais refaite. Altérée ou perdue, elle est signalée dans le sommaire et n'empêche pas le reste. Les pièces sans archive (programme, livrets, résultats, réclamations) sont éditées le jour de l'export, et le sommaire le dit.
+- Le droit n'ouvre rien de plus : chaque famille suit ses propres droits et s'affiche « Non visible » sans eux. L'archive ne peut être téléchargée que par la personne qui l'a préparée, tant qu'elle garde le droit ; elle est **effacée au bout de 7 jours** (`tms:sessions:purge-archives`, 3 h 55) et dès qu'un stagiaire de la session est anonymisé. Chaque préparation et chaque téléchargement sont au journal d'audit, sans nom.
+- L'archive **aide à préparer un audit ; elle ne vaut pas avis de conformité**.
+
 ### Liste et colonnes (0.8.1)
 
 L'écran **Sessions** s'ouvre en **Colonnes** et se lit aussi en **Liste** (bouton de bascule ; votre dernier choix est retenu sur cet appareil). La vue **Colonnes** est un kanban par **état** : *Planifiée*, *Confirmée*, *En cours*, *Terminée* (les 90 derniers jours) et, avec la case **Afficher les annulées**, *Annulée*. Les filtres de la liste (recherche, DAS, formation, responsable, dates…) s'y appliquent, sauf **État**, que les colonnes remplacent.

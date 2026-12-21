@@ -16,7 +16,7 @@ use Spatie\Permission\PermissionRegistrar;
 it('declares the rights of the Sessions module, scoped but for trainers and rooms', function () {
     expect(Permissions::all())->toBe([
         'sessions.dossiers.view', 'sessions.dossiers.update', 'sessions.dossiers.delete',
-        'sessions.sessions.view', 'sessions.sessions.update', 'sessions.sessions.delete',
+        'sessions.sessions.view', 'sessions.sessions.update', 'sessions.sessions.delete', 'sessions.archive.export',
         'sessions.seances.view', 'sessions.seances.manage', 'sessions.attendance.manage', 'sessions.attendance.close', 'sessions.attendance.advance_entry',
         'sessions.trainers.manage', 'sessions.trainers.approve', 'sessions.trainers.validate_unavailabilities', 'sessions.rooms.manage',
         'sessions.booklets.manage', 'sessions.settings',
@@ -109,7 +109,7 @@ it('offers the Sessions rights and their scopes to the roles of an existing orga
 
     $synced = sessionsMatrix($tenant);
     expect($synced)->toBe($fresh)
-        ->and($synced['rights']['responsable_das'])->toBe(['sessions.attendance.advance_entry', 'sessions.attendance.manage', 'sessions.booklets.manage', 'sessions.dossiers.view', 'sessions.seances.view', 'sessions.sessions.view', 'sessions.trainers.manage', 'sessions.trainers.validate_unavailabilities'])
+        ->and($synced['rights']['responsable_das'])->toBe(['sessions.archive.export', 'sessions.attendance.advance_entry', 'sessions.attendance.manage', 'sessions.booklets.manage', 'sessions.dossiers.view', 'sessions.seances.view', 'sessions.sessions.view', 'sessions.trainers.manage', 'sessions.trainers.validate_unavailabilities'])
         ->and($synced['scopes'])->toContain('responsable_das sessions.attendance.advance_entry das', 'responsable_das sessions.booklets.manage das', 'responsable_das sessions.dossiers.view das', 'responsable_das sessions.sessions.view das', 'responsable_das sessions.trainers.manage das', 'responsable_das sessions.trainers.validate_unavailabilities das');
 
     // Twice: nothing changes.

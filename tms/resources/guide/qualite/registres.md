@@ -10,6 +10,8 @@
 
 ![Le registre des réclamations](capture:qualite-reclamations)
 
+Si elle concerne une session, choisissez-la dans **Session concernée** : la réclamation rejoindra l'archive de cette session.
+
 Une réclamation ne se clôt qu'avec la **Réponse apportée** et la date **Répondue le**.
 
 ## Enregistrer une action d'amélioration

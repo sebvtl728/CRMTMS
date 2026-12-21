@@ -27,6 +27,7 @@ use App\Modules\Crm\Public\FicheLinks;
 use App\Modules\Crm\Public\QuoteLinks;
 use App\Modules\Crm\Public\QuoteSessions;
 use App\Modules\Crm\Public\UserDas;
+use App\Modules\Qualite\Public\SessionComplaints;
 use App\Modules\Sessions\Attendance\Attendance;
 use App\Modules\Sessions\Attendance\AttendanceClosure;
 use App\Modules\Sessions\Attendance\Attendances;
@@ -90,6 +91,8 @@ use App\Modules\Sessions\Planning\Seances;
 use App\Modules\Sessions\Planning\SessionEnd;
 use App\Modules\Sessions\Public\ApiSessionFigures;
 use App\Modules\Sessions\Public\ApiSessions;
+use App\Modules\Sessions\Public\ArchivePieces;
+use App\Modules\Sessions\Public\SessionLookup;
 use App\Modules\Sessions\Resources\ClosurePeriod;
 use App\Modules\Sessions\Resources\Room;
 use App\Modules\Sessions\Resources\Rooms;
@@ -213,6 +216,14 @@ class SessionsServiceProvider extends ServiceProvider
         self::registerReferenceUsage();
         self::registerTrainingUsage();
         self::registerFicheBlocks();
+        ArchivePieces::register('sessions', fn (string $sessionId, User $viewer): array => [
+            ...Archive\SessionPieces::for($sessionId, $viewer), ...Archive\AttendancePieces::for($sessionId, $viewer), ...Archive\BookletPieces::for($sessionId, $viewer),
+        ]);
+        SessionComplaints::register(
+            fn (User $viewer, string $q): array => array_map(fn (array $s) => ['id' => $s['id'], 'label' => Archive\SessionTitle::of($s)], SessionLookup::search($viewer, $q, null, 10)),
+            fn (array $ids): array => array_map(Archive\SessionTitle::of(...), SessionLookup::many($ids)),
+            fn (User $viewer, string $id): bool => SessionLookup::canView($viewer, $id),
+        );
         Quality\SessionsMeasures::register();
         Quality\BookletMeasures::register();
         // « Sessions » block of the training page.
@@ -501,6 +512,7 @@ class SessionsServiceProvider extends ServiceProvider
             new GuideSection('sessions.enrolments.manage', $sessions, "Modifier une inscription, abandon et liste d'attente", 5, 'sessions/gerer-une-inscription.md', [Permissions::SESSIONS_UPDATE, Permissions::SESSIONS_VIEW]),
             new GuideSection('sessions.enrolments.planning', $sessions, "Adapter le planning d'un stagiaire", 6, 'sessions/planning-individuel.md', [Permissions::SESSIONS_UPDATE, Permissions::SESSIONS_VIEW]),
             new GuideSection('sessions.sessions.notes', $sessions, "Tâches et notes d'une session", 7, 'sessions/taches-et-notes.md', [Permissions::SESSIONS_UPDATE, Permissions::SESSIONS_VIEW]),
+            new GuideSection('sessions.sessions.archive', $sessions, "L'archive d'une session", 9, 'sessions/archive.md', [Permissions::ARCHIVE_EXPORT, Permissions::SESSIONS_VIEW]),
             new GuideSection('sessions.sessions.trash', $sessions, 'Mettre une session à la corbeille et la restaurer', 8, 'sessions/corbeille.md', [Permissions::SESSIONS_DELETE, Permissions::SESSIONS_VIEW]),
 
             new GuideSection('sessions.planning.board', $planning, 'Le planning des séances', 1, 'planning-et-presences/planning-des-seances.md', [Permissions::SEANCES_VIEW], $managers),

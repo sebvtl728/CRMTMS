@@ -5,6 +5,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Archive d'une session** (page de la session, onglet Synthèse), à partir du dernier jour : la liste des pièces à compléter, avec un lien vers chacune, puis **Préparer l'archive** réunit tout dans un seul fichier ZIP (un sommaire PDF et un dossier par type de pièce, avec les indicateurs Qualiopi concernés). L'archive se prépare même incomplète : le sommaire dit ce qui manque. Les justificatifs d'absence ne sont joints que sur demande ; le fichier est réservé à la personne qui l'a préparé et effacé au bout de 7 jours. Nouveau droit « Exporter l'archive d'une session » (administrateur, direction, Admin (bureau), assistant, responsable de DAS sur ses DAS).
+- Réclamations : champ facultatif **Session concernée**, repris dans l'archive de la session.
+
 ## [0.16.12] - 2026-12-21
 
 ### Ajouté

@@ -28,6 +28,9 @@ Schedule::command('tms:crm:expire-quotes')->dailyAt('00:05')->timezone('Europe/P
 // Admissions: rejected and withdrawn candidatures anonymised two years after their last change.
 Schedule::command('tms:admissions:purge')->dailyAt('03:50')->timezone('Europe/Paris')->withoutOverlapping()->onOneServer();
 
+// Archives of sessions: deleted after their seven days.
+Schedule::command('tms:sessions:purge-archives')->dailyAt('03:55')->timezone('Europe/Paris')->withoutOverlapping()->onOneServer();
+
 // External API: the call log is kept 12 months.
 Schedule::command('tms:api:purge-calls')->dailyAt('04:20')->timezone('Europe/Paris')->withoutOverlapping()->onOneServer();
 

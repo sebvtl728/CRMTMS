@@ -3,6 +3,7 @@ import { SessionBlocks, type SessionBlock } from '@/components/session-blocks';
 import { EnrolDialog, type EnrolDossierOption } from '@/components/sessions/enrolment-dialog';
 import { EnrolmentList, type EnrolmentReferences, type EnrolmentRow } from '@/components/sessions/enrolment-list';
 import { IndividualDossiersDialog, type IndividualDossiersOptions } from '@/components/sessions/individual-dossiers-dialog';
+import { SessionArchive } from '@/components/sessions/session-archive';
 import { SessionAttendance } from '@/components/sessions/session-attendance';
 import { SessionColorDot } from '@/components/sessions/session-color-dot';
 import { SessionModules, type SessionPlanning } from '@/components/sessions/session-modules';
@@ -56,6 +57,8 @@ interface ShowProps {
     blocks: SessionBlock[];
     /** Cards of the « Synthèse » (none once cancelled). */
     checklist: CardRow[];
+    /** « Archive de la session » under the cards: the right to export it, a session not cancelled. */
+    archive_panel: boolean;
     /** Tasks and notes of the « Synthèse » (spec § 4.5). */
     notes_panel: NotesPanel;
     status?: string;
@@ -131,6 +134,7 @@ export default function SessionShow({
     steps,
     blocks,
     checklist,
+    archive_panel,
     notes_panel,
     warning,
 }: ShowProps) {
@@ -239,7 +243,9 @@ export default function SessionShow({
                         cancelled={session.status === 'cancelled' ? { reason: session.cancel_reason } : null}
                         aside={<SessionNotesPanel sessionId={session.id} panel={notes_panel} />}
                         onOpen={setStep}
-                    />
+                    >
+                        {archive_panel && <SessionArchive sessionId={session.id} onOpen={setStep} />}
+                    </SessionSynthesis>
                 )}
 
                 {step === 'planning' && <SessionPlanningSeances session={session} planning={planning} />}

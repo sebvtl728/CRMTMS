@@ -19,6 +19,7 @@ use App\Modules\Documents\Automation\ConvocationAutomation;
 use App\Modules\Documents\Demo\DocumentsDemo;
 use App\Modules\Documents\Gdpr\DocumentAnonymisation;
 use App\Modules\Documents\Texts\DocumentText;
+use App\Modules\Sessions\Public\ArchivePieces;
 use App\Modules\Sessions\Public\DossierBlocks;
 use App\Modules\Sessions\Public\DossierHooks;
 use App\Modules\Sessions\Public\Paperwork;
@@ -72,6 +73,7 @@ class DocumentsServiceProvider extends ServiceProvider
         FicheLinks::registerExport('documents', fn (string $personId): array => DocumentAnonymisation::export($personId), [Permissions::VIEW]);
         SessionBlocks::register('documents.session', fn (string $sessionId, User $viewer) => SessionDocumentsBlock::for($sessionId, $viewer));
         SentPapers::register('documents', SessionPapersSent::of(...));
+        ArchivePieces::register('documents', fn (string $sessionId, User $viewer): array => SessionDocumentsPieces::for($sessionId, $viewer));
         SessionCards::register('documents', fn (array $sessionIds, User $viewer) => SessionDocumentsBlock::cards($sessionIds, $viewer));
         DossierBlocks::register('documents.dossier', fn (string $dossierId, User $viewer) => DossierDocumentsBlock::for($dossierId, $viewer), 20);
 

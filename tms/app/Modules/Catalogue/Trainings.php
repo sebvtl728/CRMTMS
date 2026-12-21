@@ -257,6 +257,36 @@ final class Trainings
     }
 
     /**
+     * The programme PDF of a training (current sheet), null when unknown or in the trash.
+     *
+     * @throws PdfRenderingFailed
+     */
+    public function programme(string $trainingId): ?string
+    {
+        $training = Str::isUuid($trainingId) ? Training::query()->find($trainingId) : null;
+
+        return $training === null ? null : app(TrainingProgramme::class)->pdf($training);
+    }
+
+    /**
+     * What the programme of a training still lacks (« objectifs »,
+     * « contenu »), null when the training is unknown or in the trash.
+     *
+     * @return list<string>|null
+     */
+    public function programmeGaps(string $trainingId): ?array
+    {
+        $training = Str::isUuid($trainingId) ? Training::query()->find($trainingId) : null;
+        if ($training === null) {
+            return null;
+        }
+        $objectives = array_filter($training->objectives ?? [], fn ($o) => trim((string) $o) !== '');
+        $content = trim((string) $training->description) !== '' || TrainingModule::query()->where('training_id', $training->id)->exists();
+
+        return array_values(array_filter([$objectives === [] ? 'objectifs' : null, $content ? null : 'contenu']));
+    }
+
+    /**
      * The programme PDF of a training (current sheet) without any duration,
      * for documents that carry their own hours (quotes), and without the
      * modules they hide; null when unknown.
