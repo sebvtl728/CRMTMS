@@ -77,6 +77,47 @@
 
 @foreach ($parts as $section)
 @switch($section['type'])
+@case('partners')
+    <section class="{{ $first && $loop->first ? 'first ' : 'part' }}">
+        <h2>{{ $section['title'] }}</h2>
+        @foreach (array_filter([
+            'Stagiaire' => $partners['trainee'],
+            'Représentant légal' => $partners['legal'],
+            'Entreprise' => $partners['employer'],
+            'Centre de formation' => $partners['centre'],
+        ], fn ($rows) => is_array($rows) && array_filter($rows, fn ($v) => $v !== null && $v !== '') !== []) as $who => $rows)
+            <h3>{{ $who }}</h3>
+            <table class="grid">
+                <tbody>
+                @foreach (array_filter($rows, fn ($v) => $v !== null && $v !== '') as $label => $value)
+                    <tr><td style="width: 150pt;">{{ $label }}</td><td>{{ $value }}</td></tr>
+                @endforeach
+                </tbody>
+            </table>
+        @endforeach
+    </section>
+@break
+@case('pathway')
+    <section class="{{ $first && $loop->first ? 'first ' : 'part' }}">
+        <h2>{{ $section['title'] }}</h2>
+        @forelse ($pathway as $p)
+            <h3>{{ $p['label'] }}</h3>
+            <p class="muted small">Du {{ $p['dates'] }}@if ($p['hours']) · {{ $p['hours'] }} prévues pour le stagiaire @endif</p>
+            @if ($p['modules'] !== [])
+                <table class="grid">
+                    <thead><tr><th>Module</th><th style="width: 70pt;">Durée</th><th style="width: 80pt;">Dispensé</th></tr></thead>
+                    <tbody>
+                    @foreach ($p['modules'] as $module)
+                        <tr><td>{{ $module['title'] }}</td><td>{{ $module['hours'] ?? '' }}</td><td>{{ $module['dispensed'] ? 'Oui' : 'Non' }}</td></tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            @endif
+        @empty
+            <p class="muted">Aucune session suivie.</p>
+        @endforelse
+    </section>
+@break
 @case('team')
     <section class="{{ $first && $loop->first ? 'first ' : 'part' }}">
         <h2>{{ $section['title'] }}</h2>

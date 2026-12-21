@@ -46,7 +46,7 @@ it('has one default template per kind; the continuing training one has nothing t
     $centre = $this->templates->default(BookletKind::Centre);
 
     expect($centre->kind)->toBe(BookletKind::Centre)->and($centre->is_default)->toBeTrue()
-        ->and(array_column($centre->parts, 'type'))->toBe(['team', 'months', 'grid'])
+        ->and(array_column($centre->parts, 'type'))->toBe(['partners', 'team', 'pathway', 'months', 'grid'])
         ->and(array_merge([], ...array_column($centre->parts, 'signers')))->toBe([])
         ->and($this->templates->default(BookletKind::Alternance)->kind)->toBe(BookletKind::Alternance)
         ->and(BookletTemplate::query()->where('is_default', true)->count())->toBe(2);
@@ -125,10 +125,10 @@ it('copies to the other kind what exists there, and says what it removed', funct
     ['template' => $copy, 'removed' => $removed] = $this->templates->duplicate($source, $this->by, BookletKind::Centre);
 
     expect($copy->kind)->toBe(BookletKind::Centre)
-        ->and(array_column($copy->parts, 'type'))->toBe(['team', 'months', 'grid', 'commitment', 'text'])
-        ->and($copy->parts[3]['signers'])->toBe(['trainee'])->and($copy->parts[3]['body'])->toBe('{stagiaire} s\'engage.')
-        ->and($copy->parts[4]['signers'])->toBe([])
-        ->and($copy->parts[1]['title'])->toBe('Suivi mensuel')
+        ->and(array_column($copy->parts, 'type'))->toBe(['partners', 'team', 'pathway', 'months', 'grid', 'commitment', 'text'])
+        ->and($copy->parts[5]['signers'])->toBe(['trainee'])->and($copy->parts[5]['body'])->toBe('{stagiaire} s\'engage.')
+        ->and($copy->parts[6]['signers'])->toBe([])
+        ->and($copy->parts[3]['title'])->toBe('Suivi mensuel')
         ->and(implode(', ', $removed))->toContain('Suivis en entreprise et accompagnements')->toContain('maître d\'apprentissage');
 
     ['template' => $same, 'removed' => $none] = $this->templates->duplicate($source, $this->by);
@@ -149,7 +149,7 @@ it('shows the templates by kind, asks the kind, and names the template a trainin
             && count(collect($rows)->firstWhere('id', $first->id)['das']) === 1));
     $this->get('/livrets/modeles/nouveau')->assertInertia(fn (AssertableInertia $p) => $p->component('sessions/booklet-templates/create'));
     $this->get('/livrets/modeles/nouveau?type=centre')->assertInertia(fn (AssertableInertia $p) => $p->component('sessions/booklet-templates/edit')
-        ->where('template.kind', 'centre')->has('template.parts', 3)->has('signers', 2)->has('filled_parts', 3)
+        ->where('template.kind', 'centre')->has('template.parts', 5)->has('signers', 2)->has('filled_parts', 5)
         ->where('training_options', fn ($o) => collect($o)->firstWhere('id', $training->id)['used_by'] === 'Du DAS')
         ->where('das_options', fn ($o) => collect($o)->firstWhere('id', $training->das_id)['used_by'] === 'Du DAS'));
     // Its own page does not name itself.
@@ -186,6 +186,6 @@ it('says what each part filled by the application prints, by kind', function () 
         ->has('filled_descriptions', 7)
         ->where('filled_descriptions.partners', 'L\'apprenti, son représentant légal s\'il en a un, l\'employeur et le maître d\'apprentissage, le centre de formation : repris du contrat.'));
     $this->get('/livrets/modeles/nouveau?type=centre')->assertInertia(fn (AssertableInertia $p) => $p
-        ->has('filled_descriptions', 3)
+        ->has('filled_descriptions', 5)
         ->where('filled_descriptions.months', 'Un tableau par mois : les séances suivies, le travail réalisé et l\'observation du formateur, puis les signatures.'));
 });

@@ -64,7 +64,9 @@ enum BookletKind: string
                 'visits' => 'Suivis en entreprise et accompagnements',
             ],
             self::Centre => [
+                'partners' => 'Présentation des partenaires de la formation',
                 'team' => 'Équipe pédagogique',
+                'pathway' => 'Parcours de formation',
                 'months' => 'Suivi mensuel',
                 'grid' => 'Grille de compétences',
             ],
@@ -85,7 +87,9 @@ enum BookletKind: string
                 'visits' => 'Les visites en entreprise : date, points abordés et signatures du formateur, du tuteur et de l\'apprenti.',
             ],
             self::Centre => [
+                'partners' => 'Le stagiaire et ses coordonnées, son représentant légal s\'il en a un, l\'entreprise du dossier s\'il y en a une, le centre de formation.',
                 'team' => 'L\'équipe pédagogique saisie dans ce modèle (rôle, nom, téléphone, e-mail).',
+                'pathway' => 'La session suivie, ses dates et ses heures prévues, puis ses modules avec leur durée, et ceux dont le stagiaire est dispensé.',
                 'months' => 'Un tableau par mois : les séances suivies, le travail réalisé et l\'observation du formateur, puis les signatures.',
                 'grid' => 'La grille de compétences de la formation, évaluée au centre.',
             ],

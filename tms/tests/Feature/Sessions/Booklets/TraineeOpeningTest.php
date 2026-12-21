@@ -17,7 +17,9 @@ use App\Modules\Sessions\Booklets\Templates\BookletKind;
 use App\Modules\Sessions\Booklets\Templates\BookletTemplates;
 use App\Modules\Sessions\Booklets\Templates\TemplateParts;
 use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Modules\SessionModule;
 use App\Modules\Sessions\Permissions;
+use App\Modules\Sessions\Planning\EnrolmentAdjustment;
 use App\Modules\Sessions\Public\Paperwork;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -228,4 +230,22 @@ it('prints the trainers of the séances in the team of a template nobody typed a
     $this->html = [];
     $pdf->assemble($data, BookletTemplates::content($templates->default(BookletKind::Centre)));
     expect(implode('', $this->html))->not->toContain('Paul MARTIN');
+});
+
+it('prints the partners and the pathway of a trainee in the centre booklet, with his exempted modules', function () {
+    expect(BookletKind::Centre->filled())->toHaveKeys(['partners', 'pathway'])
+        ->and(BookletKind::Centre->filledDescriptions())->toHaveKeys(['partners', 'pathway']);
+    $hygiene = SessionModule::query()->create(['training_session_id' => $this->session->id, 'position' => 9, 'title' => 'Hygiène alimentaire', 'planned_minutes' => 420, 'dating_mode' => 'seances']);
+    EnrolmentAdjustment::query()->create(['enrolment_id' => $this->lea->id, 'kind' => EnrolmentAdjustment::EXEMPT_MODULE, 'session_module_id' => $hygiene->id]);
+    app(BookletTemplates::class)->save(null, ['kind' => 'centre', 'name' => 'Cuisine', 'team' => [], 'training_ids' => [$this->training->id], 'das_ids' => [], 'parts' => [
+        ...TemplateParts::defaults(BookletKind::Centre),
+    ]], admin());
+
+    $pdf = app(CentrePdf::class);
+    $pdf->assemble($pdf->data(...$this->ids), BookletTemplates::content(app(BookletTemplates::class)->forTraining($this->training->id, BookletKind::Centre)));
+    $html = implode('', $this->html);
+
+    expect($html)->toContain('Présentation des partenaires')->toContain('lea.durand@example.test')->toContain('01/01/2000')
+        ->toContain('CAP FORMATION')
+        ->toContain('Parcours de formation')->toContain('Hygiène alimentaire')->toContain('7 h')->toContain('Dispensé');
 });

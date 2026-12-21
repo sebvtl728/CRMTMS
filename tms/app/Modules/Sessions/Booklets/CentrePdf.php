@@ -14,6 +14,9 @@ use App\Modules\Sessions\Booklets\Opening\OpeningParties;
 use App\Modules\Sessions\Booklets\Templates\BookletKind;
 use App\Modules\Sessions\Booklets\Templates\BookletTemplates;
 use App\Modules\Sessions\Dossiers\Dossier;
+use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Modules\SessionModule;
+use App\Modules\Sessions\Planning\IndividualPlanning;
 use App\Modules\Sessions\Public\Admission;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Carbon\CarbonImmutable;
@@ -148,8 +151,12 @@ final class CentrePdf
             ->orderBy('starts_on')->get();
         $titles = app(Trainings::class)->findMany($sessions->pluck('training_id')->unique()->values()->all());
 
+        $header = $this->subject->of($dossierId, $personId, BookletKind::Centre)['header'] ?? null;
+
         return [
-            'header' => $this->subject->of($dossierId, $personId, BookletKind::Centre)['header'] ?? null,
+            'header' => $header,
+            'partners' => $this->partners($dossierId, $personId, $header),
+            'pathway' => $this->pathway(BookletProfile::centreEnrolments($dossierId, $personId), $sessions->keyBy('id')->all(), $titles),
             'dossier_number' => Dossier::withTrashed()->whereKey($dossierId)->value('number'),
             'trainee' => $this->trainee($personId),
             'teachers' => Admission::booklet($dossierId, $personId)['teachers'] ?? [],
@@ -160,6 +167,81 @@ final class CentrePdf
             'months' => $months,
             'grid' => $this->grid->tree($dossierId, $personId, [FollowUpPage::CENTRE]),
         ];
+    }
+
+    /**
+     * Who takes part in the training of the trainee (the « partners » part):
+     * his contact card, his legal representative, the entreprise of the
+     * dossier, the centre.
+     *
+     * @param  array<string, mixed>|null  $header
+     * @return array{trainee: array<string, ?string>, legal: array<string, ?string>, employer: array<string, ?string>|null, centre: array<string, ?string>|null}
+     */
+    private function partners(string $dossierId, string $personId, ?array $header): array
+    {
+        $card = $this->fiches->contactCard('person', $personId) ?? [];
+        $account = Dossier::withTrashed()->whereKey($dossierId)->value('account_organisation_id');
+        $employer = is_string($account) ? $this->fiches->contactCard('organisation', $account) : null;
+        $centre = $header['company'] ?? $this->subject->organisation();
+
+        return [
+            'trainee' => [
+                'Nom' => isset($card['last_name']) ? mb_strtoupper((string) $card['last_name']) : null,
+                'Prénom' => $card['first_name'] ?? null,
+                'Né(e) le' => isset($card['birth_date']) ? CarbonImmutable::parse($card['birth_date'])->format('d/m/Y') : null,
+                'Adresse' => $card['address'] ?? null,
+                'Téléphone' => $card['phone'] ?? null,
+                'E-mail' => $card['email'] ?? null,
+            ],
+            'legal' => [
+                'Nom' => trim(($header['legal']['first_name'] ?? '').' '.($header['legal']['last_name'] ?? '')) ?: null,
+                'E-mail' => $header['legal']['email'] ?? null,
+            ],
+            'employer' => $employer === null ? null : [
+                'Raison sociale' => $employer['label'], 'Activité principale' => $employer['sector'],
+                'Adresse' => $employer['address'], 'Téléphone' => $employer['phone'], 'E-mail' => $employer['email'],
+            ],
+            'centre' => $centre === null ? null : [
+                'Raison sociale' => $centre['name'], 'Adresse' => $centre['address'] ?: null,
+                'Téléphone' => $centre['phone'] ?? null, 'E-mail' => $centre['email'] ?? null,
+            ],
+        ];
+    }
+
+    /**
+     * The pathway of the trainee (the « pathway » part): each session he
+     * follows, its dates, his planned hours, then its modules with their
+     * duration and those he is exempted from (IndividualPlanning).
+     *
+     * @param  list<Enrolment>  $enrolments
+     * @param  array<string, TrainingSession>  $sessions
+     * @param  array<string, mixed>  $titles
+     * @return list<array{label: string, dates: string, hours: ?string, modules: list<array{title: string, hours: ?string, dispensed: bool}>}>
+     */
+    private function pathway(array $enrolments, array $sessions, array $titles): array
+    {
+        $exempt = IndividualPlanning::exemptModules(array_map(fn (Enrolment $e) => $e->id, $enrolments));
+        $modules = SessionModule::query()->whereIn('training_session_id', array_map(fn (Enrolment $e) => $e->training_session_id, $enrolments))
+            ->orderBy('position')->orderBy('id')->get(['id', 'training_session_id', 'title', 'planned_minutes'])->groupBy('training_session_id');
+        $out = [];
+        foreach ($enrolments as $enrolment) {
+            $session = $sessions[$enrolment->training_session_id] ?? null;
+            if ($session === null) {
+                continue;
+            }
+            $out[] = [
+                'label' => $session->label($titles[$session->training_id]->title ?? null),
+                'dates' => $session->starts_on->format('d/m/Y').' au '.$session->ends_on->format('d/m/Y'),
+                'hours' => $enrolment->planned_hours === null ? null : self::hours((int) round((float) $enrolment->planned_hours * 60)),
+                'modules' => ($modules[$session->id] ?? collect())->map(fn (SessionModule $m) => [
+                    'title' => $m->title,
+                    'hours' => $m->planned_minutes === null ? null : self::hours((int) $m->planned_minutes),
+                    'dispensed' => in_array($m->id, $exempt[$enrolment->id] ?? [], true),
+                ])->values()->all(),
+            ];
+        }
+
+        return $out;
     }
 
     /** « 3 h », « 3 h 30 ». */
