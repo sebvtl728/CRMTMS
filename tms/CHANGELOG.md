@@ -7,6 +7,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Ajouté
 
+- **Entreprise d'accueil créée sur place** : dans la fenêtre « Stage de … » (onglet Planning), « Créer l'entreprise » ajoute une fiche entreprise au CRM (nom, SIRET, ville, contact) sans quitter la session. Une entreprise ressemblante est proposée d'abord ; un SIRET déjà connu est refusé.
 - **Cours pendant un stage** : la carte d'une période de stage indique les séances encore prévues sur ses dates et propose de les annuler en un clic (motif « Stage en entreprise »). Un stagiaire qui a ses propres dates de stage peut être dispensé des séances de ces dates, sans les annuler pour le groupe. Une séance déjà saisie ou d'un mois clôturé n'est jamais touchée. Le bloc des stages est désormais au-dessus des séances dans l'onglet Planning.
 - **Modèles de livret pour tous les stagiaires** : un modèle se crée pour l'**alternance** (centre et entreprise) ou pour la **formation continue** (centre). Chaque type a ses parties, ses signataires, ses champs et son modèle par défaut. Copier un modèle vers l'autre type est possible : l'écran dit ce qui a été retiré.
 - **À qui sert ce modèle** : il s'affecte à des formations, à des DAS ou aux deux. Le modèle de la formation passe avant celui de son DAS, puis vient le modèle par défaut. La fiche formation montre le modèle utilisé et pourquoi.

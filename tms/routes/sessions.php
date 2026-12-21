@@ -108,6 +108,7 @@ Route::middleware(['auth'])->prefix('sessions')->name('sessions.')->group(functi
         Route::post('{trainingSession}/modules/{sessionModule}/seances/preview', [SeanceController::class, 'preview'])->name('seances.preview');
         Route::post('{trainingSession}/modules/{sessionModule}/seances/generate', [SeanceController::class, 'generate'])->name('seances.generate');
         Route::get('{trainingSession}/placements/organisations', [PlacementController::class, 'organisations'])->middleware('throttle:sessions-trainees')->name('placements.organisations');
+        Route::post('{trainingSession}/placements/organisations', [PlacementController::class, 'storeOrganisation'])->middleware('throttle:sessions-trainees')->name('placements.organisations.store');
         Route::get('{trainingSession}/placements/people', [PlacementController::class, 'people'])->middleware('throttle:sessions-trainees')->name('placements.people');
         Route::post('{trainingSession}/placements/people', [PlacementController::class, 'storePerson'])->middleware('throttle:sessions-trainees')->name('placements.people.store');
         Route::post('{trainingSession}/placements', [PlacementController::class, 'store'])->name('placements.store');

@@ -3,6 +3,7 @@
 namespace App\Modules\Sessions\Planning;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Crm\Public\DuplicateOrganisation;
 use App\Modules\Crm\Public\DuplicateTrainee;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Crm\Public\Trainees;
@@ -143,6 +144,26 @@ class PlacementController extends Controller
         }
 
         return response()->json(['id' => $id], 201);
+    }
+
+    /**
+     * Quick creation of the host entreprise (an ordinary entreprise of the
+     * CRM); a similar one is reported (409) unless confirmed, a known SIRET
+     * refused (422).
+     */
+    public function storeOrganisation(Request $request, TrainingSession $trainingSession, Fiches $fiches): JsonResponse
+    {
+        SeanceController::authorizeManage($request, $trainingSession);
+        try {
+            $organisation = $fiches->createOrganisation([
+                ...$request->only(['name', 'siret', 'email', 'phone', 'postal_code', 'city']),
+                'confirm_duplicate' => $request->boolean('confirm_duplicate'),
+            ]);
+        } catch (DuplicateOrganisation $e) {
+            return response()->json(['message' => DuplicateOrganisation::MESSAGE, 'duplicates' => $e->candidates], 409);
+        }
+
+        return response()->json($organisation, 201);
     }
 
     private static function assertOf(TrainingSession $session, PlacementPeriod $period): void

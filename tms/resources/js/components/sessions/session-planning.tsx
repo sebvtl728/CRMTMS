@@ -1,5 +1,6 @@
 import InputError from '@/components/input-error';
-import { FichePicker, type Picked } from '@/components/sessions/fiche-picker';
+import { type Picked } from '@/components/sessions/fiche-picker';
+import { OrganisationPickerWithCreate } from '@/components/sessions/organisation-picker-with-create';
 import { PersonPickerWithCreate } from '@/components/sessions/person-picker-with-create';
 import type { Alert, PlacementRow, SeanceRow, SessionPlanning } from '@/components/sessions/session-modules';
 import { Badge } from '@/components/ui/badge';
@@ -1377,13 +1378,12 @@ function HostDialog({
                     </DialogHeader>
                     <div className="grid gap-2">
                         <Label htmlFor="host_organisation">Entreprise d'accueil</Label>
-                        <FichePicker
+                        <OrganisationPickerWithCreate
                             id="host_organisation"
-                            kind="organisation"
                             value={host}
                             onPick={setHost}
-                            placeholder="Rechercher une entreprise"
                             searchUrl={route('sessions.placements.organisations', sessionId)}
+                            createUrl={route('sessions.placements.organisations.store', sessionId)}
                         />
                         <InputError message={(errors as Record<string, string>).organisation_id} />
                     </div>
