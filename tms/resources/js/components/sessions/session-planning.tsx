@@ -1532,6 +1532,9 @@ export function SessionPlanningSeances({ session, planning }: { session: Session
 
     return (
         <div className="grid gap-6">
+            {/* Before the séances: the generator skips the common dates of a placement, so it is set first, in sight. */}
+            <Placements session={session} planning={planning} />
+
             <section id="seances" aria-label="Séances" className="grid scroll-mt-4 gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold">Séances · {planning.seances.filter((s) => s.status === 'planned').length}</h2>
@@ -1583,8 +1586,6 @@ export function SessionPlanningSeances({ session, planning }: { session: Session
                 />
                 <SeanceList sessionId={session.id} planning={planning} onEdit={setEditing} onCancel={setCancelling} />
             </section>
-
-            <Placements session={session} planning={planning} />
 
             {editing !== null && (
                 <SeanceDialog session={session} seance={editing === 'new' ? null : editing} planning={planning} onClose={() => setEditing(null)} />
