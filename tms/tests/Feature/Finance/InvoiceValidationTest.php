@@ -1043,6 +1043,50 @@ it('refuses an invoice whose company is no longer the dossier\'s, until it is re
     expect([$invoice->company_id, $invoice->number])->toBe([$other->id, 'FB-2026-00001']);
 });
 
+it('frees the billing settings once every invoice is fully credited, and locks them again at the next one', function () {
+    $x = fiSeed(opco: false);
+    $user = fvAccountant();
+    $id = $x['dossier']->id;
+    $plans = app(BillingPlans::class);
+    $planned = ['rhythm' => 'end', 'basis' => 'planned'];
+    $invoice = fvValidate(fvDraft($x, 'contractor', $user), $user);
+
+    // A partial credit note frees nothing.
+    $partial = fvCreditPrices(app(CreditNotes::class)->create($user, $invoice), ['-100,00']);
+    fvValidate($partial, $user);
+    expect($plans->for($id)['locked'])->toBeTrue()
+        ->and(fn () => $plans->save($id, $planned))->toThrow(UserFacingHttpException::class, BillingPlans::LOCKED);
+
+    // The rest given back: rhythm and basis change, what is due follows them.
+    $rest = $invoice->total_ht_cents - 10000;
+    fvValidate(fvCreditPrices(app(CreditNotes::class)->create($user, $invoice), ['-'.number_format($rest / 100, 2, ',', '')]), $user);
+    expect($plans->for($id)['locked'])->toBeFalse()
+        ->and($plans->forMany([$id])[$id]['locked'])->toBeFalse()
+        ->and(fiDue($id)['contractor']['total_cents'])->toBe($invoice->total_ht_cents);
+    $plans->save($id, $planned);
+    expect(fiDue($id)['contractor']['total_cents'])->toBe(100000);
+
+    // So do the company and the contractor; the dossier keeps its accounting pieces out of the trash.
+    expect(BillingGuards::partiesLocked($id))->toBeNull()
+        ->and(BillingGuards::fundingLocked($id))->toBeNull()
+        ->and(BillingGuards::dossierTrashable($id))->toBe(BillingPlans::HAS_INVOICES);
+
+    fvValidate(fvDraft($x, 'contractor', $user), $user);
+    expect($plans->for($id)['locked'])->toBeTrue()
+        ->and(BillingGuards::partiesLocked($id))->toBe(BillingPlans::HAS_INVOICES)
+        ->and(fn () => $plans->save($id, ['rhythm' => 'end', 'basis' => 'realised']))->toThrow(UserFacingHttpException::class, BillingPlans::LOCKED);
+});
+
+it('bills from the first month again when a dossier fully credited goes from the end of the training to monthly', function () {
+    $x = fiSeed(opco: false);
+    $user = fvAccountant();
+    $invoice = fvValidate(fvDraft($x, 'contractor', $user), $user);
+    fvValidate(app(CreditNotes::class)->create($user, $invoice), $user);
+
+    app(BillingPlans::class)->save($x['dossier']->id, ['rhythm' => 'monthly', 'basis' => 'realised']);
+    expect(fiDue($x['dossier']->id)['contractor'])->toMatchArray(['cut_off' => '2026-09', 'total_cents' => $invoice->total_ht_cents]);
+});
+
 it('refuses to delete a funding already invoiced', function () {
     $x = fiSeed();
     $user = fvAccountant();

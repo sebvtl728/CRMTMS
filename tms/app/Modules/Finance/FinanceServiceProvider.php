@@ -106,12 +106,13 @@ class FinanceServiceProvider extends ServiceProvider
         // « Facturation » block of the dossier page.
         DossierBlocks::register('finance.billing', fn (string $dossierId, User $viewer) => BillingBlock::for($dossierId, $viewer), 30);
 
-        // A validated invoice freezes who pays directly, the issuing company and the contractor,
-        // and keeps the dossier out of the trash; an invoiced funding keeps its funder.
+        // A validated invoice freezes who pays directly, the issuing company and the contractor until it is
+        // fully credited, and always keeps the dossier out of the trash; an invoiced funding keeps its funder.
         $hasInvoices = fn (string $dossierId): ?string => app(BillingPlans::class)->isLocked($dossierId) ? BillingPlans::HAS_INVOICES : null;
-        BillingGuards::register(BillingGuards::FUNDING_LOCKED, 'finance.invoices', $hasInvoices);
+        $frozen = fn (string $dossierId): ?string => app(BillingPlans::class)->isFrozen($dossierId) ? BillingPlans::HAS_INVOICES : null;
+        BillingGuards::register(BillingGuards::FUNDING_LOCKED, 'finance.invoices', $frozen);
         BillingGuards::register(BillingGuards::DOSSIER_TRASHABLE, 'finance.invoices', $hasInvoices);
-        BillingGuards::register(BillingGuards::PARTIES_LOCKED, 'finance.invoices', $hasInvoices);
+        BillingGuards::register(BillingGuards::PARTIES_LOCKED, 'finance.invoices', $frozen);
         BillingGuards::register(BillingGuards::FUNDER_LOCKED, 'finance.invoices', fn (string $fundingId): ?string => Invoice::query()
             ->where('funding_id', $fundingId)->whereIn('status', InvoiceStatus::values(InvoiceStatus::ISSUED))->exists() ? BillingPlans::HAS_INVOICES : null);
 

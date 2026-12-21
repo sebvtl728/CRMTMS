@@ -14,8 +14,8 @@
 
 ![Le bloc Facturation d'un dossier](capture:facturation-bloc-dossier)
 
-Le bloc indique aussi les **Financements payés directement** (les financeurs qui recevront leur propre facture) et le **Reste à facturer**. Pour qu'un financeur reçoive sa facture, son financement doit être accordé, porter la case « Paie directement l'organisme » et son numéro de prise en charge.
+Le bloc indique aussi les **Financements payés directement** (les financeurs qui recevront leur propre facture) et le **Reste à facturer**. Pour qu'un financeur reçoive sa facture, son financement doit être accordé, porter la case « Paie directement l'organisme » et son numéro de prise en charge. Quand tout le prix est réglé hors d'Octopus-ERP (par exemple par le CPF), il écrit « Rien à facturer au contractant ».
 
-> **Bon à savoir** : dès la première facture validée du dossier, le rythme, la base et l'échéancier ne changent plus. Pour les modifier, il faut d'abord faire un avoir.
+> **Bon à savoir** : dès la première facture validée du dossier, le rythme, la base et l'échéancier ne changent plus. Pour les modifier, annulez d'abord toutes ses factures par des avoirs.
 
 > **Bon à savoir** : pour un particulier, la première échéance ne dépasse pas 30 % du prix et ne tombe pas pendant ses 14 jours de rétractation.

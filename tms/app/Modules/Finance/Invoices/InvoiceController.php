@@ -14,6 +14,8 @@ use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
 use App\Modules\Crm\Public\Trainees;
+use App\Modules\Finance\Billing\BillingCalculator;
+use App\Modules\Finance\Billing\CutOff;
 use App\Modules\Finance\Billing\Dossiers;
 use App\Modules\Finance\Billing\Particulier;
 use App\Modules\Finance\Funders\FunderProfiles;
@@ -52,6 +54,9 @@ class InvoiceController extends Controller
     public const ARCHIVE_LOST = 'Le PDF archivé de cette pièce est introuvable : contactez l\'administrateur.';
 
     public const NOTHING_DUE = 'Rien n\'est encore dû sur ce dossier (%s) : ajoutez des lignes libres, ou revenez quand la facturation sera possible et cliquez « Recalculer ».';
+
+    /** %s: the amount, the kinds of funding. */
+    public const SETTLED_OUTSIDE = 'Rien à facturer au contractant : %s sont réglés hors d\'Octopus-ERP (%s).';
 
     public const NOW_DUE = 'Un montant est maintenant dû sur ce dossier : cliquez « Recalculer » pour l\'ajouter à ce brouillon.';
 
@@ -233,6 +238,8 @@ class InvoiceController extends Controller
             $row = array_column($due['rows'], null, 'recipient_key')[Ledger::keyOf($invoice)] ?? null;
             if ($row !== null && $row['kind'] === Invoice::INVOICE) {
                 $warnings[] = self::NOW_DUE;
+            } elseif ($row === null && $invoice->funding_id === null && ($settled = self::settledOutside($dossier)) !== null) {
+                $warnings[] = $settled.' Supprimez ce brouillon, sauf pour facturer autre chose en ligne libre.';
             } elseif ($row === null && ($reason = $due['soon'][0]['reason'] ?? null) !== null) {
                 $warnings[] = sprintf(self::NOTHING_DUE, $reason);
             }
@@ -422,7 +429,26 @@ class InvoiceController extends Controller
                 'draft_url' => $r['draft']['url'] ?? null,
             ], $result['rows']),
             'soon' => $result['soon'][0]['reason'] ?? null,
+            'settled_outside' => in_array(Invoice::CONTRACTOR, array_column($result['rows'], 'recipient_key'), true)
+                || ($dossier = Dossiers::one($dossierId)) === null ? null : self::settledOutside($dossier),
         ]);
+    }
+
+    /**
+     * Why the contractor owes nothing when fundings billed outside the TMS cover the price.
+     *
+     * @param  array<string, mixed>  $dossier
+     */
+    private static function settledOutside(array $dossier): ?string
+    {
+        $cents = BillingCalculator::settledOutside($dossier, CutOff::on(Due::today()));
+        if ($cents === null) {
+            return null;
+        }
+        $types = array_column(array_filter($dossier['fundings'], fn (array $f) => $f['external_billing'] && $f['status'] === 'agreed'), 'type_id');
+        $labels = ReferenceItem::withTrashed()->whereKey(array_unique($types))->orderBy('label')->pluck('label')->implode(', ');
+
+        return sprintf(self::SETTLED_OUTSIDE, Money::format($cents), $labels);
     }
 
     public function destroy(Request $request, string $invoiceId): RedirectResponse

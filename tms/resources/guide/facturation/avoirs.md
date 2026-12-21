@@ -14,4 +14,4 @@ L'avoir est émis par la même société et adressé au même destinataire que l
 
 La page **À facturer** propose aussi d'elle-même un avoir quand moins d'heures ont été faites que facturées (**Avoir proposé**).
 
-> **Bon à savoir** : pour changer le rythme de facturation, la société émettrice ou le contractant d'un dossier déjà facturé, faites d'abord l'avoir de ses factures validées.
+> **Bon à savoir** : pour changer le rythme de facturation, la société émettrice ou le contractant d'un dossier déjà facturé, annulez d'abord entièrement toutes ses factures validées par des avoirs.

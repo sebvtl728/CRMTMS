@@ -129,6 +129,22 @@ final class BillingCalculator
     }
 
     /**
+     * The planned price settled outside the TMS (CPF…) when it leaves the
+     * contractor nothing to pay; null otherwise, or when a market invoices
+     * part of it (it has its own mention).
+     *
+     * @param  array<string, mixed>  $dossier
+     */
+    public static function settledOutside(array $dossier, CutOff $cut): ?int
+    {
+        $planned = self::compute($dossier, ['enrolments' => [], 'sessions' => []], self::PLANNED, BillingPlans::NOT_BILLED, $cut)->byRecipient;
+        $external = array_sum(array_column(array_filter($planned, fn (array $r) => $r['external']), 'training_cents'));
+        $market = array_filter($dossier['fundings'], fn (array $f) => ($f['market_billed'] ?? null) !== null) !== [];
+
+        return $external === 0 || $market || $planned['contractor']['training_cents'] !== 0 ? null : $external;
+    }
+
+    /**
      * The advance due by each funding at the cut-off, by funding id.
      *
      * @param  array<string, mixed>  $dossier
