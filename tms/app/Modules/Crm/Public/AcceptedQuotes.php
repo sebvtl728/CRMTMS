@@ -64,6 +64,7 @@ final class AcceptedQuotes
                 'total_ht_cents' => QuoteTotals::cents((string) $line->total_ht),
                 'session_start_on' => $line->session_start_on?->toDateString(),
                 'session_end_on' => $line->session_end_on?->toDateString(),
+                'training_session_id' => $line->training_session_id,
             ])->values()->all(),
             funding_mode_id: $quote->funding_mode_id ?? $opportunity->funding_mode_id,
         );

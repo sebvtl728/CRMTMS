@@ -22,6 +22,8 @@ interface QuoteLineRow {
     das: string | null;
     label: string;
     description: string | null;
+    /** The session the line is for; planned: a draft joins its planning. */
+    session: { number: string; planned: boolean } | null;
     session_start_on: string | null;
     session_end_on: string | null;
     /** RNCP and RS codes printed on the quote (« RNCP38430 - Commis de cuisine »). */
@@ -74,6 +76,16 @@ function sessionDates(line: QuoteLineRow): string | null {
     return !line.session_end_on || line.session_end_on === line.session_start_on
         ? `Session le ${formatDay(line.session_start_on)}`
         : `Session du ${formatDay(line.session_start_on)} au ${formatDay(line.session_end_on)}`;
+}
+
+/** The session of a line; on a draft, whether its planning is joined. */
+function SessionNote({ session, draft }: { session: { number: string; planned: boolean }; draft: boolean }) {
+    return (
+        <p className="text-muted-foreground text-xs">
+            Session {session.number}
+            {draft && (session.planned ? ' · planning joint au devis' : ' · sans planning : rien à joindre')}
+        </p>
+    );
 }
 
 interface ShowProps {
@@ -380,7 +392,8 @@ export default function QuoteShow({
                                             {l.certifications.map((c) => (
                                                 <p key={c}>Certification : {c}</p>
                                             ))}
-                                            {sessionDates(l) && <p className="font-medium">{sessionDates(l)}</p>}
+                                            {sessionDates(l) && <p className="font-semibold">{sessionDates(l)}</p>}
+                                            {l.session && <SessionNote session={l.session} draft={q.status.value === 'draft'} />}
                                             {l.modules.length > 0 && (
                                                 <ul className="text-muted-foreground list-disc pl-5">
                                                     {l.modules.map((m, i) => (
@@ -423,6 +436,8 @@ export default function QuoteShow({
                                 {l.certifications.map((c) => (
                                     <p key={c}>Certification : {c}</p>
                                 ))}
+                                {sessionDates(l) && <p className="font-semibold">{sessionDates(l)}</p>}
+                                {l.session && <SessionNote session={l.session} draft={q.status.value === 'draft'} />}
                                 {l.description && <p className="text-muted-foreground whitespace-pre-line">{l.description}</p>}
                                 <p>
                                     {decimalInput(l.quantity)} {l.unit_label} × {formatAmount(l.unit_price)}

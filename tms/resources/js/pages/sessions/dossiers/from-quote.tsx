@@ -41,6 +41,8 @@ interface PlanLine {
     /** Session dates planned on the quote line (Y-m-d), proposed for a new session. */
     starts_on: string | null;
     ends_on: string | null;
+    /** The session chosen on the quote, when still open to the dossier. */
+    session_id: string | null;
     sessions: SessionOption[];
 }
 
@@ -147,7 +149,7 @@ export default function DossierFromQuote({ existing, plan, options, can }: Props
     const [lines, setLines] = useState<LineState[]>(() =>
         (plan?.lines ?? []).map((l) => ({
             choice: !can.sessions ? 'later' : l.sessions.length > 0 ? 'existing' : 'new',
-            session_id: '',
+            session_id: l.session_id ?? '',
             new_session: {
                 title: '',
                 kind: account?.type === 'organisation' ? 'intra' : 'individual',

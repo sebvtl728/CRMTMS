@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Devis : rattacher une session et joindre son planning.** Sur une ligne de formation, le champ **Session** propose les sessions à venir de la formation (une session intra n'apparaît que pour son entreprise). La session choisie donne ses dates à la ligne, et son **planning prévisionnel** (dates, horaires, modules, lieux, périodes en entreprise) est joint au PDF, après les programmes et avant les conditions générales. Il est figé à l'envoi. Il ne cite ni les formateurs ni les modules masqués. Une session sans planning n'ajoute rien, et un devis dont la session est annulée ne part pas. Le dossier créé depuis le devis propose cette session d'office.
+
 ## [0.16.10] - 2026-12-21
 
 ### Modifié

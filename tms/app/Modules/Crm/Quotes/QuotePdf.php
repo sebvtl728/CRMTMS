@@ -24,7 +24,7 @@ use RuntimeException;
  *
  * A quote with training lines joins, after the quote itself, the programme
  * without hours of each of its trainings (order of the lines, once each),
- * then its terms annex last (PdfRenderer::merge). The joined documents are
+ * the planning of each session chosen on a line (QuoteLineSessions), then its terms annex last (PdfRenderer::merge). The joined documents are
  * archived with the source of the quote (PdfSource appendices), so that an
  * online signature gives the same document. Without training: one
  * document, terms included, as before.
@@ -38,6 +38,7 @@ class QuotePdf
         private readonly CompanyBranding $branding,
         private readonly Trainings $trainings,
         private readonly QuoteCertifications $certifications,
+        private readonly QuoteLineSessions $sessions,
     ) {}
 
     /**
@@ -98,7 +99,8 @@ class QuotePdf
 
     /**
      * The quote rendered (without its terms when documents are joined) and
-     * the PDFs to join after it: programmes without hours, then the terms.
+     * the PDFs to join after it: programmes without hours, plannings of the
+     * sessions, then the terms.
      *
      * @return array{html: string, footer: string, pdf: string, appendices: list<string>}
      *
@@ -117,7 +119,8 @@ class QuotePdf
                 $programmes[] = $programme;
             }
         }
-        if ($programmes === []) {
+        $joined = [...$programmes, ...$this->sessions->plannings($quote)];
+        if ($joined === []) {
             $html = $this->html($quote, $watermark);
 
             return ['html' => $html, 'footer' => $footer, 'pdf' => $this->renderer->fromHtml($html, $footer), 'appendices' => []];
@@ -127,7 +130,7 @@ class QuotePdf
         $pdf = $this->renderer->fromHtml($html, $footer);
         $terms = ($quote->company->quote_terms ?? '') !== '' ? $this->renderer->fromHtml($this->html($quote, $watermark, 'terms'), $footer) : null;
 
-        return ['html' => $html, 'footer' => $footer, 'pdf' => $pdf, 'appendices' => $terms === null ? $programmes : [...$programmes, $terms]];
+        return ['html' => $html, 'footer' => $footer, 'pdf' => $pdf, 'appendices' => $terms === null ? $joined : [...$joined, $terms]];
     }
 
     /**
@@ -145,6 +148,7 @@ class QuotePdf
         );
 
         $certifications = $this->certifications->of($quote);
+        $this->sessions->follow($quote);
 
         return view('documents.quote', [
             'part' => $part,

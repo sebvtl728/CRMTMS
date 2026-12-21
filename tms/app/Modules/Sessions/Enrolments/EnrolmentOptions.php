@@ -79,15 +79,15 @@ final class EnrolmentOptions
     /**
      * Sessions of $trainingIds a dossier of the contractant
      * $accountOrganisationId (null: a particulier) may enrol on, in the scope
-     * of sessions.sessions.update: not cancelled; inter ones; intra ones of
+     * of sessions.sessions.update (or $permission): not cancelled; inter ones; intra ones of
      * that entreprise; individual ones still free (any contractant).
      *
      * @param  list<string>  $trainingIds
      * @return Builder<TrainingSession>
      */
-    public static function openSessions(array $trainingIds, ?string $accountOrganisationId, User $user): Builder
+    public static function openSessions(array $trainingIds, ?string $accountOrganisationId, User $user, string $permission = Permissions::SESSIONS_UPDATE): Builder
     {
-        return SessionsVisibility::sessions(TrainingSession::query(), $user, Permissions::SESSIONS_UPDATE)
+        return SessionsVisibility::sessions(TrainingSession::query(), $user, $permission)
             ->whereIn('training_sessions.training_id', $trainingIds)
             ->where('training_sessions.status', '<>', SessionStatus::Cancelled->value)
             ->where(fn (Builder $q) => $q->where('training_sessions.kind', SessionKind::Inter->value)

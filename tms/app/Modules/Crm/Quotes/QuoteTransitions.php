@@ -53,6 +53,8 @@ final class QuoteTransitions
 
     public const VALIDITY_PASSED = 'La date de validité est dépassée : modifiez les dates du devis avant de l\'envoyer.';
 
+    public const SESSION_UNAVAILABLE = 'La session %s de ce devis est annulée ou supprimée : modifiez le devis pour en choisir une autre.';
+
     public const NO_ARCHIVE = 'Le PDF archivé de ce devis est introuvable : il ne peut pas être joint au message. Contactez l\'administrateur.';
 
     /** Bytes: the quote PDF and the brochures of one e-mail. */
@@ -83,8 +85,9 @@ final class QuoteTransitions
         if ($draft->valid_until->toDateString() < CarbonImmutable::now(QuoteNumbering::TIMEZONE)->toDateString()) {
             return self::VALIDITY_PASSED;
         }
+        $session = app(QuoteLineSessions::class)->unavailable($draft);
 
-        return null;
+        return $session === null ? null : sprintf(self::SESSION_UNAVAILABLE, $session);
     }
 
     /** A draft saved under the other VAT regime of its company. */

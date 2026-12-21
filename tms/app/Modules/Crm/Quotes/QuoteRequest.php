@@ -13,6 +13,7 @@ use App\Modules\Crm\Opportunities\Opportunity;
 use App\Modules\Crm\Opportunities\OpportunityAccounts;
 use App\Modules\Crm\People\Person;
 use App\Modules\Crm\People\PersonRequest;
+use App\Modules\Crm\Public\QuoteSessions;
 use App\Modules\Crm\Visibility\CrmVisibility;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -112,6 +113,8 @@ class QuoteRequest extends FormRequest
 
             return [
                 'training_id' => $clean($line['training_id'] ?? null),
+                // A free line has no session.
+                'training_session_id' => $clean($line['training_id'] ?? null) === null ? null : $clean($line['training_session_id'] ?? null),
                 'label' => $clean($line['label'] ?? null),
                 'description' => $clean($line['description'] ?? null),
                 'session_start_on' => $clean($line['session_start_on'] ?? null),
@@ -151,6 +154,7 @@ class QuoteRequest extends FormRequest
             'lines' => ['required', 'array', 'min:1', 'max:'.self::MAX_LINES],
             'lines.*' => ['array'],
             'lines.*.training_id' => ['nullable', 'bail', 'string', $this->available($kept)],
+            'lines.*.training_session_id' => ['nullable', $this->offeredSession()],
             'lines.*.label' => ['required', 'string', 'max:300'],
             'lines.*.description' => ['nullable', 'string', 'max:2000'],
             'lines.*.session_start_on' => ['nullable', 'required_with:lines.*.session_end_on', 'date_format:Y-m-d'],
@@ -218,6 +222,7 @@ class QuoteRequest extends FormRequest
             'notes' => $v['notes'] ?? null,
             'lines' => array_values(array_map(fn (array $l) => [
                 'training_id' => $l['training_id'] ?? null,
+                'training_session_id' => $l['training_session_id'] ?? null,
                 'label' => $l['label'],
                 'description' => $l['description'] ?? null,
                 'session_start_on' => $l['session_start_on'] ?? null,
@@ -280,6 +285,36 @@ class QuoteRequest extends FormRequest
                 $fail('Cette formation est désactivée : choisissez-en une autre.');
             }
         };
+    }
+
+    /** A session offered for the training of its line, or one the quote already has for it. */
+    private function offeredSession(): Closure
+    {
+        $allowed = null;
+
+        return function (string $attribute, mixed $value, Closure $fail) use (&$allowed): void {
+            $trainingId = $this->input(str_replace('training_session_id', 'training_id', $attribute));
+            $allowed ??= $this->allowedSessions();
+            if (! is_string($value) || ! is_string($trainingId) || ! in_array($value, $allowed[$trainingId] ?? [], true)) {
+                $fail('Choisissez une session de la liste.');
+            }
+        };
+    }
+
+    /** @return array<string, list<string>> session ids by training id */
+    private function allowedSessions(): array
+    {
+        $user = $this->user();
+        $lines = $this->input('lines');
+        $trainingIds = array_values(array_unique(array_filter(is_array($lines) ? array_column($lines, 'training_id') : [], fn (mixed $id) => is_string($id) && Str::isUuid($id))));
+        $allowed = $user instanceof User
+            ? array_map(fn (array $rows) => array_column($rows, 'id'), app(QuoteSessions::class)->offered($trainingIds, $this->opportunity()?->organisation_id, $user))
+            : [];
+        foreach ($this->current()?->lines()->whereNotNull('training_session_id')->get(['training_id', 'training_session_id']) ?? [] as $line) {
+            $allowed[(string) $line->training_id][] = (string) $line->training_session_id;
+        }
+
+        return $allowed;
     }
 
     /**

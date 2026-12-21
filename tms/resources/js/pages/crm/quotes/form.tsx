@@ -15,6 +15,7 @@ import { FormEventHandler, useState } from 'react';
 
 interface StoredLine {
     training_id: string | null;
+    training_session_id: string | null;
     label: string;
     description: string | null;
     session_start_on: string | null;
