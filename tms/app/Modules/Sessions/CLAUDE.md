@@ -81,3 +81,7 @@ Spec `docs/superpowers/specs/2026-12-12-marches-m5-stagiaires-orientes-design.md
 ## Mise à jour d'un financement par un autre module (2026-12-18)
 
 - `Sessions\Public\FundingUpdates::apply($fundingId, $changes)` (`agreement_number`, `amount_cents`, `agreed`, `pays_directly`) sous verrou du dossier, 409 sur un dossier annulé ; `of($fundingIds)` les lit en lot. Utilisé par Opco (liaison et synchronisation OPCO) ; Sessions n'importe jamais Opco.
+
+## Récapitulatif du planning (2026-12-21)
+
+- **Récapitulatif du planning** (`Planning\PlanningRecap`) : calculé sur les lignes déjà lues par la page (`SeanceRows`, `SessionModules::rows`, `PlacementPeriods::rows`) et les alertes de `Conflicts` ; une seule requête de plus (fermetures). Jamais pour qui ne voit qu'une partie des séances (`SessionsVisibility::allowsWholeSession`).

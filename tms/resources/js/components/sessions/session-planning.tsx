@@ -2,6 +2,7 @@ import InputError from '@/components/input-error';
 import { type Picked } from '@/components/sessions/fiche-picker';
 import { OrganisationPickerWithCreate } from '@/components/sessions/organisation-picker-with-create';
 import { PersonPickerWithCreate } from '@/components/sessions/person-picker-with-create';
+import { PlanningRecap } from '@/components/sessions/planning-recap';
 import type { Alert, PlacementRow, SeanceRow, SessionPlanning } from '@/components/sessions/session-modules';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -115,7 +116,30 @@ function PlanningCalendar({
     const [view, setView] = useState<'month' | 'week'>('month');
     const [month, setMonth] = useState(firstDay.slice(0, 7));
     const [week, setWeek] = useState(mondayOf(firstDay));
+    // The day (or the days) a point of the recap leads to.
+    const [target, setTarget] = useState<{ date: string; end: string } | null>(null);
+    const table = useRef<HTMLDivElement>(null);
     const { holidays, closures, interval_days, placement_days } = planning.calendar;
+
+    useEffect(() => {
+        if (target) table.current?.querySelector(`[data-day="${target.date}"]`)?.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }, [target]);
+
+    const goTo = (day: { date: string; end: string }) => {
+        setMonth(day.date.slice(0, 7));
+        setWeek(mondayOf(day.date));
+        setTarget({ ...day });
+    };
+
+    // Days to check, with why (a whole empty week or the hours of a module mark no day).
+    const toCheck = useMemo(() => {
+        const byDay: Record<string, string[]> = {};
+        planning.recap?.points
+            .filter((p) => p.type !== 'hours' && p.type !== 'empty_week')
+            .forEach((p) => p.items.forEach((i) => i.date && (byDay[i.date] ??= []).push(p.title)));
+
+        return byDay;
+    }, [planning.recap]);
 
     const items = useMemo(() => {
         const byDay: Record<string, CalendarItem[]> = {};
@@ -128,6 +152,7 @@ function PlanningCalendar({
     }, [planning, interval_days, placement_days]);
 
     const shift = (n: number) => {
+        setTarget(null);
         if (view === 'month') {
             const [y, m] = month.split('-').map(Number);
             const date = new Date(Date.UTC(y, m - 1 + n, 1));
@@ -139,7 +164,13 @@ function PlanningCalendar({
     const [y, m] = month.split('-').map(Number);
     const title = view === 'month' ? `${MONTHS[m - 1]} ${y}` : `Semaine du ${formatDay(week)} au ${formatDay(addDays(week, 6))}`;
 
+    const period =
+        view === 'month'
+            ? { label: 'Ce mois' as const, from: `${month}-01`, to: `${month}-31` }
+            : { label: 'Cette semaine' as const, from: week, to: addDays(week, 6) };
+
     const cell = (day: string, inMonth: boolean, tall: boolean) => {
+        const targeted = target !== null && day >= target.date && day <= target.end;
         const shade = dayShade(day, holidays, closures);
         const inSession = day >= session.starts_on && day <= session.ends_on;
         const all = items[day] ?? [];
@@ -159,11 +190,20 @@ function PlanningCalendar({
         return (
             <td
                 key={day}
-                className={`overflow-hidden border-l p-1 align-top first:border-l-0 ${tall ? 'h-48' : 'h-28'} ${shade.off || !inMonth ? 'bg-muted/40' : ''} ${inMonth ? '' : 'text-muted-foreground'}`}
+                data-day={day}
+                className={`overflow-hidden border-l p-1 align-top first:border-l-0 ${tall ? 'h-48' : 'h-28'} ${shade.off || !inMonth ? 'bg-muted/40' : ''} ${inMonth ? '' : 'text-muted-foreground'} ${targeted ? 'ring-primary ring-2 ring-inset' : ''}`}
             >
                 <div className="mb-1 flex min-w-0 items-start justify-between gap-1 text-xs">
-                    <span className={`shrink-0 ${inSession ? 'font-semibold' : ''}`}>
+                    <span className={`shrink-0 ${inSession ? 'font-semibold' : ''} ${targeted ? 'text-primary' : ''}`}>
                         {tall ? `${WEEKDAYS_SHORT[isoWeekday(day) - 1]} ${formatDay(day)}` : Number(day.slice(8))}
+                        {toCheck[day] && (
+                            <span title={toCheck[day].join('\n')}>
+                                <AlertTriangle
+                                    className="ml-1 inline h-3 w-3 text-amber-600"
+                                    aria-label={`À vérifier : ${toCheck[day].join(', ')}`}
+                                />
+                            </span>
+                        )}
                     </span>
                     {shade.label && (
                         <span className="text-muted-foreground min-w-0 truncate text-[10px] italic" title={shade.label}>
@@ -252,7 +292,9 @@ function PlanningCalendar({
                         size="sm"
                         variant={view === 'week' ? 'default' : 'outline'}
                         onClick={() => {
-                            setWeek(mondayOf(month === firstDay.slice(0, 7) ? firstDay : `${month}-01`));
+                            setWeek(
+                                mondayOf(target?.date.startsWith(month) ? target.date : month === firstDay.slice(0, 7) ? firstDay : `${month}-01`),
+                            );
                             setView('week');
                         }}
                     >
@@ -260,7 +302,8 @@ function PlanningCalendar({
                     </Button>
                 </div>
             </div>
-            <div className="overflow-x-auto rounded-xl border">
+            {planning.recap && <PlanningRecap recap={planning.recap} seances={planning.seances} session={session} period={period} onGo={goTo} />}
+            <div ref={table} className="overflow-x-auto rounded-xl border">
                 <table className="w-full min-w-[42rem] table-fixed text-sm">
                     <thead className="bg-muted/50">
                         <tr>

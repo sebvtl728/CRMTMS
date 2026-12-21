@@ -45,6 +45,8 @@ export interface SessionPlanning {
     /** sessions.seances.manage and its scope on the session: séances, assistant, placements. */
     can_seances: boolean;
     seances: SeanceRow[];
+    /** Null without a planned séance, or when the viewer only sees his own. */
+    recap: PlanningRecapData | null;
     seance_modules: Option[];
     placements: PlacementRow[];
     calendar: {
@@ -63,6 +65,24 @@ export interface SessionPlanning {
               default_room: string | null;
           }>)
         | null;
+}
+
+export interface RecapItem {
+    text: string;
+    /** First and last day it is about; null when it has none (a module without séance). */
+    date: string | null;
+    end: string | null;
+}
+
+/** Recap of the planning and the points that look like a wrong date (Sessions\Planning\PlanningRecap). */
+export interface PlanningRecapData {
+    seances: number;
+    /** « 21 h » */
+    scheduled: string;
+    planned: string;
+    first: string;
+    last: string;
+    points: { type: string; title: string; items: RecapItem[] }[];
 }
 
 export interface Alert {
