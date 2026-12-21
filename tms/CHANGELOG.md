@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.16.10] - 2026-12-21
+
 ### Modifié
 
 - Facturation : quand le prix d'un dossier est entièrement réglé hors d'Octopus-ERP (CPF par exemple), le bloc Facturation et le brouillon vide disent **« Rien à facturer au contractant »**, avec le montant, au lieu de « Mois non clôturé ».
