@@ -97,6 +97,7 @@ Route::middleware(['auth'])->prefix('sessions')->name('sessions.')->group(functi
     Route::delete('{trainingSession}/notes/{sessionNote}', [SessionNoteController::class, 'destroyNote'])->middleware('can:sessions.sessions.view')->name('notes.destroy');
     // Séances, the generation assistant and placements: sessions.seances.manage and its scope on the session.
     Route::middleware('can:sessions.seances.manage')->group(function () {
+        Route::post('{trainingSession}/end/align', [SeanceController::class, 'alignEnd'])->name('end.align');
         Route::post('{trainingSession}/seances', [SeanceController::class, 'store'])->name('seances.store');
         Route::post('{trainingSession}/seances/check', [SeanceController::class, 'check'])->name('seances.check');
         Route::post('{trainingSession}/seances/batch', [SeanceController::class, 'batchUpdate'])->name('seances.batch');

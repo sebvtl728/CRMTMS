@@ -3,6 +3,7 @@
 namespace App\Modules\Sessions\Modules;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Sessions\Planning\SessionEnd;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,9 +23,10 @@ class SessionModuleController extends Controller
     {
         Gate::authorize('update', $trainingSession);
 
+        $before = $trainingSession->ends_on->toDateString();
         $this->modules->save($trainingSession, $request->all());
 
-        return $this->back($trainingSession, 'Module ajouté.');
+        return $this->back($trainingSession, 'Module ajouté.', $before);
     }
 
     public function update(Request $request, TrainingSession $trainingSession, SessionModule $sessionModule): RedirectResponse
@@ -32,9 +34,10 @@ class SessionModuleController extends Controller
         Gate::authorize('update', $trainingSession);
         self::assertOf($trainingSession, $sessionModule);
 
+        $before = $trainingSession->ends_on->toDateString();
         $this->modules->save($trainingSession, $request->all(), $sessionModule);
 
-        return $this->back($trainingSession, 'Module enregistré.');
+        return $this->back($trainingSession, 'Module enregistré.', $before);
     }
 
     public function destroy(TrainingSession $trainingSession, SessionModule $sessionModule): RedirectResponse
@@ -42,9 +45,10 @@ class SessionModuleController extends Controller
         Gate::authorize('update', $trainingSession);
         self::assertOf($trainingSession, $sessionModule);
 
+        $before = $trainingSession->ends_on->toDateString();
         $this->modules->delete($sessionModule);
 
-        return $this->back($trainingSession->refresh(), 'Module supprimé.');
+        return $this->back($trainingSession->refresh(), 'Module supprimé.', $before);
     }
 
     public function mode(Request $request, TrainingSession $trainingSession, SessionModule $sessionModule): RedirectResponse
@@ -55,7 +59,7 @@ class SessionModuleController extends Controller
 
         $this->modules->switchMode($sessionModule, is_string($mode) ? $mode : '');
 
-        return $this->back($trainingSession, 'Mode de datation modifié.');
+        return $this->back($trainingSession, 'Mode de datation modifié.', $trainingSession->ends_on->toDateString());
     }
 
     /**
@@ -78,9 +82,10 @@ class SessionModuleController extends Controller
     {
         Gate::authorize('update', $trainingSession);
 
+        $before = $trainingSession->ends_on->toDateString();
         $this->modules->resetFromTraining($trainingSession);
 
-        return $this->back($trainingSession->refresh(), 'Modules de la formation repris.');
+        return $this->back($trainingSession->refresh(), 'Modules de la formation repris.', $before);
     }
 
     private static function assertOf(TrainingSession $session, SessionModule $module): void
@@ -90,12 +95,13 @@ class SessionModuleController extends Controller
 
     /**
      * Back to the session, with the warning of trainees planned above its
-     * new hours (their enrolments unchanged).
+     * new hours (their enrolments unchanged), and where its end went.
      */
-    private function back(TrainingSession $session, string $status): RedirectResponse
+    private function back(TrainingSession $session, string $status, string $endBefore): RedirectResponse
     {
-        $warning = SessionModules::enrolmentWarning($session);
+        $end = SessionEnd::told($session, $endBefore);
+        $warning = implode(' ', array_filter([$end['warning'], SessionModules::enrolmentWarning($session)]));
 
-        return to_route('sessions.show', $session)->with('status', $status)->with('warning', $warning);
+        return to_route('sessions.show', $session)->with('status', $status.$end['status'])->with('warning', $warning === '' ? null : $warning);
     }
 }

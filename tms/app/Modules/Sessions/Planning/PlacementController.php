@@ -173,6 +173,8 @@ class PlacementController extends Controller
 
     private static function back(TrainingSession $session, string $status): RedirectResponse
     {
-        return to_route('sessions.show', $session)->with('status', $status);
+        $end = SessionEnd::told($session, $session->ends_on->toDateString());
+
+        return to_route('sessions.show', $session)->with('status', $status.$end['status'])->with('warning', $end['warning']);
     }
 }

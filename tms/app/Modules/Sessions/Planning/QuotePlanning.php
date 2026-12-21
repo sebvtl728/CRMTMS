@@ -107,7 +107,7 @@ final class QuotePlanning implements QuoteSessions
             ])->all()),
             'intervals' => $intervals->map(fn (SessionModule $m) => [
                 'module' => $name($m),
-                'dates' => $m->starts_on === null || $m->ends_on === null ? '' : self::dates($m->starts_on, $m->ends_on),
+                'dates' => $m->starts_on === null ? '' : self::dates($m->starts_on, $m->ends_on ?? $session->ends_on),
             ])->all(),
             'placements' => PlacementPeriod::query()->where('training_session_id', $session->id)->orderBy('starts_on')->orderBy('id')->get()
                 ->map(fn (PlacementPeriod $p) => ['label' => $p->label, 'dates' => self::dates($p->starts_on, $p->ends_on)])->all(),
@@ -184,13 +184,13 @@ final class QuotePlanning implements QuoteSessions
 
     private static function isInterval(SessionModule $module): bool
     {
-        return $module->dating_mode === DatingMode::Interval->value && $module->starts_on !== null && $module->ends_on !== null;
+        return $module->dating_mode === DatingMode::Interval->value && $module->starts_on !== null;
     }
 
     /** Dates given by default at creation: they say nothing more than the session's. */
     private static function isWholeSession(SessionModule $module, TrainingSession $session): bool
     {
-        return $module->starts_on?->equalTo($session->starts_on) === true && $module->ends_on?->equalTo($session->ends_on) === true;
+        return $module->starts_on?->equalTo($session->starts_on) === true && ($module->ends_on === null || $module->ends_on->equalTo($session->ends_on));
     }
 
     private static function key(string $title): string

@@ -10,6 +10,7 @@ use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\Permissions as CrmPermissions;
+use App\Modules\Crm\Public\SessionQuotes;
 use App\Modules\Crm\Quotes\Quote;
 use App\Modules\Crm\Quotes\QuotePdf;
 use App\Modules\Crm\Quotes\QuoteTransitions;
@@ -206,4 +207,13 @@ it('keeps the session on a new version only while it can still be chosen', funct
 
     qsCancel($session);
     expect(app(QuoteWriter::class)->duplicate($quote, $opportunity)->lines()->sole()->training_session_id)->toBeNull();
+});
+
+it('counts the quotes sent with the dates of a session, once each, not the drafts', function () {
+    $session = qsSession();
+    $quote = makeQuote(makeOpportunity($this->client), $this->company, [qsLine($session), qsLine($session)]);
+    expect(SessionQuotes::sent($session->id))->toBe(0);
+
+    DB::table('quotes')->where('id', $quote->id)->update(['status' => 'sent']);
+    expect(SessionQuotes::sent($session->id))->toBe(1)->and(SessionQuotes::sent(qsSession('Hygiène', false)->id))->toBe(0);
 });

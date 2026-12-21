@@ -1,7 +1,8 @@
-import type { PlanningRecapData, RecapItem, SeanceRow } from '@/components/sessions/session-modules';
+import type { PlanningRecapData, RecapItem, SeanceRow, SessionPlanning } from '@/components/sessions/session-modules';
 import { Button } from '@/components/ui/button';
 import { formatDay } from '@/lib/crm';
 import { formatMinutes } from '@/lib/finance';
+import { router } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -18,18 +19,23 @@ const seancesLabel = (n: number) => `${n} séance${n > 1 ? 's' : ''}`;
  */
 export function PlanningRecap({
     recap,
+    end,
+    canAlign,
     seances,
     session,
     period,
     onGo,
 }: {
     recap: PlanningRecapData;
+    end: SessionPlanning['end'];
+    canAlign: boolean;
     seances: SeanceRow[];
-    session: { starts_on: string; ends_on: string };
+    session: { id: string; starts_on: string; ends_on: string };
     period: { label: 'Ce mois' | 'Cette semaine'; from: string; to: string };
     onGo: (item: { date: string; end: string }) => void;
 }) {
     const [open, setOpen] = useState<string[]>([]);
+    const [aligning, setAligning] = useState(false);
     const shown = seances.filter((s) => s.status === 'planned' && s.date >= period.from && s.date <= period.to);
     const minutes = shown.reduce((sum, s) => sum + s.minutes, 0);
     const total = recap.points.reduce((sum, p) => sum + p.items.length, 0);
@@ -65,8 +71,32 @@ export function PlanningRecap({
                 <dd>
                     Séances du {formatDay(recap.first)} au {formatDay(recap.last)} · session du {formatDay(session.starts_on)} au{' '}
                     {formatDay(session.ends_on)}
+                    {end.estimated && ' (fin estimée : des heures restent à planifier)'}
                 </dd>
             </dl>
+            {end.align_to && canAlign && (
+                <div className="flex flex-wrap items-center gap-x-4 border-t pt-2">
+                    <p>
+                        Toutes les heures sont planifiées et la session peut finir le {formatDay(end.align_to)}, avant la date saisie (
+                        {formatDay(session.ends_on)}).
+                    </p>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-11"
+                        disabled={aligning}
+                        onClick={() =>
+                            router.post(
+                                route('sessions.end.align', session.id),
+                                {},
+                                { preserveScroll: true, preserveState: true, onStart: () => setAligning(true), onFinish: () => setAligning(false) },
+                            )
+                        }
+                    >
+                        Aligner la fin
+                    </Button>
+                </div>
+            )}
             {total === 0 ? (
                 <p className="flex items-center gap-2 border-t pt-2">
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden />

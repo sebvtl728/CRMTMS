@@ -149,7 +149,7 @@ final class SeanceGenerator
         return DB::transaction(function () use ($module, $request, $session): array {
             // The session first (as SessionModules does), then the module: two
             // generations on modules of one session never interleave.
-            TrainingSession::withTrashed()->lockForUpdate()->findOrFail($session->id);
+            $held = TrainingSession::withTrashed()->lockForUpdate()->findOrFail($session->id);
             $locked = Seances::lockModule($module->id);
             $created = [];
             foreach ($this->preview($locked, $request)->kept() as $row) {
@@ -167,6 +167,7 @@ final class SeanceGenerator
                 ]));
                 SeanceOutlook::touch($seance->id);
             }
+            SessionEnd::settle($held);
 
             return $created;
         });

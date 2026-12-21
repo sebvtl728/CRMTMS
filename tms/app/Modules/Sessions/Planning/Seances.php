@@ -19,15 +19,16 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Writes the séances one by one: create, change (reschedule), cancel with a
- * reason, delete. Only on a module dated in séances (409 otherwise), within
- * the dates of the session, one séance per module, day and start. Each
+ * reason, delete. Only on a module dated in séances (409 otherwise), from
+ * the start of the session on (its end follows: SessionEnd), one séance per
+ * module, day and start. Each
  * write runs under the lock of its module (the generator takes it too).
  *
  * A séance with attendance (task 4, registerAttendance) is never deleted:
  * cancelled with a reason. Moving its day or hours, or cancelling it, runs
  * the onScheduleChange hooks in the same transaction (the attendance is
  * reviewed atomically), then dispatches SeanceChanged after commit (a
- * notification only). Each write holds the session row shared first, then
+ * notification only). Each write locks the session row first, then
  * locks the module and the séance (order session → module → séance).
  * Every write on a day goes through assertMonthOpen() first: the one guard
  * of a closed month (task 4 wires Closures::isClosed there, 409).
@@ -47,6 +48,8 @@ final class Seances
     public const DUPLICATE = 'Une séance de ce module commence déjà à cette heure ce jour-là.';
 
     public const SLOT_TAKEN = 'Une autre séance occupe déjà ce créneau.';
+
+    private bool $inBatch = false;
 
     /** @var array<string, Closure(string): bool> séance id => attendance entered */
     private array $attendance = [];
@@ -68,12 +71,13 @@ final class Seances
         $values = self::validated($session, $data, null);
 
         return DB::transaction(function () use ($session, $values): Seance {
-            self::holdSession($session->id);
+            $held = self::holdSession($session->id);
             $module = self::lockModule($values['session_module_id']);
             self::assertMonthOpen($session, $values['date']);
             self::assertFree($values, null);
             $seance = self::insert(new Seance([...$values, 'training_session_id' => $session->id, 'session_module_id' => $module->id]));
             SeanceOutlook::touch($seance->id);
+            $this->settleEnd($held);
 
             return $seance;
         });
@@ -109,7 +113,7 @@ final class Seances
         $values = self::validated($session, array_replace($current, array_intersect_key($data, $current)), $seance);
 
         return DB::transaction(function () use ($seance, $session, $values): Seance {
-            self::holdSession($session->id);
+            $held = self::holdSession($session->id);
             // Moving to another module: both modules locked, in id order (no deadlock).
             $ids = array_unique([$seance->session_module_id, $values['session_module_id']]);
             sort($ids);
@@ -134,6 +138,7 @@ final class Seances
                 self::runScheduleHooks($locked, SeanceChanged::RESCHEDULED);
                 SeanceChanged::dispatch($locked->id, SeanceChanged::RESCHEDULED);
             }
+            $this->settleEnd($held);
             $seance->setRawAttributes($locked->getAttributes(), true);
 
             return $locked;
@@ -159,7 +164,7 @@ final class Seances
         $session = TrainingSession::withTrashed()->findOrFail($seance->training_session_id);
 
         return DB::transaction(function () use ($seance, $session, $reason): Seance {
-            self::holdSession($session->id);
+            $held = self::holdSession($session->id);
             $locked = Seance::query()->lockForUpdate()->findOrFail($seance->id);
             if ($locked->isCancelled()) {
                 throw new UserFacingHttpException(409, self::ALREADY_CANCELLED);
@@ -171,6 +176,7 @@ final class Seances
             self::runScheduleHooks($locked, SeanceChanged::CANCELLED);
             SeanceChanged::dispatch($locked->id, SeanceChanged::CANCELLED);
             SeanceOutlook::touch($locked->id);
+            $this->settleEnd($held);
             $seance->setRawAttributes($locked->getAttributes(), true);
 
             return $locked;
@@ -184,7 +190,7 @@ final class Seances
     {
         $session = TrainingSession::withTrashed()->findOrFail($seance->training_session_id);
         DB::transaction(function () use ($seance, $session): void {
-            self::holdSession($session->id);
+            $held = self::holdSession($session->id);
             $locked = Seance::query()->lockForUpdate()->findOrFail($seance->id);
             self::assertMonthOpen($session, $locked->date->toDateString());
             if (self::hasAttendance($locked->id)) {
@@ -193,6 +199,7 @@ final class Seances
             $locked->delete();
             self::runScheduleHooks($locked, SeanceChanged::DELETED);
             SeanceOutlook::touch($locked->id);
+            $this->settleEnd($held);
         });
     }
 
@@ -208,7 +215,7 @@ final class Seances
         $session = TrainingSession::withTrashed()->findOrFail($seance->training_session_id);
         self::assertSessionOpen($session);
         DB::transaction(function () use ($seance, $session): void {
-            self::holdSession($session->id);
+            $held = self::holdSession($session->id);
             self::lockModule($seance->session_module_id);
             $locked = Seance::withTrashed()->lockForUpdate()->findOrFail($seance->id);
             if (! $locked->trashed()) {
@@ -223,6 +230,7 @@ final class Seances
             $locked->restore();
             self::runScheduleHooks($locked, SeanceChanged::RESCHEDULED);
             SeanceOutlook::touch($locked->id);
+            $this->settleEnd($held);
             $seance->setRawAttributes($locked->getAttributes(), true);
         });
     }
@@ -288,13 +296,46 @@ final class Seances
     }
 
     /**
-     * The session row held shared for the whole write (Closures::close takes
-     * it FOR UPDATE): the closed-month check and the write are atomic. Lock
-     * order everywhere: session → module(s) → séance → attendance.
+     * The session row locked for the whole write (Closures::close takes it
+     * too): the closed-month check, the write and the end of the session it
+     * may move (SessionEnd) are atomic. Lock order everywhere: session →
+     * module(s) → séance → attendance.
      */
-    private static function holdSession(string $sessionId): void
+    private static function holdSession(string $sessionId): TrainingSession
     {
-        TrainingSession::withTrashed()->whereKey($sessionId)->sharedLock()->firstOrFail();
+        return TrainingSession::withTrashed()->whereKey($sessionId)->lockForUpdate()->firstOrFail();
+    }
+
+    private function settleEnd(TrainingSession $held): void
+    {
+        if (! $this->inBatch) {
+            SessionEnd::settle($held);
+        }
+    }
+
+    /**
+     * Several writes on one session in one transaction: its end is settled
+     * once, after the last.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $write
+     * @return T
+     */
+    public function batched(string $sessionId, Closure $write): mixed
+    {
+        return DB::transaction(function () use ($sessionId, $write): mixed {
+            $held = self::holdSession($sessionId);
+            $this->inBatch = true;
+            try {
+                $result = $write();
+            } finally {
+                $this->inBatch = false;
+            }
+            SessionEnd::settle($held);
+
+            return $result;
+        });
     }
 
     /**
@@ -348,7 +389,7 @@ final class Seances
         }
         $tenant = app(TenantContext::class)->id();
         $sessionStart = $session->starts_on->toDateString();
-        $sessionEnd = $session->ends_on->toDateString();
+        $latest = SessionEnd::latest($session);
 
         $validator = Validator::make($data, [
             'session_module_id' => ['bail', 'required', 'uuid', Rule::exists('session_modules', 'id')
@@ -378,14 +419,17 @@ final class Seances
             'place_text.*' => 'Le lieu ne doit pas dépasser 300 caractères.',
             'note.*' => 'La note ne doit pas dépasser 1 000 caractères.',
         ]);
-        $validator->after(function ($v) use ($data, $sessionStart, $sessionEnd, $current): void {
+        $validator->after(function ($v) use ($data, $sessionStart, $latest, $current): void {
             $errors = $v->errors();
             // A trainer waiting for (or refused) his validation: never put on a séance.
             if (! $errors->has('trainer_id') && ($why = Trainers::assignmentError(is_string($data['trainer_id']) ? $data['trainer_id'] : null, $current?->trainer_id)) !== null) {
                 $errors->add('trainer_id', $why);
             }
-            if (! $errors->has('date') && ($data['date'] < $sessionStart || $data['date'] > $sessionEnd)) {
-                $errors->add('date', 'La séance doit rester dans les dates de la session (du '.Conflicts::french($sessionStart).' au '.Conflicts::french($sessionEnd).').');
+            // Beyond the end, the session goes on (SessionEnd).
+            if (! $errors->has('date') && $data['date'] < $sessionStart) {
+                $errors->add('date', 'La séance ne peut pas précéder le début de la session ('.Conflicts::french($sessionStart).').');
+            } elseif (! $errors->has('date') && $data['date'] > $latest) {
+                $errors->add('date', 'La séance est trop loin du début de la session (au plus tard le '.Conflicts::french($latest).').');
             }
             if ($errors->hasAny(['starts_at', 'ends_at'])) {
                 return;

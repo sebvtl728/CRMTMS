@@ -22,6 +22,7 @@ use App\Modules\Documents\Texts\DocumentText;
 use App\Modules\Sessions\Public\DossierBlocks;
 use App\Modules\Sessions\Public\DossierHooks;
 use App\Modules\Sessions\Public\Paperwork;
+use App\Modules\Sessions\Public\SentPapers;
 use App\Modules\Sessions\Public\SessionBlocks;
 use App\Modules\Sessions\Public\SessionCards;
 use Carbon\CarbonImmutable;
@@ -70,6 +71,7 @@ class DocumentsServiceProvider extends ServiceProvider
         FicheLinks::registerAnonymisation('documents', fn (array $personIds) => DocumentAnonymisation::clear($personIds));
         FicheLinks::registerExport('documents', fn (string $personId): array => DocumentAnonymisation::export($personId), [Permissions::VIEW]);
         SessionBlocks::register('documents.session', fn (string $sessionId, User $viewer) => SessionDocumentsBlock::for($sessionId, $viewer));
+        SentPapers::register('documents', SessionPapersSent::of(...));
         SessionCards::register('documents', fn (array $sessionIds, User $viewer) => SessionDocumentsBlock::cards($sessionIds, $viewer));
         DossierBlocks::register('documents.dossier', fn (string $dossierId, User $viewer) => DossierDocumentsBlock::for($dossierId, $viewer), 20);
 

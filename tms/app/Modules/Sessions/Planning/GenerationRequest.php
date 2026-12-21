@@ -16,11 +16,11 @@ use Illuminate\Validation\ValidationException;
  * in minutes, not overlapping on a common day; « days »: the weekdays of
  * that slot only, among the ticked ones - empty: every ticked day; on a
  * day named by a slot, only the slots naming it apply: « another timetable
- * on Fridays » replaces the every-day slots that day), a period within the session's dates
+ * on Fridays » replaces the every-day slots that day), a period from the session's start on
  * (default: the module's, else the session's), trainer, room, free place.
  * « until » = hours: no end date, the assistant goes on from the start
- * until the planned hours of the module are reached (at the latest the
- * end of the session) and gives the estimated end.
+ * until the planned hours of the module are reached (past the end of the
+ * session if need be, which follows: SessionEnd) and gives the estimated end.
  */
 final readonly class GenerationRequest
 {
@@ -74,12 +74,13 @@ final readonly class GenerationRequest
         $sessionStart = $session->starts_on->toDateString();
         $sessionEnd = $session->ends_on->toDateString();
         $blank = fn (mixed $v): mixed => is_string($v) && trim($v) === '' ? null : (is_string($v) ? trim($v) : $v);
+        $latest = SessionEnd::latest($session);
         $untilPlanned = ($input['until'] ?? null) === 'hours';
         if ($untilPlanned && $module->planned_minutes === null) {
             throw ValidationException::withMessages(['until' => 'Ce module n\'a pas d\'heures prévues : indiquez la date de fin.']);
         }
         if ($untilPlanned) {
-            $input['to'] = $sessionEnd;
+            $input['to'] = $latest;
         }
         $data = [
             'weekdays' => $input['weekdays'] ?? null,
@@ -137,7 +138,7 @@ final readonly class GenerationRequest
             'room_id.*' => 'Salle introuvable.',
             'place_text.*' => 'Le lieu ne doit pas dépasser 300 caractères.',
         ]);
-        $validator->after(function ($v) use ($data, $sessionStart, $sessionEnd, $untilPlanned): void {
+        $validator->after(function ($v) use ($data, $sessionStart, $latest, $untilPlanned): void {
             $errors = $v->errors();
             if (! $errors->has('trainer_id') && ($why = Trainers::assignmentError(is_string($data['trainer_id']) ? $data['trainer_id'] : null)) !== null) {
                 $errors->add('trainer_id', $why);
@@ -180,13 +181,12 @@ final readonly class GenerationRequest
             if ($errors->hasAny(['from', 'to'])) {
                 return;
             }
-            $outside = 'La période doit rester dans les dates de la session (du '.Conflicts::french($sessionStart).' au '.Conflicts::french($sessionEnd).').';
             if ($data['to'] < $data['from']) {
                 $errors->add('to', 'La fin de la période doit suivre son début.');
-            } elseif ($data['from'] < $sessionStart || $data['from'] > $sessionEnd) {
-                $errors->add('from', $outside);
-            } elseif ($data['to'] > $sessionEnd) {
-                $errors->add('to', $outside);
+            } elseif ($data['from'] < $sessionStart) {
+                $errors->add('from', 'La période ne peut pas précéder le début de la session ('.Conflicts::french($sessionStart).').');
+            } elseif ($data['to'] > $latest) {
+                $errors->add('to', 'La période finit trop loin du début de la session (au plus tard le '.Conflicts::french($latest).').');
             } elseif (! $untilPlanned && ! $errors->hasAny(['weekdays', 'slots']) && is_array($data['weekdays']) && is_array($data['slots'])) {
                 $days = WorkingDays::day($data['to'])->diffInDays(WorkingDays::day($data['from']), true) + 1;
                 if (intdiv((int) $days + 6, 7) * count(array_unique($data['weekdays'])) * count($data['slots']) > self::MAX) {

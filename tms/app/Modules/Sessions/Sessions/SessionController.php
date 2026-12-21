@@ -23,6 +23,7 @@ use App\Modules\Sessions\Planning\PublicHolidays;
 use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Planning\SeanceRows;
 use App\Modules\Sessions\Planning\SessionDays;
+use App\Modules\Sessions\Planning\SessionEnd;
 use App\Modules\Sessions\Planning\WorkingDays;
 use App\Modules\Sessions\Public\SessionBlocks;
 use App\Modules\Sessions\Resources\ClosurePeriods;
@@ -172,6 +173,7 @@ class SessionController extends Controller
         $cancelReason = $session->cancel_reason_id === null ? null : ReferenceItem::query()->find($session->cancel_reason_id)?->label;
 
         $row = SessionRows::one($session, TrainingSession::today());
+        $end = SessionEnd::show($session);
         $enrol = ! $session->isCancelled() && $user->can('update', $session);
         if (is_array($row['organisation'])) {
             // A link to the fiche only when the user can open it (plain text otherwise).
@@ -182,6 +184,7 @@ class SessionController extends Controller
             'session' => [
                 ...$row,
                 'stored_status' => $session->status->value,
+                'ends_on_estimated' => $end['estimated'],
                 'notes' => $session->notes,
                 'cancel_reason' => $cancelReason,
                 'cancelled_on' => $session->cancelled_on?->toDateString(),
@@ -210,7 +213,7 @@ class SessionController extends Controller
             'individuals' => $enrol && $user->can('create', Dossier::class) ? app(IndividualDossiers::class)->options($session, $user) : null,
             // Choices of the enrolment dialogs (abandon, details) for who may change them.
             'enrolment_references' => $user->can('update', $session) ? EnrolmentOptions::references() : null,
-            'planning' => self::planning($session, ! $session->isCancelled() && $user->can('update', $session), $user),
+            'planning' => [...self::planning($session, ! $session->isCancelled() && $user->can('update', $session), $user), 'end' => $end],
             // « Suivi » step (loaded as JSON): attendance managed or closed on the session.
             'attendance_tab' => $attendance = SessionsVisibility::allows($user, Permissions::ATTENDANCE_MANAGE, $session)
                 || SessionsVisibility::allows($user, Permissions::ATTENDANCE_CLOSE, $session),
@@ -259,7 +262,8 @@ class SessionController extends Controller
                 'modality_id' => $s->modality_id,
                 'organisation' => $organisation === null ? null : ['id' => $s->organisation_id, 'label' => $organisation['label']],
                 'starts_on' => $s->starts_on->toDateString(),
-                'ends_on' => $s->ends_on->toDateString(),
+                // An automatic end stays empty in the form: typing one makes it a typed end.
+                'ends_on' => $s->ends_on_auto ? '' : $s->ends_on->toDateString(),
                 'planned_hours' => SessionRows::hours($s->planned_hours),
                 'location_kind' => $s->location_kind,
                 'location_text' => $s->location_text,
@@ -282,9 +286,11 @@ class SessionController extends Controller
             $this->assertDas($this->user($request), $request->input('training_id'));
         }
 
+        $typed = $request->input('ends_on');
         $this->writer->update($trainingSession, $request->all());
+        $end = SessionEnd::told($trainingSession, $trainingSession->ends_on->toDateString(), is_string($typed) && trim($typed) !== '' ? trim($typed) : null);
 
-        return to_route('sessions.show', $trainingSession)->with('status', 'Session enregistrée.');
+        return to_route('sessions.show', $trainingSession)->with('status', 'Session enregistrée.'.$end['status'])->with('warning', $end['warning']);
     }
 
     public function cancel(Request $request, TrainingSession $trainingSession): RedirectResponse

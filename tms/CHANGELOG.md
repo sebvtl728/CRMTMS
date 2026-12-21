@@ -5,6 +5,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.16.12] - 2026-12-21
+
+### Ajouté
+
+- **Session : la date de fin est facultative.** Seul le début est obligatoire. Laissée vide, la fin est estimée d'après les heures (« fin estimée »), puis devient le jour de la dernière séance quand toutes les heures sont planifiées. Une fin saisie est gardée. Si le planning complet finit plus tôt, le récapitulatif propose **Aligner la fin**.
+
+### Modifié
+
+- **Planning : une séance, une génération ou un stage peut dépasser la fin de la session.** La fin recule alors toute seule, avec un message, au lieu d'un refus. L'assistant va jusqu'au bout des heures prévues. Un avertissement cite les devis, conventions, contrats et convocations déjà envoyés avec l'ancienne date. Un mois clôturé n'est jamais touché. Les sessions existantes gardent leur date de fin.
+
 ## [0.16.11] - 2026-12-21
 
 ### Ajouté

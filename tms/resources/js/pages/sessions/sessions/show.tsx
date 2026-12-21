@@ -266,7 +266,7 @@ export default function SessionShow({
                                     ),
                                 )}
                                 {field('DAS', session.das ?? '-')}
-                                {field('Dates', sessionDates(session))}
+                                {field('Dates', `${sessionDates(session)}${planning.end.estimated ? ' (fin estimée)' : ''}`)}
                                 {field('Heures prévues', session.planned_hours ? `${session.planned_hours} h` : '-')}
                                 {field('Lieu', sessionLocation(session))}
                                 {field('Modalité', session.modality ?? '-')}

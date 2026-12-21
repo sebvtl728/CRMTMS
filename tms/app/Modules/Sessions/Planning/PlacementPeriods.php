@@ -42,7 +42,7 @@ final class PlacementPeriods
         Seances::assertSessionOpen($session);
         $data = self::trimmed($data, ['starts_on', 'ends_on', 'label']);
         $start = $session->starts_on->toDateString();
-        $end = $session->ends_on->toDateString();
+        $latest = SessionEnd::latest($session);
         $validator = Validator::make($data, [
             'starts_on' => ['bail', 'required', 'date_format:Y-m-d'],
             'ends_on' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
@@ -56,19 +56,26 @@ final class PlacementPeriods
             'label.required' => 'Indiquez l\'intitulé du stage.',
             'label.*' => 'L\'intitulé ne doit pas dépasser 120 caractères.',
         ]);
-        $validator->after(function ($v) use ($data, $start, $end): void {
-            $outside = 'Le stage doit rester dans les dates de la session (du '.Conflicts::french($start).' au '.Conflicts::french($end).').';
+        $validator->after(function ($v) use ($data, $start, $latest): void {
+            // Beyond the end, the session goes on (SessionEnd).
             foreach (['starts_on', 'ends_on'] as $key) {
-                if (! $v->errors()->has($key) && is_string($data[$key]) && ($data[$key] < $start || $data[$key] > $end)) {
-                    $v->errors()->add($key, $outside);
+                if ($v->errors()->has($key) || ! is_string($data[$key])) {
+                    continue;
+                }
+                if ($data[$key] < $start) {
+                    $v->errors()->add($key, 'Le stage ne peut pas précéder le début de la session ('.Conflicts::french($start).').');
+                } elseif ($data[$key] > $latest) {
+                    $v->errors()->add($key, 'Le stage est trop loin du début de la session (au plus tard le '.Conflicts::french($latest).').');
                 }
             }
         });
         $validator->validate();
 
         return DB::transaction(function () use ($session, $data, $period): PlacementPeriod {
+            $held = TrainingSession::withTrashed()->lockForUpdate()->findOrFail($session->id);
             $period ??= new PlacementPeriod(['training_session_id' => $session->id]);
             $period->fill(['starts_on' => $data['starts_on'], 'ends_on' => $data['ends_on'], 'label' => $data['label']])->save();
+            SessionEnd::settle($held);
 
             return $period;
         });
@@ -78,6 +85,7 @@ final class PlacementPeriods
     {
         self::assertOpen($period);
         DB::transaction(function () use ($period): void {
+            $held = TrainingSession::withTrashed()->lockForUpdate()->findOrFail($period->training_session_id);
             PlacementPeriod::query()->whereKey($period->id)->lockForUpdate()->first();
             $pages = FollowUpPage::query()->where('part', FollowUpPage::PLACEMENT)->where('placement_period_id', $period->id)->lockForUpdate()->get();
             if ($pages->contains(fn (FollowUpPage $p) => $p->hasContent())
@@ -88,6 +96,7 @@ final class PlacementPeriods
             $pages->each(fn (FollowUpPage $p) => $p->delete());
             $period->hosts()->get()->each(fn (PlacementPeriodHost $h) => $h->delete());
             $period->delete();
+            SessionEnd::settle($held);
         });
     }
 
@@ -200,13 +209,17 @@ final class PlacementPeriods
     public static function cancelSeancesDuring(PlacementPeriod $period): int
     {
         self::assertOpen($period);
-        $count = 0;
-        foreach (self::seancesDuring($period) as $seance) {
-            app(Seances::class)->cancel($seance, 'Stage en entreprise : '.$period->label);
-            $count++;
-        }
+        $seances = app(Seances::class);
 
-        return $count;
+        return $seances->batched($period->training_session_id, function () use ($seances, $period): int {
+            $count = 0;
+            foreach (self::seancesDuring($period) as $seance) {
+                $seances->cancel($seance, 'Stage en entreprise : '.$period->label);
+                $count++;
+            }
+
+            return $count;
+        });
     }
 
     /**

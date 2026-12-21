@@ -13,6 +13,7 @@ use App\Modules\Sessions\Enrolments\Enrolments;
 use App\Modules\Sessions\Enrolments\EnrolmentStatus;
 use App\Modules\Sessions\Modules\SessionModules;
 use App\Modules\Sessions\Planning\SeanceOutlook;
+use App\Modules\Sessions\Planning\SessionEnd;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -119,13 +120,17 @@ final class SessionWriter
             if (! $retrained) {
                 $values['planned_hours'] = $locked->planned_hours;
             }
+            $was = ['starts_on' => $locked->starts_on->toDateString(), 'ends_on' => $locked->ends_on->toDateString()];
             $locked->fill($values);
             // What the Outlook copies of its séances show: the label and the place.
             $shown = $locked->isDirty(['title', 'training_id', 'kind', 'location_kind', 'location_text', 'location_company_id', 'room_id']);
             $locked->save();
             if ($retrained) {
                 $this->modules->replaceFromTraining($locked);
+            } elseif ($locked->ends_on_auto) {
+                $this->modules->followSession($locked, $was);
             }
+            SessionEnd::settle($locked);
             if ($shown) {
                 SeanceOutlook::touchSession($locked->id);
             }
@@ -267,7 +272,7 @@ final class SessionWriter
             'organisation_id' => ['bail', 'nullable', 'required_if:kind,intra', 'uuid'],
             'modality_id' => ['bail', 'required', ...self::referenceRule(ReferenceList::TrainingModality, $current?->modality_id)],
             'starts_on' => ['bail', 'required', 'date_format:Y-m-d'],
-            'ends_on' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+            'ends_on' => ['bail', 'nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
             'planned_hours' => ['nullable', 'regex:/^\d{1,4}(\.\d{1,2})?$/'],
             'location_kind' => ['required', Rule::enum(SessionLocation::class)],
             'location_text' => ['nullable', 'required_if:location_kind,address', 'string', 'max:500'],
@@ -326,7 +331,9 @@ final class SessionWriter
             'modality_id' => $data['modality_id'],
             'organisation_id' => $kind === SessionKind::Inter ? null : $data['organisation_id'],
             'starts_on' => $data['starts_on'],
-            'ends_on' => $data['ends_on'],
+            // Left empty: worked out from the hours, then from the séances (SessionEnd::settle).
+            'ends_on' => $data['ends_on'] ?? SessionEnd::estimate($data['starts_on'], (int) SessionModules::minutesOf($hours === null ? null : (string) $hours)),
+            'ends_on_auto' => $data['ends_on'] === null,
             'planned_hours' => $hours,
             'location_kind' => $data['location_kind'],
             // A room chosen: it is the place, no free text beside it.
@@ -421,7 +428,6 @@ final class SessionWriter
             'organisation_id.uuid' => 'Entreprise introuvable.',
             'starts_on.required' => 'Indiquez la date de début.',
             'starts_on.date_format' => 'Date de début invalide.',
-            'ends_on.required' => 'Indiquez la date de fin.',
             'ends_on.date_format' => 'Date de fin invalide.',
             'ends_on.after_or_equal' => 'La date de fin doit être postérieure ou égale à la date de début.',
             'planned_hours.regex' => 'Heures prévues invalides (ex. 21 ou 17,5).',

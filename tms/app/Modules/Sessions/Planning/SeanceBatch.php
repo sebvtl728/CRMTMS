@@ -5,7 +5,6 @@ namespace App\Modules\Sessions\Planning;
 use App\Exceptions\UserFacingHttpException;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -97,7 +96,7 @@ final class SeanceBatch
             }
         }
 
-        return self::each($seances, fn (Seance $s) => $this->seances->reschedule($s, $for($s)));
+        return $this->each($session, $seances, fn (Seance $s) => $this->seances->reschedule($s, $for($s)));
     }
 
     /**
@@ -115,7 +114,7 @@ final class SeanceBatch
             'reason.max' => 'Le motif ne doit pas dépasser 300 caractères.',
         ])->validate();
 
-        return self::each($seances, fn (Seance $s) => $this->seances->cancel($s, $reason));
+        return $this->each($session, $seances, fn (Seance $s) => $this->seances->cancel($s, $reason));
     }
 
     /**
@@ -130,7 +129,7 @@ final class SeanceBatch
     public function delete(TrainingSession $session, array $data): int
     {
         $seances = self::selected($session, $data);
-        self::each($seances, function (Seance $s): Seance {
+        $this->each($session, $seances, function (Seance $s): Seance {
             $this->seances->delete($s);
 
             return $s;
@@ -173,9 +172,9 @@ final class SeanceBatch
      * @param  callable(Seance): Seance  $write
      * @return list<Seance>
      */
-    private static function each(Collection $seances, callable $write): array
+    private function each(TrainingSession $session, Collection $seances, callable $write): array
     {
-        return DB::transaction(function () use ($seances, $write): array {
+        return $this->seances->batched($session->id, function () use ($seances, $write): array {
             $saved = [];
             foreach ($seances as $seance) {
                 $day = Conflicts::french($seance->date->toDateString());

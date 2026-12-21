@@ -12,6 +12,7 @@ use App\Modules\Sessions\Enrolments\Enrolment;
 use App\Modules\Sessions\Enrolments\EnrolmentStatus;
 use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Planning\SeanceOutlook;
+use App\Modules\Sessions\Planning\SessionEnd;
 use App\Modules\Sessions\Sessions\SessionRows;
 use App\Modules\Sessions\Sessions\SessionWriter;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -75,7 +76,7 @@ final class SessionModules
                 'position' => $i + 1,
                 'dating_mode' => DatingMode::Interval->value,
                 'starts_on' => $session->starts_on->toDateString(),
-                'ends_on' => $session->ends_on->toDateString(),
+                'ends_on' => $session->ends_on_auto ? null : $session->ends_on->toDateString(),
             ]);
         }
         self::recompute($session);
@@ -93,6 +94,26 @@ final class SessionModules
         }
         $modules->each(fn (SessionModule $m) => $m->delete());
         $this->copyFromTraining($session);
+    }
+
+    /**
+     * The (locked) session goes on an automatic end, or starts on another
+     * day: its modules that had its dates keep them, the end left empty
+     * (they last as long as the session). Those with their own stay.
+     *
+     * @param  array{starts_on: string, ends_on: string}  $was  the dates before
+     */
+    public function followSession(TrainingSession $session, array $was): void
+    {
+        foreach (SessionModule::query()->where('training_session_id', $session->id)->lockForUpdate()->get() as $module) {
+            if ($module->ends_on?->toDateString() === $was['ends_on']) {
+                $module->ends_on = null;
+            }
+            if ($module->ends_on === null && $module->starts_on?->toDateString() === $was['starts_on']) {
+                $module->starts_on = $session->starts_on;
+            }
+            $module->save();
+        }
     }
 
     /**
@@ -239,9 +260,10 @@ final class SessionModules
             $locked->dating_mode = $target->value;
             if ($target === DatingMode::Interval) {
                 $locked->starts_on ??= $session->starts_on;
-                $locked->ends_on ??= $session->ends_on;
+                $locked->ends_on ??= $session->ends_on_auto ? null : $session->ends_on;
             }
             $locked->save();
+            SessionEnd::settle($session);
         });
         $module->refresh();
     }
@@ -269,7 +291,8 @@ final class SessionModules
 
     /**
      * planned_hours of the (locked) session = Σ of its modules' minutes
-     * (null when none has hours), saved (journaled) when it changes.
+     * (null when none has hours), saved (journaled) when it changes; its
+     * end follows (SessionEnd).
      */
     public static function recompute(TrainingSession $session): void
     {
@@ -278,6 +301,7 @@ final class SessionModules
         if ($session->isDirty('planned_hours')) {
             $session->save();
         }
+        SessionEnd::settle($session);
     }
 
     /**
@@ -473,11 +497,12 @@ final class SessionModules
         ]);
 
         $sessionStart = $session->starts_on->toDateString();
-        $sessionEnd = $session->ends_on->toDateString();
+        // An automatic end follows a module dated further.
+        $sessionEnd = $session->ends_on_auto ? SessionEnd::latest($session) : $session->ends_on->toDateString();
         $interval = ($data['dating_mode'] ?? null) === DatingMode::Interval->value;
         if ($interval) {
             $data['starts_on'] ??= $sessionStart;
-            $data['ends_on'] ??= $sessionEnd;
+            $data['ends_on'] ??= $session->ends_on_auto ? null : $sessionEnd;
             $validator->setData($data);
         }
         $validator->after(function ($v) use ($data, $sessionStart, $sessionEnd): void {

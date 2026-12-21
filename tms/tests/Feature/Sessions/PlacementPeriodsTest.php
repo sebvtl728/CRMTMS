@@ -54,10 +54,10 @@ it('validates a placement period in French', function () {
     ]);
     $this->actingAs(plManager())->post($url, ['starts_on' => '2026-09-21', 'ends_on' => '2026-09-20', 'label' => 'Stage'])
         ->assertSessionHasErrors(['ends_on' => 'La date de fin doit être postérieure ou égale à la date de début.']);
-    $this->actingAs(plManager())->post($url, ['starts_on' => '2026-09-21', 'ends_on' => '2026-10-20', 'label' => str_repeat('a', 121)])
+    $this->actingAs(plManager())->post($url, ['starts_on' => '2026-08-21', 'ends_on' => '2026-10-20', 'label' => str_repeat('a', 121)])
         ->assertSessionHasErrors([
             'label' => 'L\'intitulé ne doit pas dépasser 120 caractères.',
-            'ends_on' => 'Le stage doit rester dans les dates de la session (du 01/09/2026 au 30/09/2026).',
+            'starts_on' => 'Le stage ne peut pas précéder le début de la session (01/09/2026).',
         ]);
     expect(PlacementPeriod::query()->count())->toBe(0);
 });

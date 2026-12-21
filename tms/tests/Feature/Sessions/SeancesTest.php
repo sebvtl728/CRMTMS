@@ -70,7 +70,7 @@ it('validates a séance in French', function () {
     $this->actingAs($manager)->post($url, [...$base, 'ends_at' => '08:00'])->assertSessionHasErrors(['ends_at' => 'L\'heure de fin doit suivre l\'heure de début.']);
     $this->actingAs($manager)->post($url, [...$base, 'break_minutes' => 180])->assertSessionHasErrors(['break_minutes' => 'La pause doit être plus courte que la séance.']);
     $this->actingAs($manager)->post($url, [...$base, 'starts_at' => '9h'])->assertSessionHasErrors(['starts_at' => 'Heure invalide (ex. 09:00).']);
-    $this->actingAs($manager)->post($url, [...$base, 'date' => '2026-10-02'])->assertSessionHasErrors(['date' => 'La séance doit rester dans les dates de la session (du 01/09/2026 au 30/09/2026).']);
+    $this->actingAs($manager)->post($url, [...$base, 'date' => '2026-08-31'])->assertSessionHasErrors(['date' => 'La séance ne peut pas précéder le début de la session (01/09/2026).']);
     $this->actingAs($manager)->post($url, [...$base, 'place_text' => str_repeat('a', 301)])->assertSessionHasErrors(['place_text' => 'Le lieu ne doit pas dépasser 300 caractères.']);
     $this->actingAs($manager)->post($url, [...$base, 'note' => str_repeat('a', 1001)])->assertSessionHasErrors(['note' => 'La note ne doit pas dépasser 1 000 caractères.']);
     $this->actingAs($manager)->post($url, [...$base, 'session_module_id' => '0190d6c5-0000-7000-8000-000000000000'])->assertSessionHasErrors(['session_module_id' => 'Module introuvable.']);
