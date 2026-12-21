@@ -14,7 +14,7 @@ it('flags the quotes already refused, not those replaced by a new version, and s
     $owner->beginTransaction();
     DB::setDefaultConnection('pgsql_owner');
     try {
-        $migration = require database_path('migrations/2027_03_01_000001_add_cancellation_to_quotes.php');
+        $migration = require database_path('migrations/2027_02_28_000006_add_cancellation_to_quotes.php');
         $migration->down();
         expect(Schema::hasColumn('quotes', 'cancellable_refusal'))->toBeFalse();
 
