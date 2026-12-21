@@ -109,8 +109,10 @@ class QuotePdf
         $quote->loadMissing('lines');
         $footer = $this->footerHtml($quote);
         $programmes = [];
-        foreach ($quote->lines->pluck('training_id')->filter()->unique()->values() as $trainingId) {
-            $programme = $this->trainings->programmeWithoutHours((string) $trainingId);
+        foreach ($quote->lines->whereNotNull('training_id')->groupBy('training_id') as $trainingId => $lines) {
+            // One programme for all its lines: a module is left out when each of them hides it.
+            $hidden = array_values(array_intersect(...$lines->map(fn (QuoteLine $l) => QuoteLineModules::hidden($l->modules))->values()->all()));
+            $programme = $this->trainings->programmeWithoutHours((string) $trainingId, $hidden);
             if ($programme !== null) {
                 $programmes[] = $programme;
             }

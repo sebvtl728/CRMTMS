@@ -319,9 +319,9 @@ export function QuoteLinesField({
                                     </Button>
                                 </div>
                                 <p className="text-muted-foreground text-xs">
-                                    Décochez un module pour ne pas l'afficher dans le tableau du devis ; le programme joint à la suite reste complet.
-                                    Les heures, facultatives et propres à ce devis, comptent dans le total même pour un module masqué ; la quantité et
-                                    le prix ne changent pas.
+                                    Décochez un module pour ne l'afficher ni dans le tableau du devis, ni dans le programme joint à la suite. Les
+                                    heures, facultatives et propres à ce devis, comptent dans le total même pour un module masqué ; la quantité et le
+                                    prix ne changent pas.
                                 </p>
                                 <ul className="grid gap-2">
                                     {modules.map((m) => (

@@ -78,6 +78,27 @@ it('previews the quote, then the programme without hours of each training once, 
         ->not->toContain('7 h')->not->toContain('2 jour')->not->toContain('Durée');
 });
 
+it('leaves the modules hidden on the quote out of the joined programme, unless another line of the training prints them', function () {
+    $company = qpCompany();
+    $haccp = qpTraining('HACCP');
+    $first = TrainingModule::query()->where('training_id', $haccp->id)->sole();
+    $second = TrainingModule::query()->create(['training_id' => $haccp->id, 'position' => 1, 'title' => 'Plan de nettoyage', 'content' => 'Produits et dosages']);
+    $opportunity = makeOpportunity(Organisation::query()->create(['name' => 'Le Bistrot']));
+    $programme = function (array ...$hidden) use ($opportunity, $company, $haccp): string {
+        $this->renderer->html = [];
+        app(QuotePdf::class)->render(makeQuote($opportunity, $company, array_map(fn (array $ids) => [...qpLine($haccp), 'hidden_modules' => $ids], $hidden)));
+
+        return (string) $this->renderer->htmlOf('programme:HACCP');
+    };
+
+    expect($programme([$second->id]))->toContain('Module de HACCP')->not->toContain('Plan de nettoyage')->not->toContain('Produits et dosages')
+        // Every module hidden: no empty « Contenu » section.
+        ->and($programme([$first->id, $second->id]))->not->toContain('Module de HACCP')->not->toContain('<h2>Contenu</h2>')
+        // One programme for two lines: hidden only when both hide it.
+        ->and($programme([$second->id], [$first->id]))->toContain('Module de HACCP')->toContain('Plan de nettoyage')
+        ->and($programme([$second->id], [$first->id, $second->id]))->toContain('Module de HACCP')->not->toContain('Plan de nettoyage');
+});
+
 it('previews a quote without any training line as one document, as before', function () {
     $company = qpCompany();
     $opportunity = makeOpportunity(Organisation::query()->create(['name' => 'Le Bistrot']));
