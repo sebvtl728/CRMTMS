@@ -258,15 +258,18 @@ final class Trainings
 
     /**
      * The programme PDF of a training (current sheet) without any duration,
-     * for documents that carry their own hours (quotes); null when unknown.
+     * for documents that carry their own hours (quotes), and without the
+     * modules they hide; null when unknown.
+     *
+     * @param  list<string>  $hiddenModules
      *
      * @throws PdfRenderingFailed
      */
-    public function programmeWithoutHours(string $trainingId): ?string
+    public function programmeWithoutHours(string $trainingId, array $hiddenModules = []): ?string
     {
         $training = Str::isUuid($trainingId) ? Training::query()->find($trainingId) : null;
 
-        return $training === null ? null : app(TrainingProgramme::class)->pdf($training, withHours: false);
+        return $training === null ? null : app(TrainingProgramme::class)->pdf($training, withHours: false, hiddenModules: $hiddenModules);
     }
 
     /**

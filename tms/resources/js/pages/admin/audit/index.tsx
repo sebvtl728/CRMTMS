@@ -95,6 +95,7 @@ const TYPE_LABELS: Record<string, string> = {
     import_batch: 'Import',
     import_profile: "Profil d'import",
     training_session: 'Session',
+    phone_extension: 'Poste téléphonique',
 };
 // Older journal rows hold the class name: show its last segment.
 const typeLabel = (type: string | null) => (type ? (TYPE_LABELS[type] ?? type.split('\\').pop() ?? type) : '-');

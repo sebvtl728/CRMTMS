@@ -15,7 +15,8 @@ use Illuminate\Support\Str;
  * change of the sheet or of its modules (Qualiopi indicator 1: information
  * to the public, dated). Header: the default company of the organisme.
  * Without hours (joined to a quote, whose hours are its own): no duration
- * anywhere (training, split centre/company, modules), the rest unchanged.
+ * anywhere (training, split centre/company, modules), the rest unchanged but
+ * the modules the quote hides.
  */
 final class TrainingProgramme
 {
@@ -35,21 +36,23 @@ final class TrainingProgramme
         return 'programme-'.Str::slug($training->code ?? $training->title).'.pdf';
     }
 
-    public function pdf(Training $training, bool $withHours = true): string
+    /** @param  list<string>  $hiddenModules  ids of the modules left out */
+    public function pdf(Training $training, bool $withHours = true, array $hiddenModules = []): string
     {
         $updated = self::updatedOn($training)->format('d/m/Y');
 
         return $this->renderer->fromHtml(
-            $this->html($training, $updated, $withHours),
+            $this->html($training, $updated, $withHours, $hiddenModules),
             view('documents.document-footer', ['label' => 'Programme « '.$training->title.' » - mis à jour le '.$updated])->render(),
         );
     }
 
-    private function html(Training $training, string $updated, bool $withHours): string
+    /** @param  list<string>  $hiddenModules */
+    private function html(Training $training, string $updated, bool $withHours, array $hiddenModules): string
     {
         $training->loadMissing(['das', 'fundingModes']);
         $company = Brand::company();
-        $modules = TrainingModule::query()->where('training_id', $training->id)->orderBy('position')->orderBy('id')->get();
+        $modules = TrainingModule::query()->where('training_id', $training->id)->whereKeyNot($hiddenModules)->orderBy('position')->orderBy('id')->get();
         $modalities = ReferenceItem::query()->withTrashed()->whereKey($modules->pluck('modality_id')->filter()->unique()->all())->pluck('label', 'id');
 
         return view('documents.training-programme', [

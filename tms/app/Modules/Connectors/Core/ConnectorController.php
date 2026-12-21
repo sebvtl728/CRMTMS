@@ -71,6 +71,7 @@ class ConnectorController extends Controller
                 'secrets' => $connector->secretKeys(),
                 'labels' => $connector instanceof HasFormLabels ? $connector->labels() : [],
                 'fields' => $connector instanceof HasFormFields ? $connector->fields() : (object) [],
+                'pages' => $config !== null && $connector instanceof HasRelatedPages ? $connector->relatedPages() : [],
             ],
             'companyId' => $companyId,
             'companies' => Company::query()->orderByDesc('is_default')->orderBy('name')->get(['id', 'name'])->map(fn (Company $c) => ['id' => $c->id, 'name' => $c->name])->values(),

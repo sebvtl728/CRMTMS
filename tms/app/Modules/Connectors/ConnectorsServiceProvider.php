@@ -21,6 +21,8 @@ use App\Modules\Connectors\Sirene\SireneClient;
 use App\Modules\Connectors\Sirene\SireneConnector;
 use App\Modules\Connectors\Smtp\SmtpConnector;
 use App\Modules\Connectors\Smtp\SmtpTransportFactory;
+use App\Modules\Connectors\Wazo\WazoClient;
+use App\Modules\Connectors\Wazo\WazoConnector;
 use App\Modules\Core\Audit\MorphAliases;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Activities\Events\ActivityChanged;
@@ -42,6 +44,7 @@ class ConnectorsServiceProvider extends ServiceProvider
         Microsoft365Connector::class,
         Microsoft365MailConnector::class,
         AiConnector::class,
+        WazoConnector::class,
     ];
 
     /** Offline AI of the end-to-end tests: a class of tests/ (autoload-dev, absent from the production image). */
@@ -74,6 +77,7 @@ class ConnectorsServiceProvider extends ServiceProvider
         $this->app->singleton(GraphClient::class);
         $this->app->singleton(GraphMailClient::class);
         $this->app->singleton(OpcoClient::class);
+        $this->app->singleton(WazoClient::class);
         // The end-to-end stack replaces the Anthropic client by an offline one (e2eAiClient()).
         $this->app->singleton(AnthropicClient::class, fn ($app) => $app->build(self::e2eAiClient() ?? AnthropicClient::class));
         $this->app->singleton(OpenAiCompatibleClient::class);
