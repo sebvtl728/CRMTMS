@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Récapitulatif du planning d'une session** (onglet Planning, vues mois et semaine) : séances et heures de la période et de toute la session, dates planifiées à côté des dates de la session, et les points à vérifier (hors des dates, week-end, jour férié, fermeture, stage, chevauchement, journée de plus de 8 h, jour ou semaines sans séance, heures des modules). Un clic mène au jour concerné. Il signale sans rien bloquer.
+
 ## [0.16.7] - 2026-12-21
 
 ### Ajouté

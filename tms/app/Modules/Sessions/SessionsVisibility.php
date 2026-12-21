@@ -117,6 +117,13 @@ final class SessionsVisibility
         };
     }
 
+    /** The user sees every séance of the session, not only those he holds (« Ses séances »). */
+    public static function allowsWholeSession(User $user, TrainingSession $session): bool
+    {
+        return Scopes::of($user, Permissions::SEANCES_VIEW) !== AccessScope::Trainer
+            && self::allows($user, Permissions::SEANCES_VIEW, $session);
+    }
+
     /**
      * $permission lets the user create (or move) a record into DAS $dasId:
      * created by him it is his (Own); Das: one of the DAS he follows.
