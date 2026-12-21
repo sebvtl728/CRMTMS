@@ -46,6 +46,17 @@ final class RncpDirectory
         ];
     }
 
+    /**
+     * Titles of the known codes among $codes, by code (one query).
+     *
+     * @param  list<string>  $codes
+     * @return array<string, string>
+     */
+    public function titles(array $codes): array
+    {
+        return $codes === [] ? [] : DB::table('rncp_certifications')->whereIn('code', array_unique($codes))->pluck('title', 'code')->all();
+    }
+
     /** Whether the directory was ever loaded (an empty table says nothing about a code). */
     public function loaded(): bool
     {

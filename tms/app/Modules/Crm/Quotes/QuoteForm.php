@@ -11,6 +11,7 @@ use App\Modules\Core\References\ReferenceList;
 use App\Modules\Crm\Opportunities\Opportunity;
 use App\Modules\Crm\Opportunities\OpportunityAccounts;
 use App\Modules\Crm\Opportunities\OpportunityTrainings;
+use App\Modules\Crm\People\Person;
 use App\Modules\Crm\Support\FormOptions;
 use Carbon\CarbonImmutable;
 
@@ -52,6 +53,7 @@ final class QuoteForm
                 'session_start_on' => null,
                 'session_end_on' => null,
                 'module_hours' => [],
+                'hidden_modules' => [],
                 'quantity' => $stored['quantity'],
                 'unit' => 'stagiaire',
                 'unit_price' => $price,
@@ -66,6 +68,8 @@ final class QuoteForm
                 'number' => null,
                 'company_id' => $company->id,
                 'contact_person_id' => $this->defaultContact($opportunity),
+                // A particulier is trained himself, unless changed.
+                'beneficiaries' => $opportunity->person === null ? [] : [self::personOption($opportunity->person)],
                 'funding_mode_id' => $opportunity->funding_mode_id,
                 'issued_on' => $today->toDateString(),
                 'valid_until' => $today->addDays($company->quote_validity_days)->toDateString(),
@@ -92,6 +96,7 @@ final class QuoteForm
                 'number' => $quote->number,
                 'company_id' => $quote->company_id,
                 'contact_person_id' => $quote->contact_person_id,
+                'beneficiaries' => $quote->beneficiaries->map(self::personOption(...))->values()->all(),
                 'funding_mode_id' => $quote->funding_mode_id,
                 'issued_on' => $quote->issued_on->toDateString(),
                 'valid_until' => $quote->valid_until->toDateString(),
@@ -103,6 +108,7 @@ final class QuoteForm
                     'session_start_on' => $l->session_start_on?->toDateString(),
                     'session_end_on' => $l->session_end_on?->toDateString(),
                     'module_hours' => QuoteLineModules::hours($l->modules),
+                    'hidden_modules' => QuoteLineModules::hidden($l->modules),
                     'quantity' => $l->quantity,
                     'unit' => $l->unit,
                     'unit_price' => $l->unit_price,
@@ -172,11 +178,11 @@ final class QuoteForm
 
     /**
      * Active trainings (and the inactive ones the quote has), with their
-     * price for the target of the opportunity and their modules (one query;
-     * the catalogue duration is a hint of the form only, never printed).
+     * price for the target of the opportunity, their certifications and their
+     * modules (the catalogue duration is a hint of the form only, never printed).
      *
      * @param  list<string>  $kept
-     * @return list<array{value: string, label: string, title: string, das_id: string, unit_price: ?string, is_active: bool, modules: list<array{id: string, title: string, duration_hours: ?string}>}>
+     * @return list<array{value: string, label: string, title: string, das_id: string, unit_price: ?string, is_active: bool, certifications: list<string>, modules: list<array{id: string, title: string, duration_hours: ?string}>}>
      */
     private function trainingOptions(array $kept, bool $individual): array
     {
@@ -189,7 +195,9 @@ final class QuoteForm
             }
         }
 
-        $modules = $this->trainings->moduleSummaries(array_map(fn (TrainingData $t) => $t->id, $all));
+        $ids = array_map(fn (TrainingData $t) => $t->id, $all);
+        $modules = $this->trainings->moduleSummaries($ids);
+        $certifications = $this->trainings->certifications($ids);
 
         return array_map(fn (TrainingData $t) => [
             'value' => $t->id,
@@ -198,8 +206,15 @@ final class QuoteForm
             'das_id' => $t->das_id,
             'unit_price' => self::price($t, $individual),
             'is_active' => $t->is_active,
+            'certifications' => $certifications[$t->id] ?? [],
             'modules' => $modules[$t->id] ?? [],
         ], $all);
+    }
+
+    /** @return array{value: string, label: string} */
+    private static function personOption(Person $person): array
+    {
+        return ['value' => $person->id, 'label' => $person->fullName()];
     }
 
     private static function price(TrainingData $training, bool $individual): ?string

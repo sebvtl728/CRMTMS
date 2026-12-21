@@ -324,7 +324,7 @@ class Merger
 
     /**
      * Quotes (trashed ones too) follow the fiche: as account, and for a
-     * person as recipient. The copy of the recipient of a sent quote
+     * person as recipient and beneficiary (once per quote). The copy of the recipient of a sent quote
      * (recipient_snapshot) is a frozen document: left as it is.
      */
     private function moveQuotes(Organisation|Person $keep, Organisation|Person $drop): void
@@ -332,6 +332,12 @@ class Merger
         $columns = $keep instanceof Person ? ['person_id', 'contact_person_id'] : ['organisation_id'];
         foreach ($columns as $column) {
             Quote::withTrashed()->where($column, $drop->id)->toBase()->update([$column => $keep->id, 'updated_at' => now()]);
+        }
+        if ($keep instanceof Person) {
+            DB::table('quote_beneficiaries')->where('person_id', $drop->id)
+                ->whereIn('quote_id', DB::table('quote_beneficiaries')->select('quote_id')->where('person_id', $keep->id))
+                ->delete();
+            DB::table('quote_beneficiaries')->where('person_id', $drop->id)->update(['person_id' => $keep->id]);
         }
     }
 

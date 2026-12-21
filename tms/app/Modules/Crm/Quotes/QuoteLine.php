@@ -25,7 +25,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $description
  * @property Carbon|null $session_start_on planned session dates, printed on the quote
  * @property Carbon|null $session_end_on on or after the start, never without it
- * @property list<array{module_id: string, title: string, hours: ?string}>|null $modules modules of the training (catalogue order, titles frozen), hours typed for the quote (« 3.50 ») or null; null on a free line
+ * @property list<array{module_id: string, title: string, hours: ?string, hidden?: bool}>|null $modules modules of the training (catalogue order, titles frozen), hours typed for the quote (« 3.50 ») or null, hidden: not printed; null on a free line
+ * @property list<string>|null $certifications RNCP and RS codes printed when the quote was sent (QuoteFreezer); null on a draft (read from the catalogue) or without code
  * @property string $quantity numeric(8,2) as a string
  * @property string $unit one of UNITS
  * @property string $unit_price numeric(12,2) HT
@@ -55,7 +56,7 @@ class QuoteLine extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'quote_id', 'position', 'training_id', 'das_id', 'label', 'description', 'session_start_on', 'session_end_on', 'modules',
+        'quote_id', 'position', 'training_id', 'das_id', 'label', 'description', 'session_start_on', 'session_end_on', 'modules', 'certifications',
         'quantity', 'unit', 'unit_price', 'discount_percent', 'vat_rate', 'total_ht',
     ];
 
@@ -66,6 +67,7 @@ class QuoteLine extends Model
             'session_start_on' => 'date',
             'session_end_on' => 'date',
             'modules' => 'array',
+            'certifications' => 'array',
             'quantity' => 'decimal:2',
             'unit_price' => 'decimal:2',
             'discount_percent' => 'decimal:2',

@@ -10,6 +10,7 @@ use App\Modules\Core\Documents\PdfRenderingFailed;
 use App\Modules\Core\Documents\PdfSource;
 use App\Modules\Core\Documents\Quantities;
 use App\Modules\Core\Tenancy\TenantStorage;
+use App\Modules\Crm\People\Person;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
@@ -36,6 +37,7 @@ class QuotePdf
         private readonly PdfRenderer $renderer,
         private readonly CompanyBranding $branding,
         private readonly Trainings $trainings,
+        private readonly QuoteCertifications $certifications,
     ) {}
 
     /**
@@ -131,7 +133,7 @@ class QuotePdf
      */
     public function html(Quote $quote, ?bool $watermark = null, string $part = 'all'): string
     {
-        $quote->loadMissing(['company', 'opportunity', 'organisation', 'person', 'contact', 'lines']);
+        $quote->loadMissing(['company', 'opportunity', 'organisation', 'person', 'contact', 'lines', 'beneficiaries']);
         $company = $quote->company;
         assert($company !== null);
 
@@ -139,6 +141,8 @@ class QuotePdf
             $quote->lines->map(fn (QuoteLine $l) => new LineInput($l->quantity, $l->unit_price, $l->discount_percent, $l->vat_rate))->values()->all(),
             $quote->vat_exempt,
         );
+
+        $certifications = $this->certifications->of($quote);
 
         return view('documents.quote', [
             'part' => $part,
@@ -165,6 +169,7 @@ class QuotePdf
                 'issued_on' => $quote->issued_on->format('d/m/Y'),
                 'valid_until' => $quote->valid_until->format('d/m/Y'),
                 'subject' => $quote->opportunity?->title,
+                'beneficiaries' => $quote->beneficiaries->map(fn (Person $p) => $p->fullName())->values()->all(),
                 'notes' => $quote->notes,
                 'funding' => $quote->fundingMode?->label,
                 'vat_exempt' => $quote->vat_exempt,
@@ -176,13 +181,16 @@ class QuotePdf
             'lines' => $quote->lines->map(fn (QuoteLine $l) => [
                 'label' => $l->label,
                 'description' => $l->description,
+                'certifications' => $certifications[$l->id] ?? [],
                 'session' => self::sessionDates($l),
-                // Every module, with the hours typed for the quote only (never the catalogue's).
+                // The modules to print, with the hours typed for the quote only (never the catalogue's).
                 'modules' => array_map(fn (array $m) => [
                     'title' => $m['title'],
                     'hours' => self::hours($m['hours']),
-                ], $l->modules ?? []),
+                ], QuoteLineModules::printed($l->modules)),
+                // Hidden modules count: the list may not add up to it.
                 'hours_total' => self::hours(QuoteLineModules::total($l->modules)),
+                'has_hidden' => QuoteLineModules::hidden($l->modules) !== [],
                 'quantity' => self::number($l->quantity),
                 'unit' => Quantities::unit(QuoteLine::UNITS[$l->unit] ?? $l->unit, (string) $l->quantity),
                 'unit_price' => self::money($l->unit_price),

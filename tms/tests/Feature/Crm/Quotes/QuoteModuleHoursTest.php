@@ -113,9 +113,9 @@ it('shows on the pdf and the quote page every module with the typed hours only, 
     $this->get("/crm/quotes/{$quote->id}")
         ->assertInertia(fn (Assert $page) => $page
             ->where('quote.lines.0.modules', [
-                ['title' => 'Hygiène', 'hours' => '3.50'],
-                ['title' => 'Plan de maîtrise sanitaire', 'hours' => null],
-                ['title' => 'Traçabilité', 'hours' => '2.00'],
+                ['title' => 'Hygiène', 'hours' => '3.50', 'hidden' => false],
+                ['title' => 'Plan de maîtrise sanitaire', 'hours' => null, 'hidden' => false],
+                ['title' => 'Traçabilité', 'hours' => '2.00', 'hidden' => false],
             ])
             ->where('quote.lines.0.hours_total', '5.50'))
         ->assertDontSee('17.75')->assertDontSee('13.25');

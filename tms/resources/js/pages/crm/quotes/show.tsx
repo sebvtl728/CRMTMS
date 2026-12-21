@@ -14,7 +14,7 @@ import { formatAmount, formatDateTime, formatDay, type Option } from '@/lib/crm'
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Ban, BellRing, Check, Copy, FileText, FolderOpen, Pencil, RotateCw, Send, Trash2, TriangleAlert, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 
 interface QuoteLineRow {
     id: string;
@@ -24,8 +24,10 @@ interface QuoteLineRow {
     description: string | null;
     session_start_on: string | null;
     session_end_on: string | null;
-    /** Every module of the training, with the hours typed for this quote only. */
-    modules: { title: string; hours: string | null }[];
+    /** RNCP and RS codes printed on the quote (« RNCP38430 - Commis de cuisine »). */
+    certifications: string[];
+    /** Every module of the training, with the hours typed for this quote only; hidden: not printed. */
+    modules: { title: string; hours: string | null; hidden: boolean }[];
     hours_total: string | null;
     quantity: string;
     unit: string;
@@ -38,6 +40,8 @@ interface QuoteLineRow {
 
 interface QuoteData extends QuoteRow {
     contact: { id: string; name: string } | null;
+    /** The people trained, printed below the subject. */
+    beneficiaries: { id: string; name: string }[];
     notes: string | null;
     funding_mode: string | null;
     vat_exempt: boolean;
@@ -175,6 +179,19 @@ export default function QuoteShow({
                                 (q.account.name ?? '-')
                             )}
                         </p>
+                        {q.beneficiaries.length > 0 && (
+                            <p className="text-sm">
+                                {q.beneficiaries.length > 1 ? 'Bénéficiaires' : 'Bénéficiaire'} :{' '}
+                                {q.beneficiaries.map((p, i) => (
+                                    <Fragment key={p.id}>
+                                        {i > 0 && ', '}
+                                        <Link href={route('crm.people.show', p.id)} className="underline">
+                                            {p.name}
+                                        </Link>
+                                    </Fragment>
+                                ))}
+                            </p>
+                        )}
                     </div>
                     <div className="flex flex-wrap gap-2">
                         {links.map((l) => (
@@ -360,6 +377,9 @@ export default function QuoteShow({
                                         <td className="py-2 pr-3">
                                             <span className="font-medium">{l.label}</span>
                                             {l.das && <span className="text-muted-foreground"> · {l.das}</span>}
+                                            {l.certifications.map((c) => (
+                                                <p key={c}>Certification : {c}</p>
+                                            ))}
                                             {sessionDates(l) && <p className="font-medium">{sessionDates(l)}</p>}
                                             {l.modules.length > 0 && (
                                                 <ul className="text-muted-foreground list-disc pl-5">
@@ -369,11 +389,17 @@ export default function QuoteShow({
                                                             {m.hours !== null && (
                                                                 <span className="whitespace-nowrap"> : {decimalInput(m.hours) || '0'} h</span>
                                                             )}
+                                                            {m.hidden && <span className="text-xs italic"> (masqué sur le devis)</span>}
                                                         </li>
                                                     ))}
                                                 </ul>
                                             )}
-                                            {l.hours_total !== null && <p className="font-medium">Total : {decimalInput(l.hours_total) || '0'} h</p>}
+                                            {l.hours_total !== null && (
+                                                <p className="font-semibold">
+                                                    {l.modules.some((m) => m.hidden) ? 'Total de la formation' : 'Total'} :{' '}
+                                                    {decimalInput(l.hours_total) || '0'} h
+                                                </p>
+                                            )}
                                             {l.description && <p className="text-muted-foreground whitespace-pre-line">{l.description}</p>}
                                         </td>
                                         <td className="px-3 py-2.5 text-right whitespace-nowrap">
@@ -393,7 +419,10 @@ export default function QuoteShow({
                     <ul className="grid gap-2 md:hidden">
                         {q.lines.map((l) => (
                             <li key={l.id} className="rounded-lg border p-3 text-sm">
-                                <div className="font-medium">{l.label}</div>
+                                <div className="font-semibold">{l.label}</div>
+                                {l.certifications.map((c) => (
+                                    <p key={c}>Certification : {c}</p>
+                                ))}
                                 {l.description && <p className="text-muted-foreground whitespace-pre-line">{l.description}</p>}
                                 <p>
                                     {decimalInput(l.quantity)} {l.unit_label} × {formatAmount(l.unit_price)}
