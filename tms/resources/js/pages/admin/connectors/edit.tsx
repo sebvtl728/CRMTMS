@@ -20,10 +20,11 @@ interface ConnectorMeta {
     secrets: string[];
     labels: Record<string, string>;
     fields: Record<string, FieldMeta>;
+    pages: { label: string; href: string }[];
 }
 
 interface FieldMeta {
-    type: 'select' | 'checkbox' | 'text';
+    type: 'select' | 'checkbox' | 'text' | 'textarea';
     options?: { value: string; label: string }[];
     default?: string | boolean;
     suggestions?: string[];
@@ -223,6 +224,14 @@ export default function EditConnector({ connector, companyId, companies, config 
                                             ))}
                                         </SelectContent>
                                     </Select>
+                                ) : meta?.type === 'textarea' ? (
+                                    <textarea
+                                        id={key}
+                                        rows={5}
+                                        value={String(value)}
+                                        onChange={(e) => setSetting(key, e.target.value)}
+                                        className="border-input bg-background focus:ring-ring w-full rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-hidden"
+                                    />
                                 ) : (
                                     <>
                                         <Input
@@ -288,6 +297,18 @@ export default function EditConnector({ connector, companyId, companies, config 
                         </Link>
                     </div>
                     {!config && <p className="text-muted-foreground text-xs">Enregistrez la configuration pour pouvoir la tester.</p>}
+
+                    {connector.pages.length > 0 && (
+                        <ul className="grid gap-1 text-sm">
+                            {connector.pages.map((page) => (
+                                <li key={page.href}>
+                                    <Link href={page.href} className="text-primary underline-offset-4 hover:underline">
+                                        {page.label}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
 
                     {result && (
                         <div

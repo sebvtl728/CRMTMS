@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- Connecteur **Wazo (téléphonie)**, première étape : configuration et test de l'accès au standard, puis liaison de chaque compte à son utilisateur Wazo (Administration › Connecteurs). Le journal des appels et le clic pour appeler viendront ensuite.
+
 ### Modifié
 
 - Devis : un **module masqué** sur le devis n'apparaît plus non plus dans le **programme joint**. Les devis déjà envoyés ne changent pas ; le programme de la fiche formation reste complet.

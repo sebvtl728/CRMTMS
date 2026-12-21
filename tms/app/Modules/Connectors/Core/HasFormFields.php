@@ -7,13 +7,13 @@ namespace App\Modules\Connectors\Core;
  * settings (a list of choices, a checkbox with a warning, suggestions, a
  * field shown only for one value of another setting, a field not offered
  * at all: hidden, neither shown nor submitted). Settings without an
- * entry are plain text fields.
+ * entry are plain text fields; textarea is for a long text (a certificate).
  */
 interface HasFormFields
 {
     /**
      * @return array<string, array{
-     *     type: 'select'|'checkbox'|'text',
+     *     type: 'select'|'checkbox'|'text'|'textarea',
      *     options?: list<array{value: string, label: string}>,
      *     default?: string|bool,
      *     suggestions?: list<string>,

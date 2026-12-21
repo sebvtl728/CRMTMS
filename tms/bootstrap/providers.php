@@ -18,6 +18,7 @@ use App\Modules\Opco\OpcoServiceProvider;
 use App\Modules\Qualite\QualiteServiceProvider;
 use App\Modules\Questionnaires\QuestionnairesServiceProvider;
 use App\Modules\Sessions\SessionsServiceProvider;
+use App\Modules\Telephonie\TelephonieServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\HorizonServiceProvider;
 use App\Providers\RateLimitServiceProvider;
@@ -44,4 +45,5 @@ return [
     QuestionnairesServiceProvider::class,
     MarchesServiceProvider::class,
     OpcoServiceProvider::class,
+    TelephonieServiceProvider::class,
 ];

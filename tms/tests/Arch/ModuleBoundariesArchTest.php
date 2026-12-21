@@ -675,3 +675,28 @@ it('detects every way Opco could reach another module beyond its public services
 it('keeps the OPCO adapter free of any business module', function () {
     expect(moduleFilesMatching('Connectors/Opco', '/App\\\\Modules\\\\(?!(?:Core|Connectors)\\\\)\w+/'))->toBe([]);
 });
+
+// ---------------------------------------------------------------- Telephonie (connector Wazo)
+
+it('keeps every other module free of any reference to the Telephonie module and its tables', function () {
+    foreach (['Sessions', 'Crm', 'Catalogue', 'Core', 'Connectors', 'Finance', 'Admissions', 'Qualite', 'Documents', 'Questionnaires', 'Marches', 'Opco', 'Api'] as $module) {
+        expect(moduleFilesMatching($module, '/App\\\\Modules\\\\Telephonie\\\\|App\\\\Modules\\\\\{[^}]*\bTelephonie\\\\|\bphone_extensions\b/'), $module)->toBe([]);
+    }
+});
+
+/** A reference beyond Core, the connector configurations (Connectors\Core), the Wazo adapter and Crm\Public. */
+const TELEPHONIE_FOREIGN_REFERENCE = '/App\\\\Modules\\\\(?!(?:Telephonie|Core)\b|Crm\\\\Public\b|Connectors\\\\Core\\\\(?:ConnectorConfig|ConnectorRun)\b|Connectors\\\\Wazo\b)/';
+
+it('lets Telephonie reach the other modules through their public services only', function () {
+    expect(moduleFilesMatching('Telephonie', TELEPHONIE_FOREIGN_REFERENCE))->toBe([]);
+    foreach (['use App\Modules\Crm\People\Person;', 'use App\Modules\Connectors\Core\ConnectorController;', 'use App\Modules\{Crm\People\Person};'] as $code) {
+        expect(preg_match(TELEPHONIE_FOREIGN_REFERENCE, $code), $code)->toBe(1);
+    }
+    foreach (['use App\Modules\Crm\Public\Fiches;', 'use App\Modules\Connectors\Wazo\WazoClient;', 'use App\Modules\Core\Users\User;'] as $code) {
+        expect(preg_match(TELEPHONIE_FOREIGN_REFERENCE, $code), $code)->toBe(0);
+    }
+});
+
+it('keeps the Wazo adapter free of any business module', function () {
+    expect(moduleFilesMatching('Connectors/Wazo', '/App\\\\Modules\\\\(?!(?:Core|Connectors)\\\\)\w+/'))->toBe([]);
+});

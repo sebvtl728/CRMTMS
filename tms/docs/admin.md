@@ -112,6 +112,8 @@ Le connecteur **Microsoft 365 (envoi des e-mails)** fait partir tous les e-mails
 
 Le connecteur **Microsoft 365** envoie les rendez-vous et appels planifiés des utilisateurs qui ont **connecté Outlook** (**Paramètres › Mon agenda**) dans leur agenda Outlook. Il demande une application déclarée dans Azure (identifiant de l'annuaire, identifiant client, secret) : la procédure pas à pas est dans `connectors.md`, section « Connecteur Microsoft 365 ». Sans ce connecteur, chacun peut toujours s'abonner à son **lien iCal** privé (même écran), qui ne demande aucun réglage.
 
+Le connecteur **Wazo (téléphonie)** relie Octopus-ERP au standard Wazo. Cette première étape règle et teste l'accès, puis relie chaque compte à son utilisateur Wazo (lien « Relier les utilisateurs à leur poste » de la configuration) ; elle ne relève encore aucun appel. Compte à créer sur le standard et droits à lui donner : `connectors.md`, section « Connecteur Wazo (téléphonie) ».
+
 ## 7. Journal d'audit
 
 Historique **en lecture seule et non modifiable** (même par l'administrateur ou en base : un déclencheur PostgreSQL refuse toute modification ou suppression) des évènements de l'organisme : création, modification, suppression et restauration des fiches (avec anciennes et nouvelles valeurs, les secrets étant remplacés par « [masqué] »), connexions et échecs, déconnexions, activation / désactivation de la 2FA, changements de rôle, invitations, changements des paramètres de sécurité, exports.

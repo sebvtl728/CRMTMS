@@ -321,3 +321,36 @@ Un connecteur par OPCO (`Connectors\Opco`, `OpcoConnector::ALL` : AFDAS, AKTO, A
 
 **Démarches** (hors Octopus) : demander à chaque OPCO l'accès éditeur pour Octopus et les adresses de ses serveurs de recette et de production (contacts sur le portail développeur CFADock) ; créer la clé CFA sur le portail de chaque OPCO et la renouveler avant sa fin (« À traiter » prévient 30 jours avant).
 
+
+## Connecteur Wazo (téléphonie)
+
+`Connectors\Wazo` parle à un serveur Wazo Platform ; le module `Telephonie` s'en sert et ne parle jamais HTTP lui-même. Conception : `docs/superpowers/specs/2026-12-20-telephonie-wazo-design.md`. **Étape 1** : configuration, test, liaison des utilisateurs. Le journal des appels et le clic pour appeler ne sont pas encore là.
+
+**Préparer le standard** (à faire par son administrateur) :
+
+1. Créer un utilisateur `wazo-auth` réservé à Octopus-ERP, avec un mot de passe long et unique, **dans le même tenant Wazo que les utilisateurs du standard** : un compte ne voit que son propre tenant.
+2. Lui donner une politique avec ces droits (ACL), et aucun autre :
+
+| Droit | Sert à |
+|---|---|
+| `confd.infos.read` | lire la version |
+| `confd.users.read` | lister les utilisateurs du standard |
+| `call-logd.cdr.read` | lire le journal des appels |
+| `calld.calls.create` | lancer un appel (clic pour appeler) |
+
+3. Noter l'adresse https du serveur, le contexte des appels sortants et le préfixe pour sortir.
+
+**Réglages** (pour tout l'organisme) :
+
+| Réglage | Sens |
+|---|---|
+| Adresse du serveur | `https://` seulement, sans chemin. Le réseau local est permis sur une installation propre à un organisme (`tms.connectors.allow_private_hosts`). |
+| Identifiant, mot de passe | Le compte réservé. Mot de passe chiffré ; à ressaisir si l'adresse change. |
+| Contexte et préfixe des appels sortants | Pour le clic pour appeler ; facultatifs à cette étape. |
+| Certificat de l'autorité locale | Seulement si le certificat du standard n'est pas reconnu : le certificat public (PEM) de l'autorité qui l'a signé, ou le certificat du serveur s'il est auto-signé. Jamais une clé privée. |
+
+Quand une autorité est saisie, elle est la **seule** acceptée. Le certificat est **toujours vérifié**, nom compris : l'adresse saisie doit porter le nom inscrit dans le certificat.
+
+**Test de connexion** : jeton, version, utilisateurs, lecture d'un appel du journal, droit d'appeler. Aucun appel n'est lancé. Le test échoue si le compte ne voit aucun utilisateur. Le message nomme le droit qui manque. « Wazo est injoignable » couvre aussi un certificat refusé.
+
+**Relier les utilisateurs** : lien « Relier les utilisateurs à leur poste » de la configuration (`/admin/telephonie/postes`, droit `connectors.manage`). Le connecteur doit être activé. Un poste par compte. Un utilisateur Wazo au même e-mail est proposé, jamais enregistré sans un geste.
