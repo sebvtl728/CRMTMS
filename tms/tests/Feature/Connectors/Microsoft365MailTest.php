@@ -139,6 +139,16 @@ it('refuses the « common » directory when the configuration is saved, in Frenc
     expect(ConnectorConfig::query()->where('connector_key', 'microsoft365_mail')->exists())->toBeFalse();
 });
 
+it('sends from another mailbox of the organisme when one is given', function () {
+    mail365Http(['https://graph.microsoft.com/v1.0/users/commercial@cap.test/sendMail' => Http::response('', 202)]);
+    mail365Config();
+
+    TenantMailer::for(null, 'commercial@cap.test')->raw('Devis', fn (Message $m) => $m->to('a@example.test')->subject('Devis'));
+
+    Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/users/commercial@cap.test/sendMail')
+        && str_contains((string) base64_decode($r->body()), 'commercial@cap.test') && ! str_contains((string) base64_decode($r->body()), MAIL365_FROM));
+});
+
 it('sends a small message as MIME through sendMail, from the configured mailbox, keeping the reply-to', function () {
     mail365Http([MAIL365_GRAPH.'/sendMail' => Http::response('', 202)]);
     mail365Config();

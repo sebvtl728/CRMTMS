@@ -106,7 +106,7 @@ class SendQuote implements ShouldQueue
             try {
                 $bytes = (string) Storage::disk(TenantStorage::DISK)->get($archived);
 
-                TenantMailer::for($quote->company)
+                TenantMailer::for($quote->company, $quote->company?->quote_from_address)
                     ->to($message['to'])
                     ->cc($message['cc'] ?? [])
                     ->send(new QuoteMail($message['subject'], $body, $bytes, QuotePdf::fileName($quote), $joined));

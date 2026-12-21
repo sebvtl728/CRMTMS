@@ -42,6 +42,7 @@ type CompanyForm = {
     quote_validity_days: string;
     quote_terms: string;
     quote_footer: string;
+    quote_from_address: string;
     invoice_prefix: string;
     credit_note_prefix: string;
     payment_terms_days: string;
@@ -59,6 +60,7 @@ interface CompanyData
         | 'quote_validity_days'
         | 'quote_terms'
         | 'quote_footer'
+        | 'quote_from_address'
         | 'payment_terms_days'
         | 'invoice_footer'
         | 'bank_name'
@@ -71,6 +73,7 @@ interface CompanyData
     quote_validity_days: number;
     quote_terms: string | null;
     quote_footer: string | null;
+    quote_from_address: string | null;
     payment_terms_days: number;
     invoice_footer: string | null;
     bank_name: string | null;
@@ -154,6 +157,7 @@ export default function EditCompany({
         quote_validity_days: String(company?.quote_validity_days ?? 30),
         quote_terms: company?.quote_terms ?? '',
         quote_footer: company?.quote_footer ?? '',
+        quote_from_address: company?.quote_from_address ?? '',
         invoice_prefix: company?.invoice_prefix ?? 'F',
         credit_note_prefix: company?.credit_note_prefix ?? 'AV',
         payment_terms_days: String(company?.payment_terms_days ?? 30),
@@ -515,6 +519,20 @@ export default function EditCompany({
                                 <Input {...text('quote_validity_days')} type="number" min={1} max={365} required />
                             </Field>
                         </div>
+
+                        <Field id="quote_from_address" label="E-mail d’expédition des devis" error={errors.quote_from_address}>
+                            <Input
+                                {...text('quote_from_address')}
+                                type="email"
+                                maxLength={255}
+                                placeholder="commercial@exemple.fr"
+                                aria-describedby="quote_from_address-help"
+                            />
+                            <p id="quote_from_address-help" className="text-muted-foreground text-xs">
+                                Facultatif : vide, les devis partent de l’adresse du connecteur d’envoi. Votre messagerie doit autoriser le compte du
+                                connecteur à envoyer depuis cette adresse.
+                            </p>
+                        </Field>
 
                         <Field id="quote_terms" label="Conditions générales" error={errors.quote_terms}>
                             <textarea

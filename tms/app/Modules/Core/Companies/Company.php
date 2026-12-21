@@ -48,6 +48,7 @@ use Illuminate\Support\Facades\DB;
  * @property int $quote_validity_days 1 to 365
  * @property string|null $quote_terms
  * @property string|null $quote_footer
+ * @property string|null $quote_from_address sender of the quotes' e-mails (null: the connector's)
  * @property string $invoice_prefix ^[A-Z0-9]{1,10}$, numbering of the invoices (0.9)
  * @property string $credit_note_prefix ^[A-Z0-9]{1,10}$, other than invoice_prefix
  * @property int $payment_terms_days 0 to 60, due date of an invoice
@@ -69,7 +70,7 @@ class Company extends Model
         'siret', 'rcs_city', 'vat_number', 'vat_regime', 'nda_number', 'training_director',
         'address_line1', 'address_line2', 'address_postal_code', 'address_city', 'address_country',
         'email', 'phone', 'is_default',
-        'quote_prefix', 'quote_validity_days', 'quote_terms', 'quote_footer',
+        'quote_prefix', 'quote_validity_days', 'quote_terms', 'quote_footer', 'quote_from_address',
         'invoice_prefix', 'credit_note_prefix', 'payment_terms_days', 'invoice_footer',
         'bank_name', 'iban', 'bic',
     ];

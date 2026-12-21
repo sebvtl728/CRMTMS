@@ -90,7 +90,10 @@ class QuoteController extends Controller
         $canUpdate = $user->can('update', $quote);
         // The windows and the send checks read the whole company (the lists above load a few columns).
         $mailQuote = Quote::query()->with('company')->findOrFail($quote->id);
-        $nowhere = TenantMailer::deliversNowhere($quote->company);
+        $delivery = [
+            'from' => $mailQuote->company->quote_from_address ?? TenantMailer::sender($mailQuote->company),
+            'delivers_nowhere' => TenantMailer::deliversNowhere($mailQuote->company),
+        ];
         $replacedBy = $quote->replaced_by_id === null ? null : Quote::query()->find($quote->replaced_by_id, ['id', 'number']);
 
         $pdfAvailable = $quote->isDraft() || $pdf->archived($quote) !== null;
@@ -196,8 +199,8 @@ class QuoteController extends Controller
             'brochure_choices' => $quote->isDraft() ? $brochures->forTrainings($quote->lines->pluck('training_id')->filter()->unique()->values()->all()) : [],
             'brochures_sent' => $quote->isDraft() ? [] : $this->sentBrochures($quote, $brochures),
             // Prefilled windows; a warning when nothing would really leave.
-            'send' => $quote->isDraft() ? [...QuoteMail::defaults($mailQuote, QuoteMail::KIND_SEND), 'delivers_nowhere' => $nowhere] : null,
-            'remind' => $quote->isAwaitingAnswer() ? [...QuoteMail::defaults($mailQuote, QuoteMail::KIND_REMIND), 'delivers_nowhere' => $nowhere] : null,
+            'send' => $quote->isDraft() ? [...QuoteMail::defaults($mailQuote, QuoteMail::KIND_SEND), ...$delivery] : null,
+            'remind' => $quote->isAwaitingAnswer() ? [...QuoteMail::defaults($mailQuote, QuoteMail::KIND_REMIND), ...$delivery] : null,
             'cancel_reasons' => $canUpdate && ($quote->isCancellable() || $quote->isRequalifiable()) ? FormOptions::reference(ReferenceList::QuoteCancelReason) : [],
             // The outcome windows move the opportunity through the stage endpoint.
             'pipeline' => [

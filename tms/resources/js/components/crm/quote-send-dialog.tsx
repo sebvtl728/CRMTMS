@@ -14,6 +14,8 @@ export interface QuoteMessageDefaults {
     cc: string[];
     subject: string;
     body: string;
+    /** The address the message leaves from. */
+    from: string | null;
     delivers_nowhere: boolean;
 }
 
@@ -153,6 +155,11 @@ export function QuoteSendDialog({
                             </p>
                         )}
 
+                        {defaults.from && (
+                            <p className="text-muted-foreground text-sm">
+                                Expéditeur : <span className="text-foreground">{defaults.from}</span>
+                            </p>
+                        )}
                         <div className="grid gap-2">
                             <Label htmlFor="quote-to">Destinataire *</Label>
                             <Input

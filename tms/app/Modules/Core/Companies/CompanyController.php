@@ -187,6 +187,7 @@ class CompanyController extends Controller
                 'quote_validity_days' => $company->quote_validity_days,
                 'quote_terms' => $company->quote_terms,
                 'quote_footer' => $company->quote_footer,
+                'quote_from_address' => $company->quote_from_address,
                 'invoice_prefix' => $company->invoice_prefix,
                 'credit_note_prefix' => $company->credit_note_prefix,
                 'payment_terms_days' => $company->payment_terms_days,
@@ -316,6 +317,7 @@ class CompanyController extends Controller
             'quote_validity_days' => ['sometimes', 'required', 'integer', 'between:1,365'],
             'quote_terms' => ['nullable', 'string', 'max:30000'],
             'quote_footer' => ['nullable', 'string', 'max:5000'],
+            'quote_from_address' => ['nullable', 'email', 'max:255'],
             // Invoices (absent from a request: unchanged, or the defaults on creation).
             // Never a prefix that already numbered the other kind of piece of the company (PrefixUsage).
             'invoice_prefix' => ['sometimes', 'required', 'string', 'regex:/^[A-Z0-9]{1,10}$/', $this->unusedPrefix($request, PrefixUsage::INVOICE)],
@@ -344,6 +346,8 @@ class CompanyController extends Controller
             'quote_terms.max' => 'Les conditions ne peuvent pas dépasser 30 000 caractères.',
             'quote_footer.string' => 'Le pied de page doit être un texte.',
             'quote_footer.max' => 'Le pied de page ne peut pas dépasser 5 000 caractères.',
+            'quote_from_address.email' => 'Indiquez une adresse e-mail valide.',
+            'quote_from_address.max' => 'L\'adresse ne peut pas dépasser 255 caractères.',
             'invoice_prefix.required' => 'Le préfixe de numérotation des factures est obligatoire.',
             'invoice_prefix.string' => 'Le préfixe ne peut contenir que des lettres majuscules et des chiffres (10 caractères au plus).',
             'invoice_prefix.regex' => 'Le préfixe ne peut contenir que des lettres majuscules et des chiffres (10 caractères au plus).',

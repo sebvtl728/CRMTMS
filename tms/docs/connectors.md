@@ -81,7 +81,7 @@ Une configuration par `(organisme, connecteur, société)`. `company_id` vide = 
 
 `SmtpConnector` (clé `smtp`, type envoi). Paramètres : `host`, `port`, `encryption` (`tls`, `ssl`, `none`), `from_address`, `from_name` ; secrets : `username`, `password`.
 
-`TenantMailer::for(?Company $company)` renvoie le mailer à utiliser, par priorité : SMTP propre à la société, puis **Microsoft 365 (envoi des e-mails)** de l'organisme, puis SMTP de l'organisme, puis mailer par défaut de l'instance (`MAIL_*`). 
+`TenantMailer::for(?Company $company)` renvoie le mailer à utiliser, par priorité : SMTP propre à la société, puis **Microsoft 365 (envoi des e-mails)** de l'organisme, puis SMTP de l'organisme, puis mailer par défaut de l'instance (`MAIL_*`). Second paramètre facultatif : une autre adresse d'expédition (devis : `companies.quote_from_address`), avec la même connexion et le même nom. 
 ### Politique réseau des hôtes SMTP (`SmtpHostPolicy` → `Core\HostPolicy`)
 
 La politique est généralisée dans `App\Modules\Connectors\Core\HostPolicy` (résolution A/AAAA, classification, `violation($ips, strict: false)`) ; `SmtpHostPolicy` n'en est plus qu'une façade (comportement SMTP inchangé). Avec `strict: true`, les réglages `allow_*` sont ignorés : seules les adresses publiques passent (utilisé par Sirene).
