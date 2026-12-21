@@ -11,6 +11,7 @@ use App\Modules\Core\Users\User;
 use App\Modules\Crm\Opportunities\Amount;
 use App\Modules\Crm\Opportunities\Opportunity;
 use App\Modules\Crm\Opportunities\OpportunityAccounts;
+use App\Modules\Crm\People\Person;
 use App\Modules\Crm\People\PersonRequest;
 use App\Modules\Crm\Visibility\CrmVisibility;
 use Closure;
@@ -29,6 +30,8 @@ use Illuminate\Validation\Validator;
 class QuoteRequest extends FormRequest
 {
     public const MAX_LINES = 100;
+
+    public const MAX_BENEFICIARIES = 50;
 
     private const DECIMAL = '/^\d+(\.\d{1,2})?$/';
 
@@ -136,6 +139,9 @@ class QuoteRequest extends FormRequest
 
         $rules = [
             'contact_person_id' => ['nullable', 'bail', 'uuid', Rule::in($this->allowedContacts())],
+            // The people trained; absent: left as they are.
+            'beneficiary_ids' => ['array', 'max:'.self::MAX_BENEFICIARIES],
+            'beneficiary_ids.*' => ['bail', $this->beneficiary()],
             'funding_mode_id' => ['nullable', 'bail', 'uuid', Rule::exists('reference_items', 'id')
                 ->where('tenant_id', app(TenantContext::class)->id())->where('list', ReferenceList::FundingMode->value)->whereNull('deleted_at')
                 ->where(fn ($q) => $q->where('is_active', true)->when($this->current()?->funding_mode_id, fn ($q2, $id) => $q2->orWhere('id', $id)))],
@@ -205,6 +211,7 @@ class QuoteRequest extends FormRequest
 
         return [
             'contact_person_id' => $v['contact_person_id'] ?? null,
+            ...($this->has('beneficiary_ids') ? ['beneficiary_ids' => array_values($v['beneficiary_ids'] ?? [])] : []),
             ...($this->has('funding_mode_id') ? ['funding_mode_id' => $v['funding_mode_id'] ?? null] : []),
             'issued_on' => $v['issued_on'],
             'valid_until' => $v['valid_until'],
@@ -241,6 +248,23 @@ class QuoteRequest extends FormRequest
         return $kept === null ? $allowed : [...$allowed, $kept];
     }
 
+    /** A person the user sees, or one already on the quote. */
+    private function beneficiary(): Closure
+    {
+        $user = $this->user();
+        $kept = $this->current()?->beneficiaries()->pluck('people.id')->all() ?? [];
+
+        return function (string $attribute, mixed $value, Closure $fail) use ($user, $kept): void {
+            if (in_array($value, $kept, true)) {
+                return;
+            }
+            if (! is_string($value) || ! Str::isUuid($value) || ! $user instanceof User
+                || ! CrmVisibility::people(Person::query(), $user)->whereKey($value)->exists()) {
+                $fail('Cette personne n\'existe pas ou n\'est plus disponible.');
+            }
+        };
+    }
+
     /**
      * A training of the catalogue; an inactive one only if the quote already has it.
      *
@@ -268,6 +292,7 @@ class QuoteRequest extends FormRequest
             'array' => 'Cette valeur n\'est pas valide.',
             'funding_mode_id.uuid' => 'Choisissez un mode de financement de la liste.',
             'funding_mode_id.exists' => 'Choisissez un mode de financement de la liste.',
+            'beneficiary_ids.max' => 'Un devis compte au plus '.self::MAX_BENEFICIARIES.' bénéficiaires.',
             'contact_person_id.in' => 'Cette personne n\'est pas un interlocuteur de ce compte.',
             'issued_on.required' => 'Indiquez la date du devis.',
             'issued_on.date_format' => 'La date doit être au format AAAA-MM-JJ.',

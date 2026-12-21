@@ -9,13 +9,16 @@ use App\Modules\Core\Tenancy\BelongsToTenant;
 use App\Modules\Crm\Opportunities\Opportunity;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A quote (devis) of an opportunity, written by QuoteWriter (number, lines
@@ -187,5 +190,30 @@ class Quote extends Model
     public function contact(): BelongsTo
     {
         return $this->belongsTo(Person::class, 'contact_person_id')->withTrashed();
+    }
+
+    /**
+     * The people trained, in the order chosen (written by QuoteWriter).
+     *
+     * @return BelongsToMany<Person, $this>
+     */
+    public function beneficiaries(): BelongsToMany
+    {
+        return $this->belongsToMany(Person::class, 'quote_beneficiaries', 'quote_id', 'person_id')
+            ->withPivot('tenant_id', 'position')->orderByPivot('position')->withTrashed();
+    }
+
+    /**
+     * Quotes naming this person: as account, recipient or beneficiary.
+     *
+     * @param  Builder<Quote>  $query
+     * @return Builder<Quote>
+     */
+    public static function naming(Builder $query, string $personId): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->where('quotes.person_id', $personId)
+            ->orWhere('quotes.contact_person_id', $personId)
+            ->orWhereIn('quotes.id', DB::table('quote_beneficiaries')->select('quote_id')->where('person_id', $personId)));
     }
 }

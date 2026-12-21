@@ -10,6 +10,7 @@ use App\Modules\Core\Documents\PdfRenderingFailed;
 use App\Modules\Core\Documents\PdfSource;
 use App\Modules\Core\Documents\Quantities;
 use App\Modules\Core\Tenancy\TenantStorage;
+use App\Modules\Crm\People\Person;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
@@ -132,7 +133,7 @@ class QuotePdf
      */
     public function html(Quote $quote, ?bool $watermark = null, string $part = 'all'): string
     {
-        $quote->loadMissing(['company', 'opportunity', 'organisation', 'person', 'contact', 'lines']);
+        $quote->loadMissing(['company', 'opportunity', 'organisation', 'person', 'contact', 'lines', 'beneficiaries']);
         $company = $quote->company;
         assert($company !== null);
 
@@ -168,6 +169,7 @@ class QuotePdf
                 'issued_on' => $quote->issued_on->format('d/m/Y'),
                 'valid_until' => $quote->valid_until->format('d/m/Y'),
                 'subject' => $quote->opportunity?->title,
+                'beneficiaries' => $quote->beneficiaries->map(fn (Person $p) => $p->fullName())->values()->all(),
                 'notes' => $quote->notes,
                 'funding' => $quote->fundingMode?->label,
                 'vat_exempt' => $quote->vat_exempt,

@@ -13,7 +13,7 @@ import { formatAmount, formatDateTime, formatDay } from '@/lib/crm';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { BellRing, Check, Copy, FileText, FolderOpen, Pencil, RotateCw, Send, Trash2, TriangleAlert, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 
 interface QuoteLineRow {
     id: string;
@@ -39,6 +39,8 @@ interface QuoteLineRow {
 
 interface QuoteData extends QuoteRow {
     contact: { id: string; name: string } | null;
+    /** The people trained, printed below the subject. */
+    beneficiaries: { id: string; name: string }[];
     notes: string | null;
     funding_mode: string | null;
     vat_exempt: boolean;
@@ -167,6 +169,19 @@ export default function QuoteShow({
                                 (q.account.name ?? '-')
                             )}
                         </p>
+                        {q.beneficiaries.length > 0 && (
+                            <p className="text-sm">
+                                {q.beneficiaries.length > 1 ? 'Bénéficiaires' : 'Bénéficiaire'} :{' '}
+                                {q.beneficiaries.map((p, i) => (
+                                    <Fragment key={p.id}>
+                                        {i > 0 && ', '}
+                                        <Link href={route('crm.people.show', p.id)} className="underline">
+                                            {p.name}
+                                        </Link>
+                                    </Fragment>
+                                ))}
+                            </p>
+                        )}
                     </div>
                     <div className="flex flex-wrap gap-2">
                         {links.map((l) => (

@@ -7,6 +7,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Ajouté
 
+- Devis : les **bénéficiaires** (personnes formées) se choisissent dans le CRM et s'affichent sous l'objet, sur la page du devis, l'aperçu et le PDF. Un particulier est proposé d'office ; sans bénéficiaire, rien ne s'imprime.
 - Devis : le code **RNCP** (ou RS) de la formation et l'intitulé de la certification s'affichent sous la ligne, sur la page du devis, l'aperçu et le PDF. Les devis déjà envoyés ne changent pas.
 - Devis : chaque **module** d'une formation peut être affiché ou masqué (une case par module, **Tout afficher**, **Tout masquer**). Le prix et les heures ne changent pas ; une nouvelle version garde le choix.
 

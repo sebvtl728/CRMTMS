@@ -28,7 +28,7 @@ use LogicException;
  * and the choice of those not printed.
  *
  * @phpstan-type LineData array{training_id: ?string, das_id?: ?string, label: string, description: ?string, session_start_on?: ?string, session_end_on?: ?string, module_hours?: array<string, ?string>, hidden_modules?: list<string>, quantity: string, unit: string, unit_price: string, discount_percent: string, vat_rate: string}
- * @phpstan-type QuoteData array{contact_person_id: ?string, funding_mode_id?: ?string, issued_on: string, valid_until: string, notes: ?string, lines: list<LineData>}
+ * @phpstan-type QuoteData array{contact_person_id: ?string, beneficiary_ids?: list<string>, funding_mode_id?: ?string, issued_on: string, valid_until: string, notes: ?string, lines: list<LineData>}
  */
 final class QuoteWriter
 {
@@ -101,6 +101,7 @@ final class QuoteWriter
             'contact_person_id' => in_array($source->contact_person_id, $contacts, true) ? $source->contact_person_id : null,
             'issued_on' => $today->toDateString(),
             'valid_until' => $today->addDays($company->quote_validity_days)->toDateString(),
+            'beneficiary_ids' => $source->beneficiaries()->whereNull('people.deleted_at')->pluck('people.id')->all(),
             'funding_mode_id' => $source->funding_mode_id,
             'notes' => $source->notes,
             'lines' => $source->lines()->get()->map(function (QuoteLine $l): array {
@@ -123,6 +124,21 @@ final class QuoteWriter
                 ];
             })->values()->all(),
         ]);
+    }
+
+    /**
+     * The people trained, in this order.
+     *
+     * @param  list<string>  $personIds
+     */
+    public function setBeneficiaries(Quote $quote, array $personIds): void
+    {
+        $rows = [];
+        foreach (array_values(array_unique($personIds)) as $position => $id) {
+            $rows[$id] = ['tenant_id' => $quote->tenant_id, 'position' => $position];
+        }
+        $quote->beneficiaries()->sync($rows);
+        $quote->unsetRelation('beneficiaries');
     }
 
     /**
@@ -160,6 +176,10 @@ final class QuoteWriter
             'total_vat' => QuoteTotals::decimal($totals->vat),
             'total_ttc' => QuoteTotals::decimal($totals->ttc),
         ])->save();
+
+        if (array_key_exists('beneficiary_ids', $data)) {
+            $this->setBeneficiaries($quote, $data['beneficiary_ids']);
+        }
 
         $modules = $this->trainings->moduleSummaries(array_values(array_filter(array_column($lines, 'training_id'))));
         $existing = $quote->lines()->get()->values();

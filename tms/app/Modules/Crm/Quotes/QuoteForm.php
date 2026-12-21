@@ -11,6 +11,7 @@ use App\Modules\Core\References\ReferenceList;
 use App\Modules\Crm\Opportunities\Opportunity;
 use App\Modules\Crm\Opportunities\OpportunityAccounts;
 use App\Modules\Crm\Opportunities\OpportunityTrainings;
+use App\Modules\Crm\People\Person;
 use App\Modules\Crm\Support\FormOptions;
 use Carbon\CarbonImmutable;
 
@@ -67,6 +68,8 @@ final class QuoteForm
                 'number' => null,
                 'company_id' => $company->id,
                 'contact_person_id' => $this->defaultContact($opportunity),
+                // A particulier is trained himself, unless changed.
+                'beneficiaries' => $opportunity->person === null ? [] : [self::personOption($opportunity->person)],
                 'funding_mode_id' => $opportunity->funding_mode_id,
                 'issued_on' => $today->toDateString(),
                 'valid_until' => $today->addDays($company->quote_validity_days)->toDateString(),
@@ -93,6 +96,7 @@ final class QuoteForm
                 'number' => $quote->number,
                 'company_id' => $quote->company_id,
                 'contact_person_id' => $quote->contact_person_id,
+                'beneficiaries' => $quote->beneficiaries->map(self::personOption(...))->values()->all(),
                 'funding_mode_id' => $quote->funding_mode_id,
                 'issued_on' => $quote->issued_on->toDateString(),
                 'valid_until' => $quote->valid_until->toDateString(),
@@ -205,6 +209,12 @@ final class QuoteForm
             'certifications' => $certifications[$t->id] ?? [],
             'modules' => $modules[$t->id] ?? [],
         ], $all);
+    }
+
+    /** @return array{value: string, label: string} */
+    private static function personOption(Person $person): array
+    {
+        return ['value' => $person->id, 'label' => $person->fullName()];
     }
 
     private static function price(TrainingData $training, bool $individual): ?string

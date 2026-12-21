@@ -418,6 +418,9 @@ Index : `opportunity_id`, `organisation_id`, `person_id`, `contact_person_id`, (
 
 Index : `quote_id`, `training_id`, `das_id`. Journalisée (`quote_line`). La TVA se calcule **par taux** sur la somme des lignes du même taux, pas ligne par ligne.
 
+### `quote_beneficiaries` - personnes formées d'un devis
+`tenant_id` · `quote_id` (FK `quotes`, cascade), `person_id` (FK `people`, cascade), clé primaire (`quote_id`, `person_id`) · `position` smallint (ordre d'impression). Imprimés sous l'objet du devis ; ni le compte ni le destinataire. RLS. Non journalisée (aucun nom dans le journal). Fusion : la ligne suit la fiche conservée, une fois par devis. Anonymisation : ligne supprimée, PDF archivé et exemplaire signé purgés.
+
 ### `brochure_sendings` - plaquettes envoyées depuis une fiche
 | Colonne | Type | Rôle |
 |---|---|---|

@@ -48,16 +48,16 @@ final class QuoteRows
     }
 
     /**
-     * Quotes of an entreprise or a person (account or recipient) the user
+     * Quotes of an entreprise or a person (account, recipient or beneficiary) the user
      * sees, opportunities in the bin left out; the latest first.
      *
      * @return list<array<string, mixed>>
      */
     public static function forFiche(Organisation|Person $fiche, User $user): array
     {
-        return self::rows(self::visible($user)->where(fn (Builder $q) => $fiche instanceof Organisation
-            ? $q->where('quotes.organisation_id', $fiche->getKey())
-            : $q->where('quotes.person_id', $fiche->getKey())->orWhere('quotes.contact_person_id', $fiche->getKey())));
+        return self::rows($fiche instanceof Organisation
+            ? self::visible($user)->where('quotes.organisation_id', $fiche->getKey())
+            : Quote::naming(self::visible($user), $fiche->id));
     }
 
     /**

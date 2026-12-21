@@ -532,11 +532,11 @@ class CrmServiceProvider extends ServiceProvider
             || ($fiche instanceof Person && DB::table('opportunity_contacts')->where('person_id', $fiche->getKey())->exists()));
         LinkedData::register('crm.activities', fn (Organisation|Person $fiche, array $ids): bool => $except(
             Activity::withTrashed()->where($fiche instanceof Organisation ? 'organisation_id' : 'person_id', $fiche->getKey()), $ids)->exists());
-        // A quote names its account and its recipient (an interlocuteur too).
+        // A quote names its account, its recipient (an interlocuteur too) and its beneficiaries.
         LinkedData::register('crm.quotes', fn (Organisation|Person $fiche, array $ids): bool => $except(
-            Quote::withTrashed()->where(fn (Builder $q) => $fiche instanceof Organisation
-                ? $q->where('organisation_id', $fiche->getKey())
-                : $q->where('person_id', $fiche->getKey())->orWhere('contact_person_id', $fiche->getKey())), $ids)->exists());
+            $fiche instanceof Organisation
+                ? Quote::withTrashed()->where('organisation_id', $fiche->getKey())
+                : Quote::naming(Quote::withTrashed(), $fiche->id), $ids)->exists());
         // Brochures sent from the fiche, or to the person.
         LinkedData::register('crm.brochure_sendings', fn (Organisation|Person $fiche, array $ids): bool => $except(
             BrochureSending::query()->where(fn (Builder $q) => $fiche instanceof Organisation

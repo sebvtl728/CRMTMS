@@ -13,6 +13,7 @@ use App\Modules\Core\Tenancy\TenantStorage;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Opportunities\Opportunity;
 use App\Modules\Crm\Opportunities\OpportunityStage;
+use App\Modules\Crm\People\Person;
 use App\Modules\Crm\Permissions;
 use App\Modules\Crm\Public\QuoteLinks;
 use App\Modules\Crm\Support\FormOptions;
@@ -84,7 +85,7 @@ class QuoteController extends Controller
     {
         $user = $this->user($request);
         Gate::authorize('view', $quote);
-        $quote->load([...QuoteRows::WITH, 'opportunity.organisation', 'opportunity.person', 'contact:id,first_name,last_name,deleted_at', 'lines.das']);
+        $quote->load([...QuoteRows::WITH, 'opportunity.organisation', 'opportunity.person', 'contact:id,first_name,last_name,deleted_at', 'beneficiaries', 'lines.das']);
 
         $canUpdate = $user->can('update', $quote);
         // The windows and the send checks read the whole company (the lists above load a few columns).
@@ -102,6 +103,7 @@ class QuoteController extends Controller
             'quote' => [
                 ...QuoteRows::row($quote),
                 'contact' => $quote->contact === null ? null : ['id' => $quote->contact->id, 'name' => $quote->contact->fullName()],
+                'beneficiaries' => $quote->beneficiaries->map(fn (Person $p) => ['id' => $p->id, 'name' => $p->fullName()])->values()->all(),
                 'notes' => $quote->notes,
                 'funding_mode' => $quote->fundingMode?->label,
                 'vat_exempt' => $quote->vat_exempt,

@@ -40,6 +40,8 @@
         }
         .recipient .name { font-weight: 700; }
         .subject { margin: 18pt 0 8pt; }
+        .beneficiaries { margin: 0 0 8pt; }
+        .subject + .beneficiaries { margin-top: -4pt; }
         table.lines { width: 100%; border-collapse: collapse; margin-top: 6pt; }
         table.lines th {
             background: #f0f4f8; text-align: left; font-weight: 700; font-size: 8.5pt;
@@ -124,6 +126,9 @@
 
 @if ($quote['subject'])
     <p class="subject"><strong>Objet :</strong> {{ $quote['subject'] }}</p>
+@endif
+@if ($quote['beneficiaries'])
+    <p class="beneficiaries"><strong>{{ count($quote['beneficiaries']) > 1 ? 'Bénéficiaires' : 'Bénéficiaire' }} :</strong> {{ implode(', ', $quote['beneficiaries']) }}</p>
 @endif
 
 <table class="lines">
