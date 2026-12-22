@@ -448,6 +448,30 @@ it('proposes the OPCO of the contractant\'s collective agreement on the dossier 
         ->where('funding_options.suggested_opco', ['id' => $opco->id, 'label' => 'AKTO', 'idcc' => '1979', 'official' => null]));
 });
 
+it('lists the public funders of the organisme, by name, for the « Financeur public » button', function () {
+    $publicType = crmItem(ReferenceList::OrganisationType, 'Financeur public');
+    $opcoType = crmItem(ReferenceList::OrganisationType, 'OPCO');
+    $region = Organisation::query()->create(['name' => 'Région Pays de la Loire']);
+    $region->types()->attach($publicType->id, ['tenant_id' => tenant()->id]);
+    $travail = Organisation::query()->create(['name' => 'France Travail']);
+    $travail->types()->attach($publicType->id, ['tenant_id' => tenant()->id]);
+    Organisation::query()->create(['name' => 'AKTO'])->types()->attach($opcoType->id, ['tenant_id' => tenant()->id]);
+    $gone = Organisation::query()->create(['name' => 'Agefiph']);
+    $gone->types()->attach($publicType->id, ['tenant_id' => tenant()->id]);
+    $gone->delete();
+    $dossier = l2Dossier();
+
+    $this->actingAs(admin(twoFactor: true))->get("/dossiers/{$dossier->id}")->assertInertia(fn ($p) => $p
+        ->where('funding_options.public_funders', [
+            ['value' => $travail->id, 'label' => 'France Travail'],
+            ['value' => $region->id, 'label' => 'Région Pays de la Loire'],
+        ]));
+
+    // Chosen in the list, the public funder is an entreprise funder like any other.
+    $funding = l2Funding($dossier, ['funder_organisation_id' => $region->id]);
+    expect($funding->funder_organisation_id)->toBe($region->id);
+});
+
 it('says how much of the funded amount is agreed and how much still waits for an agreement', function () {
     $dossier = funDossier();
     $this->actingAs(admin(twoFactor: true));

@@ -86,6 +86,8 @@ export interface FundingOptions {
     suggested_opco?: { id: string | null; label: string; idcc: string; official: string | null } | null;
     /** Billing rules of the funders (Finance › Financeurs): a new funding takes « pays directly » from its funder. */
     funder_defaults?: Record<string, { pays_directly: boolean }>;
+    /** Entreprises carrying a public funder type (Région, France Travail…), by name: the « Financeur public » list. */
+    public_funders?: Option[];
 }
 
 function statusVariant(status: FundingStatus): 'default' | 'secondary' | 'outline' | 'destructive' {
@@ -126,7 +128,10 @@ function FundingDialog({
     onClose: () => void;
 }) {
     const input = funding?.input;
+    const publicFunders = options.public_funders ?? [];
     const [funderType, setFunderType] = useState<'organisation' | 'person'>(funding?.funder.type ?? 'organisation');
+    // « Financeur public »: an entreprise picked in the list of the public funders rather than searched.
+    const [publicMode, setPublicMode] = useState(funding?.funder.type === 'organisation' && publicFunders.some((o) => o.value === funding.funder.id));
     const suggested = funding ? null : (options.suggested_opco ?? null);
     const [funder, setFunder] = useState<Picked | null>(
         funding ? { id: funding.funder.id, label: funding.funder.label } : suggested?.id ? { id: suggested.id, label: suggested.label } : null,
@@ -169,7 +174,10 @@ function FundingDialog({
         clearErrors('funder_organisation_id', 'dossier_line_id', 'enrolment_id');
         // A name typed in the search is not a choice: nothing is sent without a funder picked.
         if (!data.funder_organisation_id && !data.funder_person_id) {
-            setError('funder_organisation_id', 'Choisissez le financeur : cliquez sur un résultat de la recherche.');
+            setError(
+                'funder_organisation_id',
+                publicMode ? 'Choisissez le financeur public dans la liste.' : 'Choisissez le financeur : cliquez sur un résultat de la recherche.',
+            );
             return;
         }
         // A line or a trainee chosen as target must be picked (the server checks it too).
@@ -215,8 +223,11 @@ function FundingDialog({
                             <Button
                                 type="button"
                                 size="sm"
-                                variant={funderType === 'organisation' ? 'default' : 'outline'}
-                                onClick={() => pick('organisation', null)}
+                                variant={funderType === 'organisation' && !publicMode ? 'default' : 'outline'}
+                                onClick={() => {
+                                    setPublicMode(false);
+                                    pick('organisation', null);
+                                }}
                             >
                                 Entreprise
                             </Button>
@@ -224,25 +235,67 @@ function FundingDialog({
                                 type="button"
                                 size="sm"
                                 variant={funderType === 'person' ? 'default' : 'outline'}
-                                onClick={() => pick('person', null)}
+                                onClick={() => {
+                                    setPublicMode(false);
+                                    pick('person', null);
+                                }}
                             >
                                 Personne
                             </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant={publicMode ? 'default' : 'outline'}
+                                onClick={() => {
+                                    setPublicMode(true);
+                                    pick('organisation', null);
+                                }}
+                            >
+                                Financeur public
+                            </Button>
                         </div>
-                        <FichePicker
-                            id="funder"
-                            kind={funderType}
-                            value={funder}
-                            onPick={(p) => pick(funderType, p)}
-                            placeholder={funderType === 'organisation' ? 'Rechercher une entreprise (OPCO, client…)' : 'Rechercher une personne'}
-                        />
-                        {suggested?.id && funder?.id === suggested.id && (
+                        {publicMode ? (
+                            publicFunders.length > 0 ? (
+                                <Select
+                                    value={funder?.id || undefined}
+                                    onValueChange={(v) => {
+                                        const o = publicFunders.find((f) => f.value === v);
+                                        pick('organisation', o ? { id: o.value, label: o.label } : null);
+                                    }}
+                                >
+                                    <SelectTrigger id="funder">
+                                        <SelectValue placeholder="Choisissez le financeur public" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {publicFunders.map((o) => (
+                                            <SelectItem key={o.value} value={o.value}>
+                                                {o.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            ) : (
+                                <p className="text-muted-foreground text-sm">
+                                    Aucun financeur public : donnez le type d'organisation « Financeur public » à sa fiche entreprise (Région, France
+                                    Travail…) dans le CRM.
+                                </p>
+                            )
+                        ) : (
+                            <FichePicker
+                                id="funder"
+                                kind={funderType}
+                                value={funder}
+                                onPick={(p) => pick(funderType, p)}
+                                placeholder={funderType === 'organisation' ? 'Rechercher une entreprise (OPCO, client…)' : 'Rechercher une personne'}
+                            />
+                        )}
+                        {!publicMode && suggested?.id && funder?.id === suggested.id && (
                             <p className="text-muted-foreground text-xs">
                                 OPCO proposé d'après la convention collective du contractant (IDCC {suggested.idcc}
                                 {suggested.official ? ', table officielle de France compétences' : ''}).
                             </p>
                         )}
-                        {suggested && !suggested.id && !funder && (
+                        {!publicMode && suggested && !suggested.id && !funder && (
                             <p className="text-muted-foreground text-xs">
                                 Selon la table officielle de France compétences, l'OPCO de la convention IDCC {suggested.idcc} est {suggested.label}.
                                 Aucune fiche entreprise à ce nom : créez-la pour la choisir.
