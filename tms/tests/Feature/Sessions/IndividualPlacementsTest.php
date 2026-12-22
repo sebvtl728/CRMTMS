@@ -11,7 +11,14 @@ use App\Modules\Sessions\Planning\PlacementPeriod;
 use App\Modules\Sessions\Planning\PlacementPeriodHost;
 use App\Modules\Sessions\Planning\PlacementPeriods;
 use App\Modules\Sessions\Sessions\SessionWriter;
+use App\Modules\Sessions\Booklets\BookletProfile;
+use App\Modules\Sessions\Booklets\PlacementPages;
+use App\Modules\Sessions\Planning\IndividualAgenda;
+use App\Modules\Sessions\Planning\PlanningPeriod;
 use App\Modules\Sessions\Planning\QuotePlanning;
+use App\Modules\Sessions\Planning\TraineePlanning;
+use App\Modules\Sessions\Summary\SessionChecklist;
+use Carbon\CarbonImmutable;
 use App\Modules\Sessions\Sessions\TrainingSession;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -163,4 +170,42 @@ it('never offers to cancel group séances for an extra placement and keeps it of
     $this->actingAs(plManager())->get("/sessions/{$session->id}")->assertOk()->assertInertia(fn (Assert $page) => $page
         ->has("planning.calendar.placement_days.{$common->id}")
         ->missing("planning.calendar.placement_days.{$period->id}"));
+});
+
+it('shows an extra placement in its trainee planning and booklet only', function () {
+    [$session, $durand, $petit] = ipSession();
+    $host = Organisation::query()->create(['name' => 'Brasserie du Port']);
+    PlacementPeriods::save($session, ['label' => 'Commun', 'starts_on' => '2026-09-14', 'ends_on' => '2026-09-15']);
+    ipStage($session, $durand, extra: ['organisation_id' => $host->id]);
+    $month = PlanningPeriod::of('month', CarbonImmutable::parse('2026-09-15'));
+    $labels = fn (array $rows) => array_column($rows, 'label');
+
+    expect($labels(IndividualAgenda::of($durand, $month, plManager())['placements']))->toBe(['Commun', 'Stage 2'])
+        ->and($labels(IndividualAgenda::of($petit, $month, plManager())['placements']))->toBe(['Commun'])
+        ->and($labels(PlacementPages::of($durand->dossier_id, $durand->person_id)))->toBe(['Commun', 'Stage 2'])
+        ->and(collect(PlacementPages::of($durand->dossier_id, $durand->person_id))->firstWhere('label', 'Stage 2')['host'])->toBe('Brasserie du Port')
+        ->and($labels(PlacementPages::of($petit->dossier_id, $petit->person_id)))->toBe(['Commun']);
+    $lines = TraineePlanning::details(collect([$durand->refresh(), $petit->refresh()]), CarbonImmutable::parse('2026-09-01'));
+    expect(json_encode($lines[$durand->id] ?? []))->toContain('Stage 2')
+        ->and(json_encode($lines[$petit->id] ?? []))->not->toContain('Stage 2');
+});
+
+it('opens the placement booklet only for the trainee of an extra placement when the session has no common one', function () {
+    [$session, $durand, $petit] = ipSession();
+    ipStage($session, $durand);
+
+    expect(BookletProfile::of($durand->dossier_id, $durand->person_id)['placement'])->toBeTrue()
+        ->and(BookletProfile::of($petit->dossier_id, $petit->person_id)['placement'])->toBeFalse();
+});
+
+it('counts an extra placement without entreprise in the session checklist of its trainee only', function () {
+    [$session, $durand, $petit] = ipSession();
+    $host = Organisation::query()->create(['name' => 'Brasserie du Port']);
+    $common = PlacementPeriods::save($session, ['label' => 'Commun', 'starts_on' => '2026-09-14', 'ends_on' => '2026-09-15']);
+    PlacementPeriods::setHost($common, $durand, ['organisation_id' => $host->id]);
+    PlacementPeriods::setHost($common, $petit, ['organisation_id' => $host->id]);
+    ipStage($session, $durand);
+
+    $card = collect(SessionChecklist::for($session->refresh(), plManager()))->firstWhere('key', 'placements');
+    expect($card->value)->toBe('1');
 });

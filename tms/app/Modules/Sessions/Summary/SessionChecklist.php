@@ -267,7 +267,7 @@ final class SessionChecklist
         }
         $trainees = $enrolments->reject(fn (Enrolment $e) => in_array($e->status, [EnrolmentStatus::Cancelled, EnrolmentStatus::Waitlisted], true));
         $missing = $trainees->filter(fn (Enrolment $e) => $periods->contains(
-            fn (PlacementPeriod $p) => ! $p->hosts->contains(fn (PlacementPeriodHost $h) => $h->enrolment_id === $e->id && $h->organisation_id !== null),
+            fn (PlacementPeriod $p) => ($p->enrolment_id === null || $p->enrolment_id === $e->id) && ! $p->hosts->contains(fn (PlacementPeriodHost $h) => $h->enrolment_id === $e->id && $h->organisation_id !== null),
         ))->count();
 
         return self::count('placements', 'Stages', 'planning', 'placements', $missing,
