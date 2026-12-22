@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sessions\Gdpr;
 
+use App\Modules\Sessions\Archive\SessionArchives;
 use App\Modules\Sessions\Attendance\AttendanceProofs;
 use App\Modules\Sessions\Attendance\AttendanceScans;
 use App\Modules\Sessions\Attendance\Signing\SigningAnonymisation;
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\DB;
  *  - her individual planning: the reasons of its adjustments;
  *  - her online signatures: drawings, address and browser erased (the hour
  *    stays); the signed sheets go with the scans on an individual session.
+ *  - the archives of her sessions still stored (SessionArchives).
  * Dossiers of an entreprise she is the contact of keep their notes (they
  * are the entreprise's). Written in SQL: the journal never held the values.
  */
@@ -56,6 +58,7 @@ final class EnrolmentAnonymisation
         $individual = DB::table('training_sessions')->where('kind', SessionKind::Individual->value)
             ->whereIn('id', $enrolments->clone()->select('training_session_id'))->pluck('id')->all();
         AttendanceScans::purgeOfSessions($individual);
+        SessionArchives::purgeOfSessions(array_values(array_map(strval(...), $enrolments->clone()->distinct()->pluck('training_session_id')->all())));
         AttendanceProofs::purgeOfEnrolments($enrolments->clone()->pluck('id')->all());
         SigningAnonymisation::scrub($enrolments->clone()->pluck('id')->all(), $individual);
 

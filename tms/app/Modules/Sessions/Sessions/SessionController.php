@@ -8,6 +8,8 @@ use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Sessions\Archive\SessionArchives;
+use App\Modules\Sessions\Archive\SessionPieces;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Dossiers\IndividualDossiers;
 use App\Modules\Sessions\Enrolments\EnrolmentOptions;
@@ -20,7 +22,6 @@ use App\Modules\Sessions\Permissions;
 use App\Modules\Sessions\Planning\PlacementPeriods;
 use App\Modules\Sessions\Planning\PlanningRecap;
 use App\Modules\Sessions\Planning\PublicHolidays;
-use App\Modules\Sessions\Planning\Seance;
 use App\Modules\Sessions\Planning\SeanceRows;
 use App\Modules\Sessions\Planning\SessionDays;
 use App\Modules\Sessions\Planning\SessionEnd;
@@ -191,7 +192,7 @@ class SessionController extends Controller
                 'created_by' => $session->creator?->name,
                 'created_at' => $session->created_at?->toIso8601String(),
                 // Who animates it: the trainers of its séances (cancelled ones aside), by name.
-                'trainers' => self::trainers($session),
+                'trainers' => SessionPieces::trainerNames($session->id),
             ],
             'can' => [
                 'update' => ! $session->isCancelled() && $user->can('update', $session),
@@ -221,28 +222,14 @@ class SessionController extends Controller
             'steps' => [...self::STEPS, ...($attendance ? ['suivi'] : [])],
             // Cards of the « Synthèse » (none once cancelled).
             'checklist' => array_map(fn (Card $card) => $card->toArray(), SessionChecklist::for($session, $user)),
+            // « Archive de la session » on the « Synthèse », loaded as JSON.
+            'archive_panel' => SessionArchives::offered($session, $user),
             'notes_panel' => app(SessionNotes::class)->panel($session, $user),
             // Blocks of the other modules (SessionBlocks: documents…), on the « Stagiaires » step.
             'blocks' => SessionBlocks::for($session->id, $user),
             'status' => $request->session()->get('status'),
             'warning' => $request->session()->get('warning'),
         ]);
-    }
-
-    /**
-     * The trainers of the séances of $session (cancelled séances aside), each
-     * once, sorted by name: 2 queries.
-     *
-     * @return list<string>
-     */
-    private static function trainers(TrainingSession $session): array
-    {
-        $ids = Seance::query()->where('training_session_id', $session->id)->where('status', '<>', Seance::CANCELLED)
-            ->whereNotNull('trainer_id')->distinct()->pluck('trainer_id')->map(fn ($id) => (string) $id)->all();
-        $labels = array_values(SeanceRows::trainerLabels($ids));
-        sort($labels, SORT_STRING | SORT_FLAG_CASE);
-
-        return $labels;
     }
 
     public function edit(TrainingSession $trainingSession): Response

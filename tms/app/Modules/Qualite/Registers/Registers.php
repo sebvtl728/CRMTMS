@@ -5,6 +5,7 @@ namespace App\Modules\Qualite\Registers;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Tenancy\TenantContext;
 use App\Modules\Core\Users\User;
+use App\Modules\Qualite\Public\SessionComplaints;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -30,6 +31,12 @@ final class Registers
             'status' => ['required', Rule::in(array_keys(Complaint::STATUSES))],
             'response' => ['nullable', 'string', 'max:5000', 'required_if:status,closed'],
             'responded_on' => ['nullable', 'date_format:Y-m-d', 'required_if:status,closed', 'after_or_equal:received_on'],
+            // One the user sees, or the one already there.
+            'training_session_id' => ['nullable', 'bail', 'uuid', function (string $attribute, mixed $value, \Closure $fail) use ($complaint, $by): void {
+                if ($value !== $complaint?->training_session_id && ! SessionComplaints::visible($by, (string) $value)) {
+                    $fail('Session inconnue.');
+                }
+            }],
         ], [
             'received_on.required' => 'Indiquez la date de réception.',
             'channel_id.required' => 'Choisissez le canal de réception.',

@@ -21,6 +21,7 @@ class RateLimitServiceProvider extends ServiceProvider
         'crm-search' => 60,
         'trash-restore' => 30,
         'sessions-trainees' => 60,
+        'sessions-archive' => 10,
         'crm-sirene' => 30,
         'import-upload' => 20,
         'import-status' => 120,

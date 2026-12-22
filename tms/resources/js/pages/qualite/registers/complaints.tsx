@@ -1,8 +1,10 @@
 import Heading from '@/components/heading';
 import { Choice, Field, LongText, type Option } from '@/components/qualite/register-fields';
+import { FichePicker, type Picked } from '@/components/sessions/fiche-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { formatDate } from '@/lib/crm';
 import { type BreadcrumbItem } from '@/types';
@@ -22,6 +24,8 @@ interface Complaint {
     status_label: string;
     response: string | null;
     responded_on: string | null;
+    /** The session it is about, when it is about one. */
+    session: Picked | null;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Réclamations', href: '/qualite/reclamations' }];
@@ -35,6 +39,7 @@ const empty = (channel: string) => ({
     status: 'open',
     response: '',
     responded_on: '',
+    training_session_id: null as string | null,
 });
 
 /** Qualité › Réclamations: the register of indicator 31. */
@@ -48,6 +53,7 @@ export default function Complaints({
     can: { manage: boolean };
 }) {
     const [editing, setEditing] = useState<Complaint | 'new' | null>(null);
+    const [session, setSession] = useState<Picked | null>(null);
     const form = useForm(empty(options.channels[0]?.value ?? ''));
 
     const open = (c: Complaint | 'new') => {
@@ -64,8 +70,10 @@ export default function Complaints({
                       status: c.status,
                       response: c.response ?? '',
                       responded_on: c.responded_on ?? '',
+                      training_session_id: c.session?.id ?? null,
                   },
         );
+        setSession(c === 'new' ? null : c.session);
         setEditing(c);
     };
     const submit = () => {
@@ -170,6 +178,25 @@ export default function Complaints({
                             onChange={(v) => form.setData('subject', v)}
                             error={form.errors.subject}
                         />
+                        <div className="grid gap-2">
+                            <Label htmlFor="training_session">Session concernée (facultatif)</Label>
+                            <FichePicker
+                                id="training_session"
+                                kind="organisation"
+                                searchUrl="/qualite/reclamations/sessions"
+                                placeholder="Rechercher une session"
+                                value={session}
+                                onPick={(s) => {
+                                    setSession(s);
+                                    form.setData('training_session_id', s?.id ?? null);
+                                }}
+                            />
+                            {form.errors.training_session_id && (
+                                <p role="alert" className="text-destructive text-sm">
+                                    {form.errors.training_session_id}
+                                </p>
+                            )}
+                        </div>
                         <LongText
                             id="description"
                             label="Description"

@@ -92,3 +92,9 @@ Spec `docs/superpowers/specs/2026-12-12-marches-m5-stagiaires-orientes-design.md
 - Fin automatique : un module en période sans `ends_on` dure autant que la session. Fin saisie : elle ne fait que reculer ; `SessionEnd::align` l'avance à la demande.
 - `SessionEnd::postponeRunning` (automatisme quotidien `session_ends`, déclaré en premier) repousse une fin estimée atteinte tant que des heures restent à planifier.
 - `Public\SentPapers` : registre où Documents déclare ce qui est déjà envoyé avec les dates de la session (types et nombres, jamais de nom) ; les devis viennent de `Crm\Public\SessionQuotes`.
+
+## Archive de session (2026-12-21)
+
+- `Public\ArchivePieces::register($cle, fn (string $sessionId, User $viewer): list<ArchiveFamily>)` : chaque module déclare ses familles de pièces et applique **ses** droits au lecteur (`ArchiveFamily::hidden`, jamais « manquant »). Une famille se calcule en un nombre fixe de requêtes ; ses `files` (closures `ArchiveFile::archived|stored|generated`) ne sont lus qu'à la fabrication. L'ordre et le dossier du ZIP viennent de `folder` (`NN-nom`). Titres d'indicateurs : `Qualite\Public\Indicators`, jamais recopiés.
+- `Archive\` : `SessionArchives` (contrôle, demande, téléchargement par le demandeur seul, purge), `BuildSessionArchive` (file `imports`, connexion `redis-long`), `SessionArchiveBuilder` (un fichier illisible est nommé dans le sommaire ; sans sommaire, échec). Données de santé : famille `sensitive`, jointe seulement avec `with_proofs`.
+- Une nouvelle pièce de session (document, preuve) se déclare dans la famille de son module, sinon l'archive l'oublie.

@@ -616,6 +616,9 @@ Lu et écrit par les gestionnaires de présences seulement (périmètre ≠ « S
 ### `session_tasks` et `session_notes` - tâches et notes d'une session (0.8.1)
 `Notes\SessionTask` et `Notes\SessionNote`, écrites par `Notes\SessionNotes` (droit de modifier la session, session non annulée). Suppression logique, RLS. `session_tasks` : `id`, `tenant_id` · `training_session_id` (FK `training_sessions`) · `title` string(200) · `due_on` date null (jour de Paris) · `assignee_user_id` (FK `users`, null, utilisateur actif de l'organisme) · `done_at` timestamptz null, `done_by` (FK `users`, null) · `created_by` · horodatages. `session_notes` : `id`, `tenant_id` · `training_session_id` · `body` text (≤ 5 000) · `author_user_id` (FK `users`, null) · horodatages. Journalisées (`session_task`, `session_note`) sans l'intitulé ni le texte (`[donnée personnelle]`) ; non concernées par l'anonymisation ni l'export RGPD.
 
+### `session_archives` - archives de session préparées
+`Archive\SessionArchive`, écrite par `Archive\SessionArchives` et le travail `Archive\BuildSessionArchive`. `id`, `tenant_id` · `training_session_id` (FK `training_sessions`) · `requested_by` (FK `users` : seul à pouvoir télécharger) · `status` (`pending` | `ready` | `failed`, CHECK ; prête = `path` et `sha256`, CHECK) · `with_proofs` (justificatifs d'absence joints) · `path` (zone `exports/session-archives`), `sha256`, `size` · `expires_at` (7 jours) · horodatages. RLS. Une seule gardée par personne et par session ; supprimée avec son fichier à l'échéance et à l'anonymisation d'un stagiaire. Non journalisée ligne à ligne : évènements `sessions.archive.requested` et `sessions.archive.downloaded`.
+
 ### `session_sequences` - compteurs de numérotation des sessions
 `tenant_id` (FK `tenants`, cascade) · `year` smallint (année civile de Paris à la création, CHECK 2000–2999) · `last_number` int (CHECK > 0) · `created_at`, `updated_at`. PK (`tenant_id`, `year`). Même mécanique que `quote_sequences` (incrément atomique dans la transaction de création, numéro rendu en cas d'échec).
 
@@ -917,7 +920,7 @@ Permissions : `documents.view`, `documents.manage` (à périmètre, celui du dos
 
 ### `quality_complaints` - réclamations (indicateur 31)
 
-`received_on` (date), `channel_id` (→ `reference_items`, liste `complaint_channel`), `complainant` (string(200), personnel), `subject` (string(200)), `description` (text, null, personnel), `status` (`open` | `processing` | `closed`, CHECK), `response` (text, null, personnel), `responded_on` (date, null), `created_by`. CHECK : une réclamation close a sa réponse et sa date.
+`received_on` (date), `channel_id` (→ `reference_items`, liste `complaint_channel`), `complainant` (string(200), personnel), `subject` (string(200)), `description` (text, null, personnel), `status` (`open` | `processing` | `closed`, CHECK), `response` (text, null, personnel), `responded_on` (date, null), `training_session_id` (→ `training_sessions`, null, mise à null si la session est effacée), `created_by`. CHECK : une réclamation close a sa réponse et sa date.
 
 ### `quality_actions` - actions d'amélioration (indicateur 32)
 

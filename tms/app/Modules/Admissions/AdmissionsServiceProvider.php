@@ -15,6 +15,7 @@ use App\Modules\Admissions\Candidatures\CandidatureEntryFacts;
 use App\Modules\Admissions\Candidatures\CandidatureFile;
 use App\Modules\Admissions\Candidatures\CandidaturePrescriptions;
 use App\Modules\Admissions\Candidatures\EntrySituation;
+use App\Modules\Admissions\Candidatures\PositioningPieces;
 use App\Modules\Admissions\Crm\CandidatureLinks;
 use App\Modules\Admissions\Crm\CandidaturesBlock;
 use App\Modules\Admissions\CustomFields\CustomFieldValues;
@@ -47,6 +48,7 @@ use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\FicheBlocks;
 use App\Modules\Crm\Public\FicheLinks;
 use App\Modules\Sessions\Public\Admission;
+use App\Modules\Sessions\Public\ArchivePieces;
 use App\Modules\Sessions\Public\DossierBlocks;
 use App\Modules\Sessions\Public\DossierListNotices;
 use App\Modules\Sessions\Public\EntryFacts;
@@ -136,6 +138,7 @@ class AdmissionsServiceProvider extends ServiceProvider
         Quality\AdmissionsMeasures::register();
         // The documents of a dossier know its alternance contract (convention d'apprentissage / de professionnalisation).
         // Marchés M5: the prescription of a candidature, read by Marches and Documents through Sessions.
+        ArchivePieces::register('admissions', fn (string $sessionId, User $viewer): array => PositioningPieces::for($sessionId, $viewer));
         Prescriptions::register(fn (array $dossierIds): array => CandidaturePrescriptions::forDossiers($dossierIds));
         // Marchés M6b: France Travail id, RQTH and NIR of a candidature, read by the Région export through Sessions.
         EntryFacts::register(fn (array $dossierIds): array => CandidatureEntryFacts::forDossiers($dossierIds));

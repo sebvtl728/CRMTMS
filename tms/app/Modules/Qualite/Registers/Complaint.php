@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string $status open|processing|closed
  * @property string|null $response
  * @property CarbonImmutable|null $responded_on
+ * @property string|null $training_session_id the session it is about, when it is about one
  * @property string|null $created_by
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -42,7 +43,7 @@ class Complaint extends Model
     protected array $auditPersonal = ['complainant', 'description', 'response'];
 
     /** @var list<string> */
-    protected $fillable = ['received_on', 'channel_id', 'complainant', 'subject', 'description', 'status', 'response', 'responded_on', 'created_by'];
+    protected $fillable = ['received_on', 'channel_id', 'complainant', 'subject', 'description', 'status', 'response', 'responded_on', 'training_session_id', 'created_by'];
 
     protected function casts(): array
     {

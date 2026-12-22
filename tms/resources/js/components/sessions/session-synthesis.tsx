@@ -59,12 +59,15 @@ export function SessionSynthesis({
     cancelled,
     aside,
     onOpen,
+    children,
 }: {
     cards: CardRow[];
     /** The reason of a cancelled session (null when not cancelled). */
     cancelled: { reason: string | null } | null;
     aside?: ReactNode;
     onOpen: (step: string, anchor: string | null) => void;
+    /** Under the cards. */
+    children?: ReactNode;
 }) {
     return (
         <div className={aside ? 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]' : 'grid gap-6'}>
@@ -80,6 +83,7 @@ export function SessionSynthesis({
                         ))}
                     </ul>
                 )}
+                {children}
             </section>
             {aside && <aside className="grid content-start gap-3">{aside}</aside>}
         </div>

@@ -7,7 +7,10 @@ use App\Modules\Qualite\Public\Measures;
 use App\Modules\Qualite\Registers\Complaint;
 use App\Modules\Qualite\Registers\ImprovementAction;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+
+require_once __DIR__.'/../Sessions/Support/lot2a.php';
 
 beforeEach(function () {
     CapFormationReferenceSeeder::run(tenant());
@@ -93,4 +96,24 @@ it('measures the complaints (indicator 31) and the improvement actions (indicato
     expect($actions['value'])->toBe('1 réalisée sur 2')
         ->and($actions['detail'])->toBe('1 en retard.')
         ->and($actions['tone'])->toBe('warn');
+});
+
+it('links a complaint to a session the user sees, which the archive of the session then shows', function () {
+    $session = l2Session(null, ['starts_on' => '2026-11-02', 'ends_on' => '2026-11-04']);
+    $this->actingAs(admin(twoFactor: true));
+
+    $this->getJson('/qualite/reclamations/sessions?q='.$session->number)->assertOk()->assertJsonPath('entreprises.0.id', $session->id);
+    $this->post('/qualite/reclamations', qrComplaint(['training_session_id' => (string) Str::uuid()]))->assertSessionHasErrors(['training_session_id' => 'Session inconnue.']);
+    $this->post('/qualite/reclamations', qrComplaint(['training_session_id' => $session->id]))->assertSessionHasNoErrors();
+    $this->get('/qualite/reclamations')->assertInertia(fn (Assert $p) => $p->where('complaints.0.session.id', $session->id));
+
+    $family = collect($this->getJson("/sessions/{$session->id}/archive")->json('families'))->firstWhere('key', 'complaints');
+    expect($family)->toMatchArray(['state' => 'partial', 'text' => '0 sur 1 close.', 'href' => '/qualite/reclamations']);
+
+    // Kept by who may not see the session, and taken off.
+    $complaint = Complaint::query()->sole();
+    $manager = userWithPermissions(['qualite.view', 'qualite.manage']);
+    $this->actingAs($manager)->put("/qualite/reclamations/{$complaint->id}", qrComplaint(['training_session_id' => $session->id]))->assertSessionHasNoErrors();
+    $this->put("/qualite/reclamations/{$complaint->id}", qrComplaint(['training_session_id' => null]))->assertSessionHasNoErrors();
+    expect($complaint->fresh()->training_session_id)->toBeNull();
 });
