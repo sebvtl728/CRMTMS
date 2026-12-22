@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Stages en plus pour un stagiaire** (session, onglet Planning, fenêtre « Stage de … ») : **Ajouter une autre période de stage** donne à un seul stagiaire d'autres stages, chacun avec ses dates, son entreprise d'accueil et son tuteur. Le groupe n'est pas touché (séances gardées, devis inchangé) ; une alerte signale ses séances pendant le stage et **Dispenser** l'en retire. Chaque stage a sa page dans le livret de stage, son tuteur reçoit son lien, et la fin de la session recule s'il la dépasse.
+
 ## [0.16.13] - 2026-12-22
 
 ### Ajouté
