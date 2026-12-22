@@ -269,7 +269,7 @@ La **règle d'abandon** de l'organisme (*Administration › Règle d'abandon*) e
 
 Section **Financements** de la page du dossier (droit de modifier le dossier) : **Ajouter un financement** :
 
-- **Financeur** : une entreprise du CRM (OPCO, l'entreprise elle-même, France Travail, Région…) **ou** une personne (stagiaire qui paie lui-même, CPF) ; cliquez sur un résultat de la recherche pour le choisir ;
+- **Financeur** : une entreprise du CRM (OPCO, l'entreprise elle-même, France Travail, Région…) **ou** une personne (stagiaire qui paie lui-même, CPF) ; cliquez sur un résultat de la recherche pour le choisir ; le bouton **Financeur public** affiche à la place la liste des financeurs publics (fiches entreprises portant le type d'organisation « Financeur public » : Région, France Travail, CPAM…), triée par nom : choisissez-y le financeur. Le choix ne change pas l'état du financement ;
 - **Type** (liste *Types de financeur* : OPCO, Entreprise, CPF, France Travail, Région, Personnel…) ;
 - **Montant HT** (au format français), **État** : *À demander*, *Demandé*, *Accordé*, *Refusé* ; **N° de prise en charge**, **date d'accord** ;
 - cible facultative : une **ligne** du dossier ou une **inscription** (sa part, pour une ligne au prix par stagiaire).

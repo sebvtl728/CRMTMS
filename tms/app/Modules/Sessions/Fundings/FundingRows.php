@@ -6,6 +6,7 @@ use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Public\Fiches;
+use App\Modules\Crm\Public\Funders;
 use App\Modules\Sessions\Amounts;
 use App\Modules\Sessions\Dossiers\Dossier;
 use App\Modules\Sessions\Dossiers\DossierLine;
@@ -140,7 +141,21 @@ final class FundingRows
             'suggested_opco' => $dossier->account_organisation_id === null ? null : app(Fiches::class)->opcoFor($dossier->account_organisation_id),
             // The billing rules of the funders (Finance › Financeurs): a new funding takes « pays directly » from its funder.
             'funder_defaults' => (object) FunderDefaults::for(),
+            // The public funders (entreprises with a public funder type), for the « Financeur public » button.
+            'public_funders' => self::publicFunders(),
         ];
+    }
+
+    /**
+     * The entreprises carrying a public funder type (Crm\Public\Funders), by name.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    private static function publicFunders(): array
+    {
+        $public = array_filter(app(Funders::class)->all(), fn (array $f) => in_array(Funders::PUBLIC, array_column($f['types'], 'kind'), true));
+
+        return array_values(array_map(fn (array $f) => ['value' => $f['id'], 'label' => $f['name']], $public));
     }
 
     /**
