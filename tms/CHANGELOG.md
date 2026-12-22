@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.16.15] - 2026-12-22
+
 ### Ajouté
 
 - **Ajouter un financement : bouton « Financeur public ».** À côté de « Entreprise » et « Personne », il affiche la liste des financeurs publics (fiches entreprises du type d'organisation « Financeur public »), triée par nom. Le choix ne change pas l'état du financement.
