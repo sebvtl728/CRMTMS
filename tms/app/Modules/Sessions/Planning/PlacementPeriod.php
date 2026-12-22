@@ -5,6 +5,7 @@ namespace App\Modules\Sessions\Planning;
 use App\Modules\Core\Audit\Auditable;
 use App\Modules\Core\Tenancy\BelongsToTenant;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,13 +13,17 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * A placement period (stage en entreprise) of a session: common dates, and
- * per trainee a host entreprise and own dates (PlacementPeriodHost).
+ * per trainee a host entreprise and own dates (PlacementPeriodHost). With
+ * an enrolment_id, the period is one trainee's own (stage individuel): the
+ * group readers take common() periods only, a trainee's readers
+ * visibleTo() his enrolment.
  * Outside the modules: never counted in hours; the generator creates no
  * séance on its common dates. Written by PlacementPeriods only.
  *
  * @property string $id
  * @property string $tenant_id
  * @property string $training_session_id
+ * @property string|null $enrolment_id
  * @property CarbonImmutable $starts_on
  * @property CarbonImmutable $ends_on
  * @property string $label ≤ 120
@@ -35,7 +40,7 @@ class PlacementPeriod extends Model
     protected array $auditIgnore = ['created_by', 'updated_by'];
 
     /** @var list<string> */
-    protected $fillable = ['training_session_id', 'starts_on', 'ends_on', 'label'];
+    protected $fillable = ['training_session_id', 'enrolment_id', 'starts_on', 'ends_on', 'label'];
 
     protected static function booted(): void
     {
@@ -64,5 +69,30 @@ class PlacementPeriod extends Model
     public function hosts(): HasMany
     {
         return $this->hasMany(PlacementPeriodHost::class);
+    }
+
+    public function isIndividual(): bool
+    {
+        return $this->enrolment_id !== null;
+    }
+
+    /**
+     * The periods of the whole group.
+     *
+     * @param  Builder<PlacementPeriod>  $query
+     */
+    public function scopeCommon(Builder $query): void
+    {
+        $query->whereNull('enrolment_id');
+    }
+
+    /**
+     * The common periods and the trainee's own ones.
+     *
+     * @param  Builder<PlacementPeriod>  $query
+     */
+    public function scopeVisibleTo(Builder $query, string $enrolmentId): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNull('enrolment_id')->orWhere('enrolment_id', $enrolmentId));
     }
 }

@@ -1,0 +1,147 @@
+<?php
+
+use App\Exceptions\UserFacingHttpException;
+use App\Modules\Core\References\ReferenceItem;
+use App\Modules\Core\References\ReferenceList;
+use App\Modules\Crm\Organisations\Organisation;
+use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Enrolments\EnrolmentStatus;
+use App\Modules\Sessions\Planning\EnrolmentAdjustment;
+use App\Modules\Sessions\Planning\PlacementPeriod;
+use App\Modules\Sessions\Planning\PlacementPeriodHost;
+use App\Modules\Sessions\Planning\PlacementPeriods;
+use App\Modules\Sessions\Sessions\SessionWriter;
+use App\Modules\Sessions\Sessions\TrainingSession;
+
+require_once __DIR__.'/Support/lot2a.php';
+require_once __DIR__.'/Support/planning.php';
+
+beforeEach(function () {
+    plSetUp();
+});
+
+/** @return array{0: TrainingSession, 1: Enrolment, 2: Enrolment} */
+function ipSession(): array
+{
+    $session = plSession();
+    $dossier = l2Dossier();
+
+    return [$session, l2Enrol($dossier, $session, makePerson('Durand')), l2Enrol($dossier, $session, makePerson('Petit'))];
+}
+
+function ipStage(TrainingSession $session, Enrolment $enrolment, string $from = '2026-09-21', string $to = '2026-09-25', array $extra = []): PlacementPeriod
+{
+    return PlacementPeriods::saveIndividual($session, $enrolment, ['label' => 'Stage 2', 'starts_on' => $from, 'ends_on' => $to, ...$extra]);
+}
+
+it('gives one trainee an extra placement with its own entreprise and tutor', function () {
+    [$session, $durand] = ipSession();
+    $host = Organisation::query()->create(['name' => 'Brasserie du Port']);
+    $tutor = makePerson('Tuteur');
+    $manager = plManager();
+
+    $this->actingAs($manager)->post("/sessions/{$session->id}/inscriptions/{$durand->id}/stages", [
+        'label' => ' Stage 2 ', 'starts_on' => '2026-09-21', 'ends_on' => '2026-09-25', 'organisation_id' => $host->id, 'tutor_person_id' => $tutor->id,
+    ])->assertRedirect("/sessions/{$session->id}")->assertSessionHasNoErrors()->assertSessionHas('status', 'Stage ajouté.');
+    $period = PlacementPeriod::query()->sole();
+    $stay = $period->hosts()->sole();
+    expect($period->enrolment_id)->toBe($durand->id)->and($period->label)->toBe('Stage 2')->and($period->isIndividual())->toBeTrue()
+        ->and($stay->enrolment_id)->toBe($durand->id)->and($stay->organisation_id)->toBe($host->id)
+        ->and($stay->tutor_person_id)->toBe($tutor->id)->and($stay->starts_on)->toBeNull();
+
+    $this->actingAs($manager)->put("/sessions/{$session->id}/stages/{$period->id}", [
+        'label' => 'Stage 2', 'starts_on' => '2026-09-22', 'ends_on' => '2026-09-29', 'organisation_id' => '', 'tutor_person_id' => '',
+    ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionHas('status', 'Stage enregistré.');
+    expect($period->refresh()->ends_on->toDateString())->toBe('2026-09-29')
+        ->and($period->hosts()->sole()->organisation_id)->toBeNull()
+        ->and(PlacementPeriods::datesFor($period, $durand->id))->toBe(['from' => '2026-09-22', 'to' => '2026-09-29']);
+
+    $this->actingAs($manager)->delete("/sessions/{$session->id}/placements/{$period->id}")->assertRedirect()->assertSessionHas('status', 'Période de stage supprimée.');
+    expect(PlacementPeriod::query()->count())->toBe(0)->and(PlacementPeriodHost::query()->count())->toBe(0);
+});
+
+it('validates an extra placement like a period and its host like a placement', function () {
+    [$session, $durand] = ipSession();
+    $url = "/sessions/{$session->id}/inscriptions/{$durand->id}/stages";
+    $manager = plManager();
+
+    $this->actingAs($manager)->post($url, ['label' => '', 'starts_on' => '', 'ends_on' => ''])->assertSessionHasErrors([
+        'starts_on' => 'Indiquez la date de début.',
+        'ends_on' => 'Indiquez la date de fin.',
+        'label' => 'Indiquez l\'intitulé du stage.',
+    ]);
+    $this->actingAs($manager)->post($url, ['label' => 'Stage', 'starts_on' => '2026-08-21', 'ends_on' => '2026-09-02'])
+        ->assertSessionHasErrors(['starts_on' => 'Le stage ne peut pas précéder le début de la session (01/09/2026).']);
+    $this->actingAs($manager)->post($url, [
+        'label' => 'Stage', 'starts_on' => '2026-09-21', 'ends_on' => '2026-09-25',
+        'organisation_id' => '0190a1b2-0000-7000-8000-000000000000', 'tutor_person_id' => '0190a1b2-0000-7000-8000-000000000001',
+    ])->assertSessionHasErrors(['organisation_id' => 'Entreprise introuvable.', 'tutor_person_id' => 'Personne introuvable.']);
+    expect(PlacementPeriod::query()->count())->toBe(0);
+});
+
+it('refuses an extra placement for an enrolment of another session (404), cancelled or waitlisted (422)', function () {
+    [$session, $durand] = ipSession();
+    $manager = plManager();
+    $data = ['label' => 'Stage', 'starts_on' => '2026-09-21', 'ends_on' => '2026-09-25'];
+
+    $stranger = l2Enrol(l2Dossier(), plSession(), makePerson('Autre'));
+    $this->actingAs($manager)->post("/sessions/{$session->id}/inscriptions/{$stranger->id}/stages", $data)->assertNotFound();
+
+    Enrolment::query()->whereKey($durand->id)->update(['status' => EnrolmentStatus::Cancelled->value]);
+    $this->actingAs($manager)->post("/sessions/{$session->id}/inscriptions/{$durand->id}/stages", $data)
+        ->assertSessionHasErrors(['enrolment' => 'Ce stagiaire n\'est plus inscrit à la session.']);
+    Enrolment::query()->whereKey($durand->id)->update(['status' => EnrolmentStatus::Waitlisted->value, 'waitlist_position' => 1]);
+    $this->actingAs($manager)->post("/sessions/{$session->id}/inscriptions/{$durand->id}/stages", $data)
+        ->assertSessionHasErrors(['enrolment' => 'Ce stagiaire n\'est plus inscrit à la session.']);
+    expect(PlacementPeriod::query()->count())->toBe(0);
+});
+
+it('changes no extra placement of a cancelled session (409)', function () {
+    [$session, $durand] = ipSession();
+    $period = ipStage($session, $durand);
+    app(SessionWriter::class)->cancel($session, ReferenceItem::query()->where('list', ReferenceList::CancelReason)->value('id'));
+    $session->refresh();
+
+    expect(fn () => ipStage($session, $durand))->toThrow(UserFacingHttpException::class)
+        ->and(fn () => PlacementPeriods::saveIndividual($session, $durand, ['label' => 'X', 'starts_on' => '2026-09-21', 'ends_on' => '2026-09-22'], $period))->toThrow(UserFacingHttpException::class)
+        ->and(fn () => PlacementPeriods::exemptIndividual($period))->toThrow(UserFacingHttpException::class);
+    expect(PlacementPeriod::query()->count())->toBe(1);
+});
+
+it('keeps an extra placement off the common placement routes (409)', function () {
+    [$session, $durand, $petit] = ipSession();
+    $period = ipStage($session, $durand);
+    $manager = plManager();
+    $base = "/sessions/{$session->id}/placements/{$period->id}";
+
+    $this->actingAs($manager)->put($base, ['label' => 'X', 'starts_on' => '2026-09-21', 'ends_on' => '2026-09-25'])->assertStatus(409);
+    $this->actingAs($manager)->put("$base/hosts/{$petit->id}", ['organisation_id' => ''])->assertStatus(409);
+    $this->actingAs($manager)->post("$base/cancel-seances")->assertStatus(409);
+    $this->actingAs($manager)->post("$base/hosts/{$durand->id}/exempt-seances")->assertStatus(409);
+    // And a common period is not one of the routes of an extra placement.
+    $common = PlacementPeriods::save($session, ['label' => 'Commun', 'starts_on' => '2026-09-14', 'ends_on' => '2026-09-18']);
+    $this->actingAs($manager)->put("/sessions/{$session->id}/stages/{$common->id}", ['label' => 'X', 'starts_on' => '2026-09-14', 'ends_on' => '2026-09-18'])->assertNotFound();
+    expect(PlacementPeriodHost::query()->count())->toBe(1);
+});
+
+it('exempts only its trainee from the séances during an extra placement', function () {
+    [$session, $durand, $petit] = ipSession();
+    $module = plModule($session);
+    $first = plSeance($module, '2026-09-22');
+    $second = plSeance($module, '2026-09-23');
+    plSeance($module, '2026-09-28');
+    $period = ipStage($session, $durand);
+
+    $this->actingAs(plManager())->post("/sessions/{$session->id}/stages/{$period->id}/exempt-seances")
+        ->assertRedirect()->assertSessionHas('status', 'Durand dispensé de 2 séances pendant son stage.');
+    expect(EnrolmentAdjustment::query()->where('enrolment_id', $durand->id)->where('kind', EnrolmentAdjustment::EXEMPT_SEANCE)->pluck('seance_id')->sort()->values()->all())
+        ->toBe(collect([$first->id, $second->id])->sort()->values()->all())
+        ->and(EnrolmentAdjustment::query()->where('enrolment_id', $petit->id)->count())->toBe(0);
+});
+
+it('moves the session end when an extra placement goes beyond it', function () {
+    [$session, $durand] = ipSession();
+    ipStage($session, $durand, '2026-09-28', '2026-10-09');
+
+    expect($session->refresh()->ends_on->toDateString())->toBe('2026-10-09');
+});
