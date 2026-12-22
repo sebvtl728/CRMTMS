@@ -53,6 +53,8 @@ export interface SessionPlanning {
     placements: PlacementRow[];
     /** Without common period: every trainee, with his extra placements; else []. */
     individual_placements: IndividualPlacements[];
+    /** Without common period: the trainees who may get a stage; else []. */
+    placement_trainees: Option[];
     calendar: {
         holidays: Record<string, string>;
         closures: ClosureRow[];

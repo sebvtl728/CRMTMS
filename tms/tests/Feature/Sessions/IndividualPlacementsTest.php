@@ -15,6 +15,7 @@ use App\Modules\Sessions\Planning\PlacementPeriodHost;
 use App\Modules\Sessions\Planning\PlacementPeriods;
 use App\Modules\Sessions\Planning\PlanningPeriod;
 use App\Modules\Sessions\Planning\QuotePlanning;
+use App\Modules\Sessions\Planning\SessionEnd;
 use App\Modules\Sessions\Planning\TraineePlanning;
 use App\Modules\Sessions\Sessions\SessionWriter;
 use App\Modules\Sessions\Sessions\TrainingSession;
@@ -235,15 +236,42 @@ it('lists the extra placements of each trainee in the planning tab, cancelled en
     expect(PlacementPeriod::query()->whereKey($period->id)->exists())->toBeFalse();
 });
 
-it('lists trainees with or without extra placements when the session has no common period', function () {
+it('lists only the trainees with extra placements when the session has no common period, offering every trainee to add one', function () {
     [$session, $durand, $petit] = ipSession();
-    ipStage($session, $durand);
+    $manager = plManager();
 
-    $this->actingAs(plManager())->get("/sessions/{$session->id}")->assertInertia(fn (Assert $p) => $p
+    $this->actingAs($manager)->get("/sessions/{$session->id}")->assertInertia(fn (Assert $p) => $p
+        ->where('planning.individual_placements', [])
+        ->has('planning.placement_trainees', 2));
+
+    ipStage($session, $durand);
+    $this->actingAs($manager)->get("/sessions/{$session->id}")->assertInertia(fn (Assert $p) => $p
         ->where('planning.placements', [])
-        ->has('planning.individual_placements', 2)
-        ->where('planning.individual_placements', fn ($rows) => collect($rows)->firstWhere('enrolment_id', $durand->id)['extra'][0]['label'] === 'Stage 2'
-            && collect($rows)->firstWhere('enrolment_id', $petit->id)['extra'] === []));
+        ->has('planning.individual_placements', 1)
+        ->where('planning.individual_placements.0.enrolment_id', $durand->id)
+        ->where('planning.individual_placements.0.extra.0.label', 'Stage 2')
+        ->where('planning.placement_trainees', fn ($rows) => collect($rows)->pluck('value')->sort()->values()->all() === collect([$durand->id, $petit->id])->sort()->values()->all()));
+});
+
+it('stops moving the session end for the stage of a trainee who left', function () {
+    $session = plSession('2026-09-01', '');
+    $dossier = l2Dossier();
+    $durand = l2Enrol($dossier, $session, makePerson('Durand'));
+    $module = plModule($session);
+    foreach (['2026-09-01', '2026-09-02', '2026-09-03'] as $day) {
+        plSeance($module, $day, '09:00', '17:00', ['break_minutes' => 60]);
+    }
+    expect($session->refresh()->ends_on->toDateString())->toBe('2026-09-03');
+
+    $period = ipStage($session->refresh(), $durand);
+    expect($session->refresh()->ends_on->toDateString())->toBe('2026-09-25');
+
+    Enrolment::query()->whereKey($durand->id)->update(['status' => EnrolmentStatus::Cancelled->value]);
+    SessionEnd::settle($session->refresh());
+    expect($session->refresh()->ends_on->toDateString())->toBe('2026-09-03')
+        ->and(PlacementPeriod::query()->whereKey($period->id)->exists())->toBeTrue();
+    // Its checklist card counts no stage left.
+    expect(collect(SessionChecklist::for($session, plManager()))->firstWhere('key', 'placements')->state)->toBe('na');
 });
 
 it('reads the planning tab in a number of queries independent of the extra placements', function () {

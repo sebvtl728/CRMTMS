@@ -342,6 +342,7 @@ class SessionController extends Controller
                 array_filter($modules, fn (array $m) => $m['dating_mode'] === DatingMode::Seances->value))),
             'placements' => $placements,
             'individual_placements' => $placementRows['individuals'],
+            'placement_trainees' => $placementRows['trainees'],
             'calendar' => $calendar,
             'options' => $manage || $seances ? [
                 'modality' => SessionListQuery::reference(ReferenceList::TrainingModality, array_column($modules, 'modality_id')),

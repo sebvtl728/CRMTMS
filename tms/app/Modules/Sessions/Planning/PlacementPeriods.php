@@ -407,7 +407,7 @@ final class PlacementPeriods
      * rows() and, when the session has no common period, its trainees with
      * their extra placements (individuals; else []), in one read.
      *
-     * @return array{periods: list<array<string, mixed>>, individuals: list<array{enrolment_id: string, trainee: string, extra: list<array<string, mixed>>}>}
+     * @return array{periods: list<array<string, mixed>>, individuals: list<array{enrolment_id: string, trainee: string, extra: list<array<string, mixed>>}>, trainees: list<array{value: string, label: string}>}
      */
     public static function planning(TrainingSession $session): array
     {
@@ -419,7 +419,7 @@ final class PlacementPeriods
         $live = $enrolments->pluck('id')->flip();
         $individual = $all->filter(fn (PlacementPeriod $p) => $p->enrolment_id !== null && isset($live[$p->enrolment_id]))->groupBy('enrolment_id');
         if ($enrolments->isEmpty() && $periods->isEmpty()) {
-            return ['periods' => [], 'individuals' => []];
+            return ['periods' => [], 'individuals' => [], 'trainees' => []];
         }
         $fiches = app(Fiches::class);
         $shown = $periods->concat($individual->flatten(1));
@@ -450,9 +450,14 @@ final class PlacementPeriods
         $trainee = fn (Enrolment $e): string => $people[$e->person_id]['label'] ?? 'Personne introuvable';
 
         if ($periods->isEmpty()) {
-            return ['periods' => [], 'individuals' => $enrolments->map(fn (Enrolment $e) => [
-                'enrolment_id' => $e->id, 'trainee' => $trainee($e), 'extra' => $extra($e),
-            ])->sortBy('trainee')->values()->all()];
+            // Only the trainees with a stage are listed; the others are offered to « Ajouter un stage ».
+            return [
+                'periods' => [],
+                'individuals' => $enrolments->filter(fn (Enrolment $e) => isset($individual[$e->id]))->map(fn (Enrolment $e) => [
+                    'enrolment_id' => $e->id, 'trainee' => $trainee($e), 'extra' => $extra($e),
+                ])->sortBy('trainee')->values()->all(),
+                'trainees' => $enrolments->map(fn (Enrolment $e) => ['value' => $e->id, 'label' => $trainee($e)])->sortBy('label')->values()->all(),
+            ];
         }
 
         return ['periods' => $periods->map(fn (PlacementPeriod $p) => [
@@ -477,7 +482,7 @@ final class PlacementPeriods
                     'extra' => $extra($e),
                 ];
             })->sortBy('trainee')->values()->all(),
-        ])->values()->all(), 'individuals' => []];
+        ])->values()->all(), 'individuals' => [], 'trainees' => []];
     }
 
     /**

@@ -78,7 +78,7 @@ final class SessionChecklist
             ->orderBy('date')->orderBy('starts_at')->orderBy('id')->get();
         $enrolments = Enrolment::query()->whereIn('training_session_id', $ids)
             ->get(['id', 'training_session_id', 'dossier_id', 'status'])->groupBy('training_session_id');
-        $placements = PlacementPeriod::query()->with('hosts')->whereIn('training_session_id', $ids)->get()->groupBy('training_session_id');
+        $placements = PlacementPeriod::query()->live()->with('hosts')->whereIn('training_session_id', $ids)->get()->groupBy('training_session_id');
 
         // Alerts of the upcoming séances, all sessions at once.
         $upcoming = $seances->filter(fn (Seance $s) => $s->date->toDateString() >= $day)->values();

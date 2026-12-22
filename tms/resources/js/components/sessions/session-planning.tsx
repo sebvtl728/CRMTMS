@@ -1707,8 +1707,16 @@ function Placements({ session, planning }: { session: SessionDates; planning: Se
     const [hostIds, setHost] = useState<{ period: PlacementRow; trainee: PlacementRow['trainees'][number] } | null>(null);
     const hostPeriod = hostIds ? planning.placements.find((p) => p.id === hostIds.period.id) : undefined;
     const hostTrainee = hostPeriod?.trainees.find((t) => t.enrolment_id === hostIds?.trainee.enrolment_id);
+    useEffect(() => {
+        if (hostIds && !hostTrainee) setHost(null);
+    }, [hostIds, hostTrainee]);
     const [individualId, setIndividual] = useState<string | null>(null);
-    const individual = planning.individual_placements.find((r) => r.enrolment_id === individualId);
+    const individualRow = planning.individual_placements.find((r) => r.enrolment_id === individualId);
+    const picked = planning.placement_trainees.find((o) => o.value === individualId);
+    // A trainee without stage yet: the dialog opens empty, then follows his row once saved.
+    const individual = individualRow ?? (picked ? { enrolment_id: picked.value, trainee: picked.label, extra: [] } : undefined);
+    const [pickingTrainee, setPickingTrainee] = useState(false);
+    const extraCount = planning.individual_placements.reduce((n, r) => n + r.extra.length, 0);
 
     const destroy = (p: PlacementRow) => {
         if (window.confirm(`Supprimer la période de stage « ${p.label} » ?`)) {
@@ -1729,15 +1737,25 @@ function Placements({ session, planning }: { session: SessionDates; planning: Se
     return (
         <section id="placements" aria-label="Stages" className="grid scroll-mt-4 gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold">Stages en entreprise · {planning.placements.length}</h2>
+                <h2 className="text-sm font-semibold">Stages en entreprise · {planning.placements.length + extraCount}</h2>
                 {planning.can_seances && (
-                    <Button type="button" size="sm" variant="outline" onClick={() => setEditing('new')}>
-                        <Plus className="h-4 w-4" />
-                        Ajouter une période de stage
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        {planning.placement_trainees.length > 0 && (
+                            <Button type="button" size="sm" variant="outline" onClick={() => setPickingTrainee(true)}>
+                                <Plus className="h-4 w-4" />
+                                Ajouter un stage à un stagiaire
+                            </Button>
+                        )}
+                        <Button type="button" size="sm" variant="outline" onClick={() => setEditing('new')}>
+                            <Plus className="h-4 w-4" />
+                            Ajouter une période de stage
+                        </Button>
+                    </div>
                 )}
             </div>
-            {planning.placements.length === 0 && <p className="text-muted-foreground text-sm">Aucune période de stage commune.</p>}
+            {planning.placements.length === 0 && planning.individual_placements.length === 0 && (
+                <p className="text-muted-foreground text-sm">Aucune période de stage.</p>
+            )}
             {planning.placements.length === 0 && planning.individual_placements.length > 0 && (
                 <ul className="grid gap-1 text-sm">
                     {planning.individual_placements.map((r) => (
@@ -1746,15 +1764,12 @@ function Placements({ session, planning }: { session: SessionDates; planning: Se
                                 {r.trainee}
                                 <span className="text-muted-foreground">
                                     {' '}
-                                    ·{' '}
-                                    {r.extra.length === 0
-                                        ? 'aucun stage'
-                                        : r.extra.map((p) => `${p.label} du ${formatDay(p.starts_on)} au ${formatDay(p.ends_on)}`).join(' ; ')}
+                                    · {r.extra.map((p) => `${p.label} du ${formatDay(p.starts_on)} au ${formatDay(p.ends_on)}`).join(' ; ')}
                                 </span>
                             </span>
                             {planning.can_seances && (
                                 <Button type="button" size="sm" variant="ghost" className="min-h-11" onClick={() => setIndividual(r.enrolment_id)}>
-                                    {r.extra.length === 0 ? 'Ajouter un stage' : 'Modifier'}
+                                    Modifier
                                 </Button>
                             )}
                         </li>
@@ -1844,6 +1859,41 @@ function Placements({ session, planning }: { session: SessionDates; planning: Se
             {editing !== null && <PlacementDialog session={session} period={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
             {hostPeriod && hostTrainee && <HostDialog session={session} period={hostPeriod} trainee={hostTrainee} onClose={() => setHost(null)} />}
             {individual && <TraineeStagesDialog session={session} row={individual} onClose={() => setIndividual(null)} />}
+            {pickingTrainee && (
+                <Dialog open onOpenChange={(v) => !v && setPickingTrainee(false)}>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Ajouter un stage à un stagiaire</DialogTitle>
+                            <DialogDescription>Le stage ne concernera que ce stagiaire.</DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-2">
+                            <Label htmlFor="placement_trainee">Stagiaire</Label>
+                            <Select
+                                onValueChange={(v) => {
+                                    setPickingTrainee(false);
+                                    setIndividual(v);
+                                }}
+                            >
+                                <SelectTrigger id="placement_trainee" className="min-h-11">
+                                    <SelectValue placeholder="Choisir un stagiaire" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {planning.placement_trainees.map((o) => (
+                                        <SelectItem key={o.value} value={o.value}>
+                                            {o.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setPickingTrainee(false)}>
+                                Retour
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            )}
         </section>
     );
 }

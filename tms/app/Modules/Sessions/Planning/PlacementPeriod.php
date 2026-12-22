@@ -4,6 +4,8 @@ namespace App\Modules\Sessions\Planning;
 
 use App\Modules\Core\Audit\Auditable;
 use App\Modules\Core\Tenancy\BelongsToTenant;
+use App\Modules\Sessions\Enrolments\Enrolment;
+use App\Modules\Sessions\Enrolments\EnrolmentStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -94,5 +96,18 @@ class PlacementPeriod extends Model
     public function scopeVisibleTo(Builder $query, string $enrolmentId): void
     {
         $query->where(fn (Builder $q) => $q->whereNull('enrolment_id')->orWhere('enrolment_id', $enrolmentId));
+    }
+
+    /**
+     * Common periods and the stages of trainees still enrolled (neither
+     * cancelled nor waitlisted): the stage of a trainee who left moves no
+     * end, card or access, yet stays in the table (booklet pages kept).
+     *
+     * @param  Builder<PlacementPeriod>  $query
+     */
+    public function scopeLive(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNull('enrolment_id')->orWhereIn('enrolment_id', Enrolment::query()
+            ->whereNotIn('status', EnrolmentStatus::values([EnrolmentStatus::Cancelled, EnrolmentStatus::Waitlisted]))->select('id')));
     }
 }
