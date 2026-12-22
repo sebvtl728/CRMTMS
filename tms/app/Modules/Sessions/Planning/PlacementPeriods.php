@@ -277,6 +277,9 @@ final class PlacementPeriods
      */
     public static function seancesDuring(PlacementPeriod $period): Collection
     {
+        if ($period->isIndividual()) {
+            return collect();
+        }
         $session = TrainingSession::withTrashed()->findOrFail($period->training_session_id);
 
         return Seance::query()->where('training_session_id', $period->training_session_id)->where('status', '<>', Seance::CANCELLED)

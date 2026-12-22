@@ -11,7 +11,10 @@ use App\Modules\Sessions\Planning\PlacementPeriod;
 use App\Modules\Sessions\Planning\PlacementPeriodHost;
 use App\Modules\Sessions\Planning\PlacementPeriods;
 use App\Modules\Sessions\Sessions\SessionWriter;
+use App\Modules\Sessions\Planning\QuotePlanning;
 use App\Modules\Sessions\Sessions\TrainingSession;
+use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia as Assert;
 
 require_once __DIR__.'/Support/lot2a.php';
 require_once __DIR__.'/Support/planning.php';
@@ -144,4 +147,20 @@ it('moves the session end when an extra placement goes beyond it', function () {
     ipStage($session, $durand, '2026-09-28', '2026-10-09');
 
     expect($session->refresh()->ends_on->toDateString())->toBe('2026-10-09');
+});
+
+it('never offers to cancel group séances for an extra placement and keeps it off the quote planning and the group calendar', function () {
+    [$session, $durand] = ipSession();
+    $module = plModule($session);
+    plSeance($module, '2026-09-22');
+    $common = PlacementPeriods::save($session, ['label' => 'Commun', 'starts_on' => '2026-09-14', 'ends_on' => '2026-09-15']);
+    $period = ipStage($session, $durand);
+
+    fakeQuoteGotenberg();
+    app(QuotePlanning::class)->planning($session->id);
+    Http::assertSent(fn ($request) => str_contains($request->body(), 'Commun') && ! str_contains($request->body(), 'Stage 2'));
+    expect(PlacementPeriods::seancesDuring($period))->toHaveCount(0);
+    $this->actingAs(plManager())->get("/sessions/{$session->id}")->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has("planning.calendar.placement_days.{$common->id}")
+        ->missing("planning.calendar.placement_days.{$period->id}"));
 });
