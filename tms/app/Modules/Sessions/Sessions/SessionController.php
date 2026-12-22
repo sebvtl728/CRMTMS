@@ -324,7 +324,8 @@ class SessionController extends Controller
         $modules = SessionModules::rows($session);
         $seances = ! $session->isCancelled() && SessionsVisibility::allows($user, Permissions::SEANCES_MANAGE, $session);
         $rows = SeanceRows::forSession($session, $user);
-        $placements = PlacementPeriods::rows($session);
+        $placementRows = PlacementPeriods::planning($session);
+        $placements = $placementRows['periods'];
         $calendar = SeanceRows::calendar($session);
 
         return [
@@ -340,6 +341,7 @@ class SessionController extends Controller
             'seance_modules' => array_values(array_map(fn (array $m) => ['value' => $m['id'], 'label' => $m['title']],
                 array_filter($modules, fn (array $m) => $m['dating_mode'] === DatingMode::Seances->value))),
             'placements' => $placements,
+            'individual_placements' => $placementRows['individuals'],
             'calendar' => $calendar,
             'options' => $manage || $seances ? [
                 'modality' => SessionListQuery::reference(ReferenceList::TrainingModality, array_column($modules, 'modality_id')),

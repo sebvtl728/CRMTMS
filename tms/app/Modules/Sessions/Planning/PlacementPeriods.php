@@ -322,38 +322,51 @@ final class PlacementPeriods
     }
 
     /**
-     * Per enrolment with own dates, how many séances of his own placement he
-     * is still expected at (what exemptOwnDates would exempt), batched.
+     * Per enrolment with own dates (or an extra placement of his own), how
+     * many séances of his placement he is still expected at (what
+     * exemptOwnDates / exemptIndividual would exempt), batched.
      *
      * @param  Collection<int, PlacementPeriod>  $periods  hosts loaded
      * @return array<string, int> "<period id>|<enrolment id>" => count
      */
     private static function ownSeancesCounts(TrainingSession $session, Collection $periods): array
     {
-        $hosts = $periods->flatMap(fn (PlacementPeriod $p) => $p->hosts)->filter(fn (PlacementPeriodHost $h) => $h->starts_on !== null && $h->ends_on !== null);
-        if ($hosts->isEmpty()) {
+        $ranges = [];
+        foreach ($periods as $period) {
+            if ($period->isIndividual()) {
+                $ranges[] = [$period->id, (string) $period->enrolment_id, $period->starts_on->toDateString(), $period->ends_on->toDateString()];
+
+                continue;
+            }
+            foreach ($period->hosts as $h) {
+                if ($h->starts_on !== null && $h->ends_on !== null) {
+                    $ranges[] = [$period->id, $h->enrolment_id, $h->starts_on->toDateString(), $h->ends_on->toDateString()];
+                }
+            }
+        }
+        if ($ranges === []) {
             return [];
         }
         $seances = Seance::query()->where('training_session_id', $session->id)->where('status', '<>', Seance::CANCELLED)
-            ->whereBetween('date', [$hosts->min(fn ($h) => $h->starts_on->toDateString()), $hosts->max(fn ($h) => $h->ends_on->toDateString())])
+            ->whereBetween('date', [min(array_column($ranges, 2)), max(array_column($ranges, 3))])
             ->get(['id', 'date', 'session_module_id']);
-        $enrolmentIds = $hosts->pluck('enrolment_id')->unique()->all();
+        $enrolmentIds = array_values(array_unique(array_column($ranges, 1)));
         $adjustments = EnrolmentAdjustment::query()->whereIn('enrolment_id', $enrolmentIds)
             ->whereIn('kind', [EnrolmentAdjustment::EXEMPT_SEANCE, EnrolmentAdjustment::EXEMPT_MODULE])->get(['enrolment_id', 'kind', 'seance_id', 'session_module_id']);
         $entered = Attendance::query()->whereIn('enrolment_id', $enrolmentIds)->whereIn('seance_id', $seances->pluck('id')->all())
             ->get(['enrolment_id', 'seance_id'])->map(fn ($a) => $a->enrolment_id.'|'.$a->seance_id)->flip();
         $open = [];
         $out = [];
-        foreach ($hosts as $host) {
-            $mine = $adjustments->where('enrolment_id', $host->enrolment_id);
+        foreach ($ranges as [$periodId, $enrolmentId, $from, $to]) {
+            $mine = $adjustments->where('enrolment_id', $enrolmentId);
             $exempted = $mine->where('kind', EnrolmentAdjustment::EXEMPT_SEANCE)->pluck('seance_id')->flip();
             $modules = $mine->where('kind', EnrolmentAdjustment::EXEMPT_MODULE)->pluck('session_module_id')->flip();
-            $out[$host->placement_period_id.'|'.$host->enrolment_id] = $seances->filter(function (Seance $s) use ($host, $exempted, $modules, $entered, $session, &$open): bool {
+            $out[$periodId.'|'.$enrolmentId] = $seances->filter(function (Seance $s) use ($enrolmentId, $from, $to, $exempted, $modules, $entered, $session, &$open): bool {
                 $date = $s->date->toDateString();
                 $month = substr($date, 0, 7);
 
-                return $date >= $host->starts_on->toDateString() && $date <= $host->ends_on->toDateString()
-                    && ! isset($exempted[$s->id]) && ! isset($modules[$s->session_module_id]) && ! isset($entered[$host->enrolment_id.'|'.$s->id])
+                return $date >= $from && $date <= $to
+                    && ! isset($exempted[$s->id]) && ! isset($modules[$s->session_module_id]) && ! isset($entered[$enrolmentId.'|'.$s->id])
                     && ($open[$month] ??= Seances::isMonthOpen($session, $date));
             })->count();
         }
@@ -378,55 +391,93 @@ final class PlacementPeriods
     }
 
     /**
-     * The placements of the « Planning » tab: each period with its trainees
-     * (enrolments of the session but cancelled and waitlisted ones), their
-     * host, tutor (whether his fiche has an e-mail) and dates.
+     * The placements of the « Planning » tab: each common period with its
+     * trainees (enrolments of the session but cancelled and waitlisted
+     * ones), their host, tutor (whether his fiche has an e-mail), dates and
+     * extra placements of their own.
      *
      * @return list<array<string, mixed>>
      */
     public static function rows(TrainingSession $session): array
     {
-        $periods = PlacementPeriod::query()->with('hosts')->where('training_session_id', $session->id)->orderBy('starts_on')->orderBy('id')->get();
-        if ($periods->isEmpty()) {
-            return [];
-        }
+        return self::planning($session)['periods'];
+    }
+
+    /**
+     * rows() and, when the session has no common period, its trainees with
+     * their extra placements (individuals; else []), in one read.
+     *
+     * @return array{periods: list<array<string, mixed>>, individuals: list<array{enrolment_id: string, trainee: string, extra: list<array<string, mixed>>}>}
+     */
+    public static function planning(TrainingSession $session): array
+    {
+        $all = PlacementPeriod::query()->with('hosts')->where('training_session_id', $session->id)->orderBy('starts_on')->orderBy('id')->get();
+        $periods = $all->whereNull('enrolment_id')->values();
         $enrolments = Enrolment::query()->where('training_session_id', $session->id)
             ->whereNotIn('status', EnrolmentStatus::values([EnrolmentStatus::Cancelled, EnrolmentStatus::Waitlisted]))
             ->get(['id', 'person_id', 'status']);
+        $live = $enrolments->pluck('id')->flip();
+        $individual = $all->filter(fn (PlacementPeriod $p) => $p->enrolment_id !== null && isset($live[$p->enrolment_id]))->groupBy('enrolment_id');
+        if ($enrolments->isEmpty() && $periods->isEmpty()) {
+            return ['periods' => [], 'individuals' => []];
+        }
         $fiches = app(Fiches::class);
-        $tutorIds = $periods->flatMap(fn (PlacementPeriod $p) => $p->hosts)->pluck('tutor_person_id')->filter()->map(fn ($id) => (string) $id)->all();
+        $shown = $periods->concat($individual->flatten(1));
+        $allHosts = $shown->flatMap(fn (PlacementPeriod $p) => $p->hosts);
+        $tutorIds = $allHosts->pluck('tutor_person_id')->filter()->map(fn ($id) => (string) $id)->all();
         $people = $fiches->personLabels([...$enrolments->pluck('person_id')->map(fn ($id) => (string) $id)->all(), ...$tutorIds]);
         $emails = $fiches->personEmails($tutorIds);
-        $hosts = $fiches->organisationLabels($periods->flatMap(fn (PlacementPeriod $p) => $p->hosts)->pluck('organisation_id')->filter()->map(fn ($id) => (string) $id)->all());
-        $own = self::ownSeancesCounts($session, $periods);
+        $hosts = $fiches->organisationLabels($allHosts->pluck('organisation_id')->filter()->map(fn ($id) => (string) $id)->all());
+        $own = self::ownSeancesCounts($session, $shown);
+        $host = function (?PlacementPeriodHost $h) use ($hosts): ?array {
+            $organisation = $h?->organisation_id === null ? null : ($hosts[$h->organisation_id] ?? null);
 
-        return $periods->map(fn (PlacementPeriod $p) => [
+            return $organisation === null ? null : [
+                'id' => $h->organisation_id,
+                'label' => $organisation['label'].($organisation['trashed'] ? ' (supprimée)' : ''),
+                'trashed' => $organisation['trashed'],
+            ];
+        };
+        $extra = fn (Enrolment $e): array => ($individual[$e->id] ?? collect())->map(fn (PlacementPeriod $p) => [
+            'id' => $p->id,
+            'label' => $p->label,
+            'starts_on' => $p->starts_on->toDateString(),
+            'ends_on' => $p->ends_on->toDateString(),
+            'host' => $host($p->hosts->first()),
+            'tutor' => self::tutor($p->hosts->first()?->tutor_person_id, $people, $emails),
+            'seances_during' => $own[$p->id.'|'.$e->id] ?? 0,
+        ])->values()->all();
+        $trainee = fn (Enrolment $e): string => $people[$e->person_id]['label'] ?? 'Personne introuvable';
+
+        if ($periods->isEmpty()) {
+            return ['periods' => [], 'individuals' => $enrolments->map(fn (Enrolment $e) => [
+                'enrolment_id' => $e->id, 'trainee' => $trainee($e), 'extra' => $extra($e),
+            ])->sortBy('trainee')->values()->all()];
+        }
+
+        return ['periods' => $periods->map(fn (PlacementPeriod $p) => [
             'id' => $p->id,
             'label' => $p->label,
             'starts_on' => $p->starts_on->toDateString(),
             'ends_on' => $p->ends_on->toDateString(),
             'seances_during' => self::seancesDuring($p)->count(),
-            'trainees' => $enrolments->map(function (Enrolment $e) use ($p, $people, $hosts, $emails, $own): array {
-                $host = $p->hosts->firstWhere('enrolment_id', $e->id);
-                $organisation = $host?->organisation_id === null ? null : ($hosts[$host->organisation_id] ?? null);
+            'trainees' => $enrolments->map(function (Enrolment $e) use ($p, $people, $emails, $own, $host, $extra, $trainee): array {
+                $h = $p->hosts->firstWhere('enrolment_id', $e->id);
                 $dates = self::datesFor($p, $e->id);
 
                 return [
                     'enrolment_id' => $e->id,
-                    'trainee' => $people[$e->person_id]['label'] ?? 'Personne introuvable',
-                    'host' => $organisation === null ? null : [
-                        'id' => $host->organisation_id,
-                        'label' => $organisation['label'].($organisation['trashed'] ? ' (supprimée)' : ''),
-                        'trashed' => $organisation['trashed'],
-                    ],
-                    'tutor' => self::tutor($host?->tutor_person_id, $people, $emails),
+                    'trainee' => $trainee($e),
+                    'host' => $host($h),
+                    'tutor' => self::tutor($h?->tutor_person_id, $people, $emails),
                     'from' => $dates['from'],
                     'to' => $dates['to'],
-                    'own_dates' => $host?->starts_on !== null,
+                    'own_dates' => $h?->starts_on !== null,
                     'seances_during' => $own[$p->id.'|'.$e->id] ?? 0,
+                    'extra' => $extra($e),
                 ];
             })->sortBy('trainee')->values()->all(),
-        ])->values()->all();
+        ])->values()->all(), 'individuals' => []];
     }
 
     /**

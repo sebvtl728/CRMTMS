@@ -3,7 +3,7 @@ import { type Picked } from '@/components/sessions/fiche-picker';
 import { OrganisationPickerWithCreate } from '@/components/sessions/organisation-picker-with-create';
 import { PersonPickerWithCreate } from '@/components/sessions/person-picker-with-create';
 import { PlanningRecap } from '@/components/sessions/planning-recap';
-import type { Alert, PlacementRow, SeanceRow, SessionPlanning } from '@/components/sessions/session-modules';
+import type { Alert, ExtraPlacement, PlacementRow, SeanceRow, SessionPlanning } from '@/components/sessions/session-modules';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -1383,17 +1383,243 @@ function PlacementDialog({ session, period, onClose }: { session: SessionDates; 
     );
 }
 
+function ExtraPlacementDialog({
+    session,
+    enrolmentId,
+    trainee,
+    placement,
+    onClose,
+}: {
+    session: SessionDates;
+    enrolmentId: string;
+    trainee: string;
+    placement: ExtraPlacement | null;
+    onClose: () => void;
+}) {
+    const [host, setHost] = useState<Picked | null>(placement?.host ? { id: placement.host.id, label: placement.host.label } : null);
+    const [tutor, setTutor] = useState<Picked | null>(placement?.tutor ? { id: placement.tutor.id, label: placement.tutor.label } : null);
+    const { data, setData, post, put, processing, errors, transform } = useForm({
+        label: placement?.label ?? 'Stage en entreprise',
+        starts_on: placement?.starts_on ?? '',
+        ends_on: placement?.ends_on ?? '',
+    });
+    const fieldErrors = errors as Record<string, string>;
+
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        transform((d) => ({ ...d, organisation_id: host?.id ?? '', tutor_person_id: tutor?.id ?? '' }));
+        const options = { ...visit, onSuccess: onClose };
+        if (placement) {
+            put(route('sessions.placements.individual.update', [session.id, placement.id]), options);
+        } else {
+            post(route('sessions.placements.individual.store', [session.id, enrolmentId]), options);
+        }
+    };
+
+    return (
+        <Dialog open onOpenChange={(v) => !v && onClose()}>
+            <DialogContent>
+                <form onSubmit={submit} className="grid gap-4">
+                    <DialogHeader>
+                        <DialogTitle>{placement ? `Modifier le stage de ${trainee}` : `Autre période de stage pour ${trainee}`}</DialogTitle>
+                        <DialogDescription>
+                            Ce stage ne concerne que ce stagiaire. Les séances du groupe restent prévues ; vous pourrez l'en dispenser. La fin de la
+                            session recule si le stage la dépasse.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <InputError message={fieldErrors.enrolment} />
+                    <div className="grid gap-2">
+                        <Label htmlFor="extra_label">Intitulé *</Label>
+                        <Input id="extra_label" maxLength={120} value={data.label} onChange={(e) => setData('label', e.target.value)} />
+                        <InputError message={errors.label} />
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid gap-2">
+                            <Label htmlFor="extra_starts">Début *</Label>
+                            <Input
+                                id="extra_starts"
+                                type="date"
+                                min={session.starts_on}
+                                value={data.starts_on}
+                                onChange={(e) => setData('starts_on', e.target.value)}
+                            />
+                            <InputError message={errors.starts_on} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="extra_ends">Fin *</Label>
+                            <Input
+                                id="extra_ends"
+                                type="date"
+                                min={data.starts_on || session.starts_on}
+                                value={data.ends_on}
+                                onChange={(e) => setData('ends_on', e.target.value)}
+                            />
+                            <InputError message={errors.ends_on} />
+                        </div>
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="extra_organisation">Entreprise d'accueil</Label>
+                        <OrganisationPickerWithCreate
+                            id="extra_organisation"
+                            value={host}
+                            onPick={setHost}
+                            searchUrl={route('sessions.placements.organisations', session.id)}
+                            createUrl={route('sessions.placements.organisations.store', session.id)}
+                        />
+                        <InputError message={fieldErrors.organisation_id} />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="extra_tutor">Tuteur</Label>
+                        <PersonPickerWithCreate
+                            id="extra_tutor"
+                            value={tutor}
+                            onPick={setTutor}
+                            organisationId={host?.id}
+                            searchUrl={route('sessions.placements.people', session.id)}
+                            createUrl={route('sessions.placements.people.store', session.id)}
+                        />
+                        <InputError message={fieldErrors.tutor_person_id} />
+                    </div>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={onClose}>
+                            Retour
+                        </Button>
+                        <Button type="submit" disabled={processing}>
+                            Enregistrer
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/** The extra placements of one trainee: list, change, delete, exempt, and « Ajouter une autre période de stage ». */
+function ExtraPlacements({
+    session,
+    enrolmentId,
+    trainee,
+    extra,
+    canEdit,
+}: {
+    session: SessionDates;
+    enrolmentId: string;
+    trainee: string;
+    extra: ExtraPlacement[];
+    canEdit: boolean;
+}) {
+    const [editing, setEditing] = useState<ExtraPlacement | 'new' | null>(null);
+    const destroy = (p: ExtraPlacement) => {
+        if (window.confirm(`Supprimer le stage « ${p.label} » de ${trainee} ?`)) {
+            router.delete(route('sessions.placements.destroy', [session.id, p.id]), visit);
+        }
+    };
+    const exempt = (p: ExtraPlacement) => router.post(route('sessions.placements.individual.exempt-seances', [session.id, p.id]), {}, visit);
+
+    return (
+        <div className="grid gap-2">
+            <h3 className="text-sm font-semibold">Autres stages</h3>
+            {extra.length === 0 && <p className="text-muted-foreground text-sm">Aucun autre stage pour ce stagiaire.</p>}
+            {extra.length > 0 && (
+                <ul className="grid gap-1 text-sm">
+                    {extra.map((p) => (
+                        <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-1">
+                            <span>
+                                {p.label}
+                                <span className="text-muted-foreground">
+                                    {' '}
+                                    · du {formatDay(p.starts_on)} au {formatDay(p.ends_on)} · {p.host?.label ?? 'entreprise non renseignée'}
+                                    {p.tutor && ` · tuteur : ${p.tutor.label}${p.tutor.email ? '' : ' (sans e-mail)'}`}
+                                </span>
+                            </span>
+                            {canEdit && (
+                                <span className="flex flex-wrap gap-1">
+                                    {p.seances_during > 0 && (
+                                        <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => exempt(p)}>
+                                            {p.seances_during === 1 ? 'Dispenser de 1 séance' : `Dispenser de ${p.seances_during} séances`}
+                                        </Button>
+                                    )}
+                                    <Button type="button" size="sm" variant="ghost" className="min-h-11" onClick={() => setEditing(p)}>
+                                        Modifier
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        className="text-destructive min-h-11"
+                                        onClick={() => destroy(p)}
+                                        aria-label={`Supprimer ${p.label}`}
+                                    >
+                                        <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                </span>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {canEdit && (
+                <div>
+                    <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => setEditing('new')}>
+                        <Plus className="h-4 w-4" />
+                        Ajouter une autre période de stage
+                    </Button>
+                </div>
+            )}
+            {editing !== null && (
+                <ExtraPlacementDialog
+                    session={session}
+                    enrolmentId={enrolmentId}
+                    trainee={trainee}
+                    placement={editing === 'new' ? null : editing}
+                    onClose={() => setEditing(null)}
+                />
+            )}
+        </div>
+    );
+}
+
+/** A trainee of a session without common period: his extra placements only. */
+function TraineeStagesDialog({
+    session,
+    row,
+    onClose,
+}: {
+    session: SessionDates;
+    row: { enrolment_id: string; trainee: string; extra: ExtraPlacement[] };
+    onClose: () => void;
+}) {
+    return (
+        <Dialog open onOpenChange={(v) => !v && onClose()}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Stages de {row.trainee}</DialogTitle>
+                    <DialogDescription>Stages propres à ce stagiaire, chacun avec ses dates, son entreprise et son tuteur.</DialogDescription>
+                </DialogHeader>
+                <ExtraPlacements session={session} enrolmentId={row.enrolment_id} trainee={row.trainee} extra={row.extra} canEdit />
+                <DialogFooter>
+                    <Button type="button" variant="outline" onClick={onClose}>
+                        Fermer
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 function HostDialog({
-    sessionId,
+    session,
     period,
     trainee,
     onClose,
 }: {
-    sessionId: string;
+    session: SessionDates;
     period: PlacementRow;
     trainee: PlacementRow['trainees'][number];
     onClose: () => void;
 }) {
+    const sessionId = session.id;
     const [host, setHost] = useState<Picked | null>(trainee.host ? { id: trainee.host.id, label: trainee.host.label } : null);
     const [tutor, setTutor] = useState<Picked | null>(trainee.tutor ? { id: trainee.tutor.id, label: trainee.tutor.label } : null);
     const { data, setData, put, processing, errors, transform } = useForm({
@@ -1468,6 +1694,8 @@ function HostDialog({
                         </Button>
                     </DialogFooter>
                 </form>
+                {/* Outside the form: its own dialog submits apart. */}
+                <ExtraPlacements session={session} enrolmentId={trainee.enrolment_id} trainee={trainee.trainee} extra={trainee.extra} canEdit />
             </DialogContent>
         </Dialog>
     );
@@ -1475,7 +1703,12 @@ function HostDialog({
 
 function Placements({ session, planning }: { session: SessionDates; planning: SessionPlanning }) {
     const [editing, setEditing] = useState<PlacementRow | 'new' | null>(null);
-    const [host, setHost] = useState<{ period: PlacementRow; trainee: PlacementRow['trainees'][number] } | null>(null);
+    // Ids, read again from the props: the dialog shows the extra placements as they are after each change.
+    const [hostIds, setHost] = useState<{ period: PlacementRow; trainee: PlacementRow['trainees'][number] } | null>(null);
+    const hostPeriod = hostIds ? planning.placements.find((p) => p.id === hostIds.period.id) : undefined;
+    const hostTrainee = hostPeriod?.trainees.find((t) => t.enrolment_id === hostIds?.trainee.enrolment_id);
+    const [individualId, setIndividual] = useState<string | null>(null);
+    const individual = planning.individual_placements.find((r) => r.enrolment_id === individualId);
 
     const destroy = (p: PlacementRow) => {
         if (window.confirm(`Supprimer la période de stage « ${p.label} » ?`)) {
@@ -1504,7 +1737,30 @@ function Placements({ session, planning }: { session: SessionDates; planning: Se
                     </Button>
                 )}
             </div>
-            {planning.placements.length === 0 && <p className="text-muted-foreground text-sm">Aucune période de stage.</p>}
+            {planning.placements.length === 0 && <p className="text-muted-foreground text-sm">Aucune période de stage commune.</p>}
+            {planning.placements.length === 0 && planning.individual_placements.length > 0 && (
+                <ul className="grid gap-1 text-sm">
+                    {planning.individual_placements.map((r) => (
+                        <li key={r.enrolment_id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-1">
+                            <span>
+                                {r.trainee}
+                                <span className="text-muted-foreground">
+                                    {' '}
+                                    ·{' '}
+                                    {r.extra.length === 0
+                                        ? 'aucun stage'
+                                        : r.extra.map((p) => `${p.label} du ${formatDay(p.starts_on)} au ${formatDay(p.ends_on)}`).join(' ; ')}
+                                </span>
+                            </span>
+                            {planning.can_seances && (
+                                <Button type="button" size="sm" variant="ghost" className="min-h-11" onClick={() => setIndividual(r.enrolment_id)}>
+                                    {r.extra.length === 0 ? 'Ajouter un stage' : 'Modifier'}
+                                </Button>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
             {planning.placements.map((p) => (
                 <div key={p.id} className="grid gap-2 rounded-xl border p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1557,6 +1813,7 @@ function Placements({ session, planning }: { session: SessionDates; planning: Se
                                             {t.tutor && ` · tuteur : ${t.tutor.label}${t.tutor.email ? '' : ' (sans e-mail)'}`} · {formatDay(t.from)}{' '}
                                             → {formatDay(t.to)}
                                             {t.own_dates && ' (dates propres)'}
+                                            {t.extra.length > 0 && ` · + ${t.extra.length === 1 ? '1 autre stage' : `${t.extra.length} autres stages`}`}
                                         </span>
                                     </span>
                                     {planning.can_seances && (
@@ -1585,7 +1842,8 @@ function Placements({ session, planning }: { session: SessionDates; planning: Se
                 </div>
             ))}
             {editing !== null && <PlacementDialog session={session} period={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
-            {host && <HostDialog sessionId={session.id} period={host.period} trainee={host.trainee} onClose={() => setHost(null)} />}
+            {hostPeriod && hostTrainee && <HostDialog session={session} period={hostPeriod} trainee={hostTrainee} onClose={() => setHost(null)} />}
+            {individual && <TraineeStagesDialog session={session} row={individual} onClose={() => setIndividual(null)} />}
         </section>
     );
 }

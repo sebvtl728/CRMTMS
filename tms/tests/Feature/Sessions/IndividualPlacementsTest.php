@@ -20,6 +20,7 @@ use App\Modules\Sessions\Planning\TraineePlanning;
 use App\Modules\Sessions\Summary\SessionChecklist;
 use Carbon\CarbonImmutable;
 use App\Modules\Sessions\Sessions\TrainingSession;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -208,4 +209,59 @@ it('counts an extra placement without entreprise in the session checklist of its
 
     $card = collect(SessionChecklist::for($session->refresh(), plManager()))->firstWhere('key', 'placements');
     expect($card->value)->toBe('1');
+});
+
+it('lists the extra placements of each trainee in the planning tab, cancelled enrolments left out', function () {
+    [$session, $durand, $petit] = ipSession();
+    $module = plModule($session);
+    plSeance($module, '2026-09-22');
+    plSeance($module, '2026-09-23');
+    PlacementPeriods::save($session, ['label' => 'Commun', 'starts_on' => '2026-09-14', 'ends_on' => '2026-09-15']);
+    $period = ipStage($session, $durand);
+    $manager = plManager();
+    $row = fn (array $rows, string $id) => collect($rows)->firstWhere('enrolment_id', $id);
+
+    $this->actingAs($manager)->get("/sessions/{$session->id}")->assertInertia(fn (Assert $p) => $p
+        ->has('planning.placements', 1)
+        ->where('planning.placements.0.trainees', fn ($rows) => $row($rows->all(), $durand->id)['extra'][0]['label'] === 'Stage 2'
+            && $row($rows->all(), $durand->id)['extra'][0]['seances_during'] === 2
+            && $row($rows->all(), $petit->id)['extra'] === [])
+        ->where('planning.individual_placements', []));
+
+    Enrolment::query()->whereKey($durand->id)->update(['status' => EnrolmentStatus::Cancelled->value]);
+    $this->actingAs($manager)->get("/sessions/{$session->id}")->assertInertia(fn (Assert $p) => $p
+        ->where('planning.placements.0.trainees', fn ($rows) => $row($rows->all(), $durand->id) === null));
+    $this->actingAs($manager)->delete("/sessions/{$session->id}/placements/{$period->id}")->assertRedirect()->assertSessionHasNoErrors();
+    expect(PlacementPeriod::query()->whereKey($period->id)->exists())->toBeFalse();
+});
+
+it('lists trainees with or without extra placements when the session has no common period', function () {
+    [$session, $durand, $petit] = ipSession();
+    ipStage($session, $durand);
+
+    $this->actingAs(plManager())->get("/sessions/{$session->id}")->assertInertia(fn (Assert $p) => $p
+        ->where('planning.placements', [])
+        ->has('planning.individual_placements', 2)
+        ->where('planning.individual_placements', fn ($rows) => collect($rows)->firstWhere('enrolment_id', $durand->id)['extra'][0]['label'] === 'Stage 2'
+            && collect($rows)->firstWhere('enrolment_id', $petit->id)['extra'] === []));
+});
+
+it('reads the planning tab in a number of queries independent of the extra placements', function () {
+    $count = function (int $trainees): int {
+        $session = plSession();
+        $dossier = l2Dossier();
+        PlacementPeriods::save($session, ['label' => 'Commun', 'starts_on' => '2026-09-14', 'ends_on' => '2026-09-15']);
+        for ($i = 0; $i < $trainees; $i++) {
+            ipStage($session, l2Enrol($dossier, $session, makePerson('Nom'.$i)), extra: ['organisation_id' => Organisation::query()->create(['name' => 'E'.$i])->id]);
+        }
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        PlacementPeriods::rows($session);
+        $n = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $n;
+    };
+
+    expect($count(5))->toBe($count(1));
 });

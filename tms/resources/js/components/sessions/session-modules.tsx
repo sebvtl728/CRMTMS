@@ -51,6 +51,8 @@ export interface SessionPlanning {
     end: { auto: boolean; estimated: boolean; align_to: string | null };
     seance_modules: Option[];
     placements: PlacementRow[];
+    /** Without common period: every trainee, with his extra placements; else []. */
+    individual_placements: IndividualPlacements[];
     calendar: {
         holidays: Record<string, string>;
         closures: ClosureRow[];
@@ -129,7 +131,28 @@ export interface PlacementRow {
         own_dates: boolean;
         /** Own dates only: séances of his placement he is still expected at. */
         seances_during: number;
+        /** His extra placements, of his own. */
+        extra: ExtraPlacement[];
     }[];
+}
+
+/** An extra placement of one trainee (stage individuel). */
+export interface ExtraPlacement {
+    id: string;
+    label: string;
+    starts_on: string;
+    ends_on: string;
+    host: { id: string; label: string; trashed: boolean } | null;
+    tutor: { id: string; label: string; email: boolean } | null;
+    /** Séances of the group he is still expected at during it. */
+    seances_during: number;
+}
+
+/** A trainee of a session without common placement period, with his extra placements. */
+export interface IndividualPlacements {
+    enrolment_id: string;
+    trainee: string;
+    extra: ExtraPlacement[];
 }
 
 const NONE = '__none__';
