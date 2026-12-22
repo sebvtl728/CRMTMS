@@ -111,6 +111,20 @@ it('warns of a séance during the common placement, or during the own placement 
     expect(plSeance($module, '2026-09-29')->exists)->toBeTrue();
 });
 
+it('warns only about its trainee on a séance during an extra placement', function () {
+    $session = plSession();
+    $module = plModule($session);
+    $dossier = l2Dossier();
+    $durand = l2Enrol($dossier, $session, makePerson('Durand', ['first_name' => 'Léa']));
+    l2Enrol($dossier, $session, makePerson('Petit'));
+    PlacementPeriods::saveIndividual($session, $durand, ['label' => 'Stage 2', 'starts_on' => '2026-09-21', 'ends_on' => '2026-09-25']);
+
+    $conflicts = Conflicts::for(['session_module_id' => $module->id, 'date' => '2026-09-22', 'start' => '09:00', 'end' => '12:00']);
+
+    expect(types($conflicts))->toBe(['placement'])
+        ->and($conflicts[0]->message)->toBe('Stage de Léa Durand le 22/09/2026 (« Stage 2 ») : absence prévue à cette séance.');
+});
+
 it('warns of a trainee enrolled on another overlapping séance', function () {
     $person = makePerson('Durand', ['first_name' => 'Léa']);
     $dossier = l2Dossier();

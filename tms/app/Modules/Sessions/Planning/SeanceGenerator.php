@@ -33,7 +33,7 @@ final class SeanceGenerator
         $closed = WorkingDays::closedDays(ClosurePeriods::between(WorkingDays::day($request->from), WorkingDays::day($request->to)), $request->from, $request->to);
         $holidays = PublicHolidays::between($request->from, $request->to);
         $placement = [];
-        foreach (PlacementPeriod::query()->where('training_session_id', $session->id)->where('starts_on', '<=', $request->to)
+        foreach (PlacementPeriod::query()->common()->where('training_session_id', $session->id)->where('starts_on', '<=', $request->to)
             ->where('ends_on', '>=', $request->from)->orderBy('starts_on')->get() as $period) {
             for ($d = WorkingDays::day(max($request->from, $period->starts_on->toDateString())); $d->toDateString() <= min($request->to, $period->ends_on->toDateString()); $d = $d->addDay()) {
                 $placement[$d->toDateString()] ??= $period->label;

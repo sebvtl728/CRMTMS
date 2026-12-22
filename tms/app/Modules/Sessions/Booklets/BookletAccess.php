@@ -61,7 +61,7 @@ final class BookletAccess
                             ->whereIn('training_id', app(Trainings::class)->withFollowUpBooklet())->select('id'))
                         ->orWhereIn('enrolments.dossier_id', Paperwork::alternanceDossierIds())
                         // A session (out of the trash) with a placement period: the placement part.
-                        ->orWhereIn('enrolments.training_session_id', PlacementPeriod::query()
+                        ->orWhereIn('enrolments.training_session_id', PlacementPeriod::query()->live()
                             ->whereIn('training_session_id', TrainingSession::query()->select('id'))->select('training_session_id'))))
                 ->orWhere('enrolments.contract_open', true)
                 // A page or a mark saved stays reachable whatever the profile became (§ 11 bis 2 and 3).

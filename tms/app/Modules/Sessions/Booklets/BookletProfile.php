@@ -84,9 +84,12 @@ final class BookletProfile
         $sessions = array_values(array_unique(array_map(fn (Enrolment $e) => $e->training_session_id, array_merge(...array_values($out)))));
         // A session in the trash gives no placement part (its typed pages stay: PlacementPages::of).
         $withPlacement = array_flip(TrainingSession::query()->whereIn('id', $sessions)
-            ->whereIn('id', PlacementPeriod::query()->select('training_session_id'))->pluck('id')->all());
+            ->whereIn('id', PlacementPeriod::query()->common()->select('training_session_id'))->pluck('id')->all());
+        // An extra placement of one trainee gives him alone the placement part.
+        $ownPlacement = array_flip(PlacementPeriod::query()->whereIn('training_session_id', TrainingSession::query()->whereIn('id', $sessions)->select('id'))
+            ->whereNotNull('enrolment_id')->pluck('enrolment_id')->all());
         foreach ($out as $key => $enrolments) {
-            $kept = array_values(array_filter($enrolments, fn (Enrolment $e) => isset($withPlacement[$e->training_session_id])));
+            $kept = array_values(array_filter($enrolments, fn (Enrolment $e) => isset($withPlacement[$e->training_session_id]) || isset($ownPlacement[$e->id])));
             if ($kept === []) {
                 unset($out[$key]);
             } else {

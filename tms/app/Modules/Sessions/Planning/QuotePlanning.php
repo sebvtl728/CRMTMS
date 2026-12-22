@@ -109,7 +109,7 @@ final class QuotePlanning implements QuoteSessions
                 'module' => $name($m),
                 'dates' => $m->starts_on === null ? '' : self::dates($m->starts_on, $m->ends_on ?? $session->ends_on),
             ])->all(),
-            'placements' => PlacementPeriod::query()->where('training_session_id', $session->id)->orderBy('starts_on')->orderBy('id')->get()
+            'placements' => PlacementPeriod::query()->common()->where('training_session_id', $session->id)->orderBy('starts_on')->orderBy('id')->get()
                 ->map(fn (PlacementPeriod $p) => ['label' => $p->label, 'dates' => self::dates($p->starts_on, $p->ends_on)])->all(),
             'edited' => CarbonImmutable::now((string) config('app.timezone'))->format('d/m/Y'),
         ])->render();

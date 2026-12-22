@@ -181,6 +181,16 @@ final class ConflictContext
         $day = Conflicts::french($date);
         $alerts = [];
         foreach ($this->placements->where('training_session_id', $sessionId) as $period) {
+            // An extra placement of one trainee: like his own dates, never the group's.
+            if ($period->isIndividual()) {
+                $enrolment = $this->enrolments->firstWhere('id', $period->enrolment_id);
+                if ($enrolment !== null && $period->starts_on->toDateString() <= $date && $period->ends_on->toDateString() >= $date) {
+                    $name = $this->people[$enrolment->person_id] ?? 'Un stagiaire';
+                    $alerts[] = "Stage de {$name} le {$day} (« {$period->label} ») : absence prévue à cette séance.";
+                }
+
+                continue;
+            }
             $own = $period->hosts->filter(fn (PlacementPeriodHost $h) => $h->starts_on !== null && $h->ends_on !== null);
             if ($period->starts_on->toDateString() <= $date && $period->ends_on->toDateString() >= $date) {
                 $count = $this->enrolments->where('training_session_id', $sessionId)->whereNotIn('id', $own->pluck('enrolment_id')->all())->count();

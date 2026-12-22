@@ -98,3 +98,10 @@ Spec `docs/superpowers/specs/2026-12-12-marches-m5-stagiaires-orientes-design.md
 - `Public\ArchivePieces::register($cle, fn (string $sessionId, User $viewer): list<ArchiveFamily>)` : chaque module déclare ses familles de pièces et applique **ses** droits au lecteur (`ArchiveFamily::hidden`, jamais « manquant »). Une famille se calcule en un nombre fixe de requêtes ; ses `files` (closures `ArchiveFile::archived|stored|generated`) ne sont lus qu'à la fabrication. L'ordre et le dossier du ZIP viennent de `folder` (`NN-nom`). Titres d'indicateurs : `Qualite\Public\Indicators`, jamais recopiés.
 - `Archive\` : `SessionArchives` (contrôle, demande, téléchargement par le demandeur seul, purge), `BuildSessionArchive` (file `imports`, connexion `redis-long`), `SessionArchiveBuilder` (un fichier illisible est nommé dans le sommaire ; sans sommaire, échec). Données de santé : famille `sensitive`, jointe seulement avec `with_proofs`.
 - Une nouvelle pièce de session (document, preuve) se déclare dans la famille de son module, sinon l'archive l'oublie.
+
+## Stages individuels (2026-12-22)
+
+- `placement_periods.enrolment_id` : null = période commune, sinon stage propre à cette inscription (une ligne `placement_period_hosts` : entreprise, tuteur, sans dates propres). Écrit par `PlacementPeriods::saveIndividual` / `exemptIndividual` ; `save`, `setHost`, `removeHost`, `cancelSeancesDuring`, `exemptOwnDates` le refusent (409).
+- **Lecteurs de groupe** (assistant, annulation proposée, devis, jours du calendrier) : `PlacementPeriod::common()`. **Lecteurs d'un stagiaire** (agenda, planning de sa fiche, admission, livret, synthèse) : `visibleTo($enrolmentId)` ou le même filtre en lot. Les alertes le traitent comme des dates propres. Le livret reste indexé par `placement_period_id` : rien à changer pour une page de plus.
+- Écran : `PlacementPeriods::planning()` (périodes communes avec `extra` par stagiaire, et `individuals` quand la session n'a pas de période commune).
+

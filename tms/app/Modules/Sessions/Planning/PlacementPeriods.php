@@ -30,6 +30,10 @@ final class PlacementPeriods
 
     public const UNKNOWN_PERSON = 'Personne introuvable.';
 
+    public const INDIVIDUAL = 'Ce stage est propre à un stagiaire : modifiez-le depuis sa fenêtre de stage.';
+
+    public const NOT_ENROLLED = 'Ce stagiaire n\'est plus inscrit à la session.';
+
     public const TUTOR_SIGNED = 'Le tuteur a signé le livret de ce stage : l\'entreprise et le tuteur ne changent plus.';
 
     /**
@@ -40,6 +44,31 @@ final class PlacementPeriods
     public static function save(TrainingSession $session, array $data, ?PlacementPeriod $period = null): PlacementPeriod
     {
         Seances::assertSessionOpen($session);
+        if ($period?->isIndividual()) {
+            throw new UserFacingHttpException(409, self::INDIVIDUAL);
+        }
+        $data = self::validPeriod($session, $data);
+
+        return DB::transaction(function () use ($session, $data, $period): PlacementPeriod {
+            $held = TrainingSession::withTrashed()->lockForUpdate()->findOrFail($session->id);
+            $period ??= new PlacementPeriod(['training_session_id' => $session->id]);
+            $period->fill(['starts_on' => $data['starts_on'], 'ends_on' => $data['ends_on'], 'label' => $data['label']])->save();
+            SessionEnd::settle($held);
+
+            return $period;
+        });
+    }
+
+    /**
+     * Dates and label of a period, trimmed and checked against the session.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException
+     */
+    private static function validPeriod(TrainingSession $session, array $data): array
+    {
         $data = self::trimmed($data, ['starts_on', 'ends_on', 'label']);
         $start = $session->starts_on->toDateString();
         $latest = SessionEnd::latest($session);
@@ -71,14 +100,56 @@ final class PlacementPeriods
         });
         $validator->validate();
 
-        return DB::transaction(function () use ($session, $data, $period): PlacementPeriod {
+        return $data;
+    }
+
+    /**
+     * An extra placement of one trainee (stage individuel): dates and label
+     * like a period, entreprise and tutor like a placement (the tutor kept
+     * as is when the key is not sent). The enrolment must still be live.
+     *
+     * @param  array<string, mixed>  $data  starts_on, ends_on, label, organisation_id, tutor_person_id
+     *
+     * @throws ValidationException
+     */
+    public static function saveIndividual(TrainingSession $session, Enrolment $enrolment, array $data, ?PlacementPeriod $period = null): PlacementPeriod
+    {
+        Seances::assertSessionOpen($session);
+        if (in_array($enrolment->status, [EnrolmentStatus::Cancelled, EnrolmentStatus::Waitlisted], true)) {
+            throw ValidationException::withMessages(['enrolment' => self::NOT_ENROLLED]);
+        }
+        $current = $period?->hosts()->first();
+        $tutorSent = array_key_exists('tutor_person_id', $data);
+        $host = self::trimmed($data, ['organisation_id', 'tutor_person_id']);
+        if (! $tutorSent) {
+            $host['tutor_person_id'] = $current?->tutor_person_id;
+        }
+        $dates = self::validPeriod($session, $data);
+        self::validateHost([...$host, 'starts_on' => null, 'ends_on' => null], $current);
+
+        return DB::transaction(function () use ($session, $enrolment, $period, $dates, $host, $current): PlacementPeriod {
             $held = TrainingSession::withTrashed()->lockForUpdate()->findOrFail($session->id);
-            $period ??= new PlacementPeriod(['training_session_id' => $session->id]);
-            $period->fill(['starts_on' => $data['starts_on'], 'ends_on' => $data['ends_on'], 'label' => $data['label']])->save();
+            if ($period !== null && ($host['organisation_id'] !== $current?->organisation_id || $host['tutor_person_id'] !== $current?->tutor_person_id)) {
+                self::assertTutorUnsigned($period, $enrolment);
+            }
+            $period ??= new PlacementPeriod(['training_session_id' => $session->id, 'enrolment_id' => $enrolment->id]);
+            $period->fill(['starts_on' => $dates['starts_on'], 'ends_on' => $dates['ends_on'], 'label' => $dates['label']])->save();
+            ($current ?? new PlacementPeriodHost(['placement_period_id' => $period->id, 'enrolment_id' => $enrolment->id]))
+                ->fill(['organisation_id' => $host['organisation_id'], 'tutor_person_id' => $host['tutor_person_id'], 'starts_on' => null, 'ends_on' => null])
+                ->save();
             SessionEnd::settle($held);
 
             return $period;
         });
+    }
+
+    /** Exempts the trainee of an extra placement from the séances of his session during it; returns how many. */
+    public static function exemptIndividual(PlacementPeriod $period): int
+    {
+        self::assertOpen($period);
+        $enrolment = Enrolment::query()->findOrFail($period->enrolment_id);
+
+        return app(IndividualPlanningWriter::class)->exemptRange($enrolment, $period->starts_on->toDateString(), $period->ends_on->toDateString(), 'Stage : '.$period->label)->done;
     }
 
     public static function delete(PlacementPeriod $period): void
@@ -111,13 +182,36 @@ final class PlacementPeriods
      */
     public static function setHost(PlacementPeriod $period, Enrolment $enrolment, array $data): PlacementPeriodHost
     {
-        self::assertOpen($period);
+        self::assertCommon($period);
         $tutorSent = array_key_exists('tutor_person_id', $data);
         $data = self::trimmed($data, ['organisation_id', 'tutor_person_id', 'starts_on', 'ends_on']);
         $current = PlacementPeriodHost::query()->where('placement_period_id', $period->id)->where('enrolment_id', $enrolment->id)->first();
         if (! $tutorSent) {
             $data['tutor_person_id'] = $current?->tutor_person_id;
         }
+        self::validateHost($data, $current);
+
+        return DB::transaction(function () use ($period, $enrolment, $data, $current): PlacementPeriodHost {
+            if ($data['organisation_id'] !== $current?->organisation_id || $data['tutor_person_id'] !== $current?->tutor_person_id) {
+                self::assertTutorUnsigned($period, $enrolment);
+            }
+            $host = $current ?? new PlacementPeriodHost(['placement_period_id' => $period->id, 'enrolment_id' => $enrolment->id]);
+            $host->fill([
+                'organisation_id' => $data['organisation_id'], 'tutor_person_id' => $data['tutor_person_id'],
+                'starts_on' => $data['starts_on'], 'ends_on' => $data['ends_on'],
+            ])->save();
+
+            return $host;
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data  organisation_id, tutor_person_id, starts_on, ends_on (trimmed)
+     *
+     * @throws ValidationException
+     */
+    private static function validateHost(array $data, ?PlacementPeriodHost $current): void
+    {
         $validator = Validator::make($data, [
             'organisation_id' => ['bail', 'nullable', 'uuid'],
             'tutor_person_id' => ['bail', 'nullable', 'uuid'],
@@ -146,24 +240,11 @@ final class PlacementPeriods
             }
         });
         $validator->validate();
-
-        return DB::transaction(function () use ($period, $enrolment, $data, $current): PlacementPeriodHost {
-            if ($data['organisation_id'] !== $current?->organisation_id || $data['tutor_person_id'] !== $current?->tutor_person_id) {
-                self::assertTutorUnsigned($period, $enrolment);
-            }
-            $host = $current ?? new PlacementPeriodHost(['placement_period_id' => $period->id, 'enrolment_id' => $enrolment->id]);
-            $host->fill([
-                'organisation_id' => $data['organisation_id'], 'tutor_person_id' => $data['tutor_person_id'],
-                'starts_on' => $data['starts_on'], 'ends_on' => $data['ends_on'],
-            ])->save();
-
-            return $host;
-        });
     }
 
     public static function removeHost(PlacementPeriod $period, Enrolment $enrolment): void
     {
-        self::assertOpen($period);
+        self::assertCommon($period);
         DB::transaction(function () use ($period, $enrolment): void {
             self::assertTutorUnsigned($period, $enrolment);
             PlacementPeriodHost::query()->where('placement_period_id', $period->id)
@@ -196,6 +277,9 @@ final class PlacementPeriods
      */
     public static function seancesDuring(PlacementPeriod $period): Collection
     {
+        if ($period->isIndividual()) {
+            return collect();
+        }
         $session = TrainingSession::withTrashed()->findOrFail($period->training_session_id);
 
         return Seance::query()->where('training_session_id', $period->training_session_id)->where('status', '<>', Seance::CANCELLED)
@@ -208,7 +292,7 @@ final class PlacementPeriods
     /** Cancels the séances of seancesDuring(), each in its own transaction; returns how many. */
     public static function cancelSeancesDuring(PlacementPeriod $period): int
     {
-        self::assertOpen($period);
+        self::assertCommon($period);
         $seances = app(Seances::class);
 
         return $seances->batched($period->training_session_id, function () use ($seances, $period): int {
@@ -228,7 +312,7 @@ final class PlacementPeriods
      */
     public static function exemptOwnDates(PlacementPeriod $period, Enrolment $enrolment): int
     {
-        self::assertOpen($period);
+        self::assertCommon($period);
         $host = PlacementPeriodHost::query()->where('placement_period_id', $period->id)->where('enrolment_id', $enrolment->id)->first();
         if ($host?->starts_on === null || $host->ends_on === null) {
             return 0;
@@ -238,38 +322,51 @@ final class PlacementPeriods
     }
 
     /**
-     * Per enrolment with own dates, how many séances of his own placement he
-     * is still expected at (what exemptOwnDates would exempt), batched.
+     * Per enrolment with own dates (or an extra placement of his own), how
+     * many séances of his placement he is still expected at (what
+     * exemptOwnDates / exemptIndividual would exempt), batched.
      *
      * @param  Collection<int, PlacementPeriod>  $periods  hosts loaded
      * @return array<string, int> "<period id>|<enrolment id>" => count
      */
     private static function ownSeancesCounts(TrainingSession $session, Collection $periods): array
     {
-        $hosts = $periods->flatMap(fn (PlacementPeriod $p) => $p->hosts)->filter(fn (PlacementPeriodHost $h) => $h->starts_on !== null && $h->ends_on !== null);
-        if ($hosts->isEmpty()) {
+        $ranges = [];
+        foreach ($periods as $period) {
+            if ($period->isIndividual()) {
+                $ranges[] = [$period->id, (string) $period->enrolment_id, $period->starts_on->toDateString(), $period->ends_on->toDateString()];
+
+                continue;
+            }
+            foreach ($period->hosts as $h) {
+                if ($h->starts_on !== null && $h->ends_on !== null) {
+                    $ranges[] = [$period->id, $h->enrolment_id, $h->starts_on->toDateString(), $h->ends_on->toDateString()];
+                }
+            }
+        }
+        if ($ranges === []) {
             return [];
         }
         $seances = Seance::query()->where('training_session_id', $session->id)->where('status', '<>', Seance::CANCELLED)
-            ->whereBetween('date', [$hosts->min(fn ($h) => $h->starts_on->toDateString()), $hosts->max(fn ($h) => $h->ends_on->toDateString())])
+            ->whereBetween('date', [min(array_column($ranges, 2)), max(array_column($ranges, 3))])
             ->get(['id', 'date', 'session_module_id']);
-        $enrolmentIds = $hosts->pluck('enrolment_id')->unique()->all();
+        $enrolmentIds = array_values(array_unique(array_column($ranges, 1)));
         $adjustments = EnrolmentAdjustment::query()->whereIn('enrolment_id', $enrolmentIds)
             ->whereIn('kind', [EnrolmentAdjustment::EXEMPT_SEANCE, EnrolmentAdjustment::EXEMPT_MODULE])->get(['enrolment_id', 'kind', 'seance_id', 'session_module_id']);
         $entered = Attendance::query()->whereIn('enrolment_id', $enrolmentIds)->whereIn('seance_id', $seances->pluck('id')->all())
             ->get(['enrolment_id', 'seance_id'])->map(fn ($a) => $a->enrolment_id.'|'.$a->seance_id)->flip();
         $open = [];
         $out = [];
-        foreach ($hosts as $host) {
-            $mine = $adjustments->where('enrolment_id', $host->enrolment_id);
+        foreach ($ranges as [$periodId, $enrolmentId, $from, $to]) {
+            $mine = $adjustments->where('enrolment_id', $enrolmentId);
             $exempted = $mine->where('kind', EnrolmentAdjustment::EXEMPT_SEANCE)->pluck('seance_id')->flip();
             $modules = $mine->where('kind', EnrolmentAdjustment::EXEMPT_MODULE)->pluck('session_module_id')->flip();
-            $out[$host->placement_period_id.'|'.$host->enrolment_id] = $seances->filter(function (Seance $s) use ($host, $exempted, $modules, $entered, $session, &$open): bool {
+            $out[$periodId.'|'.$enrolmentId] = $seances->filter(function (Seance $s) use ($enrolmentId, $from, $to, $exempted, $modules, $entered, $session, &$open): bool {
                 $date = $s->date->toDateString();
                 $month = substr($date, 0, 7);
 
-                return $date >= $host->starts_on->toDateString() && $date <= $host->ends_on->toDateString()
-                    && ! isset($exempted[$s->id]) && ! isset($modules[$s->session_module_id]) && ! isset($entered[$host->enrolment_id.'|'.$s->id])
+                return $date >= $from && $date <= $to
+                    && ! isset($exempted[$s->id]) && ! isset($modules[$s->session_module_id]) && ! isset($entered[$enrolmentId.'|'.$s->id])
                     && ($open[$month] ??= Seances::isMonthOpen($session, $date));
             })->count();
         }
@@ -294,55 +391,98 @@ final class PlacementPeriods
     }
 
     /**
-     * The placements of the « Planning » tab: each period with its trainees
-     * (enrolments of the session but cancelled and waitlisted ones), their
-     * host, tutor (whether his fiche has an e-mail) and dates.
+     * The placements of the « Planning » tab: each common period with its
+     * trainees (enrolments of the session but cancelled and waitlisted
+     * ones), their host, tutor (whether his fiche has an e-mail), dates and
+     * extra placements of their own.
      *
      * @return list<array<string, mixed>>
      */
     public static function rows(TrainingSession $session): array
     {
-        $periods = PlacementPeriod::query()->with('hosts')->where('training_session_id', $session->id)->orderBy('starts_on')->orderBy('id')->get();
-        if ($periods->isEmpty()) {
-            return [];
-        }
+        return self::planning($session)['periods'];
+    }
+
+    /**
+     * rows() and, when the session has no common period, its trainees with
+     * their extra placements (individuals; else []), in one read.
+     *
+     * @return array{periods: list<array<string, mixed>>, individuals: list<array{enrolment_id: string, trainee: string, extra: list<array<string, mixed>>}>, trainees: list<array{value: string, label: string}>}
+     */
+    public static function planning(TrainingSession $session): array
+    {
+        $all = PlacementPeriod::query()->with('hosts')->where('training_session_id', $session->id)->orderBy('starts_on')->orderBy('id')->get();
+        $periods = $all->whereNull('enrolment_id')->values();
         $enrolments = Enrolment::query()->where('training_session_id', $session->id)
             ->whereNotIn('status', EnrolmentStatus::values([EnrolmentStatus::Cancelled, EnrolmentStatus::Waitlisted]))
             ->get(['id', 'person_id', 'status']);
+        $live = $enrolments->pluck('id')->flip();
+        $individual = $all->filter(fn (PlacementPeriod $p) => $p->enrolment_id !== null && isset($live[$p->enrolment_id]))->groupBy('enrolment_id');
+        if ($enrolments->isEmpty() && $periods->isEmpty()) {
+            return ['periods' => [], 'individuals' => [], 'trainees' => []];
+        }
         $fiches = app(Fiches::class);
-        $tutorIds = $periods->flatMap(fn (PlacementPeriod $p) => $p->hosts)->pluck('tutor_person_id')->filter()->map(fn ($id) => (string) $id)->all();
+        $shown = $periods->concat($individual->flatten(1));
+        $allHosts = $shown->flatMap(fn (PlacementPeriod $p) => $p->hosts);
+        $tutorIds = $allHosts->pluck('tutor_person_id')->filter()->map(fn ($id) => (string) $id)->all();
         $people = $fiches->personLabels([...$enrolments->pluck('person_id')->map(fn ($id) => (string) $id)->all(), ...$tutorIds]);
         $emails = $fiches->personEmails($tutorIds);
-        $hosts = $fiches->organisationLabels($periods->flatMap(fn (PlacementPeriod $p) => $p->hosts)->pluck('organisation_id')->filter()->map(fn ($id) => (string) $id)->all());
-        $own = self::ownSeancesCounts($session, $periods);
+        $hosts = $fiches->organisationLabels($allHosts->pluck('organisation_id')->filter()->map(fn ($id) => (string) $id)->all());
+        $own = self::ownSeancesCounts($session, $shown);
+        $host = function (?PlacementPeriodHost $h) use ($hosts): ?array {
+            $organisation = $h?->organisation_id === null ? null : ($hosts[$h->organisation_id] ?? null);
 
-        return $periods->map(fn (PlacementPeriod $p) => [
+            return $organisation === null ? null : [
+                'id' => $h->organisation_id,
+                'label' => $organisation['label'].($organisation['trashed'] ? ' (supprimée)' : ''),
+                'trashed' => $organisation['trashed'],
+            ];
+        };
+        $extra = fn (Enrolment $e): array => ($individual[$e->id] ?? collect())->map(fn (PlacementPeriod $p) => [
+            'id' => $p->id,
+            'label' => $p->label,
+            'starts_on' => $p->starts_on->toDateString(),
+            'ends_on' => $p->ends_on->toDateString(),
+            'host' => $host($p->hosts->first()),
+            'tutor' => self::tutor($p->hosts->first()?->tutor_person_id, $people, $emails),
+            'seances_during' => $own[$p->id.'|'.$e->id] ?? 0,
+        ])->values()->all();
+        $trainee = fn (Enrolment $e): string => $people[$e->person_id]['label'] ?? 'Personne introuvable';
+
+        if ($periods->isEmpty()) {
+            // Only the trainees with a stage are listed; the others are offered to « Ajouter un stage ».
+            return [
+                'periods' => [],
+                'individuals' => $enrolments->filter(fn (Enrolment $e) => isset($individual[$e->id]))->map(fn (Enrolment $e) => [
+                    'enrolment_id' => $e->id, 'trainee' => $trainee($e), 'extra' => $extra($e),
+                ])->sortBy('trainee')->values()->all(),
+                'trainees' => $enrolments->map(fn (Enrolment $e) => ['value' => $e->id, 'label' => $trainee($e)])->sortBy('label')->values()->all(),
+            ];
+        }
+
+        return ['periods' => $periods->map(fn (PlacementPeriod $p) => [
             'id' => $p->id,
             'label' => $p->label,
             'starts_on' => $p->starts_on->toDateString(),
             'ends_on' => $p->ends_on->toDateString(),
             'seances_during' => self::seancesDuring($p)->count(),
-            'trainees' => $enrolments->map(function (Enrolment $e) use ($p, $people, $hosts, $emails, $own): array {
-                $host = $p->hosts->firstWhere('enrolment_id', $e->id);
-                $organisation = $host?->organisation_id === null ? null : ($hosts[$host->organisation_id] ?? null);
+            'trainees' => $enrolments->map(function (Enrolment $e) use ($p, $people, $emails, $own, $host, $extra, $trainee): array {
+                $h = $p->hosts->firstWhere('enrolment_id', $e->id);
                 $dates = self::datesFor($p, $e->id);
 
                 return [
                     'enrolment_id' => $e->id,
-                    'trainee' => $people[$e->person_id]['label'] ?? 'Personne introuvable',
-                    'host' => $organisation === null ? null : [
-                        'id' => $host->organisation_id,
-                        'label' => $organisation['label'].($organisation['trashed'] ? ' (supprimée)' : ''),
-                        'trashed' => $organisation['trashed'],
-                    ],
-                    'tutor' => self::tutor($host?->tutor_person_id, $people, $emails),
+                    'trainee' => $trainee($e),
+                    'host' => $host($h),
+                    'tutor' => self::tutor($h?->tutor_person_id, $people, $emails),
                     'from' => $dates['from'],
                     'to' => $dates['to'],
-                    'own_dates' => $host?->starts_on !== null,
+                    'own_dates' => $h?->starts_on !== null,
                     'seances_during' => $own[$p->id.'|'.$e->id] ?? 0,
+                    'extra' => $extra($e),
                 ];
             })->sortBy('trainee')->values()->all(),
-        ])->values()->all();
+        ])->values()->all(), 'individuals' => [], 'trainees' => []];
     }
 
     /**
@@ -363,6 +503,15 @@ final class PlacementPeriods
             'label' => $person === null ? 'Personne introuvable' : $person['label'].($person['trashed'] ? ' (supprimée)' : ''),
             'email' => is_string($email) && filter_var(trim($email), FILTER_VALIDATE_EMAIL) !== false,
         ];
+    }
+
+    /** A common period only, of a session still open (409 otherwise). */
+    private static function assertCommon(PlacementPeriod $period): void
+    {
+        if ($period->isIndividual()) {
+            throw new UserFacingHttpException(409, self::INDIVIDUAL);
+        }
+        self::assertOpen($period);
     }
 
     /** A placement of a cancelled session no longer changes (409). */

@@ -74,6 +74,48 @@ class PlacementController extends Controller
         return self::back($trainingSession, $name.' dispensé de '.($count === 1 ? '1 séance' : "$count séances").' pendant son stage.');
     }
 
+    /** An extra placement of one trainee (stage individuel). */
+    public function storeIndividual(Request $request, TrainingSession $trainingSession, Enrolment $enrolment): RedirectResponse
+    {
+        SeanceController::authorizeManage($request, $trainingSession);
+        abort_unless($enrolment->training_session_id === $trainingSession->id, 404);
+
+        PlacementPeriods::saveIndividual($trainingSession, $enrolment, $request->all());
+
+        return self::back($trainingSession, 'Stage ajouté.');
+    }
+
+    public function updateIndividual(Request $request, TrainingSession $trainingSession, PlacementPeriod $placementPeriod): RedirectResponse
+    {
+        SeanceController::authorizeManage($request, $trainingSession);
+        $enrolment = self::individualOf($trainingSession, $placementPeriod);
+
+        PlacementPeriods::saveIndividual($trainingSession, $enrolment, $request->all(), $placementPeriod);
+
+        return self::back($trainingSession, 'Stage enregistré.');
+    }
+
+    /** « Dispenser »: the trainee of an extra placement, from the séances of the group during it. */
+    public function exemptIndividual(Request $request, TrainingSession $trainingSession, PlacementPeriod $placementPeriod, Fiches $fiches): RedirectResponse
+    {
+        SeanceController::authorizeManage($request, $trainingSession);
+        $enrolment = self::individualOf($trainingSession, $placementPeriod);
+
+        $count = PlacementPeriods::exemptIndividual($placementPeriod);
+        $name = $fiches->personLabels([(string) $enrolment->person_id])[$enrolment->person_id]['label'] ?? 'Le stagiaire';
+
+        return self::back($trainingSession, $name.' dispensé de '.($count === 1 ? '1 séance' : "$count séances").' pendant son stage.');
+    }
+
+    /** The enrolment of an extra placement of the session; a common period is a 404. */
+    private static function individualOf(TrainingSession $session, PlacementPeriod $period): Enrolment
+    {
+        self::assertOf($session, $period);
+        abort_unless($period->isIndividual(), 404);
+
+        return Enrolment::query()->findOrFail($period->enrolment_id);
+    }
+
     public function host(Request $request, TrainingSession $trainingSession, PlacementPeriod $placementPeriod, Enrolment $enrolment): RedirectResponse
     {
         SeanceController::authorizeManage($request, $trainingSession);
