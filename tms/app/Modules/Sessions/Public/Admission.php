@@ -265,7 +265,7 @@ final class Admission
             }
         }
 
-        $periods = PlacementPeriod::query()->with('hosts')->where('training_session_id', $session->id)->orderBy('starts_on')->orderBy('id')->get();
+        $periods = PlacementPeriod::query()->with('hosts')->where('training_session_id', $session->id)->visibleTo($enrolment->id)->orderBy('starts_on')->orderBy('id')->get();
         $hostIds = $periods->flatMap(fn (PlacementPeriod $p) => $p->hosts)->where('enrolment_id', $enrolment->id)->pluck('organisation_id')->filter()->map(fn ($id) => (string) $id)->values()->all();
         $hosts = app(Fiches::class)->organisationLabels($hostIds);
         $placements = $periods->map(function (PlacementPeriod $period) use ($enrolment, $hosts): array {

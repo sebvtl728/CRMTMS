@@ -174,7 +174,7 @@ final class IndividualAgenda
      */
     private static function placements(TrainingSession $session, Enrolment $enrolment, string $from, string $to): array
     {
-        return PlacementPeriod::query()->with('hosts')->where('training_session_id', $session->id)->orderBy('starts_on')->get()
+        return PlacementPeriod::query()->with('hosts')->where('training_session_id', $session->id)->visibleTo($enrolment->id)->orderBy('starts_on')->get()
             ->map(fn (PlacementPeriod $p) => [...PlacementPeriods::datesFor($p, $enrolment->id), 'label' => $p->label])
             ->filter(fn (array $p) => $p['from'] <= $to && $p['to'] >= $from)
             ->values()->all();

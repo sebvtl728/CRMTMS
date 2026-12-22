@@ -78,7 +78,7 @@ final class SessionChecklist
             ->orderBy('date')->orderBy('starts_at')->orderBy('id')->get();
         $enrolments = Enrolment::query()->whereIn('training_session_id', $ids)
             ->get(['id', 'training_session_id', 'dossier_id', 'status'])->groupBy('training_session_id');
-        $placements = PlacementPeriod::query()->with('hosts')->whereIn('training_session_id', $ids)->get()->groupBy('training_session_id');
+        $placements = PlacementPeriod::query()->live()->with('hosts')->whereIn('training_session_id', $ids)->get()->groupBy('training_session_id');
 
         // Alerts of the upcoming séances, all sessions at once.
         $upcoming = $seances->filter(fn (Seance $s) => $s->date->toDateString() >= $day)->values();
@@ -267,7 +267,7 @@ final class SessionChecklist
         }
         $trainees = $enrolments->reject(fn (Enrolment $e) => in_array($e->status, [EnrolmentStatus::Cancelled, EnrolmentStatus::Waitlisted], true));
         $missing = $trainees->filter(fn (Enrolment $e) => $periods->contains(
-            fn (PlacementPeriod $p) => ! $p->hosts->contains(fn (PlacementPeriodHost $h) => $h->enrolment_id === $e->id && $h->organisation_id !== null),
+            fn (PlacementPeriod $p) => ($p->enrolment_id === null || $p->enrolment_id === $e->id) && ! $p->hosts->contains(fn (PlacementPeriodHost $h) => $h->enrolment_id === $e->id && $h->organisation_id !== null),
         ))->count();
 
         return self::count('placements', 'Stages', 'planning', 'placements', $missing,

@@ -194,7 +194,7 @@ final class SessionEnd
         $modules = SessionModule::query()->where('training_session_id', $session->id)->get();
         $last = Seance::query()->where('training_session_id', $session->id)->where('status', Seance::PLANNED)->max('date');
         $last = $last === null ? null : substr((string) $last, 0, 10);
-        $placement = PlacementPeriod::query()->where('training_session_id', $session->id)->max('ends_on');
+        $placement = PlacementPeriod::query()->live()->where('training_session_id', $session->id)->max('ends_on');
 
         $days = [$session->starts_on->toDateString(), $last, $placement === null ? null : substr((string) $placement, 0, 10)];
         $remaining = 0;

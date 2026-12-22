@@ -9,6 +9,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 - **Ajouter un financement : bouton « Financeur public ».** À côté de « Entreprise » et « Personne », il affiche la liste des financeurs publics (fiches entreprises du type d'organisation « Financeur public »), triée par nom. Le choix ne change pas l'état du financement.
 
+## [0.16.14] - 2026-12-22
+
+### Ajouté
+
+- **Stages en plus pour un stagiaire** (session, onglet Planning, fenêtre « Stage de … ») : **Ajouter une autre période de stage** donne à un seul stagiaire d'autres stages, chacun avec ses dates, son entreprise d'accueil et son tuteur. Le groupe n'est pas touché (séances gardées, devis inchangé) ; une alerte signale ses séances pendant le stage et **Dispenser** l'en retire. Chaque stage a sa page dans le livret de stage, son tuteur reçoit son lien, et la fin de la session recule s'il la dépasse.
+
 ## [0.16.13] - 2026-12-22
 
 ### Ajouté

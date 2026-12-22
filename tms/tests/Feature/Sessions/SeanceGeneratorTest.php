@@ -80,6 +80,17 @@ it('previews the séances of a regular timetable without holidays, closures nor 
         ->and(Seance::query()->count())->toBe(0);
 });
 
+it('never skips the group séances on the days of a trainee\'s extra placement', function () {
+    [$session, $module] = septemberSetUp();
+    PlacementPeriods::saveIndividual($session, l2Enrol(l2Dossier(), $session, makePerson('Durand')), ['label' => 'Stage 2', 'starts_on' => '2026-09-28', 'ends_on' => '2026-09-30']);
+
+    $preview = app(SeanceGenerator::class)->preview($module, genRequest($module, genInput()));
+
+    $kept = array_column(array_filter($preview->seances, fn (array $s) => $s['skipped_reason'] === null), 'date');
+    expect($kept)->toContain('2026-09-28', '2026-09-29', '2026-09-30')
+        ->and(array_filter(array_column($preview->seances, 'skipped_reason'), fn ($r) => $r === 'Stage : Stage 2'))->toBe([]);
+});
+
 it('skips the public holidays, named', function () {
     $session = plSession('2026-11-02', '2026-11-30');
     $module = plModule($session);

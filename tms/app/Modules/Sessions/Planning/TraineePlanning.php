@@ -60,6 +60,9 @@ final class TraineePlanning
                 $lines[] = $more > 1 ? "… et {$more} autres séances à venir" : '… et 1 autre séance à venir';
             }
             foreach ($periods[$enrolment->training_session_id] ?? [] as $period) {
+                if ($period->enrolment_id !== null && $period->enrolment_id !== $enrolment->id) {
+                    continue;
+                }
                 $dates = PlacementPeriods::datesFor($period, $enrolment->id);
                 if ($dates['to'] < $day) {
                     continue;

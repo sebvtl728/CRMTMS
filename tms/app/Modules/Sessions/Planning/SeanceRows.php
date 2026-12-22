@@ -80,7 +80,7 @@ final class SeanceRows
         }
 
         $placementDays = [];
-        foreach (PlacementPeriod::query()->where('training_session_id', $session->id)->get() as $period) {
+        foreach (PlacementPeriod::query()->common()->where('training_session_id', $session->id)->get() as $period) {
             $placementDays[$period->id] = WorkingDays::between($period->starts_on->toDateString(), $period->ends_on->toDateString(), $closures);
         }
 

@@ -134,6 +134,10 @@ final class PlacementPages
                     continue;
                 }
                 $enrolment = $bySession[$key][$period->training_session_id] ?? null;
+                // An extra placement of another trainee is none of his (a typed page stays).
+                if ($period->enrolment_id !== null && $period->enrolment_id !== $enrolment?->id && ! isset($keep[$period->id])) {
+                    continue;
+                }
                 $host = $enrolment === null ? null : $period->hosts->firstWhere('enrolment_id', $enrolment->id);
                 $listed[$key][] = [$period, $enrolment, $host];
                 if ($host !== null) {
