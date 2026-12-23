@@ -43,6 +43,7 @@ enum ReferenceList: string
     case TenderLotResult = 'tender_lot_result';
     case TenderDocumentType = 'tender_document_type';
     case ExitSituation = 'exit_situation';
+    case PartnerUnit = 'partner_unit';
     // Closed lists of the Région trainee import (Marchés M6b): Région key in meta.region_key.
     case RegionStreetExtension = 'region_street_extension';
     case RegionStreetType = 'region_street_type';
@@ -66,7 +67,7 @@ enum ReferenceList: string
     {
         return match ($this) {
             self::Das, self::PipelineStage, self::ActionType, self::ActionResult, self::ContactOrigin,
-            self::LossReason, self::QuoteCancelReason, self::Priority => 'Commercial',
+            self::LossReason, self::QuoteCancelReason, self::Priority, self::PartnerUnit => 'Commercial',
             self::EstablishmentType, self::Sector, self::CompanySize, self::LegalFormOrg, self::DecisionRole,
             self::OrganisationType, self::ProfessionalSituation, self::EducationLevel => 'Fiches CRM',
             self::FundingMode, self::FundingType, self::AbandonReason, self::CancelReason => 'Dossiers et financement',
@@ -123,6 +124,7 @@ enum ReferenceList: string
             self::TenderDocumentType => "Pièces à fournir dans la réponse à un appel d'offres.",
             self::ComplaintChannel => 'Canal par lequel une réclamation est reçue.',
             self::ImprovementSource => "Origine d'une action d'amélioration.",
+            self::PartnerUnit => "Unité du prix d'une formation partenaire (jour, stagiaire, forfait).",
             default => '',
         };
     }
@@ -165,6 +167,7 @@ enum ReferenceList: string
             self::TenderLotResult => 'Résultats des lots (appels d\'offres)',
             self::TenderDocumentType => 'Pièces de la réponse (appels d\'offres)',
             self::ExitSituation => 'Situations de sortie des stagiaires',
+            self::PartnerUnit => 'Unités de prix des partenaires',
             self::RegionStreetExtension => 'Région – Extensions de voie',
             self::RegionStreetType => 'Région – Types de voie',
             self::RegionGeneralObjective => 'Région – Objectifs généraux',
@@ -292,6 +295,16 @@ enum ReferenceList: string
      * M6b): such an organisation gets its Région prescriber code.
      */
     public function hasPrescriber(): bool
+    {
+        return $this === self::OrganisationType;
+    }
+
+    /**
+     * Organisation types carry a « partenaire » kind (meta.partner:
+     * subcontractor|reseller): such an organisation is offered as a partner
+     * in CRM › Partenaires.
+     */
+    public function hasPartner(): bool
     {
         return $this === self::OrganisationType;
     }

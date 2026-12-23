@@ -20,7 +20,7 @@ function organisationType(string $code): ReferenceItem
 it('flags « Entreprise cliente » as the role that shows the commercial status', function () {
     expect(organisationType('entreprise-cliente')->meta)->toBe(['client' => true])
         ->and(organisationType('opco')->meta)->toBe(['funder' => true, 'funder_kind' => 'opco'])
-        ->and(organisationType('sous-traitant')->meta)->toBeNull();
+        ->and(organisationType('sous-traitant')->meta)->toBe(['partner' => 'subcontractor']);
 });
 
 it('sends the client flag of each role to the entreprise form', function () {
@@ -32,6 +32,7 @@ it('sends the client flag of each role to the entreprise form', function () {
             'Sous-traitant' => false,
             'Co-traitant' => false,
             'Prescripteur' => false,
+            'Revendeur' => false,
         ]));
 });
 

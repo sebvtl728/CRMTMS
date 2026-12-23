@@ -43,6 +43,7 @@ class ReferenceController extends Controller
                 'has_client' => $list->hasClient(),
                 'is_region' => $list->isRegion(),
                 'has_prescriber' => $list->hasPrescriber(),
+                'has_partner' => $list->hasPartner(),
                 'group' => $list->group(),
                 'description' => $list->description(),
                 'items' => ($items[$list->value] ?? collect())->map(fn (ReferenceItem $i) => [
@@ -181,6 +182,7 @@ class ReferenceController extends Controller
                 ->where('tenant_id', app(TenantContext::class)->id())->where('list', ReferenceList::FundingType->value)->whereNull('deleted_at')],
             'meta.client' => ['nullable', 'boolean'],
             'meta.prescriber' => ['nullable', 'boolean'],
+            'meta.partner' => ['nullable', Rule::in(['subcontractor', 'reseller'])],
             'meta.region_key' => ['nullable', 'string', 'max:10', 'regex:/^[0-9A-Za-z]+$/'],
         ], [
             'label.required' => 'Le libellé est obligatoire.',
@@ -197,6 +199,7 @@ class ReferenceController extends Controller
             'meta.quote_stage.boolean' => 'Cochez ou décochez la case.',
             'meta.force_majeure.boolean' => 'Cochez ou décochez la case.',
             'meta.billable_cancellation.boolean' => 'Cochez ou décochez la case.',
+            'meta.partner.in' => 'Choisissez Sous-traitant, Revendeur ou rien.',
             'meta.default_for.in' => 'Choisissez Entreprise contractante, Particulier contractant ou rien.',
             'meta.external_billing.boolean' => 'Cochez ou décochez la case.',
         ]);
@@ -306,6 +309,14 @@ class ReferenceController extends Controller
                 $meta['prescriber'] = true;
             } else {
                 $meta = array_diff_key($meta, ['prescriber' => true]);
+            }
+        }
+        // Partner kind of an organisation type (CRM › Partenaires): kept unless the form sends it (empty clears it).
+        if ($list->hasPartner() && array_key_exists('partner', $input)) {
+            if (in_array($input['partner'], ['subcontractor', 'reseller'], true)) {
+                $meta['partner'] = $input['partner'];
+            } else {
+                unset($meta['partner']);
             }
         }
         // Key of a Région value (the code of the import file): kept unless the form sends it.

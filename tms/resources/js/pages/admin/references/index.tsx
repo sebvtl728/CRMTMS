@@ -27,6 +27,7 @@ type ReferenceMeta = {
     opco?: boolean;
     client?: boolean;
     prescriber?: boolean;
+    partner?: 'subcontractor' | 'reseller' | null;
     region_key?: string | null;
 };
 
@@ -63,6 +64,7 @@ interface ReferenceListData {
     has_client: boolean;
     is_region: boolean;
     has_prescriber: boolean;
+    has_partner: boolean;
     group: string;
     description: string;
     items: ReferenceItem[];
@@ -89,6 +91,7 @@ interface EditorState {
     opco: boolean;
     client: boolean;
     prescriber: boolean;
+    partner: string; // '' = none
     regionKey: string; // '' = none
 }
 
@@ -178,6 +181,7 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
             opco: item?.meta.opco === true,
             client: item?.meta.client === true,
             prescriber: item?.meta.prescriber === true,
+            partner: item?.meta.partner ?? '',
             regionKey: item?.meta.region_key ?? '',
         });
 
@@ -200,6 +204,7 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
         if (list.has_funding_type) meta.funding_type_id = editor.fundingType === '' ? null : editor.fundingType;
         if (list.has_client) meta.client = editor.client;
         if (list.has_prescriber) meta.prescriber = editor.prescriber;
+        if (list.has_partner) meta.partner = editor.partner === '' ? null : (editor.partner as 'subcontractor' | 'reseller');
         if (list.is_region) meta.region_key = editor.regionKey.trim() === '' ? null : editor.regionKey.trim();
         const payload = { label: editor.label, meta };
         const options = {
@@ -239,6 +244,7 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
         if (funding) out.push(`Dossier : ${funding}`);
         if (list.has_client && item.meta.client) out.push('Affiche le statut commercial');
         if (list.has_prescriber && item.meta.prescriber) out.push('Prescripteur');
+        if (list.has_partner && item.meta.partner) out.push(item.meta.partner === 'reseller' ? 'Partenaire revendeur' : 'Partenaire sous-traitant');
         if (list.is_region && item.meta.region_key) out.push(`Clé ${item.meta.region_key}`);
         return out;
     };
@@ -595,6 +601,26 @@ export default function ReferencesIndex({ lists }: ReferencesIndexProps) {
                                     Une organisation de ce type reçoit son code prescripteur Région (fichier d'import des stagiaires).
                                 </p>
                                 <InputError message={errors['meta.prescriber']} />
+                            </div>
+                        )}
+
+                        {list.has_partner && (
+                            <div className="grid gap-1">
+                                <Label htmlFor="ref-partner">Partenaire</Label>
+                                <select
+                                    id="ref-partner"
+                                    className="border-input bg-background focus:ring-ring h-9 w-full rounded-md border px-3 text-sm focus:ring-2 focus:outline-hidden"
+                                    value={editor?.partner ?? ''}
+                                    onChange={(e) => setEditor((s) => s && { ...s, partner: e.target.value })}
+                                >
+                                    <option value="">Pas un partenaire</option>
+                                    <option value="subcontractor">Sous-traitant : réalise des formations vendues par l'organisme</option>
+                                    <option value="reseller">Revendeur : vend les formations de l'organisme</option>
+                                </select>
+                                <p className="text-muted-foreground text-xs">
+                                    Une entreprise de ce type est proposée dans CRM › Partenaires (formations partenaires et mouvements).
+                                </p>
+                                <InputError message={errors['meta.partner']} />
                             </div>
                         )}
 
