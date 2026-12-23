@@ -35,6 +35,7 @@ use App\Modules\Sessions\Planning\PlanningController;
 use App\Modules\Sessions\Planning\SeanceController;
 use App\Modules\Sessions\Resources\ResourceSettingsController;
 use App\Modules\Sessions\Sessions\SessionController;
+use App\Modules\Sessions\Sessions\SessionExportController;
 use App\Modules\Sessions\Sessions\SessionStatusController;
 use App\Modules\Sessions\Settings\AbandonRuleController;
 use App\Modules\Sessions\Trainers\MyLearnersController;
@@ -55,6 +56,8 @@ Route::middleware(['auth', 'can:sessions.settings'])->prefix('admin/abandon-rule
 // Training sessions (intra / inter): scoped rights sessions.sessions.* (SessionPolicy).
 Route::middleware(['auth'])->prefix('sessions')->name('sessions.')->group(function () {
     Route::get('/', [SessionController::class, 'index'])->middleware('can:sessions.sessions.view')->name('index');
+    Route::get('export', [SessionExportController::class, 'export'])->middleware(['can:sessions.sessions.view', 'can:crm.export', 'throttle:crm-export'])->name('export');
+    Route::get('export/check', [SessionExportController::class, 'check'])->middleware(['can:sessions.sessions.view', 'can:crm.export', 'throttle:crm-export'])->name('export.check');
     Route::get('calendar', [SessionController::class, 'calendar'])->middleware('can:sessions.sessions.view')->name('calendar');
     // Sessions → Planning: the séances of the scope of sessions.seances.view, month or week.
     Route::get('planning', [PlanningController::class, 'index'])->middleware('can:sessions.seances.view')->name('planning');

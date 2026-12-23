@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Sessions : export CSV de la liste.** Bouton « Exporter (.csv) » (droit « Exporter ») : les sessions filtrées de votre périmètre avec numéro, formation, intitulé, DAS, type, modalité, entreprise, dates, heures prévues, lieu, places, inscrits, responsable et état. L'export est journalisé.
+
 ## [0.16.16] - 2026-12-23
 
 ### Ajouté

@@ -6,7 +6,7 @@ Le menu de gauche, section **Formation**, donne accès à **Dossiers** (droit «
 
 ## 1. Les sessions
 
-Une **session** est une formation du catalogue donnée à des dates précises. Écran **Sessions** : la liste (recherche par numéro, intitulé, lieu ou formation, filtres par état, type, modalité, DAS, formation, responsable et dates) et **Calendrier**, une vue par mois : une session qui a des **séances** n'apparaît que les jours de ses séances ; sinon (modules en intervalle) elle apparaît les **jours ouvrés** de ses dates, du lundi au vendredi hors jours fériés et périodes de fermeture. Les week-ends, jours fériés (« Férié : … ») et fermetures (« Fermeture : … ») sont grisés et nommés.
+Une **session** est une formation du catalogue donnée à des dates précises. Écran **Sessions** : la liste (recherche par numéro, intitulé, lieu ou formation, filtres par état, type, modalité, DAS, formation, responsable et dates ; bouton « Exporter (.csv) » avec le droit « Exporter » : numéro, formation, intitulé, DAS, type, modalité, entreprise, dates, heures prévues, lieu, places, inscrits, responsable et état des sessions filtrées, dans votre périmètre) et **Calendrier**, une vue par mois : une session qui a des **séances** n'apparaît que les jours de ses séances ; sinon (modules en intervalle) elle apparaît les **jours ouvrés** de ses dates, du lundi au vendredi hors jours fériés et périodes de fermeture. Les week-ends, jours fériés (« Férié : … ») et fermetures (« Fermeture : … ») sont grisés et nommés.
 
 **Nouvelle session** :
 
