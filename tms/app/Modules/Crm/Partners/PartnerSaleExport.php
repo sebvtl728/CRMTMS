@@ -3,9 +3,9 @@
 namespace App\Modules\Crm\Partners;
 
 use App\Modules\Core\Exports\ExportCell;
-use Brick\Math\BigDecimal;
 use App\Modules\Core\Exports\ExportResource;
 use App\Modules\Core\Users\User;
+use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Model;
 
 /** Excel export of CRM › Partenaires › Mouvements (no notes: free text may describe a person). */

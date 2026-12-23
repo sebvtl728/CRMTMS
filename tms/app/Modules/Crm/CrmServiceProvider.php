@@ -49,15 +49,17 @@ use App\Modules\Crm\Opportunities\OpportunityPolicy;
 use App\Modules\Crm\Opportunities\OpportunityTraining;
 use App\Modules\Crm\Opportunities\StageChange;
 use App\Modules\Crm\Organisations\Organisation;
+use App\Modules\Crm\Organisations\OrganisationPolicy;
 use App\Modules\Crm\Partners\PartnerFicheBlock;
-use App\Modules\Crm\Public\FicheBlocks;
+use App\Modules\Crm\Partners\PartnerFicheData;
 use App\Modules\Crm\Partners\PartnerIndicator;
 use App\Modules\Crm\Partners\PartnerOffer;
 use App\Modules\Crm\Partners\PartnerSale;
 use App\Modules\Crm\Partners\PartnerVisibility;
-use App\Modules\Crm\Organisations\OrganisationPolicy;
 use App\Modules\Crm\People\Person;
 use App\Modules\Crm\People\PersonPolicy;
+use App\Modules\Crm\Public\FicheBlocks;
+use App\Modules\Crm\Public\FicheLinks;
 use App\Modules\Crm\Quotes\Quote;
 use App\Modules\Crm\Quotes\QuoteBrochure;
 use App\Modules\Crm\Quotes\QuoteLine;
@@ -171,6 +173,8 @@ class CrmServiceProvider extends ServiceProvider
             Indicators::register($indicator);
         }
         self::registerReferenceUsage();
+        FicheLinks::registerMerge('crm.partners', PartnerFicheData::merge(...));
+        FicheLinks::registerAnonymisation('crm.partners', PartnerFicheData::anonymise(...));
         FicheBlocks::register('organisation', 'crm.partner', fn (string $id, User $viewer) => PartnerFicheBlock::for($id, $viewer));
         self::registerLinkedData();
         self::registerTrainingUsage();
@@ -537,6 +541,8 @@ class CrmServiceProvider extends ServiceProvider
             new GuideSection('crm.revenue.read', $revenue, "Le chiffre d'affaires par DAS", 1, 'chiffre-d-affaires/chiffre-d-affaires.md', [Permissions::REVENUE_VIEW]),
             new GuideSection('crm.revenue.targets', $revenue, "Fixer les objectifs de chiffre d'affaires", 2, 'chiffre-d-affaires/objectifs.md', [Permissions::REVENUE_MANAGE, Permissions::REVENUE_VIEW]),
             new GuideSection('crm.dashboards', $revenue, 'Les tableaux de bord commerciaux', 3, 'chiffre-d-affaires/tableaux-de-bord.md', [Permissions::DASHBOARDS_VIEW]),
+            new GuideSection('crm.partners', $revenue, 'Les partenaires : sous-traitants et revendeurs', 3, 'chiffre-d-affaires/partenaires.md', [Permissions::PARTNERS_VIEW]),
+            new GuideSection('crm.partners.entry', $revenue, 'Saisir les formations et les mouvements des partenaires', 3, 'chiffre-d-affaires/partenaires-saisie.md', [Permissions::PARTNERS_MANAGE, Permissions::PARTNERS_VIEW]),
             new GuideSection('crm.settings', $revenue, 'Les réglages du CRM', 4, 'administration/reglages-crm.md', [Permissions::SETTINGS]),
 
             new GuideSection('crm.data.import', $data, 'Importer un fichier', 1, 'imports-exports-rgpd/importer.md', [Permissions::IMPORT]),

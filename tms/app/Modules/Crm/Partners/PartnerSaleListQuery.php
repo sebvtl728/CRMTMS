@@ -153,7 +153,7 @@ final class PartnerSaleListQuery
             'unit' => $offer?->unit?->label,
             'organisation_id' => $s->organisation_id,
             'person_id' => $s->person_id,
-            'client' => $s->organisation?->name ?? ($s->person === null ? null : trim($s->person->first_name.' '.$s->person->last_name)),
+            'client' => data_get($s, 'organisation.name') ?? ($s->person === null ? null : trim($s->person->first_name.' '.$s->person->last_name)),
             'das_id' => $s->das_id,
             'das' => $s->das?->label,
             'responsible' => $s->responsible?->name,

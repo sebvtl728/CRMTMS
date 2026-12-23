@@ -494,6 +494,28 @@ Avec le périmètre « Ses fiches », le tableau ne compte que vos devis et vos 
 
 **CA facturé.** Avec aussi le droit « Consulter les factures », le tableau ajoute la colonne **Facturé** : factures validées ou envoyées moins les avoirs validés, HT, émises dans la période (date d'émission), dans votre périmètre sur les factures. Une ligne de facture compte pour le DAS de sa ligne de dossier, sinon pour celui du dossier ; les factures sans dossier (factures libres, marchés) comptent dans le total de la colonne et une phrase sous le tableau donne leur montant « sans DAS ». Cliquez sur **Facturé** pour ouvrir la liste des factures émises sur la période. L'accueil affiche aussi la carte « CA facturé » du mois, et les tableaux de bord (vue Mois) la carte « CA facturé ».
 
+## 13 bis 2. Partenaires : sous-traitants et revendeurs
+
+Menu **Commercial > Partenaires** (droit « Consulter les partenaires »). Un partenaire est une entreprise du CRM dont un type d'organisation est marqué partenaire dans **Administration › Référentiels › Types d'organisation** : « Sous-traitant » (il réalise une formation que vous vendez) ou « Revendeur » (il vend une de vos formations).
+
+**Formations partenaires** (onglet du même nom, périmètre « Tout l'organisme » du droit « Gérer les partenaires ») : nom, partenaire, sens, prix de vente HT par jour, par stagiaire ou au forfait (liste « Unités de prix des partenaires »), part du partenaire en **pourcentage** du prix ou en **montant par unité**, DAS. En revente, choisissez **qui facture le client** : le revendeur ou l'organisme. Une formation déjà utilisée par un mouvement est archivée au lieu d'être supprimée ; modifier une formation ne change pas les mouvements déjà saisis.
+
+**Mouvements** : une vente réalisée avec un partenaire. Choisissez la formation (prix et part se pré-remplissent, modifiables), le client (entreprise ou particulier, obligatoire en sous-traitance), la date de la formation, la quantité et les frais annexes HT (déplacement, salle, supports, repas). La marge prévue s'affiche pendant la saisie. Calculs :
+
+- **Marge (CA de l'organisme)** = prix de vente − part du partenaire − frais ;
+- **Taux de marque** = marge ÷ prix de vente ;
+- **Taux de marge** = marge ÷ (part du partenaire + frais).
+
+Exemple : 1 500 € vendus, 900 € de sous-traitant, 100 € de frais → marge 500 €, taux de marque 33,3 %, taux de marge 50 %.
+
+**Saisir le réel** remplace la part prévue par la part réelle : le montant de la facture du sous-traitant, la commission versée (revente facturée par l'organisme) ou le **montant reçu du revendeur** (revente facturée par le revendeur : la commission réelle = prix de vente − montant reçu ; un montant reçu supérieur au prix est refusé). Champ vide : retour au prévu. La marge passe alors de « Prévue » à « Réelle ».
+
+Filtres : période (date de la formation), sens, partenaire, formation, DAS ; les totaux suivent les filtres. **Exporter** produit le fichier Excel des mouvements (droit « Exporter »). Périmètre : « Tout l'organisme », « Ses DAS » (DAS du mouvement) ou « Ses fiches » (mouvements dont vous êtes responsable).
+
+**Tableaux de bord.** La vue Mois des tableaux de bord affiche la carte **CA partenaires** (marge de la période, par partenaire, avec la part facturée par l'organisme et celle facturée par les partenaires) ; l'accueil affiche la carte « CA partenaires » du mois ; la fiche d'un partenaire a un onglet **Partenaire** (ses formations et leur marge sur 12 mois). Cette marge **ne s'ajoute pas au CA signé** : une sous-traitance liée à un devis accepté y compte déjà pour son prix complet.
+
+RGPD : à l'anonymisation d'une personne, ses mouvements gardent leurs montants mais perdent leurs notes ; une fusion de fiches reporte les mouvements et les formations partenaires sur la fiche gardée.
+
 ## 13 ter. Tableaux de bord, rappels et besoins futurs (lot 1e)
 
 **Tableaux de bord** (menu Commercial › Tableaux de bord, droit « **Consulter les tableaux de bord** », réglable dans

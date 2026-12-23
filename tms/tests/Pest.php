@@ -24,6 +24,8 @@ use App\Modules\Crm\Import\ValueMapper;
 use App\Modules\Crm\Opportunities\Opportunity;
 use App\Modules\Crm\Opportunities\OpportunityStage;
 use App\Modules\Crm\Organisations\Organisation;
+use App\Modules\Crm\Partners\PartnerOffer;
+use App\Modules\Crm\Partners\PartnerSale;
 use App\Modules\Crm\People\Person;
 use App\Modules\Crm\Quotes\Quote;
 use App\Modules\Crm\Quotes\QuoteWriter;
@@ -533,10 +535,10 @@ function opcoFixture(string $name): array
 */
 
 /** An entreprise holding the partner role of $kind (subcontractor | reseller); the references must be seeded. */
-function partnerOrganisation(string $name = 'Partenaire', string $kind = 'subcontractor'): App\Modules\Crm\Organisations\Organisation
+function partnerOrganisation(string $name = 'Partenaire', string $kind = 'subcontractor'): Organisation
 {
-    $org = App\Modules\Crm\Organisations\Organisation::create(['name' => $name]);
-    $type = App\Modules\Core\References\ReferenceItem::query()->where('list', App\Modules\Core\References\ReferenceList::OrganisationType)
+    $org = Organisation::create(['name' => $name]);
+    $type = ReferenceItem::query()->where('list', ReferenceList::OrganisationType)
         ->where('meta->partner', $kind)->firstOrFail();
     $org->types()->attach($type->id, ['tenant_id' => tenant()->id]);
 
@@ -548,11 +550,11 @@ function partnerOrganisation(string $name = 'Partenaire', string $kind = 'subcon
  *
  * @param  array<string, mixed>  $attributes
  */
-function partnerOffer(array $attributes = []): App\Modules\Crm\Partners\PartnerOffer
+function partnerOffer(array $attributes = []): PartnerOffer
 {
-    $unit = App\Modules\Core\References\ReferenceItem::query()->where('list', App\Modules\Core\References\ReferenceList::PartnerUnit)->orderBy('position')->firstOrFail();
+    $unit = ReferenceItem::query()->where('list', ReferenceList::PartnerUnit)->orderBy('position')->firstOrFail();
 
-    return App\Modules\Crm\Partners\PartnerOffer::create([
+    return PartnerOffer::create([
         'organisation_id' => $attributes['organisation_id'] ?? partnerOrganisation()->id,
         'direction' => 'subcontracting', 'invoiced_by' => 'us', 'label' => 'Formation partenaire',
         'unit_id' => $unit->id, 'unit_price_cents' => 180000, 'share_mode' => 'percent', 'share_rate_bp' => 2500,
@@ -565,9 +567,9 @@ function partnerOffer(array $attributes = []): App\Modules\Crm\Partners\PartnerO
  *
  * @param  array<string, mixed>  $attributes
  */
-function partnerSale(App\Modules\Crm\Partners\PartnerOffer $offer, array $attributes = []): App\Modules\Crm\Partners\PartnerSale
+function partnerSale(PartnerOffer $offer, array $attributes = []): PartnerSale
 {
-    return App\Modules\Crm\Partners\PartnerSale::create([
+    return PartnerSale::create([
         'partner_offer_id' => $offer->id, 'direction' => $offer->direction, 'invoiced_by' => $offer->invoiced_by,
         'das_id' => $offer->das_id, 'performed_on' => '2026-12-10', 'quantity' => '1',
         'unit_price_cents' => $offer->unit_price_cents, 'share_mode' => $offer->share_mode,

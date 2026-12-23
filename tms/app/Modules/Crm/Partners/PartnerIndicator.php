@@ -35,7 +35,7 @@ final class PartnerIndicator extends BaseIndicator
             note: $totals['count'] === 0 ? null : "Dont {$euros($totals['us_margin_cents'])} facturés par l'organisme et {$euros($totals['partner_margin_cents'])} par les partenaires");
     }
 
-    public function detailUrl(DashboardFilters $filters): ?string
+    public function detailUrl(DashboardFilters $filters): string
     {
         return route('crm.partners.index', ['from' => $filters->start()->toDateString(), 'to' => $filters->end()->toDateString(), 'das' => $filters->das]);
     }

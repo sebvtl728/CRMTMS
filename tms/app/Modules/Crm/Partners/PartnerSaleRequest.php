@@ -4,9 +4,6 @@ namespace App\Modules\Crm\Partners;
 
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Tenancy\TenantContext;
-use App\Modules\Crm\Organisations\Organisation;
-use App\Modules\Crm\People\Person;
-use App\Modules\Crm\Quotes\Quote;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -62,6 +59,7 @@ class PartnerSaleRequest extends FormRequest
         ];
     }
 
+    /** @return list<Closure(Validator): void> */
     public function after(): array
     {
         return [function (Validator $v): void {

@@ -40,6 +40,8 @@ use Illuminate\Support\Facades\Auth;
  * @property int|null $actual_share_cents
  * @property string|null $actual_reference
  * @property string|null $notes
+ * @property-read Organisation|null $organisation
+ * @property-read Person|null $person
  */
 class PartnerSale extends Model
 {

@@ -1,9 +1,11 @@
 <?php
 
 use App\Modules\Core\Access\Role;
+use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\References\CapFormationReferenceSeeder;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
+use App\Modules\Core\Users\User;
 use App\Modules\Crm\CrmServiceProvider;
 use App\Modules\Crm\Partners\PartnerSale;
 use App\Modules\Crm\Partners\PartnerVisibility;
@@ -14,8 +16,8 @@ beforeEach(function () {
     CapFormationReferenceSeeder::run(tenant());
 });
 
-/** @return array{0: list<string>, 1: ReferenceItem, 2: ReferenceItem, 3: App\Modules\Core\Users\User} [ids mine/other/other DAS, DAS A, DAS B, me] */
-function pvSales(App\Modules\Core\Users\User $me): array
+/** @return array{0: list<string>, 1: ReferenceItem, 2: ReferenceItem, 3: User} [ids mine/other/other DAS, DAS A, DAS B, me] */
+function pvSales(User $me): array
 {
     [$a, $b] = ReferenceItem::query()->where('list', ReferenceList::Das)->orderBy('position')->take(2)->get()->all();
     $other = chargeRelations();
@@ -38,7 +40,7 @@ it('shows a responsable DAS the sales of his DAS', function () {
     $me = userWithRole(Role::ResponsableDas);
     [$ids, $a] = pvSales($me);
     followDas($me, $a);
-    App\Modules\Core\Access\Scopes::forget();
+    Scopes::forget();
     expect(PartnerVisibility::sales(PartnerSale::query(), $me)->pluck('id')->all())->toEqualCanonicalizing([$ids[0], $ids[1]]);
 });
 
