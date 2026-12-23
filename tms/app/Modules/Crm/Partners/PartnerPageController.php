@@ -3,12 +3,15 @@
 namespace App\Modules\Crm\Partners;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Core\Access\AccessScope;
+use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\References\ReferenceItem;
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\People\Person;
 use App\Modules\Crm\Permissions;
+use App\Modules\Crm\Support\FormOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -34,6 +37,8 @@ class PartnerPageController extends Controller
             'offer_rows' => self::offers(),
             'partner_options' => PartnerRoles::options(),
             'unit_options' => ReferenceItem::options(ReferenceList::PartnerUnit)->map(fn ($i) => ['id' => $i->id, 'label' => $i->label])->values()->all(),
+            'client_options' => self::visibleClients($user),
+            'user_options' => Scopes::of($user, Permissions::PARTNERS_MANAGE) === AccessScope::Own ? [] : FormOptions::responsible(),
             'das_options' => ReferenceItem::options(ReferenceList::Das)->map(fn ($i) => ['id' => $i->id, 'label' => $i->label])->values()->all(),
             'can' => [
                 'manage' => $user->can(Permissions::PARTNERS_MANAGE),
@@ -58,7 +63,24 @@ class PartnerPageController extends Controller
                 ->map(fn (Organisation $o) => ['id' => $o->id, 'label' => $o->name])->all(),
             'personnes' => Person::query()->search($q)->orderBy('last_name')->limit(10)->get(['id', 'first_name', 'last_name'])
                 ->map(fn (Person $p) => ['id' => $p->id, 'first_name' => $p->first_name, 'last_name' => $p->last_name, 'birth_date' => null, 'organisation_label' => null])->all(),
-        ]);
+        ])->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * Clients of the sales the user may see (filter of the report), by name.
+     *
+     * @return list<array{id: string, kind: string, label: string}>
+     */
+    private static function visibleClients(User $user): array
+    {
+        $visible = PartnerVisibility::sales(PartnerSale::query(), $user);
+        $organisations = Organisation::query()->whereIn('id', (clone $visible)->whereNotNull('organisation_id')->select('organisation_id'))
+            ->orderBy('name')->limit(500)->get(['id', 'name'])->map(fn (Organisation $o) => ['id' => $o->id, 'kind' => 'organisation', 'label' => $o->name]);
+        $people = Person::query()->whereIn('id', (clone $visible)->whereNotNull('person_id')->select('person_id'))
+            ->orderBy('last_name')->limit(500)->get(['id', 'first_name', 'last_name'])
+            ->map(fn (Person $p) => ['id' => $p->id, 'kind' => 'person', 'label' => trim($p->first_name.' '.$p->last_name)]);
+
+        return [...$organisations->all(), ...$people->all()];
     }
 
     /** @return list<array<string, mixed>> */

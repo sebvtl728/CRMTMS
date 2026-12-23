@@ -51,6 +51,7 @@ export interface SaleRow {
     das_id: string | null;
     das: string | null;
     responsible: string | null;
+    responsible_user_id: string | null;
     quantity: string;
     unit_price_cents: number;
     share_mode: ShareMode;

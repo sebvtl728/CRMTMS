@@ -157,6 +157,7 @@ final class PartnerSaleListQuery
             'das_id' => $s->das_id,
             'das' => $s->das?->label,
             'responsible' => $s->responsible?->name,
+            'responsible_user_id' => $s->responsible_user_id,
             'quantity' => (string) $s->quantity,
             'unit_price_cents' => $s->unit_price_cents,
             'share_mode' => $s->share_mode,

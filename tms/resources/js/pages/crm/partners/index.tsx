@@ -21,6 +21,8 @@ interface Filters {
     partner: string | null;
     offer: string | null;
     das: string | null;
+    organisation: string | null;
+    person: string | null;
 }
 
 interface Props {
@@ -31,10 +33,13 @@ interface Props {
     partner_options: PartnerOption[];
     unit_options: Option[];
     das_options: Option[];
+    client_options: { id: string; kind: 'organisation' | 'person'; label: string }[];
+    user_options: { value: string; label: string }[];
     can: { manage: boolean; manage_offers: boolean; export: boolean };
 }
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Partenaires', href: '/crm/partners' }];
+const quantity = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 const SELECT = 'border-input bg-background focus:ring-ring h-9 rounded-md border px-3 text-sm focus:ring-2 focus:outline-hidden';
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
@@ -47,7 +52,18 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
     );
 }
 
-export default function PartnersIndex({ filters, sale_rows, totals, offer_rows, partner_options, unit_options, das_options, can }: Props) {
+export default function PartnersIndex({
+    filters,
+    sale_rows,
+    totals,
+    offer_rows,
+    partner_options,
+    unit_options,
+    das_options,
+    client_options,
+    user_options,
+    can,
+}: Props) {
     const [tab, setTab] = useState<'sales' | 'offers'>('sales');
     const [offerDialog, setOfferDialog] = useState<{ open: boolean; offer: OfferRow | null }>({ open: false, offer: null });
     const [saleDialog, setSaleDialog] = useState<{ open: boolean; sale: SaleRow | null }>({ open: false, sale: null });
@@ -188,6 +204,40 @@ export default function PartnersIndex({ filters, sale_rows, totals, offer_rows, 
                                 </select>
                             </div>
                             <div className="grid gap-1">
+                                <Label htmlFor="pf-client">Client</Label>
+                                <select
+                                    id="pf-client"
+                                    className={SELECT}
+                                    value={
+                                        filters.organisation
+                                            ? `organisation:${filters.organisation}`
+                                            : filters.person
+                                              ? `person:${filters.person}`
+                                              : ''
+                                    }
+                                    onChange={(e) => {
+                                        const [kind, id] = e.target.value.split(':');
+                                        const next = {
+                                            ...filters,
+                                            organisation: kind === 'organisation' ? id : null,
+                                            person: kind === 'person' ? id : null,
+                                        };
+                                        router.get(route('crm.partners.index'), Object.fromEntries(Object.entries(next).filter(([, v]) => v)), {
+                                            preserveScroll: true,
+                                            preserveState: true,
+                                            replace: true,
+                                        });
+                                    }}
+                                >
+                                    <option value="">Tous</option>
+                                    {client_options.map((c) => (
+                                        <option key={`${c.kind}:${c.id}`} value={`${c.kind}:${c.id}`}>
+                                            {c.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="grid gap-1">
                                 <Label htmlFor="pf-das">DAS</Label>
                                 <select id="pf-das" className={SELECT} value={filters.das ?? ''} onChange={(e) => filter('das', e.target.value)}>
                                     <option value="">Tous</option>
@@ -226,6 +276,7 @@ export default function PartnersIndex({ filters, sale_rows, totals, offer_rows, 
                                         <th className="px-3 py-2 font-semibold">Date</th>
                                         <th className="px-3 py-2 font-semibold">Formation</th>
                                         <th className="px-3 py-2 font-semibold">Client</th>
+                                        <th className="px-3 py-2 text-right font-semibold">Quantité</th>
                                         <th className="px-3 py-2 text-right font-semibold">Prix de vente</th>
                                         <th className="px-3 py-2 text-right font-semibold">Part partenaire</th>
                                         <th className="px-3 py-2 text-right font-semibold">Frais</th>
@@ -238,7 +289,7 @@ export default function PartnersIndex({ filters, sale_rows, totals, offer_rows, 
                                 <tbody>
                                     {sale_rows.length === 0 && (
                                         <tr>
-                                            <td colSpan={can.manage ? 10 : 9} className="text-muted-foreground px-3 py-6 text-center">
+                                            <td colSpan={can.manage ? 11 : 10} className="text-muted-foreground px-3 py-6 text-center">
                                                 Aucun mouvement sur cette période.
                                             </td>
                                         </tr>
@@ -258,6 +309,10 @@ export default function PartnersIndex({ filters, sale_rows, totals, offer_rows, 
                                                 </span>
                                             </td>
                                             <td className="px-3 py-2">{s.client ?? '-'}</td>
+                                            <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
+                                                {quantity.format(Number(s.quantity))}
+                                                {s.unit ? ` ${s.unit.toLowerCase()}` : ''}
+                                            </td>
                                             <td className="px-3 py-2 text-right tabular-nums">{formatCents(s.sale_cents)}</td>
                                             <td className="px-3 py-2 text-right tabular-nums">
                                                 {formatCents(s.share_cents)}
@@ -275,10 +330,10 @@ export default function PartnersIndex({ filters, sale_rows, totals, offer_rows, 
                                                 </Badge>
                                             </td>
                                             <td className="px-3 py-2 text-right tabular-nums">
-                                                {s.markup_rate === null ? '-' : `${s.markup_rate} %`}
+                                                {s.markup_rate === null ? '—' : `${s.markup_rate} %`}
                                             </td>
                                             <td className="px-3 py-2 text-right tabular-nums">
-                                                {s.margin_rate === null ? '-' : `${s.margin_rate} %`}
+                                                {s.margin_rate === null ? '—' : `${s.margin_rate} %`}
                                             </td>
                                             {can.manage && (
                                                 <td className="px-3 py-2 text-right whitespace-nowrap">
@@ -414,6 +469,7 @@ export default function PartnersIndex({ filters, sale_rows, totals, offer_rows, 
                         sale={saleDialog.sale}
                         offers={offer_rows}
                         das={das_options}
+                        users={user_options}
                         onClose={() => setSaleDialog({ open: false, sale: null })}
                     />
                     <PartnerActualDialog open={actual !== null} sale={actual} onClose={() => setActual(null)} />

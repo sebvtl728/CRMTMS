@@ -4,6 +4,7 @@ namespace App\Modules\Crm\Partners;
 
 use App\Modules\Core\References\ReferenceList;
 use App\Modules\Core\Tenancy\TenantContext;
+use Brick\Math\BigDecimal;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -31,7 +32,8 @@ class PartnerSaleRequest extends FormRequest
         };
 
         return [
-            'partner_offer_id' => ['required', 'uuid', Rule::exists('partner_offers', 'id')->where('tenant_id', $tenant)->whereNull('deleted_at')],
+            'partner_offer_id' => ['required', 'uuid', Rule::exists('partner_offers', 'id')->where('tenant_id', $tenant)->whereNull('deleted_at')
+                ->when(! $this->route('partnerSale'), fn ($rule) => $rule->whereNull('archived_at'))],
             'organisation_id' => ['nullable', 'uuid', Rule::exists('organisations', 'id')->where('tenant_id', $tenant)->whereNull('deleted_at')],
             'person_id' => ['nullable', 'uuid', 'prohibits:organisation_id', Rule::exists('people', 'id')->where('tenant_id', $tenant)->whereNull('deleted_at')],
             'quote_id' => ['nullable', 'uuid', Rule::exists('quotes', 'id')->where('tenant_id', $tenant)->whereNull('deleted_at')],
@@ -45,6 +47,7 @@ class PartnerSaleRequest extends FormRequest
             'invoiced_by' => ['nullable', Rule::in([PartnerOffer::US, PartnerOffer::PARTNER])],
             'das_id' => ['nullable', 'uuid', Rule::exists('reference_items', 'id')->where('tenant_id', $tenant)->where('list', ReferenceList::Das->value)->whereNull('deleted_at')],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'responsible_user_id' => ['nullable', 'uuid'],
         ];
     }
 
@@ -70,8 +73,9 @@ class PartnerSaleRequest extends FormRequest
             if ($offer->direction === PartnerOffer::SUBCONTRACTING && ! $this->filled('organisation_id') && ! $this->filled('person_id')) {
                 $v->errors()->add('organisation_id', 'Choisissez le client de la formation sous-traitée.');
             }
-            if ((PartnerAmounts::cents($this->input('quantity')) ?? 0) <= 0) {
-                $v->errors()->add('quantity', 'La quantité doit être supérieure à 0.');
+            $quantity = PartnerAmounts::cents($this->input('quantity')) ?? 0;
+            if ($quantity <= 0 || $quantity >= 10_000_000_000) {
+                $v->errors()->add('quantity', 'Saisissez une quantité supérieure à 0 et inférieure à 100 000 000.');
             }
             $mode = $this->input('share_mode') ?? $offer->share_mode;
             if ($mode === PartnerOffer::PERCENT && $this->filled('share_rate') && (PartnerAmounts::basisPoints($this->input('share_rate')) ?? 0) > 10000) {
@@ -102,7 +106,7 @@ class PartnerSaleRequest extends FormRequest
             'quote_id' => $this->input('quote_id') ?: null,
             'performed_on' => $this->input('performed_on'),
             'das_id' => $this->has('das_id') ? ($this->input('das_id') ?: null) : $offer->das_id,
-            'quantity' => str_replace([' ', ','], ['', '.'], (string) $this->input('quantity')),
+            'quantity' => (string) BigDecimal::ofUnscaledValue(PartnerAmounts::cents($this->input('quantity')) ?? 0, 2),
             'unit_price_cents' => PartnerAmounts::cents($this->input('unit_price')) ?? $offer->unit_price_cents,
             'share_mode' => $mode,
             'share_amount_cents' => $mode === PartnerOffer::AMOUNT ? (PartnerAmounts::cents($this->input('share_amount')) ?? ($sameMode ? $offer->share_amount_cents : 0)) : null,

@@ -80,7 +80,21 @@ interface Props {
     /** « Sessions qui démarrent dans les 7 jours »: null without sessions.sessions.view. */
     sessions_starting: { total: number; rows: StartingSession[] } | null;
     /** « Partenaires » of the month (crm.partners.view). */
-    partners?: { count: number; sale_cents: number; margin_cents: number; url: string } | null;
+    partners?: {
+        count: number;
+        sale_cents: number;
+        margin_cents: number;
+        url: string;
+        latest: {
+            id: string;
+            performed_on: string;
+            label: string | null;
+            partner: string | null;
+            client: string | null;
+            margin_cents: number;
+            actual: boolean;
+        }[];
+    } | null;
 }
 
 function SessionsStarting({ sessions }: { sessions: { total: number; rows: StartingSession[] } }) {
@@ -365,6 +379,21 @@ export default function Dashboard({ recent_views, counters, commercial, sessions
                                                 {formatCentsWhole(partners.sale_cents)} vendus
                                             </CardDescription>
                                         </CardHeader>
+                                        {partners.latest.length > 0 && (
+                                            <CardContent>
+                                                <ul className="grid gap-1 text-sm" aria-label="Derniers mouvements partenaires">
+                                                    {partners.latest.map((row) => (
+                                                        <li key={row.id} className="flex justify-between gap-2">
+                                                            <span className="min-w-0 truncate">
+                                                                {row.label}
+                                                                {row.client ? ` · ${row.client}` : ''}
+                                                            </span>
+                                                            <span className="shrink-0 tabular-nums">{formatCentsWhole(row.margin_cents)}</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </CardContent>
+                                        )}
                                     </Card>
                                 </Link>
                             </section>

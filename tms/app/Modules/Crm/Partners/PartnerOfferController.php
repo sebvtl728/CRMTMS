@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Core\Users\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Partner offers (« formations partenaires »): « Gérer les partenaires » on
@@ -24,7 +25,16 @@ class PartnerOfferController extends Controller
     public function update(PartnerOfferRequest $request, PartnerOffer $partnerOffer): RedirectResponse
     {
         $this->authorizeOffers($request);
-        $partnerOffer->update([...$request->offerAttributes(), 'archived_at' => null]);
+        $attributes = $request->offerAttributes();
+        if ($partnerOffer->sales()->withTrashed()->exists()) {
+            // The sales read their partner, label and unit from the offer: those stay as they were.
+            foreach (['organisation_id' => 'Le partenaire', 'direction' => 'Le sens', 'unit_id' => "L'unité"] as $key => $label) {
+                if (($attributes[$key] ?? null) !== $partnerOffer->{$key}) {
+                    throw ValidationException::withMessages([$key => "{$label} d'une formation déjà utilisée ne se change pas : archivez-la et créez-en une autre."]);
+                }
+            }
+        }
+        $partnerOffer->update([...$attributes, 'archived_at' => null]);
 
         return back()->with('status', 'Formation partenaire modifiée.');
     }

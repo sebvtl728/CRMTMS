@@ -260,12 +260,15 @@ export function PartnerSaleDialog({
     sale,
     offers,
     das,
+    users,
     onClose,
 }: {
     open: boolean;
     sale: SaleRow | null;
     offers: OfferRow[];
     das: Option[];
+    /** Empty with a « Ses fiches » manage scope: the responsible is the user. */
+    users: { value: string; label: string }[];
     onClose: () => void;
 }) {
     const form = useForm({
@@ -282,6 +285,7 @@ export function PartnerSaleDialog({
         invoiced_by: 'us',
         das_id: '',
         notes: '',
+        responsible_user_id: '',
     });
     const { data, setData, errors, processing } = form;
     const [clientLabel, setClientLabel] = useState('');
@@ -313,6 +317,7 @@ export function PartnerSaleDialog({
             invoiced_by: sale?.invoiced_by ?? 'us',
             das_id: sale?.das_id ?? '',
             notes: sale?.notes ?? '',
+            responsible_user_id: sale?.responsible_user_id ?? '',
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, sale]);
@@ -460,6 +465,23 @@ export function PartnerSaleDialog({
                                 ))}
                             </select>
                         </Field>
+                        {users.length > 0 && (
+                            <Field id="sale-responsible" label="Responsable" error={errors.responsible_user_id}>
+                                <select
+                                    id="sale-responsible"
+                                    className={SELECT}
+                                    value={data.responsible_user_id}
+                                    onChange={(e) => setData('responsible_user_id', e.target.value)}
+                                >
+                                    <option value="">{sale ? 'Inchangé' : 'Moi'}</option>
+                                    {users.map((u) => (
+                                        <option key={u.value} value={u.value}>
+                                            {u.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </Field>
+                        )}
                     </div>
                     {preview && (
                         <dl className="bg-muted/50 grid grid-cols-2 gap-x-4 gap-y-1 rounded-md p-3 text-sm" aria-live="polite">

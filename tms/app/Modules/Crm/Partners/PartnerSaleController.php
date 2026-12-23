@@ -21,7 +21,7 @@ class PartnerSaleController extends Controller
     public function store(PartnerSaleRequest $request): RedirectResponse
     {
         $user = $this->user($request);
-        $sale = new PartnerSale([...$request->saleAttributes(), 'responsible_user_id' => $user->id]);
+        $sale = new PartnerSale([...$request->saleAttributes(), 'responsible_user_id' => $this->responsible($request, $user, $user->id)]);
         $this->guardScope($sale, $user);
         $sale->save();
 
@@ -32,11 +32,18 @@ class PartnerSaleController extends Controller
     {
         $user = $this->user($request);
         abort_unless(PartnerVisibility::allows($partnerSale, $user, Permissions::PARTNERS_MANAGE), 404);
-        $partnerSale->fill($request->saleAttributes());
+        $partnerSale->fill([...$request->saleAttributes(), 'responsible_user_id' => $this->responsible($request, $user, $partnerSale->responsible_user_id)]);
         $this->guardScope($partnerSale, $user);
+        // The actual share was typed against the old amounts: it no longer holds.
+        $cleared = $partnerSale->actual_share_cents !== null
+            && $partnerSale->isDirty(['partner_offer_id', 'direction', 'invoiced_by', 'quantity', 'unit_price_cents', 'share_mode', 'share_amount_cents', 'share_rate_bp']);
+        if ($cleared) {
+            $partnerSale->actual_share_cents = null;
+            $partnerSale->actual_reference = null;
+        }
         $partnerSale->save();
 
-        return back()->with('status', 'Mouvement modifié.');
+        return back()->with('status', $cleared ? 'Mouvement modifié. Les montants ont changé : saisissez à nouveau le réel.' : 'Mouvement modifié.');
     }
 
     public function actual(Request $request, PartnerSale $partnerSale): RedirectResponse
@@ -82,6 +89,17 @@ class PartnerSaleController extends Controller
         if ($scope === AccessScope::Das && ! in_array($sale->das_id, CrmVisibility::followedDas($user), true)) {
             throw ValidationException::withMessages(['das_id' => 'Choisissez un des DAS que vous suivez.']);
         }
+    }
+
+    /** The responsible chosen in the form, only with a manage scope wider than « Ses fiches ». */
+    private function responsible(Request $request, User $user, ?string $current): string
+    {
+        $chosen = $request->input('responsible_user_id');
+        if (! is_string($chosen) || $chosen === '' || Scopes::of($user, Permissions::PARTNERS_MANAGE) === AccessScope::Own) {
+            return $current ?? $user->id;
+        }
+
+        return User::query()->whereKey($chosen)->exists() ? $chosen : throw ValidationException::withMessages(['responsible_user_id' => 'Choisissez un utilisateur de la liste.']);
     }
 
     private function user(Request $request): User
