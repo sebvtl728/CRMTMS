@@ -12,7 +12,7 @@ import { type Option, type Paginated } from '@/lib/crm';
 import { sessionDates, sessionLocation, sessionStatusVariant, type SessionRow } from '@/lib/sessions';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Columns3, List, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Columns3, Download, List, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 interface Filters {
@@ -42,7 +42,7 @@ interface IndexProps {
     with_cancelled: boolean;
     filters: Filters;
     options: { status: Option[]; kind: Option[]; modality: Option[]; das: Option[]; training: Option[]; responsible: Option[]; sort: Option[] };
-    can: { create: boolean; trash: boolean };
+    can: { create: boolean; trash: boolean; export: boolean };
     status?: string;
 }
 
@@ -102,6 +102,8 @@ export default function SessionsIndex({ view, sessions, board, with_cancelled, f
     const more = [filters.kind, filters.modality, filters.responsible, filters.from, filters.to].filter(Boolean).length;
     const [moreOpen, setMoreOpen] = useState(more > 0);
     const first = useRef(true);
+    const [checking, setChecking] = useState(false);
+    const [refusal, setRefusal] = useState<string | null>(null);
 
     const visit = (changes: Partial<Filters>) =>
         router.get(route('sessions.index'), sessionsQuery({ ...filters, ...changes }, view, with_cancelled), { preserveState: true, replace: true });
@@ -158,6 +160,30 @@ export default function SessionsIndex({ view, sessions, board, with_cancelled, f
             filters.trashed,
     );
 
+    /** The filtered list as CSV, after a JSON pre-flight (the export may be refused: too many rows, throttle). */
+    const download = async () => {
+        const query = new URLSearchParams(sessionsQuery(filters, 'liste'));
+        setRefusal(null);
+        setChecking(true);
+        try {
+            const response = await fetch(`${route('sessions.export.check')}?${query}`, {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+            const json = (await response.json().catch(() => ({}))) as { allowed?: boolean; message?: string | null };
+            if (!response.ok || json.allowed === false) {
+                setRefusal(json.message ?? 'Export impossible pour le moment.');
+
+                return;
+            }
+            window.location.assign(`${route('sessions.export')}?${query}`);
+        } catch {
+            setRefusal("L'export a échoué, réessayez.");
+        } finally {
+            setChecking(false);
+        }
+    };
+
     const statusBadge = (row: SessionRow) => (
         <Badge variant={sessionStatusVariant(row.status)} className="whitespace-nowrap">
             {row.status_label}
@@ -192,6 +218,19 @@ export default function SessionsIndex({ view, sessions, board, with_cancelled, f
                                 Colonnes
                             </Button>
                         </div>
+                        {can.export && (
+                            <div className="grid gap-1">
+                                <Button type="button" variant="outline" onClick={download} disabled={checking}>
+                                    <Download className="h-4 w-4" />
+                                    Exporter (.csv)
+                                </Button>
+                                {refusal && (
+                                    <p role="alert" className="text-destructive max-w-xs text-sm">
+                                        {refusal}
+                                    </p>
+                                )}
+                            </div>
+                        )}
                         <Button asChild variant="outline">
                             <Link href={route('sessions.calendar')}>
                                 <CalendarDays className="h-4 w-4" />

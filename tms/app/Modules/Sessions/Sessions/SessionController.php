@@ -76,7 +76,7 @@ class SessionController extends Controller
             'with_cancelled' => $withCancelled,
             'filters' => $filters,
             'options' => SessionListQuery::options(),
-            'can' => ['create' => $user->can(Permissions::SESSIONS_UPDATE), 'trash' => $user->can(Permissions::SESSIONS_DELETE)],
+            'can' => ['create' => $user->can(Permissions::SESSIONS_UPDATE), 'trash' => $user->can(Permissions::SESSIONS_DELETE), 'export' => $user->can('crm.export')],
             'status' => $request->session()->get('status'),
         ]);
     }
