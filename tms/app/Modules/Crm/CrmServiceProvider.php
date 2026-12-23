@@ -49,6 +49,9 @@ use App\Modules\Crm\Opportunities\OpportunityPolicy;
 use App\Modules\Crm\Opportunities\OpportunityTraining;
 use App\Modules\Crm\Opportunities\StageChange;
 use App\Modules\Crm\Organisations\Organisation;
+use App\Modules\Crm\Partners\PartnerFicheBlock;
+use App\Modules\Crm\Public\FicheBlocks;
+use App\Modules\Crm\Partners\PartnerIndicator;
 use App\Modules\Crm\Partners\PartnerOffer;
 use App\Modules\Crm\Partners\PartnerSale;
 use App\Modules\Crm\Partners\PartnerVisibility;
@@ -164,10 +167,11 @@ class CrmServiceProvider extends ServiceProvider
         // Demo data of the sandbox (tms:demo:seed): its quotes use the catalogue's trainings.
         DemoData::register('crm', CrmDemo::seed(...), ['core', 'catalogue']);
         // Lot 1e: the dashboard cards of the CRM.
-        foreach ([...ActivityIndicators::all(), ...PipelineIndicators::all(), ...QuoteIndicators::all(), ...MonthIndicators::all()] as $indicator) {
+        foreach ([...ActivityIndicators::all(), ...PipelineIndicators::all(), ...QuoteIndicators::all(), ...MonthIndicators::all(), PartnerIndicator::make()] as $indicator) {
             Indicators::register($indicator);
         }
         self::registerReferenceUsage();
+        FicheBlocks::register('organisation', 'crm.partner', fn (string $id, User $viewer) => PartnerFicheBlock::for($id, $viewer));
         self::registerLinkedData();
         self::registerTrainingUsage();
         self::registerContactSources();

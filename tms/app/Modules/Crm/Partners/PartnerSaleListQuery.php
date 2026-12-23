@@ -109,6 +109,21 @@ final class PartnerSaleListQuery
         return $rows->map(fn ($r) => ['label' => (string) $r->label, 'value' => (int) $r->value])->values()->all();
     }
 
+    /**
+     * Margin by offer id, in one query.
+     *
+     * @param  Builder<PartnerSale>  $query
+     * @return array<string, int>
+     */
+    public static function byOffer(Builder $query): array
+    {
+        $sql = PartnerMargin::sql();
+
+        return (clone $query)->reorder()->toBase()->groupBy('partner_sales.partner_offer_id')
+            ->selectRaw("partner_sales.partner_offer_id as id, sum({$sql['margin']}) as value")->get()
+            ->mapWithKeys(fn ($r) => [(string) $r->id => (int) $r->value])->all();
+    }
+
     /** Relations a row needs (batch loading). */
     public const WITH = ['offer.partner:id,name', 'offer.unit:id,label', 'organisation:id,name', 'person:id,first_name,last_name', 'das:id,label', 'responsible:id,name'];
 

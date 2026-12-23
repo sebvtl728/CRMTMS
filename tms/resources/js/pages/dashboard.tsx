@@ -79,6 +79,8 @@ interface Props {
     commercial: Commercial | null;
     /** « Sessions qui démarrent dans les 7 jours »: null without sessions.sessions.view. */
     sessions_starting: { total: number; rows: StartingSession[] } | null;
+    /** « Partenaires » of the month (crm.partners.view). */
+    partners?: { count: number; sale_cents: number; margin_cents: number; url: string } | null;
 }
 
 function SessionsStarting({ sessions }: { sessions: { total: number; rows: StartingSession[] } }) {
@@ -183,7 +185,7 @@ function NextMeetings({ meetings }: { meetings: Meeting[] }) {
 const numberFormat = new Intl.NumberFormat('fr-FR');
 const percentFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 
-export default function Dashboard({ recent_views, counters, commercial, sessions_starting }: Props) {
+export default function Dashboard({ recent_views, counters, commercial, sessions_starting, partners }: Props) {
     const { auth } = usePage<SharedData>().props;
     const can = (permission: string) => auth.permissions.includes(permission);
 
@@ -340,6 +342,27 @@ export default function Dashboard({ recent_views, counters, commercial, sessions
                                                             ? ` · atteint ${formatRate(commercial.revenue.rate)} (${formatCentsWhole(commercial.revenue.targeted_total_cents)} signés sur ces DAS)`
                                                             : '')
                                                       : 'Devis acceptés et opportunités gagnées'}
+                                            </CardDescription>
+                                        </CardHeader>
+                                    </Card>
+                                </Link>
+                            </section>
+                        )}
+                        {partners && (
+                            <section aria-label="Partenaires du mois">
+                                <Link
+                                    href={partners.url}
+                                    className="focus-visible:ring-ring block h-full rounded-lg focus-visible:ring-2 focus-visible:outline-none"
+                                >
+                                    <Card className="bg-muted hover:bg-accent h-full border-transparent transition-colors">
+                                        <CardHeader>
+                                            <CardDescription>CA partenaires · ce mois</CardDescription>
+                                            <CardTitle className="text-[40px] leading-[1.1] tracking-tight">
+                                                {formatCentsWhole(partners.margin_cents)}
+                                            </CardTitle>
+                                            <CardDescription>
+                                                {numberFormat.format(partners.count)} mouvement{partners.count > 1 ? 's' : ''} ·{' '}
+                                                {formatCentsWhole(partners.sale_cents)} vendus
                                             </CardDescription>
                                         </CardHeader>
                                     </Card>
