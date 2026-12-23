@@ -54,7 +54,7 @@ it('shows the direction every sale and nothing to a user without the right', fun
 });
 
 it('lists the partner rights in « Rôles et droits »', function () {
-    expect(Permissions::GROUPS['Partenaires'])->toBe([Permissions::PARTNERS_VIEW, Permissions::PARTNERS_MANAGE])
+    expect(Permissions::GROUPS['Partenaires'])->toBe([Permissions::PARTNERS_VIEW, Permissions::PARTNERS_MANAGE, Permissions::PARTNERS_DELETE])
         ->and(Permissions::scoped())->toContain(Permissions::PARTNERS_VIEW, Permissions::PARTNERS_MANAGE)
         ->and(Permissions::requires()[Permissions::PARTNERS_MANAGE])->toBe(Permissions::PARTNERS_VIEW);
 });

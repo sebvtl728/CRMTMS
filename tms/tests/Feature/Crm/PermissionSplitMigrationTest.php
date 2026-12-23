@@ -64,7 +64,7 @@ function backTo042(): Tenant
     // Nor the CRM settings right (split from the old settings right in 2026-12).
     RoleModel::query()->get()->each(fn (RoleModel $r) => $r->revokePermissionTo('crm.settings'));
     // Nor the partners rights (2026-12-23).
-    RoleModel::query()->get()->each(fn (RoleModel $r) => $r->revokePermissionTo(['crm.partners.view', 'crm.partners.manage']));
+    RoleModel::query()->get()->each(fn (RoleModel $r) => $r->revokePermissionTo(['crm.partners.view', 'crm.partners.manage', 'crm.partners.delete']));
     DB::table(Scopes::TABLE)->where('permission', 'like', 'crm.partners.%')->delete();
     splitMigration()->down();
     Scopes::forget();
@@ -114,7 +114,7 @@ it('migration maps every default role', function () {
     expect(collect(crmMatrix()['assistant'])->filter(fn (string $p) => str_ends_with($p, '.delete'))->values()->all())->toBe(['crm.activities.delete']);
 
     // The administrator of the organisme keeps everything (crm.settings comes back with the 2027 settings split).
-    RoleModel::forSystem(Role::AdminOrganisme)->givePermissionTo(['crm.settings', 'crm.partners.view', 'crm.partners.manage']);
+    RoleModel::forSystem(Role::AdminOrganisme)->givePermissionTo(['crm.settings', 'crm.partners.view', 'crm.partners.manage', 'crm.partners.delete']);
     $admin = admin();
     foreach (Permissions::all() as $permission) {
         expect($admin->fresh()->can($permission), $permission)->toBeTrue();

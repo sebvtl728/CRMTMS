@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Ajouté
+
+- **Partenaires : supprimer une formation utilisée.** Nouveau droit « Supprimer les formations partenaires » (Rôles et droits, administrateur seul par défaut, demande « Gérer les partenaires ») : la corbeille d'une formation utilisée ouvre une fenêtre qui propose de l'archiver ou de la supprimer avec ses mouvements, sur justification obligatoire. La justification est conservée avec la formation et la suppression est journalisée.
+
 ## [0.16.17] - 2026-12-23
 
 ### Ajouté
