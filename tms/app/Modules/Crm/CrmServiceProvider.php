@@ -51,6 +51,7 @@ use App\Modules\Crm\Opportunities\StageChange;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\Partners\PartnerOffer;
 use App\Modules\Crm\Partners\PartnerSale;
+use App\Modules\Crm\Partners\PartnerVisibility;
 use App\Modules\Crm\Organisations\OrganisationPolicy;
 use App\Modules\Crm\People\Person;
 use App\Modules\Crm\People\PersonPolicy;
@@ -295,6 +296,25 @@ class CrmServiceProvider extends ServiceProvider
             }
 
             return $opportunity;
+        });
+
+        // A partner offer: any holder of crm.partners.view (the controller checks « Gérer » on « Tout »).
+        Route::bind('partnerOffer', function (string $value): PartnerOffer {
+            if (! Str::isUuid($value)) {
+                throw (new ModelNotFoundException)->setModel(PartnerOffer::class, [$value]);
+            }
+
+            return PartnerOffer::query()->findOrFail($value);
+        });
+
+        // A partner sale: scope of crm.partners.view (404 outside it).
+        Route::bind('partnerSale', function (string $value): PartnerSale {
+            $user = request()->user();
+            if (! Str::isUuid($value) || ! $user instanceof User) {
+                throw (new ModelNotFoundException)->setModel(PartnerSale::class, [$value]);
+            }
+
+            return PartnerVisibility::sales(PartnerSale::query(), $user)->findOrFail($value);
         });
 
         // A quote: scope of crm.quotes.view, its opportunity must not be
