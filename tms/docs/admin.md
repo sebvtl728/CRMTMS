@@ -173,7 +173,7 @@ docker compose -f compose.prod.yaml --env-file .env exec app php artisan tms:use
 
 ### Les droits, par domaine
 
-Chaque domaine du CRM a ses droits **Consulter**, **Créer et modifier** (créer est inclus dans « modifier ») et **Supprimer**. Un rôle peut donc, par exemple, voir les devis sans pouvoir les modifier. L'écran regroupe les droits en huit thèmes : *Entreprises et personnes*, *Opportunités*, *Devis*, *Actions et agenda*, *Chiffre d'affaires*, *Catalogue*, *Imports, exports et RGPD*, *Administration*.
+Chaque domaine du CRM a ses droits **Consulter**, **Créer et modifier** (créer est inclus dans « modifier ») et **Supprimer**. Un rôle peut donc, par exemple, voir les devis sans pouvoir les modifier. L'écran regroupe les droits en neuf thèmes : *Entreprises et personnes*, *Opportunités*, *Devis*, *Actions et agenda*, *Chiffre d'affaires*, *Partenaires*, *Catalogue*, *Imports, exports et RGPD*, *Administration*.
 
 | Droit | Ce qu'il permet |
 |---|---|
@@ -184,6 +184,8 @@ Chaque domaine du CRM a ses droits **Consulter**, **Créer et modifier** (créer
 | `crm.activities.view` / `.update` / `.delete` | Voir les actions, **À faire**, **Planning**, **Mon agenda** (iCal, Outlook) ; les créer, les modifier, les terminer, les reporter, saisir un compte rendu de RDV ; les supprimer |
 | `crm.activities.team` | **À faire › Équipe** et planning d'un collègue (remplace l'ancien test « administrateur ou direction ») |
 | `crm.revenue.view` | Consulter le chiffre d'affaires par DAS (à périmètre) |
+| `crm.partners.view` | Consulter les partenaires : mouvements, marges, cartes « CA partenaires » (à périmètre) |
+| `crm.partners.manage` | Gérer les partenaires : saisir les mouvements et le réel (à périmètre) ; les formations partenaires demandent le périmètre « Tout » |
 | `crm.revenue.manage` | Fixer les objectifs de chiffre d'affaires |
 | `crm.import`, `crm.export`, `crm.gdpr` | Imports ; exports Excel des listes ; écran RGPD, export des données d'une personne, anonymisation, durée de conservation |
 | `catalogue.view` | Menu **Catalogue** : voir les formations (tout le catalogue, quel que soit le DAS) ; voir et télécharger les plaquettes |

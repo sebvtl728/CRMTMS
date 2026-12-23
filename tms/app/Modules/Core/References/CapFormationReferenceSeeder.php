@@ -54,6 +54,9 @@ final class CapFormationReferenceSeeder
     /** Organisation types that orient trainees (meta.prescriber, Marchés M6b: Région prescriber code), by code. */
     private const PRESCRIBERS = ['prescripteur'];
 
+    /** @var array<string, string> organisation type code => meta.partner */
+    private const PARTNERS = ['sous-traitant' => 'subcontractor', 'revendeur' => 'reseller'];
+
     /** @var list<string> funding modes created by the current run (linked to their funding type). */
     private static array $created = [];
 
@@ -125,7 +128,8 @@ final class CapFormationReferenceSeeder
         'payment_method' => ['Virement', 'Chèque', 'Carte bancaire', 'Espèces', 'Prélèvement'],
         'complaint_channel' => ['E-mail', 'Téléphone', 'Courrier', 'Questionnaire', 'Oral', 'Autre'],
         'improvement_source' => ['Réclamation', 'Questionnaire', 'Audit', 'Interne', 'Veille'],
-        'organisation_type' => ['Entreprise cliente', 'OPCO', 'Financeur public', 'Sous-traitant', 'Co-traitant', 'Prescripteur'],
+        'organisation_type' => ['Entreprise cliente', 'OPCO', 'Financeur public', 'Sous-traitant', 'Co-traitant', 'Prescripteur', 'Revendeur'],
+        'partner_unit' => ['Jour', 'Stagiaire', 'Forfait'],
         'training_modality' => ['Présentiel', 'Distanciel (classe virtuelle)', 'FOAD / e-learning', 'Mixte'],
         'commitment_type' => ['Marché', 'Accord-cadre', 'Convention / subvention', 'Aide individuelle'],
         'commitment_billing_mode' => ['Par dossier', 'Global par lot', 'Forfait par place', 'Avance – acomptes – solde'],
@@ -171,6 +175,9 @@ final class CapFormationReferenceSeeder
                     }
                     if ($list === ReferenceList::OrganisationType->value && in_array($code, self::PRESCRIBERS, true)) {
                         $meta = ['prescriber' => true];
+                    }
+                    if ($list === ReferenceList::OrganisationType->value && isset(self::PARTNERS[$code])) {
+                        $meta = ['partner' => self::PARTNERS[$code]];
                     }
                     if ($list === ReferenceList::CommitmentBillingMode->value) {
                         $meta = ['billing' => self::BILLING_MODES[$i]];

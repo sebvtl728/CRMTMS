@@ -136,7 +136,7 @@ it('writes amounts, probability and dates as real numbers and dates with french 
     foreach ($reader->getSheetIterator() as $sheet) {
         foreach ($sheet->getRowIterator() as $i => $row) {
             if ($i === 2) {
-                $cells = $row->getCells();
+                $cells = $row->cells;
             }
         }
         break;

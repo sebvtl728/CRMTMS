@@ -6,6 +6,7 @@ use App\Modules\Core\Access\Scopes;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Dashboard\CommercialSummary;
 use App\Modules\Crm\Organisations\Organisation;
+use App\Modules\Crm\Partners\PartnerSummary;
 use App\Modules\Crm\People\Person;
 use App\Modules\Crm\Permissions;
 use App\Modules\Crm\Search\RecentViews;
@@ -42,6 +43,8 @@ class DashboardController extends Controller
                 'people' => CrmVisibility::people(Person::query(), $user)->count(),
             ] : null,
             'commercial' => $crm ? CommercialSummary::for($user, CarbonImmutable::now()) : null,
+            // « Partenaires » of the month (crm.partners.view and its scope).
+            'partners' => PartnerSummary::forMonth($user, CarbonImmutable::now()),
             // « Sessions qui démarrent dans les 7 jours » (sessions.sessions.view and its scope).
             'sessions_starting' => StartingSoon::for($user, CarbonImmutable::now('Europe/Paris')),
         ]);

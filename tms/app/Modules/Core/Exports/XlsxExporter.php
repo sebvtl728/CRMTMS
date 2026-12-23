@@ -75,7 +75,7 @@ final class XlsxExporter
             $writer = new Writer;
             $writer->openToFile('php://output');
             $writer->getCurrentSheet()->setName($resource->sheetName());
-            $writer->addRow(Row::fromValues($headers, (new Style)->setFontBold()));
+            $writer->addRow(Row::fromValuesWithStyle($headers, (new Style)->withFontBold(true)));
 
             $styles = [];
             foreach ((clone $query)->with($resource->with($user))->lazy(self::CHUNK) as $model) {
@@ -100,7 +100,7 @@ final class XlsxExporter
         if (! $value instanceof ExportCell) {
             return Cell::fromValue(self::neutralise($value) ?? '');
         }
-        $style = $styles[$value->format] ??= (new Style)->setFormat($value->format);
+        $style = $styles[$value->format] ??= (new Style)->withFormat($value->format);
 
         return $value->value instanceof DateTimeInterface
             ? new DateTimeCell($value->value, $style)

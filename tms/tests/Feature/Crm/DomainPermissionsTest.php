@@ -26,7 +26,7 @@ it('declares the rights per domain with their scope', function () {
         'crm.opportunities.view', 'crm.opportunities.update', 'crm.opportunities.delete',
         'crm.quotes.view', 'crm.quotes.update', 'crm.quotes.delete',
         'crm.activities.view', 'crm.activities.update', 'crm.activities.delete',
-        'crm.revenue.view',
+        'crm.revenue.view', 'crm.partners.view', 'crm.partners.manage',
     ]);
     foreach (Permissions::scoped() as $permission) {
         expect(CorePermissions::isScoped($permission), $permission)->toBeTrue();
@@ -38,7 +38,7 @@ it('declares the rights per domain with their scope', function () {
     $this->actingAs(admin(twoFactor: true))->get('/admin/roles')->assertInertia(fn (Assert $page) => $page
         ->where('modules', fn ($modules) => collect($modules)->first()['groups'] !== null
             && collect(collect($modules)->first()['groups'])->pluck('label')->all() === [
-                'Entreprises et personnes', 'Opportunités', 'Devis', 'Actions et agenda', "Chiffre d'affaires", 'Tableaux de bord', 'Imports, exports', 'Réglages du CRM',
+                'Entreprises et personnes', 'Opportunités', 'Devis', 'Actions et agenda', "Chiffre d'affaires", 'Partenaires', 'Tableaux de bord', 'Imports, exports', 'Réglages du CRM',
             ]));
 });
 

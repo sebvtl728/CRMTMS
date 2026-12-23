@@ -24,6 +24,8 @@ use App\Modules\Crm\Import\ValueMapper;
 use App\Modules\Crm\Opportunities\Opportunity;
 use App\Modules\Crm\Opportunities\OpportunityStage;
 use App\Modules\Crm\Organisations\Organisation;
+use App\Modules\Crm\Partners\PartnerOffer;
+use App\Modules\Crm\Partners\PartnerSale;
 use App\Modules\Crm\People\Person;
 use App\Modules\Crm\Quotes\Quote;
 use App\Modules\Crm\Quotes\QuoteWriter;
@@ -524,4 +526,54 @@ function restoreGuideSections(array $sections): void
 function opcoFixture(string $name): array
 {
     return json_decode((string) file_get_contents(__DIR__.'/Fixtures/opco/'.$name.'.json'), true, flags: JSON_THROW_ON_ERROR);
+}
+
+/*
+|--------------------------------------------------------------------------
+| Partners helpers (CRM › Partenaires)
+|--------------------------------------------------------------------------
+*/
+
+/** An entreprise holding the partner role of $kind (subcontractor | reseller); the references must be seeded. */
+function partnerOrganisation(string $name = 'Partenaire', string $kind = 'subcontractor'): Organisation
+{
+    $org = Organisation::create(['name' => $name]);
+    $type = ReferenceItem::query()->where('list', ReferenceList::OrganisationType)
+        ->where('meta->partner', $kind)->firstOrFail();
+    $org->types()->attach($type->id, ['tenant_id' => tenant()->id]);
+
+    return $org;
+}
+
+/**
+ * A partner offer (1 800 € per day, 25 % by default).
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function partnerOffer(array $attributes = []): PartnerOffer
+{
+    $unit = ReferenceItem::query()->where('list', ReferenceList::PartnerUnit)->orderBy('position')->firstOrFail();
+
+    return PartnerOffer::create([
+        'organisation_id' => $attributes['organisation_id'] ?? partnerOrganisation()->id,
+        'direction' => 'subcontracting', 'invoiced_by' => 'us', 'label' => 'Formation partenaire',
+        'unit_id' => $unit->id, 'unit_price_cents' => 180000, 'share_mode' => 'percent', 'share_rate_bp' => 2500,
+        ...$attributes,
+    ]);
+}
+
+/**
+ * A sale of $offer (copied values), on 2026-12-10 by default.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function partnerSale(PartnerOffer $offer, array $attributes = []): PartnerSale
+{
+    return PartnerSale::create([
+        'partner_offer_id' => $offer->id, 'direction' => $offer->direction, 'invoiced_by' => $offer->invoiced_by,
+        'das_id' => $offer->das_id, 'performed_on' => '2026-12-10', 'quantity' => '1',
+        'unit_price_cents' => $offer->unit_price_cents, 'share_mode' => $offer->share_mode,
+        'share_amount_cents' => $offer->share_amount_cents, 'share_rate_bp' => $offer->share_rate_bp, 'fees_cents' => 0,
+        ...$attributes,
+    ]);
 }

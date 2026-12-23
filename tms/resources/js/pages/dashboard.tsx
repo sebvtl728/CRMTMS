@@ -79,6 +79,22 @@ interface Props {
     commercial: Commercial | null;
     /** « Sessions qui démarrent dans les 7 jours »: null without sessions.sessions.view. */
     sessions_starting: { total: number; rows: StartingSession[] } | null;
+    /** « Partenaires » of the month (crm.partners.view). */
+    partners?: {
+        count: number;
+        sale_cents: number;
+        margin_cents: number;
+        url: string;
+        latest: {
+            id: string;
+            performed_on: string;
+            label: string | null;
+            partner: string | null;
+            client: string | null;
+            margin_cents: number;
+            actual: boolean;
+        }[];
+    } | null;
 }
 
 function SessionsStarting({ sessions }: { sessions: { total: number; rows: StartingSession[] } }) {
@@ -183,7 +199,7 @@ function NextMeetings({ meetings }: { meetings: Meeting[] }) {
 const numberFormat = new Intl.NumberFormat('fr-FR');
 const percentFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 
-export default function Dashboard({ recent_views, counters, commercial, sessions_starting }: Props) {
+export default function Dashboard({ recent_views, counters, commercial, sessions_starting, partners }: Props) {
     const { auth } = usePage<SharedData>().props;
     const can = (permission: string) => auth.permissions.includes(permission);
 
@@ -342,6 +358,42 @@ export default function Dashboard({ recent_views, counters, commercial, sessions
                                                       : 'Devis acceptés et opportunités gagnées'}
                                             </CardDescription>
                                         </CardHeader>
+                                    </Card>
+                                </Link>
+                            </section>
+                        )}
+                        {partners && (
+                            <section aria-label="Partenaires du mois">
+                                <Link
+                                    href={partners.url}
+                                    className="focus-visible:ring-ring block h-full rounded-lg focus-visible:ring-2 focus-visible:outline-none"
+                                >
+                                    <Card className="bg-muted hover:bg-accent h-full border-transparent transition-colors">
+                                        <CardHeader>
+                                            <CardDescription>CA partenaires · ce mois</CardDescription>
+                                            <CardTitle className="text-[40px] leading-[1.1] tracking-tight">
+                                                {formatCentsWhole(partners.margin_cents)}
+                                            </CardTitle>
+                                            <CardDescription>
+                                                {numberFormat.format(partners.count)} mouvement{partners.count > 1 ? 's' : ''} ·{' '}
+                                                {formatCentsWhole(partners.sale_cents)} vendus
+                                            </CardDescription>
+                                        </CardHeader>
+                                        {partners.latest.length > 0 && (
+                                            <CardContent>
+                                                <ul className="grid gap-1 text-sm" aria-label="Derniers mouvements partenaires">
+                                                    {partners.latest.map((row) => (
+                                                        <li key={row.id} className="flex justify-between gap-2">
+                                                            <span className="min-w-0 truncate">
+                                                                {row.label}
+                                                                {row.client ? ` · ${row.client}` : ''}
+                                                            </span>
+                                                            <span className="shrink-0 tabular-nums">{formatCentsWhole(row.margin_cents)}</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </CardContent>
+                                        )}
                                     </Card>
                                 </Link>
                             </section>

@@ -50,8 +50,16 @@ use App\Modules\Crm\Opportunities\OpportunityTraining;
 use App\Modules\Crm\Opportunities\StageChange;
 use App\Modules\Crm\Organisations\Organisation;
 use App\Modules\Crm\Organisations\OrganisationPolicy;
+use App\Modules\Crm\Partners\PartnerFicheBlock;
+use App\Modules\Crm\Partners\PartnerFicheData;
+use App\Modules\Crm\Partners\PartnerIndicator;
+use App\Modules\Crm\Partners\PartnerOffer;
+use App\Modules\Crm\Partners\PartnerSale;
+use App\Modules\Crm\Partners\PartnerVisibility;
 use App\Modules\Crm\People\Person;
 use App\Modules\Crm\People\PersonPolicy;
+use App\Modules\Crm\Public\FicheBlocks;
+use App\Modules\Crm\Public\FicheLinks;
 use App\Modules\Crm\Quotes\Quote;
 use App\Modules\Crm\Quotes\QuoteBrochure;
 use App\Modules\Crm\Quotes\QuoteLine;
@@ -124,6 +132,8 @@ class CrmServiceProvider extends ServiceProvider
             'organisation' => Organisation::class,
             'person' => Person::class,
             'affiliation' => Affiliation::class,
+            'partner_offer' => PartnerOffer::class,
+            'partner_sale' => PartnerSale::class,
             'note' => Note::class,
             'attachment' => Attachment::class,
             'saved_filter' => SavedFilter::class,
@@ -159,10 +169,13 @@ class CrmServiceProvider extends ServiceProvider
         // Demo data of the sandbox (tms:demo:seed): its quotes use the catalogue's trainings.
         DemoData::register('crm', CrmDemo::seed(...), ['core', 'catalogue']);
         // Lot 1e: the dashboard cards of the CRM.
-        foreach ([...ActivityIndicators::all(), ...PipelineIndicators::all(), ...QuoteIndicators::all(), ...MonthIndicators::all()] as $indicator) {
+        foreach ([...ActivityIndicators::all(), ...PipelineIndicators::all(), ...QuoteIndicators::all(), ...MonthIndicators::all(), PartnerIndicator::make()] as $indicator) {
             Indicators::register($indicator);
         }
         self::registerReferenceUsage();
+        FicheLinks::registerMerge('crm.partners', PartnerFicheData::merge(...));
+        FicheLinks::registerAnonymisation('crm.partners', PartnerFicheData::anonymise(...));
+        FicheBlocks::register('organisation', 'crm.partner', fn (string $id, User $viewer) => PartnerFicheBlock::for($id, $viewer));
         self::registerLinkedData();
         self::registerTrainingUsage();
         self::registerContactSources();
@@ -291,6 +304,25 @@ class CrmServiceProvider extends ServiceProvider
             }
 
             return $opportunity;
+        });
+
+        // A partner offer: any holder of crm.partners.view (the controller checks « Gérer » on « Tout »).
+        Route::bind('partnerOffer', function (string $value): PartnerOffer {
+            if (! Str::isUuid($value)) {
+                throw (new ModelNotFoundException)->setModel(PartnerOffer::class, [$value]);
+            }
+
+            return PartnerOffer::query()->findOrFail($value);
+        });
+
+        // A partner sale: scope of crm.partners.view (404 outside it).
+        Route::bind('partnerSale', function (string $value): PartnerSale {
+            $user = request()->user();
+            if (! Str::isUuid($value) || ! $user instanceof User) {
+                throw (new ModelNotFoundException)->setModel(PartnerSale::class, [$value]);
+            }
+
+            return PartnerVisibility::sales(PartnerSale::query(), $user)->findOrFail($value);
         });
 
         // A quote: scope of crm.quotes.view, its opportunity must not be
@@ -509,6 +541,8 @@ class CrmServiceProvider extends ServiceProvider
             new GuideSection('crm.revenue.read', $revenue, "Le chiffre d'affaires par DAS", 1, 'chiffre-d-affaires/chiffre-d-affaires.md', [Permissions::REVENUE_VIEW]),
             new GuideSection('crm.revenue.targets', $revenue, "Fixer les objectifs de chiffre d'affaires", 2, 'chiffre-d-affaires/objectifs.md', [Permissions::REVENUE_MANAGE, Permissions::REVENUE_VIEW]),
             new GuideSection('crm.dashboards', $revenue, 'Les tableaux de bord commerciaux', 3, 'chiffre-d-affaires/tableaux-de-bord.md', [Permissions::DASHBOARDS_VIEW]),
+            new GuideSection('crm.partners', $revenue, 'Les partenaires : sous-traitants et revendeurs', 3, 'chiffre-d-affaires/partenaires.md', [Permissions::PARTNERS_VIEW]),
+            new GuideSection('crm.partners.entry', $revenue, 'Saisir les formations et les mouvements des partenaires', 3, 'chiffre-d-affaires/partenaires-saisie.md', [Permissions::PARTNERS_MANAGE, Permissions::PARTNERS_VIEW]),
             new GuideSection('crm.settings', $revenue, 'Les réglages du CRM', 4, 'administration/reglages-crm.md', [Permissions::SETTINGS]),
 
             new GuideSection('crm.data.import', $data, 'Importer un fichier', 1, 'imports-exports-rgpd/importer.md', [Permissions::IMPORT]),
@@ -532,6 +566,9 @@ class CrmServiceProvider extends ServiceProvider
             || ($fiche instanceof Person && DB::table('opportunity_contacts')->where('person_id', $fiche->getKey())->exists()));
         LinkedData::register('crm.activities', fn (Organisation|Person $fiche, array $ids): bool => $except(
             Activity::withTrashed()->where($fiche instanceof Organisation ? 'organisation_id' : 'person_id', $fiche->getKey()), $ids)->exists());
+        LinkedData::register('crm.partner_sales', fn (Organisation|Person $fiche, array $ids): bool => $except(
+            PartnerSale::withTrashed()->where($fiche instanceof Organisation ? 'organisation_id' : 'person_id', $fiche->getKey()), $ids)->exists()
+            || ($fiche instanceof Organisation && PartnerOffer::withTrashed()->where('organisation_id', $fiche->getKey())->exists()));
         // A quote names its account, its recipient (an interlocuteur too) and its beneficiaries.
         LinkedData::register('crm.quotes', fn (Organisation|Person $fiche, array $ids): bool => $except(
             $fiche instanceof Organisation
@@ -559,6 +596,8 @@ class CrmServiceProvider extends ServiceProvider
         TrainingUsage::register('fiches', fn (string $trainingId): bool => FicheTrainings::uses($trainingId));
         // Lines of a trashed quote stay too.
         TrainingUsage::register('quotes', fn (string $trainingId): bool => QuoteLine::query()->where('training_id', $trainingId)->exists());
+        // Partner offers, archived or trashed too.
+        TrainingUsage::register('partner_offers', fn (string $trainingId): bool => PartnerOffer::withTrashed()->where('training_id', $trainingId)->exists());
         // A version sent with a quote or from a fiche stays downloadable from the history, its brochure trashed or not.
         Brochures::registerSentCheck('crm', fn (string $versionId): bool => DB::table('quote_brochures')->where('brochure_version_id', $versionId)->exists()
             || DB::table('brochure_sending_versions')->where('brochure_version_id', $versionId)->exists());
@@ -655,5 +694,8 @@ class CrmServiceProvider extends ServiceProvider
         ReferenceUsage::register(ReferenceList::FundingMode, 'quotes', 'funding_mode_id');
         ReferenceUsage::register(ReferenceList::QuoteCancelReason, 'quotes', 'cancel_reason_id');
         ReferenceUsage::register(ReferenceList::Das, 'revenue_targets', 'das_id');
+        ReferenceUsage::register(ReferenceList::Das, 'partner_offers', 'das_id');
+        ReferenceUsage::register(ReferenceList::Das, 'partner_sales', 'das_id');
+        ReferenceUsage::register(ReferenceList::PartnerUnit, 'partner_offers', 'unit_id');
     }
 }

@@ -5,6 +5,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.16.16] - 2026-12-23
+
+### Ajouté
+
+- **CRM › Partenaires : sous-traitants et revendeurs.** Formations partenaires (prix par jour, stagiaire ou forfait, part du partenaire en montant ou en %), mouvements avec client, quantité et frais, marge prévue puis réelle (facture du sous-traitant, commission versée ou montant reçu du revendeur), taux de marque et taux de marge, filtres et export Excel. En revente, le revendeur ou l'organisme facture le client. Carte « CA partenaires » dans les tableaux de bord (vue Mois) et sur l'accueil, onglet « Partenaire » sur la fiche. Droits « Consulter les partenaires » et « Gérer les partenaires » ; type d'organisation « Revendeur » et liste « Unités de prix des partenaires ».
+
 ## [0.16.15] - 2026-12-22
 
 ### Ajouté

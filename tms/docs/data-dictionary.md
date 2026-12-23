@@ -466,6 +466,47 @@ Unique (`tenant_id`, `das_id`, `period_type`, `period_start`) : l'objectif d'un 
 
 Étape « devis envoyé » : clé `meta.quote_stage = true` sur une seule valeur `pipeline_stage` de `reference_items` par organisme.
 
+## CRM : partenaires (RLS)
+
+### `partner_offers` - formations partenaires (sous-traitants et revendeurs)
+| Colonne | Type | Rôle |
+|---|---|---|
+| `id`, `tenant_id` | uuid | |
+| `organisation_id` | uuid (FK `organisations`) | Partenaire (type d'organisation marqué `meta.partner`) |
+| `direction` | string | `subcontracting` (le partenaire réalise) ou `resale` (le partenaire vend) (CHECK) |
+| `invoiced_by` | string | `us` ou `partner` : qui facture le client ; `us` obligatoire en sous-traitance (CHECK) |
+| `label` | string(200) | Nom de la formation |
+| `training_id` | uuid, null | Formation du catalogue (`TrainingUsage`) |
+| `das_id` | uuid, null (FK `reference_items`) | DAS (`ReferenceUsage`) |
+| `unit_id` | uuid (FK `reference_items`, liste `partner_unit`) | Unité du prix (`ReferenceUsage`) |
+| `unit_price_cents` | bigint | Prix de vente HT par unité, en centimes |
+| `share_mode` | string | `amount` (montant par unité) ou `percent` (CHECK) |
+| `share_amount_cents`, `share_rate_bp` | bigint, int, null | Part du partenaire : centimes par unité ou points de base (2500 = 25 %) ; une seule renseignée selon `share_mode` (CHECK) |
+| `notes` | text, null | |
+| `archived_at` | timestamp, null | Formation utilisée retirée de la saisie |
+| `created_by`, `updated_by`, `created_at`, `updated_at`, `deleted_at` | | |
+
+### `partner_sales` - mouvements partenaires
+| Colonne | Type | Rôle |
+|---|---|---|
+| `id`, `tenant_id` | uuid | |
+| `partner_offer_id` | uuid (FK `partner_offers`) | Formation partenaire |
+| `direction`, `invoiced_by` | string | Copiés de la formation à la saisie (CHECK identiques) |
+| `organisation_id`, `person_id` | uuid, null | Client : entreprise ou particulier, pas les deux (CHECK) |
+| `quote_id` | uuid, null | Devis lié |
+| `performed_on` | date | Date de la formation (jour de Paris) : période des listes et des tableaux de bord |
+| `responsible_user_id` | uuid, null | Responsable (périmètre « Ses fiches ») |
+| `das_id` | uuid, null | DAS (périmètre « Ses DAS », `ReferenceUsage`) |
+| `quantity` | numeric(10,2) | Quantité d'unités (CHECK > 0) |
+| `unit_price_cents`, `share_mode`, `share_amount_cents`, `share_rate_bp` | | Copiés de la formation, modifiables |
+| `fees_cents` | bigint | Frais annexes HT à la charge de l'organisme |
+| `actual_share_cents` | bigint, null | Part réelle du partenaire ; null = part prévue |
+| `actual_reference` | string(100), null | N° de la facture du partenaire |
+| `notes` | text, null | Effacées à l'anonymisation de la personne (`$auditPersonal`) |
+| `created_by`, `updated_by`, `created_at`, `updated_at`, `deleted_at` | | |
+
+Marge = prix de vente − part − frais, calculée par `PartnerMargin` (PHP et SQL, arrondi au centime supérieur à partir de 0,5). Journalisées (`partner_offer`, `partner_sale`).
+
 ## CRM : import (lot 1b, RLS)
 
 ### `import_profiles` - profils d'import

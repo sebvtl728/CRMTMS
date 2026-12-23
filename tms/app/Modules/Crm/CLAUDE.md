@@ -66,3 +66,11 @@ Guide : `tms/docs/crm.md` (§ 13 ter), `tms/docs/sessions.md` (§ 11), `tms/docs
 
 - Colonnes `people` `birth_name`, `nationality`, `birth_country` (codes ISO numériques, `Core\Geo\Countries`), `birth_place`, `birth_insee_code`, `nir` : dans `Person::PERSONAL_FIELDS` (audit masqué, anonymisation). **NIR chiffré** (cast `encrypted`, 13 caractères, validé par `Core\Identity\Nir`), caché du modèle, lu en clair **seulement** par `Crm\Public\Trainees::identities` (une requête) ; la fiche personne et l'export RGPD n'affichent que « renseigné ». Saisie par `Trainees::updateProfile`.
 - **Formulaire de la personne** : `PersonRequest` reprend `Trainees::identityRules` (clés absentes = inchangées) ; le NIR n'est jamais renvoyé (`nir_state`), il se saisit pour le changer (vide = inchangé) et seulement avec `Person::NIR_PERMISSION` (nom du droit `admissions.sensitive.view`, sans import d'Admissions). `Trainees::ADMINISTRATIVE`, `identityRules` et `IDENTITY_MESSAGES` sont publics pour les formulaires d'autres modules (info collective).
+
+## Partenaires (sous-traitants et revendeurs, 2026-12-23)
+
+- `Partners/PartnerMargin` est le seul calcul de marge (brick/math HALF_UP) ; `PartnerMargin::sql()` donne les mêmes expressions en SQL (`round(numeric)`) pour totaux et cartes : toute nouvelle somme passe par lui (test de concordance `PartnerMarginSqlTest`).
+- `PartnerSaleListQuery` est la source unique (liste, totaux, export, carte `crm.partner_margin`, accueil `PartnerSummary`, bloc de fiche `PartnerFicheBlock`) ; périmètre par `PartnerVisibility` (`all` / `das` = DAS du mouvement / `own` = responsable). Les formations partenaires ne se gèrent qu'avec le périmètre « Tout » de `crm.partners.manage`.
+- Un mouvement copie prix, part, sens et `invoiced_by` de la formation : modifier une formation ne change pas le passé ; une formation utilisée s'archive (`archived_at`).
+- Partenaire = entreprise dont un type d'organisation porte `meta.partner` (`subcontractor` | `reseller`, `PartnerRoles`) ; jamais un code en dur.
+- La marge partenaires ne s'ajoute pas au CA signé (une sous-traitance liée à un devis y compte déjà).
