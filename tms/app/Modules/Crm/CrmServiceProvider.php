@@ -49,6 +49,8 @@ use App\Modules\Crm\Opportunities\OpportunityPolicy;
 use App\Modules\Crm\Opportunities\OpportunityTraining;
 use App\Modules\Crm\Opportunities\StageChange;
 use App\Modules\Crm\Organisations\Organisation;
+use App\Modules\Crm\Partners\PartnerOffer;
+use App\Modules\Crm\Partners\PartnerSale;
 use App\Modules\Crm\Organisations\OrganisationPolicy;
 use App\Modules\Crm\People\Person;
 use App\Modules\Crm\People\PersonPolicy;
@@ -124,6 +126,8 @@ class CrmServiceProvider extends ServiceProvider
             'organisation' => Organisation::class,
             'person' => Person::class,
             'affiliation' => Affiliation::class,
+            'partner_offer' => PartnerOffer::class,
+            'partner_sale' => PartnerSale::class,
             'note' => Note::class,
             'attachment' => Attachment::class,
             'saved_filter' => SavedFilter::class,
@@ -532,6 +536,9 @@ class CrmServiceProvider extends ServiceProvider
             || ($fiche instanceof Person && DB::table('opportunity_contacts')->where('person_id', $fiche->getKey())->exists()));
         LinkedData::register('crm.activities', fn (Organisation|Person $fiche, array $ids): bool => $except(
             Activity::withTrashed()->where($fiche instanceof Organisation ? 'organisation_id' : 'person_id', $fiche->getKey()), $ids)->exists());
+        LinkedData::register('crm.partner_sales', fn (Organisation|Person $fiche, array $ids): bool => $except(
+            PartnerSale::withTrashed()->where($fiche instanceof Organisation ? 'organisation_id' : 'person_id', $fiche->getKey()), $ids)->exists()
+            || ($fiche instanceof Organisation && PartnerOffer::withTrashed()->where('organisation_id', $fiche->getKey())->exists()));
         // A quote names its account, its recipient (an interlocuteur too) and its beneficiaries.
         LinkedData::register('crm.quotes', fn (Organisation|Person $fiche, array $ids): bool => $except(
             $fiche instanceof Organisation
@@ -559,6 +566,8 @@ class CrmServiceProvider extends ServiceProvider
         TrainingUsage::register('fiches', fn (string $trainingId): bool => FicheTrainings::uses($trainingId));
         // Lines of a trashed quote stay too.
         TrainingUsage::register('quotes', fn (string $trainingId): bool => QuoteLine::query()->where('training_id', $trainingId)->exists());
+        // Partner offers, archived or trashed too.
+        TrainingUsage::register('partner_offers', fn (string $trainingId): bool => PartnerOffer::withTrashed()->where('training_id', $trainingId)->exists());
         // A version sent with a quote or from a fiche stays downloadable from the history, its brochure trashed or not.
         Brochures::registerSentCheck('crm', fn (string $versionId): bool => DB::table('quote_brochures')->where('brochure_version_id', $versionId)->exists()
             || DB::table('brochure_sending_versions')->where('brochure_version_id', $versionId)->exists());
@@ -655,5 +664,8 @@ class CrmServiceProvider extends ServiceProvider
         ReferenceUsage::register(ReferenceList::FundingMode, 'quotes', 'funding_mode_id');
         ReferenceUsage::register(ReferenceList::QuoteCancelReason, 'quotes', 'cancel_reason_id');
         ReferenceUsage::register(ReferenceList::Das, 'revenue_targets', 'das_id');
+        ReferenceUsage::register(ReferenceList::Das, 'partner_offers', 'das_id');
+        ReferenceUsage::register(ReferenceList::Das, 'partner_sales', 'das_id');
+        ReferenceUsage::register(ReferenceList::PartnerUnit, 'partner_offers', 'unit_id');
     }
 }

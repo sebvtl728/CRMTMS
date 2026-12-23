@@ -525,3 +525,53 @@ function opcoFixture(string $name): array
 {
     return json_decode((string) file_get_contents(__DIR__.'/Fixtures/opco/'.$name.'.json'), true, flags: JSON_THROW_ON_ERROR);
 }
+
+/*
+|--------------------------------------------------------------------------
+| Partners helpers (CRM › Partenaires)
+|--------------------------------------------------------------------------
+*/
+
+/** An entreprise holding the partner role of $kind (subcontractor | reseller); the references must be seeded. */
+function partnerOrganisation(string $name = 'Partenaire', string $kind = 'subcontractor'): App\Modules\Crm\Organisations\Organisation
+{
+    $org = App\Modules\Crm\Organisations\Organisation::create(['name' => $name]);
+    $type = App\Modules\Core\References\ReferenceItem::query()->where('list', App\Modules\Core\References\ReferenceList::OrganisationType)
+        ->where('meta->partner', $kind)->firstOrFail();
+    $org->types()->attach($type->id, ['tenant_id' => tenant()->id]);
+
+    return $org;
+}
+
+/**
+ * A partner offer (1 800 € per day, 25 % by default).
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function partnerOffer(array $attributes = []): App\Modules\Crm\Partners\PartnerOffer
+{
+    $unit = App\Modules\Core\References\ReferenceItem::query()->where('list', App\Modules\Core\References\ReferenceList::PartnerUnit)->orderBy('position')->firstOrFail();
+
+    return App\Modules\Crm\Partners\PartnerOffer::create([
+        'organisation_id' => $attributes['organisation_id'] ?? partnerOrganisation()->id,
+        'direction' => 'subcontracting', 'invoiced_by' => 'us', 'label' => 'Formation partenaire',
+        'unit_id' => $unit->id, 'unit_price_cents' => 180000, 'share_mode' => 'percent', 'share_rate_bp' => 2500,
+        ...$attributes,
+    ]);
+}
+
+/**
+ * A sale of $offer (copied values), on 2026-12-10 by default.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function partnerSale(App\Modules\Crm\Partners\PartnerOffer $offer, array $attributes = []): App\Modules\Crm\Partners\PartnerSale
+{
+    return App\Modules\Crm\Partners\PartnerSale::create([
+        'partner_offer_id' => $offer->id, 'direction' => $offer->direction, 'invoiced_by' => $offer->invoiced_by,
+        'das_id' => $offer->das_id, 'performed_on' => '2026-12-10', 'quantity' => '1',
+        'unit_price_cents' => $offer->unit_price_cents, 'share_mode' => $offer->share_mode,
+        'share_amount_cents' => $offer->share_amount_cents, 'share_rate_bp' => $offer->share_rate_bp, 'fees_cents' => 0,
+        ...$attributes,
+    ]);
+}
