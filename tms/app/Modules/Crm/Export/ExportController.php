@@ -8,6 +8,8 @@ use App\Modules\Core\Exports\ExportResource;
 use App\Modules\Core\Exports\XlsxExporter;
 use App\Modules\Core\Users\User;
 use App\Modules\Crm\Opportunities\OpportunityListQuery;
+use App\Modules\Crm\Partners\PartnerSaleExport;
+use App\Modules\Crm\Partners\PartnerSaleListQuery;
 use App\Modules\Crm\People\Person;
 use App\Modules\Crm\Quotes\QuoteListQuery;
 use App\Modules\Crm\Search\CrmResource;
@@ -60,6 +62,17 @@ class ExportController extends Controller
 
         // A search term may be the name of a particulier.
         return $this->run($request, new QuoteExport, 'crm.quotes', $filters, $query, true);
+    }
+
+    /** Partner sales (CRM › Partenaires): the filters and scope of their list. */
+    public function partners(Request $request): StreamedResponse
+    {
+        $filters = PartnerSaleListQuery::filters($request->query());
+
+        /** @var Builder<Model> $query */
+        $query = PartnerSaleListQuery::build($filters, $this->user($request));
+
+        return $this->run($request, new PartnerSaleExport, 'crm.partner_sales', $filters, $query, false);
     }
 
     public function checkQuotes(Request $request): JsonResponse
