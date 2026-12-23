@@ -107,9 +107,8 @@ final class XlsxReader implements TabularReader
      */
     private function records(): Generator
     {
-        $options = new Options;
         // Keeps the iterator key equal to the spreadsheet row number.
-        $options->SHOULD_PRESERVE_EMPTY_ROWS = true;
+        $options = new Options(SHOULD_PRESERVE_EMPTY_ROWS: true);
         $reader = new Reader($options);
 
         try {
@@ -121,7 +120,7 @@ final class XlsxReader implements TabularReader
         try {
             foreach ($reader->getSheetIterator() as $sheet) {
                 foreach ($sheet->getRowIterator() as $line => $row) {
-                    yield (int) $line => array_map(self::text(...), $row->getCells());
+                    yield (int) $line => array_map(self::text(...), $row->cells);
                 }
                 break; // first sheet only
             }
@@ -142,6 +141,8 @@ final class XlsxReader implements TabularReader
             is_float($value) => self::decimal($value),
             $value instanceof DateTimeInterface => $value->format('H:i:s') === '00:00:00' ? $value->format('d/m/Y') : $value->format('d/m/Y H:i'),
             $value instanceof DateInterval => $value->format('%H:%I'),
+            // Rich text (several runs of styles): their text, end to end.
+            is_array($value) => implode('', array_map(fn ($run) => $run->text, $value)),
         };
     }
 

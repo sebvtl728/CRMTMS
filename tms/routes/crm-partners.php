@@ -12,7 +12,7 @@ Route::middleware(['auth'])->prefix('crm/partners')->name('crm.partners.')->grou
     Route::get('export', [ExportController::class, 'partners'])->middleware(['can:crm.partners.view', 'can:crm.export', 'throttle:crm-export'])->name('export');
 
     Route::middleware('can:crm.partners.manage')->group(function () {
-        Route::get('clients', [PartnerPageController::class, 'clients'])->middleware('throttle:60,1')->name('clients');
+        Route::get('clients', [PartnerPageController::class, 'clients'])->middleware('throttle:crm-search')->name('clients');
         Route::post('offers', [PartnerOfferController::class, 'store'])->name('offers.store');
         Route::put('offers/{partnerOffer}', [PartnerOfferController::class, 'update'])->name('offers.update');
         Route::delete('offers/{partnerOffer}', [PartnerOfferController::class, 'destroy'])->name('offers.destroy');

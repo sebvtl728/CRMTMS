@@ -50,7 +50,7 @@ function sheetsOf(string $path): array
     $sheets = [];
     foreach ($reader->getSheetIterator() as $sheet) {
         foreach ($sheet->getRowIterator() as $row) {
-            $sheets[$sheet->getName()][] = array_map(fn ($c) => (string) $c->getValue(), $row->getCells());
+            $sheets[$sheet->getName()][] = array_map(fn ($c) => (string) $c->getValue(), $row->cells);
         }
     }
     $reader->close();

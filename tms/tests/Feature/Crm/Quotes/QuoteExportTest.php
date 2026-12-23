@@ -33,7 +33,7 @@ function qxCells(TestResponse $response): array
     $rows = [];
     foreach ($reader->getSheetIterator() as $sheet) {
         foreach ($sheet->getRowIterator() as $row) {
-            $rows[] = $row->getCells();
+            $rows[] = $row->cells;
         }
         break;
     }

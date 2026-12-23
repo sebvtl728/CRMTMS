@@ -28,7 +28,7 @@ final class ImportReport
         $writer = new Writer;
         $writer->openToFile($disk->path($path));
         $writer->getCurrentSheet()->setName('Rapport');
-        $writer->addRow(Row::fromValues(self::HEADERS, (new Style)->setFontBold()));
+        $writer->addRow(Row::fromValuesWithStyle(self::HEADERS, (new Style)->withFontBold(true)));
 
         foreach ($batch->rows()->orderBy('line')->lazy(RunImport::CHUNK) as $row) {
             $writer->addRow(Row::fromValues([

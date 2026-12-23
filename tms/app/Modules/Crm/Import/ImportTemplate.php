@@ -61,18 +61,18 @@ final class ImportTemplate
         $example = self::example($target, $lists);
 
         return response()->streamDownload(function () use ($target, $lists, $example): void {
-            $bold = (new Style)->setFontBold();
+            $bold = (new Style)->withFontBold(true);
             $writer = new Writer;
             $writer->openToFile('php://output');
             $writer->getCurrentSheet()->setName('Données');
-            $writer->addRow(Row::fromValues(array_values($target->fields()), $bold));
+            $writer->addRow(Row::fromValuesWithStyle(array_values($target->fields()), $bold));
             $writer->addRow(Row::fromValues($example));
 
             $writer->addNewSheetAndMakeItCurrent()->setName('Listes');
             if ($lists === []) {
                 $writer->addRow(Row::fromValues(["Aucune liste de valeurs pour ce type d'import."]));
             } else {
-                $writer->addRow(Row::fromValues(array_keys($lists), $bold));
+                $writer->addRow(Row::fromValuesWithStyle(array_keys($lists), $bold));
                 for ($i = 0, $max = max(array_map('count', $lists)); $i < $max; $i++) {
                     $writer->addRow(Row::fromValues(array_map(fn (array $values) => $values[$i] ?? '', array_values($lists))));
                 }

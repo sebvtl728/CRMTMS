@@ -17,7 +17,7 @@ COPY --from=ghcr.io/mlocati/php-extension-installer:2 /usr/bin/install-php-exten
 RUN apt-get update \
     && apt-get install -y --no-install-recommends unzip poppler-utils tesseract-ocr tesseract-ocr-fra \
     && rm -rf /var/lib/apt/lists/* \
-    && install-php-extensions pdo_pgsql redis intl zip gd bcmath pcntl opcache
+    && install-php-extensions pdo_pgsql redis-6.3.0 intl zip gd bcmath pcntl opcache
 
 # RapidOCR (Apache-2.0): a second reading of the scanned document, for cards printed on a
 # security background (driving licence) that Tesseract misses (ZoneOcr::text, resources/ocr/
