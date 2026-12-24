@@ -17,7 +17,7 @@ import {
     type ShareMode,
 } from '@/lib/partners';
 import { formatCents, formatRate } from '@/lib/revenue';
-import { useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { FormEventHandler, ReactNode, useEffect, useState } from 'react';
 
 const SELECT = 'border-input bg-background focus:ring-ring h-9 w-full rounded-md border px-3 text-sm focus:ring-2 focus:outline-hidden';
@@ -576,6 +576,66 @@ export function PartnerActualDialog({ open, sale, onClose }: { open: boolean; sa
                         <Button type="submit" disabled={processing}>
                             Enregistrer
                         </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/** A partner offer used by sales: archive it, or (right « Supprimer les formations partenaires ») delete it with its sales, on a reason. */
+export function PartnerOfferDeleteDialog({ offer, canDelete, onClose }: { offer: OfferRow | null; canDelete: boolean; onClose: () => void }) {
+    const { data, setData, delete: destroy, processing, errors, reset, clearErrors } = useForm({ reason: '' });
+    const close = () => {
+        reset();
+        clearErrors();
+        onClose();
+    };
+    if (!offer) return null;
+    const url = route('crm.partners.offers.destroy', offer.id);
+    const archive = () => router.delete(url, { preserveScroll: true, onSuccess: close });
+    const remove = (e: React.FormEvent) => {
+        e.preventDefault();
+        destroy(url, { preserveScroll: true, onSuccess: close });
+    };
+
+    return (
+        <Dialog open onOpenChange={(o) => !o && close()}>
+            <DialogContent className="sm:max-w-lg">
+                <DialogHeader>
+                    <DialogTitle>Retirer « {offer.label} »</DialogTitle>
+                    <DialogDescription>
+                        {offer.sales_count} mouvement{offer.sales_count > 1 ? 's utilisent' : ' utilise'} cette formation. L’archiver la retire de la
+                        saisie et garde les mouvements.
+                        {canDelete && ' La supprimer efface aussi ses mouvements, qui sortent des totaux et de la marge.'}
+                    </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={remove} className="grid gap-4">
+                    {canDelete && (
+                        <div className="grid gap-1">
+                            <Label htmlFor="deletion-reason">Justification de la suppression</Label>
+                            <textarea
+                                id="deletion-reason"
+                                className="border-input bg-background min-h-20 rounded-md border p-2 text-sm"
+                                maxLength={500}
+                                value={data.reason}
+                                onChange={(e) => setData('reason', e.target.value)}
+                            />
+                            <InputError message={errors.reason} />
+                        </div>
+                    )}
+                    <DialogFooter className="gap-2">
+                        <Button type="button" variant="outline" onClick={close}>
+                            Annuler
+                        </Button>
+                        <Button type="button" variant="outline" disabled={processing} onClick={archive}>
+                            Archiver
+                        </Button>
+                        {canDelete && (
+                            <Button type="submit" variant="destructive" disabled={processing || data.reason.trim() === ''}>
+                                Supprimer avec les mouvements
+                            </Button>
+                        )}
                     </DialogFooter>
                 </form>
             </DialogContent>

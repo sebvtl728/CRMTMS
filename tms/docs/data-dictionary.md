@@ -484,6 +484,7 @@ Unique (`tenant_id`, `das_id`, `period_type`, `period_start`) : l'objectif d'un 
 | `share_amount_cents`, `share_rate_bp` | bigint, int, null | Part du partenaire : centimes par unité ou points de base (2500 = 25 %) ; une seule renseignée selon `share_mode` (CHECK) |
 | `notes` | text, null | |
 | `archived_at` | timestamp, null | Formation utilisée retirée de la saisie |
+| `deletion_reason` | string(500), null | Justification de la suppression d'une formation utilisée, avec ses mouvements (donnée masquée dans l'audit) |
 | `created_by`, `updated_by`, `created_at`, `updated_at`, `deleted_at` | | |
 
 ### `partner_sales` - mouvements partenaires

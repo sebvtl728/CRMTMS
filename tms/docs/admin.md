@@ -186,6 +186,7 @@ Chaque domaine du CRM a ses droits **Consulter**, **Créer et modifier** (créer
 | `crm.revenue.view` | Consulter le chiffre d'affaires par DAS (à périmètre) |
 | `crm.partners.view` | Consulter les partenaires : mouvements, marges, cartes « CA partenaires » (à périmètre) |
 | `crm.partners.manage` | Gérer les partenaires : saisir les mouvements et le réel (à périmètre) ; les formations partenaires demandent le périmètre « Tout » |
+| `crm.partners.delete` | Supprimer les formations partenaires : supprimer une formation utilisée avec ses mouvements, sur justification (demande « Gérer les partenaires » ; administrateur seul par défaut) |
 | `crm.revenue.manage` | Fixer les objectifs de chiffre d'affaires |
 | `crm.import`, `crm.export`, `crm.gdpr` | Imports ; exports Excel des listes ; écran RGPD, export des données d'une personne, anonymisation, durée de conservation |
 | `catalogue.view` | Menu **Catalogue** : voir les formations (tout le catalogue, quel que soit le DAS) ; voir et télécharger les plaquettes |

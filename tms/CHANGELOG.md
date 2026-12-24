@@ -11,6 +11,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - **Fichiers des organismes jamais servis par une URL signée.** La route `storage/{path}` de Laravel est désactivée : les fichiers ne sortent que par les pages qui vérifient les droits.
 - **Dépendances.** Laravel 12.78 (avis GHSA-4829-mfp9-g3rr corrigé), paquets npm vulnérables mis à jour (axios, cross-spawn, brace-expansion, minimatch, semver, typescript-eslint) ; `laravel/tinker` et `laravel/sail`, inutilisés, retirés.
 
+## [0.16.18] - 2026-12-24
+
+### Ajouté
+
+- **Partenaires : supprimer une formation utilisée.** Nouveau droit « Supprimer les formations partenaires » (Rôles et droits, administrateur seul par défaut, demande « Gérer les partenaires ») : la corbeille d'une formation utilisée ouvre une fenêtre qui propose de l'archiver ou de la supprimer avec ses mouvements, sur justification obligatoire. La justification est conservée avec la formation et la suppression est journalisée.
+
 ## [0.16.17] - 2026-12-23
 
 ### Ajouté

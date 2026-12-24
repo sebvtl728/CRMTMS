@@ -60,6 +60,9 @@ final class Permissions
     /** Sales and their actual share (scoped); the offers need the « Tout » scope. */
     public const PARTNERS_MANAGE = 'crm.partners.manage';
 
+    /** Delete a partner offer even when sales use it (they go with it), with a reason. */
+    public const PARTNERS_DELETE = 'crm.partners.delete';
+
     public const DASHBOARDS_VIEW = 'crm.dashboards.view';
 
     public const MERGE = 'crm.merge';
@@ -93,7 +96,7 @@ final class Permissions
         'Devis' => [self::QUOTES_VIEW, self::QUOTES_UPDATE, self::QUOTES_DELETE],
         'Actions et agenda' => [self::ACTIVITIES_VIEW, self::ACTIVITIES_UPDATE, self::ACTIVITIES_DELETE, self::ACTIVITIES_TEAM],
         "Chiffre d'affaires" => [self::REVENUE_VIEW, self::REVENUE_MANAGE],
-        'Partenaires' => [self::PARTNERS_VIEW, self::PARTNERS_MANAGE],
+        'Partenaires' => [self::PARTNERS_VIEW, self::PARTNERS_MANAGE, self::PARTNERS_DELETE],
         'Tableaux de bord' => [self::DASHBOARDS_VIEW],
         self::DATA_GROUP => [self::IMPORT, self::EXPORT],
         self::GDPR_GROUP => [self::GDPR],
@@ -124,6 +127,7 @@ final class Permissions
             self::REVENUE_MANAGE => ['Gérer les objectifs de chiffre d\'affaires', 'Fixer les objectifs de chiffre d\'affaires de chaque DAS.'],
             self::PARTNERS_VIEW => ['Consulter les partenaires', 'Voir les formations partenaires, les mouvements avec les sous-traitants et revendeurs, leurs marges et le rapport.'],
             self::PARTNERS_MANAGE => ['Gérer les partenaires', 'Saisir les mouvements et leur réel ; avec le périmètre « Tout », gérer les formations partenaires.'],
+            self::PARTNERS_DELETE => ['Supprimer les formations partenaires', 'Supprimer une formation partenaire même utilisée par des mouvements, qui sont supprimés avec elle, en donnant une justification (avec « Gérer les partenaires » sur « Tout »).'],
             self::DASHBOARDS_VIEW => ['Consulter les tableaux de bord', 'Voir les tableaux de bord commerciaux et les exporter (avec « Exporter vers Excel ») ; chaque indicateur suit le droit de son domaine.'],
             self::IMPORT => ['Importer des fichiers', 'Importer des fichiers CSV ou Excel et annuler un import.'],
             self::EXPORT => ['Exporter vers Excel', 'Télécharger les listes filtrées au format Excel.'],
@@ -249,6 +253,7 @@ final class Permissions
             'crm.activities.team' => 'crm.activities.view',
             'crm.revenue.manage' => 'crm.revenue.view',
             'crm.partners.manage' => 'crm.partners.view',
+            'crm.partners.delete' => 'crm.partners.manage',
         ];
     }
 }
