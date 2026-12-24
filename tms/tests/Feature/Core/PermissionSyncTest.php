@@ -51,7 +51,7 @@ it('registers the CRM permissions in the catalogue and their default matrix', fu
         'crm.quotes.view', 'crm.quotes.update', 'crm.quotes.delete',
         'crm.activities.view', 'crm.activities.update', 'crm.activities.delete', 'crm.activities.team',
         'crm.revenue.view', 'crm.revenue.manage',
-        'crm.partners.view', 'crm.partners.manage',
+        'crm.partners.view', 'crm.partners.manage', 'crm.partners.delete',
         'crm.dashboards.view',
         'crm.import', 'crm.export', 'crm.gdpr', 'crm.settings',
     ])
@@ -84,7 +84,7 @@ it('sync adds new default permissions to existing tenants once', function () {
 
     $this->artisan('tms:permissions:sync')->assertSuccessful();
 
-    expect(PermissionModel::query()->where('name', 'like', 'crm.%')->count())->toBe(23)
+    expect(PermissionModel::query()->where('name', 'like', 'crm.%')->count())->toBe(24)
         ->and(matrixOf($tenant)['charge_relations'])->toBe(['catalogue.view', 'crm.activities.delete', 'crm.activities.update', 'crm.activities.view', 'crm.dashboards.view', 'crm.export', 'crm.fiches.delete', 'crm.fiches.update', 'crm.fiches.view', 'crm.import', 'crm.merge', 'crm.opportunities.delete', 'crm.opportunities.update', 'crm.opportunities.view', 'crm.partners.manage', 'crm.partners.view', 'crm.quotes.delete', 'crm.quotes.update', 'crm.quotes.view', 'crm.revenue.view'])
         ->and(matrixOf($tenant)['direction'])->toBe(['audit.view', 'catalogue.delete', 'catalogue.manage', 'catalogue.view', 'crm.activities.team', 'crm.activities.view', 'crm.dashboards.view', 'crm.export', 'crm.fiches.view', 'crm.gdpr', 'crm.opportunities.view', 'crm.partners.manage', 'crm.partners.view', 'crm.quotes.view', 'crm.revenue.manage', 'crm.revenue.view', 'exports.run', 'marches.manage', 'marches.view', 'qualite.manage', 'qualite.view']);
 

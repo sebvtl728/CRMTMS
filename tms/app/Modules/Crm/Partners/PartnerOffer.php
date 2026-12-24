@@ -55,11 +55,14 @@ class PartnerOffer extends Model
     /** @var list<string> */
     protected $fillable = [
         'organisation_id', 'direction', 'invoiced_by', 'label', 'training_id', 'das_id', 'unit_id',
-        'unit_price_cents', 'share_mode', 'share_amount_cents', 'share_rate_bp', 'notes', 'archived_at',
+        'unit_price_cents', 'share_mode', 'share_amount_cents', 'share_rate_bp', 'notes', 'archived_at', 'deletion_reason',
     ];
 
     /** @var list<string> */
     protected array $auditIgnore = ['created_by', 'updated_by'];
+
+    /** @var list<string> */
+    protected array $auditPersonal = ['deletion_reason'];
 
     protected function casts(): array
     {

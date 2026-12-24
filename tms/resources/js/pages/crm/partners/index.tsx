@@ -1,4 +1,4 @@
-import { PartnerActualDialog, PartnerOfferDialog, PartnerSaleDialog } from '@/components/crm/partner-dialogs';
+import { PartnerActualDialog, PartnerOfferDeleteDialog, PartnerOfferDialog, PartnerSaleDialog } from '@/components/crm/partner-dialogs';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,7 +35,7 @@ interface Props {
     das_options: Option[];
     client_options: { id: string; kind: 'organisation' | 'person'; label: string }[];
     user_options: { value: string; label: string }[];
-    can: { manage: boolean; manage_offers: boolean; export: boolean };
+    can: { manage: boolean; manage_offers: boolean; delete_offers: boolean; export: boolean };
 }
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Partenaires', href: '/crm/partners' }];
@@ -84,12 +84,13 @@ export default function PartnersIndex({
             router.delete(route('crm.partners.sales.destroy', sale.id), { preserveScroll: true });
         }
     };
+    const [retiring, setRetiring] = useState<OfferRow | null>(null);
     const removeOffer = (offer: OfferRow) => {
-        const text =
-            offer.sales_count > 0
-                ? `Archiver « ${offer.label} » ? Ses ${offer.sales_count} mouvements sont conservés.`
-                : `Supprimer « ${offer.label} » ?`;
-        if (window.confirm(text)) router.delete(route('crm.partners.offers.destroy', offer.id), { preserveScroll: true });
+        if (offer.sales_count > 0) {
+            setRetiring(offer);
+        } else if (window.confirm(`Supprimer « ${offer.label} » ?`)) {
+            router.delete(route('crm.partners.offers.destroy', offer.id), { preserveScroll: true });
+        }
     };
 
     return (
@@ -452,6 +453,7 @@ export default function PartnersIndex({
                 )}
             </div>
 
+            {can.manage_offers && <PartnerOfferDeleteDialog offer={retiring} canDelete={can.delete_offers} onClose={() => setRetiring(null)} />}
             {can.manage_offers && (
                 <PartnerOfferDialog
                     open={offerDialog.open}

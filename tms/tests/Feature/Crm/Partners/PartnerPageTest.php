@@ -21,7 +21,7 @@ it('shows the partners screen to the direction', function () {
         ->where('totals.margin_cents', 135000)
         ->has('partner_options', 1)
         ->has('unit_options', 3)
-        ->where('can.manage', true)->where('can.manage_offers', true)->where('can.export', true));
+        ->where('can.manage', true)->where('can.manage_offers', true)->where('can.export', true)->where('can.delete_offers', false));
 });
 
 it('refuses the screen without the right', function () {

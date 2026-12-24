@@ -43,6 +43,7 @@ class PartnerPageController extends Controller
             'can' => [
                 'manage' => $user->can(Permissions::PARTNERS_MANAGE),
                 'manage_offers' => PartnerVisibility::managesOffers($user),
+                'delete_offers' => PartnerVisibility::managesOffers($user) && $user->can(Permissions::PARTNERS_DELETE),
                 'export' => $user->can(Permissions::EXPORT),
             ],
             'status' => $request->session()->get('status'),
