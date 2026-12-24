@@ -29,6 +29,9 @@ class RateLimitServiceProvider extends ServiceProvider
         'email-verify' => 6,
         'email-verification-send' => 6,
         'activation' => 10,
+        // Forgotten password and reset form (guest: per organisme and address). The broker
+        // itself waits 60 s per e-mail only, which does not stop one address trying many.
+        'password-reset' => 6,
         'calendar-feed' => 30,
         'outlook-oauth' => 10,
         'connector-test' => 5,
