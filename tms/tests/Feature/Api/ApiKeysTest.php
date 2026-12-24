@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
+require_once __DIR__.'/Support/api.php';
+
 it('creates a key whose secret is shown once and stored hashed', function () {
     $by = admin();
     ['key' => $key, 'secret' => $secret] = ApiKeys::create('Site web', ['catalogue.read'], null, $by);
