@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+## [0.16.19] - 2026-12-24
+
 ### Sécurité
 
 - **Mot de passe oublié : tentatives limitées.** La demande de lien et le formulaire de réinitialisation acceptent 6 essais par minute et par adresse IP (en plus de l'attente de 60 s par e-mail).
