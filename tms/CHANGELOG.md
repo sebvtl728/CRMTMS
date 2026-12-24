@@ -5,6 +5,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ## [Non publié]
 
+### Sécurité
+
+- **Mot de passe oublié : tentatives limitées.** La demande de lien et le formulaire de réinitialisation acceptent 6 essais par minute et par adresse IP (en plus de l'attente de 60 s par e-mail).
+- **Fichiers des organismes jamais servis par une URL signée.** La route `storage/{path}` de Laravel est désactivée : les fichiers ne sortent que par les pages qui vérifient les droits.
+- **Dépendances.** Laravel 12.78 (avis GHSA-4829-mfp9-g3rr corrigé), paquets npm vulnérables mis à jour (axios, cross-spawn, brace-expansion, minimatch, semver, typescript-eslint) ; `laravel/tinker` et `laravel/sail`, inutilisés, retirés.
+
 ## [0.16.17] - 2026-12-23
 
 ### Ajouté
