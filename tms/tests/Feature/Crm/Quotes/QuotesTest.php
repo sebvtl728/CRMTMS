@@ -151,6 +151,21 @@ it('an exempt company gives 0 % on every line and no rate to choose', function (
     expect($quote->refresh())->vat_exempt->toBeFalse()->total_ttc->toBe('1200.00');
 });
 
+it('recomputes every total on the server and ignores totals sent by the browser', function () {
+    $this->actingAs(chargeRelations());
+    $company = Company::factory()->default()->create();
+    $opportunity = makeOpportunity(Organisation::query()->create(['name' => 'Le Bistrot']));
+
+    $forged = ['total_ht' => '1.00', 'total_vat' => '0.00', 'total_ttc' => '1.00'];
+    $this->post('/crm/quotes', quotePayload($opportunity, $company, [
+        quoteLine(['quantity' => '2', 'unit_price' => '500', 'vat_rate' => '20', ...$forged]),
+    ], $forged))->assertSessionHasNoErrors();
+
+    $quote = Quote::query()->sole();
+    expect([$quote->total_ht, $quote->total_vat, $quote->total_ttc])->toBe(['1000.00', '200.00', '1200.00'])
+        ->and($quote->lines()->value('total_ht'))->toBe('1000.00');
+});
+
 it('accepts a French amount such as 12 500,00 and refuses wrong lines in French', function () {
     $this->actingAs(chargeRelations());
     $company = Company::factory()->default()->create();

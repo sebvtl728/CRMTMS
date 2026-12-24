@@ -40,3 +40,15 @@ it('logs users out', function () {
     $this->assertGuest();
     $response->assertRedirect('/');
 });
+
+it('locks the login after 5 failed attempts, even with the right password', function () {
+    $user = User::factory()->create();
+
+    foreach (range(1, 5) as $i) {
+        $this->post('/login', ['email' => $user->email, 'password' => 'mauvais-mot-de-passe'])->assertSessionHasErrors('email');
+    }
+
+    $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors('email');
+    expect(session('errors')->first('email'))->toContain('Tentatives de connexion trop nombreuses');
+    $this->assertGuest();
+});
