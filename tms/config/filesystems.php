@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Never true: it would add GET/PUT storage/{path}, where a signed URL reads or
+            // writes the files of every organisme. Controllers stream files after the rights.
+            'serve' => false,
             'throw' => false,
         ],
 
